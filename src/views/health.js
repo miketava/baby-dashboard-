@@ -7,7 +7,7 @@ const HL_TEST = { all: () => true, follow: e => e.outcome === 'Follow-up Needed'
 function feedLi(e){
   const col = catColor(e.cat);
   return `<li data-day="${e.d}" data-ev="${e.id}"><div class="ic" style="background:${col}22;color:${col}">${cat(e.cat).icon}</div><div>
-    <div class="t">${esc(e.notes || e.cat)}</div>
+    <div class="t">${e.notes ? noteHTML(e.notes) : esc(e.cat)}</div>
     <div class="m">${fmtDay(e.d, { weekday:'short', month:'short', day:'numeric', year:'numeric' })}${e.st != null ? ' · ' + fmtTime(e.st) + (e.t != null ? '–' + fmtTime(e.t - e.d*DAY) : '') : ''} · ${esc(e.cat)} ${ocPill(e.outcome)} ${e.tags.map(t => `<span class="tagchip">${esc(t)}</span>`).join(' ')}</div></div></li>`;
 }
 function renderHealth(){

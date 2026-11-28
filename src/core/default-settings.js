@@ -16,6 +16,7 @@ const DEFAULT_SETTINGS = {
   music: { nap: '', bed: '' },            // 🎵 sleep playlists (v1.45)
   upOpen: false,                          // Today's plan: “Coming up” box expanded on this device (v1.43)
   privateNotes: false,                    // 🔒 Private notes field in Quick Log (v1.38)
+  translateNotes: true,                   // 🌐 notes shown in the app's language (v1.47, Apps Script v1.10)
   dupKeep: [],                            // entries logged twice that were kept apart on purpose (v1.33)
   trendAck: {},                           // acknowledged trends: { [kid:]key: { at, v, by } } (v1.31)   // manual override for today only
   apptFor: {}, apptIgnoreCals: [], libSeen: [],   // v1.26: calendar appointments (id → child id or 'no'), ignored calendars, library templates already added
@@ -47,7 +48,7 @@ const DEFAULT_SETTINGS = {
   kids: [], kid: 0, blankKid: 0, kidView: 'one',   // multiple children (see 67_kids.js); [] = single child
   meds: [],                         // medication schedule: [{ name, dose, times, from, until, note }]
   cocoon: { start: '', weeks: 12 }, // cocooning period: start = placement date (blank = first day of data)        // categories left out of analysis and reports on this device (labelled “Not included”)
-  report: { anchor:'', periodDays:14, preparedBy:'', caseRef:'', childLabel:'', includeNotes:true, includeDaily:true, includeCalendar:true, docDaily:false, docSuggest:true },
+  report: { anchor:'', periodDays:14, preparedBy:'', caseRef:'', childLabel:'', includeNotes:true, includeDaily:true, includeCalendar:true, docDaily:false, docSuggest:true, origNotes:false },
 };
 
 /**

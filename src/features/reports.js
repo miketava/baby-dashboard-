@@ -35,6 +35,8 @@ function periodMetrics(days){
   ];
 }
 function renderReport(){
+  TR_USED = false;   // v1.47: set by noteTxt when a translated note is used (footnote)
+  docTrBtn();
   $$('#repSeg button').forEach(b => b.classList.toggle('on', b.dataset.n === repMode));
   const R = reportRange(), O = S.report;
   $('#repNav').classList.toggle('hidden', repMode !== 'period');
@@ -46,15 +48,16 @@ function renderReport(){
   $('#repComment').placeholder = doc ? L('What you want to ask: one per line. Saved on this device and printed in the summary.', 'Ce que vous voulez demander : une question par ligne. Gardé sur cet appareil et imprimé dans le sommaire.') : L('Context the numbers don’t show: illness, teething, schedule changes, anything the worker should know…', 'Le contexte que les chiffres ne montrent pas : maladie, dents, changements d’horaire, tout ce que l’intervenant devrait savoir…');
   if (R.p) { $('#repPeriod').textContent = `${fmtDayShort(R.a)} – ${fmtDayShort(R.b)} (${R.p.idx + 1} of ${R.p.latest + 1})`; $('#repPrev').disabled = R.p.idx === 0; $('#repNext').disabled = R.p.idx === R.p.latest; }
   $('#repSnaps').innerHTML = `<option value="">${REPS.snaps.length ? `Saved copies (${REPS.snaps.length})…` : 'No saved copies'}</option>` + REPS.snaps.slice().reverse().map(x => `<option value="${x.id}">${esc(x.label)} · saved ${new Date(x.created).toLocaleDateString(LOC())}</option>`).join('');
-  $('#repCal').checked = O.includeCalendar; $('#repDaily').checked = doc ? !!O.docDaily : O.includeDaily; $('#repNotes').checked = O.includeNotes; $('#repSuggest').checked = O.docSuggest !== false;
+  $('#repCal').checked = O.includeCalendar; $('#repDaily').checked = doc ? !!O.docDaily : O.includeDaily; $('#repNotes').checked = O.includeNotes; $('#repOrig').checked = !!O.origNotes; $('#repOrig').closest('label').classList.toggle('hidden', !trOn() || !TR.size); $('#repSuggest').checked = O.docSuggest !== false;
   if (document.activeElement !== $('#repComment')) $('#repComment').value = REPS.comments[R.key] || '';
   $('#repOpts').classList.toggle('hidden', !!repSnap);
   if (repSnap) { const x = REPS.snaps.find(y => y.id === repSnap); $('#repBody').innerHTML = `<div class="snapnote">Saved copy from ${new Date(x.created).toLocaleString(LOC())} — unchanged since it was saved. <a href="#" id="repLive">Back to live report</a></div>` + x.html; return; }
+  if (!repSnap) setTimeout(() => ensureTranslations({ events: R.days.flatMap(d => d.evs || []) }), 0);   // v1.47: older notes in the range too
   if (doc) return renderDoctorReport(R);
   const days = R.days; if (!days.length) { $('#repBody').innerHTML = L('<p>No data in this range.</p>', '<p>Aucune donnée dans cette période.</p>'); return; }
   const ds = days.filter(d => !d.isToday), t = T(), k = sleepSummary(ds);
   const evs = DATA.events.filter(e => days.some(d => d.D === e.d));
-  const note = e => O.includeNotes ? esc(e.notes || catL(e.cat)) : esc(catL(e.cat) + (e.tags.length ? ' — ' + e.tags.join(', ') : ''));
+  const note = e => O.includeNotes ? esc(e.notes ? noteTxt(e.notes) : catL(e.cat)) : esc(catL(e.cat) + (e.tags.length ? ' — ' + e.tags.join(', ') : ''));
   const li = e => `<li><b>${fmtDay(e.d, { month:'short', day:'numeric' })}${e.st != null ? ' ' + fmtTime(e.st) : ''}</b> — ${note(e)}${e.outcome ? ` <span class="${e.outcome === 'Follow-up Needed' ? 'flag' : ''}">[${esc(ocL(e.outcome))}]</span>` : ''}${O.includeNotes && e.tags.length ? ' <span class="sub">(' + esc(e.tags.join(', ')) + ')</span>' : ''}</li>`;
   const kg = (label, v) => `<div><span class="sub">${label}</span><b>${v}</b></div>`;
   const sec = (title, body) => `<h2>${title}</h2>${body}`;
@@ -106,7 +109,7 @@ function renderReport(){
       ${days.map(d => `<tr><td>${fmtDay(d.D)}</td><td>${d.score?.score ?? '—'}${d.score?.partial ? '…' : ''}</td><td>${fmtTime(d.wake)}</td><td>${d.napCount}</td><td>${fmtDur(d.daySleep)}</td><td>${fmtTime(d.bed)}</td><td>${d.nightKnown ? fmtDur(d.overnightAwake) : '—'}</td><td>${fmtOz(d.milk)}</td><td>${d.accept == null ? '—' : Math.round(d.accept*100) + '%'}</td><td>${[d.visit && L('visit', 'visite'), d.homeVisit && L('home visit', 'visite à domicile'), d.medical && L('appointment', 'rendez-vous'), d.outing && L('outing', 'sortie'), d.guest && L('guests', 'invités'), d.reactNeg && plural(d.reactNeg, 'difficult reaction', 'difficult reactions', 'réaction difficile', 'réactions difficiles'), d.incidents && L('health note', 'note de santé'), d.milestones && L('milestone', 'étape')].filter(Boolean).join(', ')}</td></tr>`).join('')}
     </tbody></table>`) : ''}
     ${comment ? sec(L("Caregiver's comments", 'Commentaires du parent'), `<p style="white-space:pre-wrap">${esc(comment)}</p>`) : ''}
-    ${sec(L('How these figures are produced', 'Comment ces chiffres sont produits'), methodsHTML(evs, pv, wTxt, t))}`;
+    ${sec(L('How these figures are produced', 'Comment ces chiffres sont produits'), methodsHTML(evs, pv, wTxt, t))}${trFootnote()}`;
 }
 /** “How these figures are produced” (both languages). */
 function methodsHTML(evs, pv, wTxt, t){

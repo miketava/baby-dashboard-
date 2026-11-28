@@ -430,12 +430,13 @@
     <button class="btn primary" id="repPrint">Print / Save as PDF</button><button class="btn" id="repClose">Close</button>
   </div>
   <div class="rep-opts" id="repOpts">
-    <label class="field grow"><span id="repCommentLbl">Caregiver comments for this report</span> <span class="faint">(saved on this device, printed in the report)</span><textarea id="repComment" rows="2" placeholder="Context the numbers don't show: illness, teething, schedule changes, anything the worker should know…"></textarea></label>
+    <label class="field grow"><span id="repCommentLbl">Caregiver comments for this report</span> <span class="faint">(saved on this device, printed in the report)</span><button type="button" class="btn sm hidden" id="repTrQ" style="margin:4px 0">🌐 Translate</button><textarea id="repComment" rows="2" placeholder="Context the numbers don't show: illness, teething, schedule changes, anything the worker should know…"></textarea></label>
     <div class="row wrap" style="gap:14px">
       <label class="switch"><input type="checkbox" id="repCal"> Calendar</label>
       <label class="switch"><input type="checkbox" id="repDaily"> <span id="repDailyLbl">Day-by-day table</span></label>
       <label class="switch"><input type="checkbox" id="repNotes"> Include note text</label>
       <label class="switch hidden"><input type="checkbox" id="repSuggest"> Suggest questions from the log</label>
+      <label class="switch hidden"><input type="checkbox" id="repOrig"> Original notes (not translated)</label>
     </div>
   </div>
   <div class="rep" id="repBody"></div>

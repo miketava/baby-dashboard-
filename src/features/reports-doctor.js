@@ -191,7 +191,7 @@ function renderDoctorReport(R){
   const sec = (icon, title, hl, body) => `<h2>${icon} ${title}${hl ? ` <span class="hl">${hl}</span>` : ''}</h2>${body}`;
   const notTracked = [], flags = [], out = [];
   const dshort = D => esc(fmtDay(D, { month: 'short', day: 'numeric' }));
-  const noteOf = e => O.includeNotes && e.notes ? esc(e.notes) : esc(catL(e.cat) + (e.tags.filter(t => !/=/.test(t)).length ? ' — ' + e.tags.filter(t => !/=/.test(t)).join(', ') : ''));
+  const noteOf = e => O.includeNotes && e.notes ? esc(noteTxt(e.notes)) : esc(catL(e.cat) + (e.tags.filter(t => !/=/.test(t)).length ? ' — ' + e.tags.filter(t => !/=/.test(t)).join(', ') : ''));
   const prevLbl = P ? L(`the previous ${R.len} days`, `les ${R.len} jours précédents`) : '';
 
   /* 2 · Growth */
@@ -287,7 +287,7 @@ function renderDoctorReport(R){
     ].filter(Boolean);
     if (h.feverDays) flags.push(L(`Fever on ${h.feverDays} day${h.feverDays > 1 ? 's' : ''} (max ${fmtTemp(h.feverMax)})`, `Fièvre ${h.feverDays} jour${h.feverDays > 1 ? 's' : ''} (max ${fmtTemp(h.feverMax)})`));
     const missedN = [...h.missed.values()].reduce((x, y) => x + y, 0); if (missedN) flags.push(L(`${missedN} medication dose${missedN > 1 ? 's' : ''} not checked off`, `${missedN} dose${missedN > 1 ? 's' : ''} de médicament non cochée${missedN > 1 ? 's' : ''}`));
-    h.notes.filter(e => e.outcome === 'Follow-up Needed').slice(0, 2).forEach(e => flags.push(L(`Follow-up: ${fmtDay(e.d, { month: 'short', day: 'numeric' })} ${e.notes && O.includeNotes ? e.notes : catL(e.cat)}`, `Suivi : ${fmtDay(e.d, { month: 'short', day: 'numeric' })} ${e.notes && O.includeNotes ? e.notes : catL(e.cat)}`)));
+    h.notes.filter(e => e.outcome === 'Follow-up Needed').slice(0, 2).forEach(e => flags.push(L(`Follow-up: ${fmtDay(e.d, { month: 'short', day: 'numeric' })} ${e.notes && O.includeNotes ? noteTxt(e.notes) : catL(e.cat)}`, `Suivi : ${fmtDay(e.d, { month: 'short', day: 'numeric' })} ${e.notes && O.includeNotes ? noteTxt(e.notes) : catL(e.cat)}`)));
     const hl = [h.feverDays ? L(`fever ${h.feverDays}×`, `fièvre ${h.feverDays}×`) : L('no fever', 'pas de fièvre'), h.notes.length ? L(`${h.notes.length} health note${h.notes.length > 1 ? 's' : ''}`, `${h.notes.length} note${h.notes.length > 1 ? 's' : ''} de santé`) : '', h.vax.length ? L(`${h.vax.length} vaccine visit${h.vax.length > 1 ? 's' : ''}`, `${h.vax.length} vaccination${h.vax.length > 1 ? 's' : ''}`) : ''].filter(Boolean).join(' · ');
     out.push(sec('🩺', L('Health', 'Santé'), hl, lines.map(x => `<p class="dl">${x}</p>`).join('')));
   } else notTracked.push(L('Health', 'Santé'));
@@ -310,7 +310,7 @@ function renderDoctorReport(R){
     const sm = ciSummary(ar, rows).filter(x => !/^<b>(Overall|Dans l’ensemble)/.test(x)).slice(0, 2); return sm.length ? `<b>${ar.icon} ${L(ar.en, ar.fr)}${CO()}</b> ${sm.join(' · ').replace(/<b>/g, '').replace(/<\/b>/g, '')}` : ''; }).filter(Boolean) : [];
   if (ms.length || ciLines.length) {
     out.push(sec('⭐', L('Milestones &amp; development', 'Étapes et développement'), ms.length ? L(`${ms.length} new`, `${ms.length} nouvelle${ms.length > 1 ? 's' : ''}`) : '',
-      `${ms.length ? `<p class="dl">${ms.slice(0, 10).map(e => `${dshort(e.d)} ${esc(e.notes || catL(e.cat))}`).join(' · ')}</p>` : ''}${ciLines.map(x => `<p class="dl">${x}</p>`).join('')}`));
+      `${ms.length ? `<p class="dl">${ms.slice(0, 10).map(e => `${dshort(e.d)} ${esc(e.notes ? noteTxt(e.notes) : catL(e.cat))}`).join(' · ')}</p>` : ''}${ciLines.map(x => `<p class="dl">${x}</p>`).join('')}`));
   } else notTracked.push(L('Milestones', 'Étapes'));
 
   /* 9 · Patterns worth mentioning */
@@ -343,7 +343,7 @@ function renderDoctorReport(R){
   const foot = `${notTracked.length ? `<p class="dnt"><b>${L('Not tracked in this period', 'Non suivi dans cette période')}${CO()}</b> ${notTracked.join(' · ')}</p>` : ''}
     <p class="dnt">${L(`Averages use full days (today left out); arrows compare with the previous ${R.len} days${P ? ` (${fmtDayShort(R.prevA)}–${fmtDayShort(R.prevB)})` : ', not logged'} — green better, red worse, ＝ about the same. Night wakings count Awake / Restless entries of 5 minutes or more, from falling asleep to the morning wake-up. Sleep recommended for age: American Academy of Sleep Medicine consensus (National Sleep Foundation under 4 months). Percentiles: WHO Child Growth Standards. From the family's daily care log; not a medical assessment.`,
       `Les moyennes portent sur les journées complètes (sans aujourd’hui); les flèches comparent aux ${R.len} jours précédents${P ? ` (${fmtDayShort(R.prevA)}–${fmtDayShort(R.prevB)})` : ', non notés'} — vert mieux, rouge moins bien, ＝ à peu près pareil. Les réveils comptent les entrées Éveil / agitation de 5 minutes ou plus, de l’endormissement au lever. Sommeil recommandé pour l’âge : consensus de l’American Academy of Sleep Medicine (National Sleep Foundation avant 4 mois). Percentiles : normes de croissance de l’OMS. Tiré du journal de soins de la famille; ce n’est pas une évaluation médicale.`)}</p>`;
-  $('#repBody').innerHTML = `<style>${DOC_CSS}</style><div class="docr">${head}${days.length ? out.join('') : L('<p>No data in this range.</p>', '<p>Aucune donnée dans cette période.</p>')}${foot}</div>`;
+  $('#repBody').innerHTML = `<style>${DOC_CSS}</style><div class="docr">${head}${days.length ? out.join('') : L('<p>No data in this range.</p>', '<p>Aucune donnée dans cette période.</p>')}${foot}${trFootnote()}</div>`;
 }
 
 /** Report toolbar for the doctor type: period picker (since the last appointment or the last N days) and the appointment. */
@@ -358,4 +358,18 @@ function renderDoctorNav(R){
 function onDoctorNav(e){
   if (e.target.id === 'repDocSince') { docSince = e.target.value; repSnap = null; renderReport(); }
   if (e.target.id === 'repDocAppt') { const a = apptList().find(x => x.id === e.target.value); docAppt = a ? { id: a.id, title: a.title, D: a.D, st: a.st } : null; repSnap = null; renderReport(); }
+}
+
+/** v1.47: “🌐 Translate” above the questions box when they're typed in the other language. */
+function docTrBtn(){
+  const b = $('#repTrQ'), v = ($('#repComment')?.value || '').trim(); if (!b) return;
+  const show = repMode === 'doctor' && !repSnap && trCan() && v.length > 2 && langOf(v) !== trTo();
+  b.classList.toggle('hidden', !show); b.textContent = FRL() ? '🌐 Traduire en français' : '🌐 Translate to English';
+}
+async function docTranslateQuestions(){
+  const ta = $('#repComment'), b = $('#repTrQ'), v = ta.value.trim(); if (!v) return;
+  b.disabled = true; b.textContent = '…';
+  try { const t = await translateText(v); ta.value = t; REPS.comments[reportRange().key] = t; saveReps(); renderReport(); toast(L('Translated: check it before printing', 'Traduit : vérifiez avant d’imprimer')); }
+  catch (err) { toast(String(err.message || err), true); }
+  finally { b.disabled = false; docTrBtn(); }
 }
