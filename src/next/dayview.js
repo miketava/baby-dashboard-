@@ -5,7 +5,7 @@
    same filters (funnel on the card).
    ════════════════════════════════════════════════════════════════════════════ */
 const DV_H = 46;                 // pixels per hour
-let DV_SCROLLED = null;          // the day we last scrolled to (so 30-second refreshes don't jump the page)
+let DV_SCROLLED = false;         // scrolled to now / the morning since the Timeline was opened (only once: changing day keeps the hour in view)
 const dvPhone = () => innerWidth <= 720;
 const dvOn = () => dvPhone() && (UI.tlMode || 'day') === 'day' && !(multiKid() && S.kidView === 'all') && !(TOUR && TOUR.steps[TOUR.i]?.tab === 'timeline' && !TOUR.steps[TOUR.i].dayview);   // the tour shows the grid for its grid steps
 function dvDay(){ const T0 = todayIdx(), first = dataSpan()[0] ?? T0; let D = UI.tlDay ?? T0; return Math.max(first, Math.min(T0, D)); }
@@ -51,8 +51,8 @@ function renderDayView(){
       ${chips ? `<div class="dvchips">${chips}</div>` : ''}
       <div class="dvag" style="height:${y(24 * 60)}px">${hours}${blocks}${lk}${mk}${now}${segs.length || marks.length ? '' : `<p class="dvempty">${L('Nothing logged this day', 'Rien de noté ce jour-là')}</p>`}</div>
     </div>`;
-  if (DV_SCROLLED !== D) {   // bring the useful part into view once per day shown: now, or the morning
-    DV_SCROLLED = D;
+  if (!DV_SCROLLED) {   // once when the Timeline is opened: now (today) or the morning; changing day keeps the scroll where it is
+    DV_SCROLLED = true;
     const ag = box.querySelector('.dvag'), at = D === T0 ? nowMin() - 120 : (segs.filter(s => !isNight(s.e)).map(s => s.x0).sort((a, b) => a - b)[0] ?? 360) - 60;
     if (VIEW === 'timeline') requestAnimationFrame(() => scrollTo({ top: Math.max(0, ag.getBoundingClientRect().top + scrollY + at / 60 * DV_H - 140), behavior: 'auto' }));
   }
@@ -60,11 +60,13 @@ function renderDayView(){
 function dvGo(delta){
   const D = dvDay() + delta, T0 = todayIdx(), first = dataSpan()[0] ?? T0; if (D < first || D > T0) { haptic(20); return false; }
   UI.tlDay = D; saveUI(); haptic(5);
-  const card = $('#dayView .dvcard');
-  if (card && !reduceMotion()) { card.style.transition = 'transform .16s var(--ease),opacity .16s'; card.style.transform = `translateX(${delta > 0 ? -40 : 40}px)`; card.style.opacity = '0';
-    setTimeout(() => { renderDayView(); const c2 = $('#dayView .dvcard'); if (!c2) return; c2.style.transition = 'none'; c2.style.transform = `translateX(${delta > 0 ? 40 : -40}px)`; c2.style.opacity = '0';
-      requestAnimationFrame(() => { c2.style.transition = 'transform .22s var(--spring),opacity .2s'; c2.style.transform = ''; c2.style.opacity = ''; }); }, 150); }
-  else renderDayView();
+  // the header (date, ‹ ›) stays put and the page keeps its scroll: only the day's chips and hours slide
+  const y = scrollY, moving = () => $$('#dayView .dvag, #dayView .dvchips');
+  const swap = () => { renderDayView(); scrollTo(0, y); };
+  if (reduceMotion()) { swap(); return true; }
+  moving().forEach(el => { el.style.transition = 'transform .14s var(--ease),opacity .14s'; el.style.transform = `translateX(${delta > 0 ? -36 : 36}px)`; el.style.opacity = '0'; });
+  setTimeout(() => { swap(); moving().forEach(el => { el.style.transition = 'none'; el.style.transform = `translateX(${delta > 0 ? 36 : -36}px)`; el.style.opacity = '0';
+    requestAnimationFrame(() => { el.style.transition = 'transform .22s var(--spring),opacity .2s'; el.style.transform = ''; el.style.opacity = ''; }); }); }, 140);
   return true;
 }
 /** Details of one entry in the bottom sheet, with Edit and Open the day. */
@@ -85,11 +87,13 @@ function dvInfo(id){
   box.addEventListener('touchstart', e => { if (!e.target.closest('.dvcard') || e.touches.length !== 1) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; on = false; }, { passive: true });
   box.addEventListener('touchmove', e => { if (x0 == null) return; dx = e.touches[0].clientX - x0; const dy = e.touches[0].clientY - y0;
     if (!on && Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.6) on = true;
-    if (on) { const c = $('#dayView .dvcard'); if (c) { c.style.transition = 'none'; c.style.transform = `translateX(${dx * .5}px)`; } } }, { passive: true });
-  box.addEventListener('touchend', () => { if (x0 == null) return; const c = $('#dayView .dvcard'); x0 = null;
+    if (on) $$('#dayView .dvag, #dayView .dvchips').forEach(c => { c.style.transition = 'none'; c.style.transform = `translateX(${dx * .5}px)`; }); }, { passive: true });
+  box.addEventListener('touchend', () => { if (x0 == null) return; x0 = null;
     if (on && Math.abs(dx) > 70 && dvGo(dx < 0 ? 1 : -1)) return;
-    if (c) { c.style.transition = 'transform .25s var(--spring)'; c.style.transform = ''; } });
+    $$('#dayView .dvag, #dayView .dvchips').forEach(c => { c.style.transition = 'transform .25s var(--spring)'; c.style.transform = ''; }); });
   document.addEventListener('click', e => { const o = e.target.closest('[data-dvopen]'); if (o) { const [D, id] = o.dataset.dvopen.split(':'); setTimeout(() => openDrawer(+D, +id), 50); } });
   addEventListener('resize', debounce(() => { if (VIEW === 'timeline') renderDayView(); }, 200));
 })();
 { const base = renderTimeline; renderTimeline = function(){ if (dvOn()) { renderDayView(); return; } base(); renderDayView(); }; }
+
+{ const base = setView; setView = function(v, ...a){ if (v === 'timeline' && VIEW !== 'timeline') DV_SCROLLED = false; return base.call(this, v, ...a); }; }

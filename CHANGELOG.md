@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v2.4.1 — 2026-11-28 · Baby Next · Apps Script v1.10
+
+- **Fix — Timeline day view jumped to now on every day change.** The scroll to the current time (or the morning on past days) now happens once, when the Timeline is opened from another section. Changing day with ‹ › or a swipe keeps the page at the same hour; the date bar stays fixed and only the chips and hours slide (and follow the finger while swiping). Test: scroll position unchanged after ‹.
+
 ## v2.4.0 — 2026-11-28 · Baby Next (redesign, phase 2 complete) · Apps Script v1.10
 
 - **Takeaway-first sections (phones):** in Sleep, Feeding, Health, Routine & Visits, Check-ins and Birth Family, every card folds to its title (with ▾) and one line. Cards that already open with a bold takeaway (the Sleep tab) keep it; for the others the line is worked out from the same data: milk a day this week vs the week before (and the target), the busiest hour for milk, milk and water a day, the late-feed finding, the last bath, foods offered, meals and refusals, new foods, the latest milestone, health notes and follow-ups, the latest weight and percentile, teeth so far, the next vaccines (or earlier ones not logged), wet / dirty a day and the last poop, the routine score this week vs last and the week's best and worst day, check-ins done, contacts this week, the busiest time and the most asked-about topics. Otherwise the card's first short line.

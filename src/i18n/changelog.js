@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.4.1', date:'2026-11-28',
+    en:['Timeline day view: changing day (‹ › or a swipe) no longer jumps back to the current time. The page stays at the same hour, the date bar stays put, and only the hours slide to the other day. It scrolls to now only when you open the Timeline.'],
+    fr:['Chronologie, vue par jour : changer de jour (‹ › ou un glissement) ne ramène plus à l’heure actuelle. La page reste à la même heure, la barre de date ne bouge pas, et seules les heures glissent vers l’autre jour. Elle va à maintenant seulement à l’ouverture de la Chronologie.'] },
   { v:'2.4.0', date:'2026-11-28',
     en:['Sleep, Feeding, Health, Routine, Check-ins and Birth family on phones read as a list of takeaways: each card folds to its title and one line (e.g. “About 14 oz of milk a day this week, up 1 oz on the week before”, “Latest weight 21 lb 6 oz (51st percentile)”, “Most asked about: update, food, visit”). Tap a title to open its charts and tables; the first card starts open and your choices are remembered.',
         'Day panel on phones: the routine score shows only the parts that lost points (All parts for the rest), and the day’s numbers sit three across, so the entries come sooner.'],
