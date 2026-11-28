@@ -84,6 +84,7 @@ settings/render-settings.js
 next/actions.js
 next/home.js
 next/insights.js
+next/rows.js
 next/wiring.js
 boot/event-wiring.js
 boot/boot.js

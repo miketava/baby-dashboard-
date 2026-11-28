@@ -239,9 +239,9 @@ function renderTodayEntries(){
   const D = todayIdx(), m = DAYS.get(D), hid = new Set();   // Today ignores the filter bar
   const carry = DATA.events.filter(e => e.t != null && e.d < D && e.t > D * DAY && !hid.has(e.cat));
   const own = (m?.evs || []).filter(e => !hid.has(e.cat)).sort((a, b) => (b.allDay ? -1 : 0) - (a.allDay ? -1 : 0) || b.s - a.s);
-  const all = [...own.map(e => [e, false]), ...carry.map(e => [e, true])], open = !!UI.todayEvAll, N = 8;
+  const all = [...own.map(e => [e, false]), ...carry.map(e => [e, true])].filter(([e]) => !SW_PENDING.has(swKey(e))), open = !!UI.todayEvAll, N = 8;   // V7: swipe-deleted rows wait out their undo window hidden
   $('#todayEvSub').textContent = all.length ? L(`${all.length} entr${all.length === 1 ? 'y' : 'ies'} · newest first · ✏️ or press and hold to fix one`, `${plural(all.length, 'entrée', 'entrées', 'entrée', 'entrées')} · les plus récentes d’abord · ✏️ ou appui long pour corriger`) : '';
-  box.innerHTML = all.length ? `<ul class="evlist">${(open ? all : all.slice(0, N)).map(([e, c]) => evLi(e, D, c, null)).join('')}</ul>${all.length > N ? `<button class="btn sm ghost" id="todayEvMore" style="margin-top:6px">${open ? L('Show fewer', 'Afficher moins') : L(`Show all ${all.length}`, `Tout afficher (${all.length})`)}</button>` : ''}`
+  box.innerHTML = all.length ? `<ul class="evlist" data-noswipe>${(open ? all : all.slice(0, N)).map(([e, c]) => evLi(e, D, c, null)).join('')}</ul>${all.length > N ? `<button class="btn sm ghost" id="todayEvMore" style="margin-top:6px">${open ? L('Show fewer', 'Afficher moins') : L(`Show all ${all.length}`, `Tout afficher (${all.length})`)}</button>` : ''}`
     : `<p class="muted" style="margin:4px 0">${L('Nothing logged today yet.', 'Rien de noté aujourd’hui.')}</p>`;
 }
 /** Today tab: the live banner, today's plan, today's entries and today's row on the 24-hour grid. */

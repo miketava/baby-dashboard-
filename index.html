@@ -863,6 +863,8 @@ main{overflow-x:clip}
 .m2ins .ia{font-size:13px!important;font-weight:650}
 .m2ins .ia.good{color:var(--good)!important} .m2ins .ia.bad{color:var(--bad)!important}
 .m2ins .go{font-size:26px;color:var(--faint)}
+.ispark{width:96px;height:30px;flex:none;overflow:visible}.ispark polyline{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.ispark polyline.old{stroke:var(--faint);opacity:.7}.ispark circle{fill:var(--accent)}
+@media (max-width:380px){.ispark{width:70px}}
 
 /* Snackbar (Undo / Edit) */
 .snack{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:95;max-width:520px;margin:0 auto;display:flex;align-items:center;gap:6px;padding:6px 6px 6px 16px;min-height:56px;border-radius:16px;background:#111827;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.3);transform:translateY(140%);opacity:0;transition:transform .28s var(--spring),opacity .2s;overflow:hidden;pointer-events:none}
@@ -964,6 +966,50 @@ main{overflow-x:clip}
   #qlog .linkbtn{display:inline-flex;align-items:center;min-height:44px;min-width:44px;padding:0 8px}
   /* Entries and plan rows a little roomier */
   #todayEv .feed li,#planList .pl-row{min-height:52px}
+}
+
+/* ───────────── V7 phase 2 (2.1): header, touch sizes everywhere, swipe rows, sections ───────────── */
+@media (max-width:720px){
+  /* Header: one tidy row, status pills in a single scrolling line */
+  header.app{padding:8px 10px 6px}
+  header.app h1{font-size:17px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  header.app .actions .btn{min-width:44px;min-height:44px;border-radius:14px}
+  header.app .verpill{min-height:36px}
+  header.app .meta{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  header.app .meta::-webkit-scrollbar{display:none}
+  header.app .meta .pill{flex:none;min-height:30px}
+  #scorePill,#syncInfo{display:none!important}   /* the score is a Home chip */
+  /* Touch sizes in every section */
+  main .card-head > .ibtn,main .card-head > .fbtn,.ibtn,.fbtn{width:44px;height:44px;border-color:transparent;background:var(--panel2)}
+  main .card-head > .fbtn{right:50px}
+  main .card-head:not(:has(> .ibtn)) > .fbtn, main .card-head:has(.sub.sub-i:empty) > .fbtn{right:0}
+  main .card-head:has(> .ibtn, > .fbtn){padding-right:50px;min-height:44px}
+  main .card-head:has(> .ibtn):has(> .fbtn){padding-right:100px}
+  main .card-head:has(.sub.sub-i:empty):has(> .fbtn){padding-right:50px}
+  main .card-head h2,main .card-head h3{font-size:17px}
+  main .btn,main .btn.sm,.modal .btn,.drawer .btn,.drawer .btn.sm{min-height:44px;padding-left:14px;padding-right:14px;font-size:14.5px;border-radius:12px}
+  main .chip,.drawer .chip{min-height:44px;padding:0 14px;font-size:14px}
+  main .seg button,.drawer .seg button{min-height:44px;padding:0 14px;font-size:14.5px}
+  main .seg,.drawer .seg{max-width:100%;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none} main .seg button,.drawer .seg button{white-space:nowrap;flex:none}
+  main input:not([type=checkbox]):not([type=radio]):not([type=range]),main select,main textarea{min-height:44px;font-size:16px}
+  main input[type=checkbox],main input[type=radio]{width:22px;height:22px}
+  main label.switch{min-height:44px;display:flex;align-items:center}
+  .cisq{width:44px;height:52px;font-size:12px}
+  .drawer .btn.icon,.modal .btn.icon{min-width:44px;min-height:44px}
+  main .card{border-radius:18px}
+  main table{font-size:14px} main th,main td{padding:8px 6px}
+  .card .tblwrap,.card .tablewrap{overflow-x:auto}
+  /* Swipe actions on Today's entries */
+  #todayEv .evlist{overflow:hidden}
+  #todayEv .evlist li{position:relative;transition:transform .25s var(--spring),opacity .2s;background:var(--panel)}
+  #todayEv .evlist li .swact{position:absolute;top:0;bottom:0;left:100%;width:152px;display:flex}
+  #todayEv .evlist li .swact button{flex:1;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:20px;background:var(--accent);color:#fff;font-family:inherit;cursor:pointer}
+  #todayEv .evlist li .swact button.del{background:var(--bad)}
+  #todayEv .evlist li .swact small{font-size:12px;font-weight:650}
+  #todayEv .evlist li.sw-gone{opacity:0;transform:translateX(-100%)!important;height:0;padding:0;margin:0;overflow:hidden;transition:all .25s var(--ease)}
+  #todayEv .evlist li{min-height:56px;padding-top:8px;padding-bottom:8px}
+  /* Today's plan rows */
+  #planList .pl-row,#planList li{min-height:52px;font-size:15px}
 }
 @media (prefers-reduced-motion: reduce){
   .pressed,.m2primary:active,.m2second:active,.m2tile:active,.m2big:active,.m2pill:active,.m2chip:active,.m2ins:active{transform:none}
@@ -1450,7 +1496,7 @@ const NEXT_IMPORT = ['settings.v1', 'me.v1', 'reports.v3', 'filter.v1', 'ui.v2',
    1. CONSTANTS & DEFAULTS
    ════════════════════════════════════════════════════════════════════════════ */
 /** Dashboard version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '2.0.0';   // redesign branch (test site): 2.x; main stays 1.x
+const APP_VERSION = '2.1.0';   // redesign branch (test site): 2.x; main stays 1.x
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -1460,6 +1506,15 @@ const REQUIRED_SCRIPT = '1.9';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.1.0', date:'2026-11-28',
+    en:['Bigger touch targets everywhere on phones: every button, chip, tab, field, ⓘ and filter in Sleep, Feeding, Health, Routine, Check-ins, Birth family, Badges, Data, Insights and the day panel is at least 44 px (checked by a test). Tab rows that didn’t fit now scroll sideways instead of wrapping.',
+        'Swipe left on one of Today’s entries for ✏️ Edit and 🗑 Delete. Delete takes it away at once with Undo for 5 seconds.',
+        'Insights cards show a small 14-day chart (the last week darker).',
+        'Slimmer header on phones: one row with the title and buttons, status pills on a single scrolling line; the routine score lives on the Home chips.'],
+    fr:['Cibles plus grandes partout sur téléphone : chaque bouton, pastille, onglet, champ, ⓘ et filtre de Sommeil, Alimentation, Santé, Routine, Bilans, Famille biologique, Badges, Données, Aperçus et du panneau du jour fait au moins 44 px (vérifié par un test). Les rangées d’onglets trop larges défilent de côté au lieu de passer à la ligne.',
+        'Balayez vers la gauche une entrée du jour pour ✏️ Modifier et 🗑 Supprimer. Supprimer la retire tout de suite, avec Annuler pendant 5 secondes.',
+        'Les cartes d’Aperçus montrent un petit graphique sur 14 jours (la dernière semaine plus foncée).',
+        'En-tête plus mince sur téléphone : une rangée avec le titre et les boutons, les pastilles d’état sur une seule ligne qui défile; le score de routine est dans les pastilles de l’Accueil.'] },
   { v:'2.0.0', date:'2026-11-28',
     en:['Baby Next, the mobile-first edition (test site; same Sheet and settings as the current app). On phones, Today opens on a new Home: what’s happening now with a live timer and a ring toward the next nap window, one big button for the most likely next log (Start nap, Woke up, Bedtime; at night Night waking, then Back asleep, with Up for the day beside it), and big tiles for milk, meals, diapers, water and meds.',
         'One-tap logging: a tile opens a small sheet with big buttons (e.g. Wet · Poop · Both, with optional how-wet and consistency) and saves on tap. Every quick log shows Undo and Edit for 5 seconds.',
@@ -4812,9 +4867,9 @@ function renderTodayEntries(){
   const D = todayIdx(), m = DAYS.get(D), hid = new Set();   // Today ignores the filter bar
   const carry = DATA.events.filter(e => e.t != null && e.d < D && e.t > D * DAY && !hid.has(e.cat));
   const own = (m?.evs || []).filter(e => !hid.has(e.cat)).sort((a, b) => (b.allDay ? -1 : 0) - (a.allDay ? -1 : 0) || b.s - a.s);
-  const all = [...own.map(e => [e, false]), ...carry.map(e => [e, true])], open = !!UI.todayEvAll, N = 8;
+  const all = [...own.map(e => [e, false]), ...carry.map(e => [e, true])].filter(([e]) => !SW_PENDING.has(swKey(e))), open = !!UI.todayEvAll, N = 8;   // V7: swipe-deleted rows wait out their undo window hidden
   $('#todayEvSub').textContent = all.length ? L(`${all.length} entr${all.length === 1 ? 'y' : 'ies'} · newest first · ✏️ or press and hold to fix one`, `${plural(all.length, 'entrée', 'entrées', 'entrée', 'entrées')} · les plus récentes d’abord · ✏️ ou appui long pour corriger`) : '';
-  box.innerHTML = all.length ? `<ul class="evlist">${(open ? all : all.slice(0, N)).map(([e, c]) => evLi(e, D, c, null)).join('')}</ul>${all.length > N ? `<button class="btn sm ghost" id="todayEvMore" style="margin-top:6px">${open ? L('Show fewer', 'Afficher moins') : L(`Show all ${all.length}`, `Tout afficher (${all.length})`)}</button>` : ''}`
+  box.innerHTML = all.length ? `<ul class="evlist" data-noswipe>${(open ? all : all.slice(0, N)).map(([e, c]) => evLi(e, D, c, null)).join('')}</ul>${all.length > N ? `<button class="btn sm ghost" id="todayEvMore" style="margin-top:6px">${open ? L('Show fewer', 'Afficher moins') : L(`Show all ${all.length}`, `Tout afficher (${all.length})`)}</button>` : ''}`
     : `<p class="muted" style="margin:4px 0">${L('Nothing logged today yet.', 'Rien de noté aujourd’hui.')}</p>`;
 }
 /** Today tab: the live banner, today's plan, today's entries and today's row on the 24-hour grid. */
@@ -10051,6 +10106,15 @@ function cardSwipe(root){
    Tapping a card opens the full section as it is today.
    ════════════════════════════════════════════════════════════════════════════ */
 function wk(k, off = 0, f = d => d[k]){ const T0 = todayIdx(), ds = [...DAYS.values()].filter(d => d.D < T0 - off && d.D >= T0 - off - 7); const v = ds.map(f).filter(x => x != null && isFinite(x)); return v.length ? mean(v) : null; }
+/** 14-day sparkline (SVG): one point per day, gaps where nothing was logged; the last 7 days drawn darker. */
+function spark(f){
+  const T0 = todayIdx(), v = []; for (let D = T0 - 14; D < T0; D++) { const d = DAYS.get(D); const x = d ? f(d) : null; v.push(x != null && isFinite(x) ? x : null); }
+  const pts = v.map((x, i) => [i, x]).filter(p => p[1] != null); if (pts.length < 3) return '';
+  const lo = Math.min(...pts.map(p => p[1])), hi = Math.max(...pts.map(p => p[1])), W = 96, H = 30, X = i => 3 + i / 13 * (W - 6), Y = x => hi === lo ? H / 2 : H - 4 - (x - lo) / (hi - lo) * (H - 8);
+  const seg = (from, to) => pts.filter(p => p[0] >= from && p[0] <= to).map(p => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ');
+  const last = pts[pts.length - 1];
+  return `<svg class="ispark" viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline points="${seg(0, 7)}" class="old"/><polyline points="${seg(6, 13)}"/><circle cx="${X(last[0]).toFixed(1)}" cy="${Y(last[1]).toFixed(1)}" r="2.6"/></svg>`;
+}
 function insArrow(cur, prev, better, tol, fmt){
   if (cur == null || prev == null) return '';
   const d = cur - prev; if (Math.abs(d) < tol) return `<span class="ia">＝ ${L('same as last week', 'comme la semaine passée')}</span>`;
@@ -10058,20 +10122,20 @@ function insArrow(cur, prev, better, tol, fmt){
   return `<span class="ia${good}">${d > 0 ? '▲' : '▼'} ${fmt(Math.abs(d))} ${L('vs last week', 'vs semaine passée')}</span>`;
 }
 function insightCards(){
-  const out = [], card = (v, ic, title, big, sub, extra = '') => out.push({ v, html: `<button type="button" class="m2ins" data-goview="${v}"><span class="e">${ic}</span><span class="tx"><small>${title}</small><b>${big}</b>${sub ? `<span>${sub}</span>` : ''}${extra}</span><span class="go">›</span></button>` });
+  const out = [], card = (v, ic, title, big, sub, extra = '', sp = '') => out.push({ v, html: `<button type="button" class="m2ins" data-goview="${v}"><span class="e">${ic}</span><span class="tx"><small>${title}</small><b>${big}</b>${sub ? `<span>${sub}</span>` : ''}${extra}</span>${sp}<span class="go">›</span></button>` });
   const nav = new Set(NAV().map(t => t.v));
   // Sleep
   const s24 = wk('total24', 0, d => d.complete24 ? d.total24 : null), s24p = wk('total24', 7, d => d.complete24 ? d.total24 : null), wk1 = wk('wakings'), wk0 = wk('wakings', 7);
   card('sleep', '😴', L('Sleep', 'Sommeil'), s24 != null ? L(`${fmtDur(Math.round(s24 / 5) * 5)} a day`, `${fmtDur(Math.round(s24 / 5) * 5)} par jour`) : L('Not enough nights yet', 'Pas encore assez de nuits'),
-    wk1 != null ? L(`${(Math.round(wk1 * 10) / 10).toLocaleString(LOC())} wakings a night`, `${(Math.round(wk1 * 10) / 10).toLocaleString(LOC())} réveils par nuit`) : '', insArrow(s24, s24p, 1, 15, fmtDur));
+    wk1 != null ? L(`${(Math.round(wk1 * 10) / 10).toLocaleString(LOC())} wakings a night`, `${(Math.round(wk1 * 10) / 10).toLocaleString(LOC())} réveils par nuit`) : '', insArrow(s24, s24p, 1, 15, fmtDur), spark(d => d.complete24 ? d.total24 : null));
   // Feeding
   if (nav.has('nutrition')) { const mk = wk('milk'), mkp = wk('milk', 7), ac = wk('accept'), fc = mod('newborn') ? wk('feedCount') : null;
     card('nutrition', '🍼', L('Feeding', 'Alimentation'), fc != null ? L(`${Math.round(fc * 10) / 10} feeds a day`, `${Math.round(fc * 10) / 10} boires par jour`) : mk != null ? L(`${fmtOz(mk)} of milk a day`, `${fmtOz(mk)} de lait par jour`) : L('Nothing logged this week', 'Rien de noté cette semaine'),
-      ac != null ? L(`${Math.round(ac * 100)}% of meals eaten well`, `${Math.round(ac * 100)} % des repas bien mangés`) : '', insArrow(mk, mkp, 0, metric() ? 30 / OZ_ML : 1, fmtOz)); }
+      ac != null ? L(`${Math.round(ac * 100)}% of meals eaten well`, `${Math.round(ac * 100)} % des repas bien mangés`) : '', insArrow(mk, mkp, 0, metric() ? 30 / OZ_ML : 1, fmtOz), spark(d => fc != null ? d.feedCount : d.milk)); }
   // Routine
   if (nav.has('patterns') && mod('schedule')) { const sc = wk('score', 0, d => d.score?.score), scp = wk('score', 7, d => d.score?.score), tr = trendAlerts().filter(x => !x.acked);
     card('patterns', '📊', mod('visits') ? L('Routine & visits', 'Routine et visites') : L('Routine', 'Routine'), sc != null ? L(`Score ${Math.round(sc)} on average`, `Score moyen ${Math.round(sc)}`) : L('No score yet', 'Pas encore de score'),
-      tr.length ? `📈 ${esc(tr[0].text)}` : L('Nothing unusual to watch', 'Rien d’inhabituel à surveiller'), insArrow(sc, scp, 1, 3, v => Math.round(v))); }
+      tr.length ? `📈 ${esc(tr[0].text)}` : L('Nothing unusual to watch', 'Rien d’inhabituel à surveiller'), insArrow(sc, scp, 1, 3, v => Math.round(v)), spark(d => d.score?.score)); }
   // Health & growth
   if (nav.has('health')) { const w = DATA.events.filter(e => e.mk === 'weight' && e.mv != null).sort((a, b) => a.s - b.s).pop(), dob = dobIdx(), pc = w && dob != null ? percentileOf('weight', w.d - dob, w.mv) : null;
     const vx = vaxStatus()?.find(x => !x.got && x.due >= todayIdx() - 60), wet = wk('wet'), poo = wk('poop');
@@ -10095,6 +10159,49 @@ function renderInsights(){
     <div class="m2inslist">${insightCards().map(c => c.html).join('')}</div>`;
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-insrep]')) openReport(); if (e.target.closest('[data-insdoc]')) { const a = nextDocAppt(); openDoctorReport(a?.id || null); } });
+/* ════════════════════════════════════════════════════════════════════════════
+   V7 phase 2 — swipe left on one of Today's entries (phones) for ✏️ Edit and 🗑 Delete.
+   Delete hides the row at once and waits 5 s with Undo before removing it from the Sheet.
+   ════════════════════════════════════════════════════════════════════════════ */
+const SW_W = 152;   // width of the revealed actions
+const SW_PENDING = new Set();   // entries deleted but still inside their undo window (cat|start), kept out of the list
+const swKey = e => `${e.cat}|${e.s}`;
+function closeSwipes(except){ $$('#todayEv li.sw-open').forEach(li => { if (li !== except) { li.classList.remove('sw-open'); li.style.transform = ''; } }); }
+function swipeRows(root){
+  let li = null, x0 = 0, y0 = 0, dx = 0, mode = null, base = 0;
+  root.addEventListener('touchstart', e => {
+    li = e.target.closest('li[data-ev]'); if (!li || e.target.closest('.swact') || viewOnly()) { li = null; return; }
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; mode = null; base = li.classList.contains('sw-open') ? -SW_W : 0;
+    if (!li.querySelector('.swact')) li.insertAdjacentHTML('beforeend', `<div class="swact" aria-hidden="true"><button type="button" data-swedit="${li.dataset.ev}">✏️<small>${L('Edit', 'Modifier')}</small></button><button type="button" class="del" data-swdel="${li.dataset.ev}">🗑<small>${L('Delete', 'Supprimer')}</small></button></div>`);
+  }, { passive: true });
+  root.addEventListener('touchmove', e => {
+    if (!li) return; const mx = e.touches[0].clientX - x0, my = e.touches[0].clientY - y0;
+    if (!mode) { if (Math.abs(mx) > 10 && Math.abs(mx) > Math.abs(my) * 1.4) { mode = 'x'; closeSwipes(li); } else if (Math.abs(my) > 10) { mode = 'y'; return; } else return; }
+    if (mode !== 'x') return;
+    dx = Math.max(-SW_W - 30, Math.min(0, base + mx)); li.style.transition = 'none'; li.style.transform = `translateX(${dx}px)`;
+  }, { passive: true });
+  root.addEventListener('touchend', () => {
+    if (!li || mode !== 'x') { li = null; return; }
+    li.style.transition = ''; const open = dx < -SW_W / 2;
+    li.classList.toggle('sw-open', open); li.style.transform = open ? `translateX(${-SW_W}px)` : '';
+    if (open) haptic(5); li = null;
+  });
+  root.addEventListener('click', e => {
+    const ed = e.target.closest('[data-swedit]'), del = e.target.closest('[data-swdel]');
+    if (ed) { e.stopPropagation(); closeSwipes(); return openEdit(evById(ed.dataset.swedit)); }
+    if (del) { e.stopPropagation(); return swipeDelete(del.closest('li'), evById(del.dataset.swdel)); }
+    if (e.target.closest('li.sw-open')) { e.stopPropagation(); closeSwipes(); }
+  }, true);
+}
+function swipeDelete(li, ev){
+  if (!ev) return; const mine = ev.local && ev.localId && QUEUE.some(q => q.id === ev.localId && q.op === 'append'), why = mine ? '' : editBlock(ev);   // entries logged on this device can always be taken back if (why) { closeSwipes(); return toast(why, true); }
+  haptic(20); li.classList.add('sw-gone'); SW_PENDING.add(swKey(ev));
+  snack(`🗑 ${esc(L(`${catL(ev.cat)} ${ev.allDay ? '' : fmtTime(ev.st)} deleted`, `${catL(ev.cat)} ${ev.allDay ? '' : fmtTime(ev.st)} supprimé`))}`, {
+    commit: () => { SW_PENDING.delete(swKey(ev)); saveQuickOp('delete', {}, { rowNum: ev.sheetRow, match: ev.match, localId: ev.local ? ev.localId : null }); },
+    undo: () => { SW_PENDING.delete(swKey(ev)); renderTodayEntries(); },
+  });
+}
+{ const box = $('#todayEv'); if (box) swipeRows(box); }
 /* ── V7 phase 1 wiring: Home, mini sheets, snackbar, press feedback ── */
 (() => {
   const home = $('#m2home');

@@ -8,6 +8,13 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v2.1.0 — 2026-11-28 · Baby Next (redesign, phase 2 part 1) · Apps Script v1.9 (no script change)
+
+- **Touch sizes in every section (phones):** buttons (including the small ones), chips, segmented tabs, fields, switches, the ⓘ and filter buttons, check-in day squares and the day panel's ‹ › ✕ are at least 44 px; text fields 16 px. Segmented tabs that don't fit scroll sideways instead of wrapping. `tests/smoke.py` audits every section (Timeline excepted, phase 3) and the day panel for both demo families.
+- **Swipe actions on Today's entries:** swipe left for ✏️ Edit / 🗑 Delete. Delete hides the entry at once (it stays hidden through refreshes) and removes it from the Sheet after the 5-second Undo window, or at once if the app goes to the background. Entries logged on this device and not yet sent can always be taken back.
+- **Insights:** a 14-day sparkline on Sleep, Feeding and Routine (the 7 days before in grey, the last 7 in colour).
+- **Header (phones):** one row (title, Refresh, Settings, version at 44 px), status pills on a single scrolling line; the score pill and last-sync text are hidden (the score is a Home chip).
+
 ## v2.0.0 — 2026-11-28 · **Baby Next** (redesign branch → test site `miketava.github.io/baby-dashboard-next/`) · Apps Script v1.9 (no script change)
 
 Versions **2.x** are the mobile-first redesign (spec: `docs/V7-spec-mobile-first-redesign.md`), built on the `redesign` branch and published to the test site; `main` stays **1.x**. Phases: 2.0 Home and one-tap logging, 2.1 analysis sections and lists, 2.2 phone Timeline, 2.3 Settings / wizard / reports and wide screens. Fixes from `main` merged in bump the patch number.

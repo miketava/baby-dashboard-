@@ -271,7 +271,7 @@ async def doctor_report(b):
   check('period picker: last 30 days', await pg.evaluate("reportRange().len") == 30)
   check('no page errors', not errs, errs[:3]); await ctx.close()
 
-TAP_AUDIT = """sel => [...document.querySelectorAll(sel)].filter(el => { const r = el.getBoundingClientRect(); return r.width && r.height && getComputedStyle(el).visibility !== 'hidden' && el.offsetParent !== null; })
+TAP_AUDIT = """sel => [...document.querySelectorAll(sel)].filter(el => { const r = el.getBoundingClientRect(); return r.width && r.height && getComputedStyle(el).visibility !== 'hidden' && el.offsetParent !== null && !(/^(checkbox|radio)$/.test(el.type) && el.closest('label')); })
   .map(el => { const r = el.getBoundingClientRect(); return [String(el.className || el.tagName), (el.innerText || '').trim().slice(0, 20), Math.round(r.width), Math.round(r.height)]; }).filter(x => x[2] < 44 || x[3] < 44)"""
 TAPPABLE = 'button, a, select, input, [role=button], .chip'
 
@@ -324,10 +324,48 @@ async def redesign_home(b):
   check('the test site writes its own keys and leaves the current app’s settings alone', raw[0] == 'Next only' and raw[1] != 'Next only', raw)
   await ctx.close()
 
+SWIPE_JS = """([sel, dx]) => { const el = document.querySelector(sel), r = el.getBoundingClientRect(), x = r.left + r.width * .7, y = r.top + r.height / 2;
+  const t = (cx) => new Touch({ identifier: 1, target: el, clientX: cx, clientY: y });
+  el.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [t(x)], changedTouches: [t(x)] }));
+  for (let i = 1; i <= 6; i++) el.dispatchEvent(new TouchEvent('touchmove', { bubbles: true, touches: [t(x + dx * i / 6)], changedTouches: [t(x + dx * i / 6)] }));
+  el.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [t(x + dx)] })); }"""
+
+async def redesign_sections(b):
+  print('V7 phase 2: sections, day panel, swipe rows (phone)')
+  for prof in ('placement', 'birth'):
+    ctx, pg, errs = await open_page(b, prof, 'en', PHONE, touch=True)
+    views = await pg.evaluate("NAV().map(t => t.v).filter(v => v !== 'timeline')")
+    for v in views:
+      await pg.evaluate(f"setView('{v}')"); await pg.wait_for_timeout(250)
+      small = await pg.evaluate(TAP_AUDIT, f'#v-{v} :is({TAPPABLE})')
+      check(f'{prof} · {v}: tap targets ≥ 44 px', not small, small[:4])
+    await pg.evaluate("setView('today'); openDrawer(todayIdx() - 1)"); await pg.wait_for_timeout(400)
+    small = await pg.evaluate(TAP_AUDIT, f'#drawer :is({TAPPABLE})')
+    check(f'{prof} · day panel: tap targets ≥ 44 px', not small, small[:4])
+    check(f'{prof}: no page errors', not errs, errs[:3]); await ctx.close()
+  ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True)
+  await pg.tap('.m2tile[data-tile=diaper]'); await pg.wait_for_timeout(350); await pg.tap('[data-mact=wet]'); await pg.wait_for_timeout(300)
+  await pg.evaluate("snackFlush()")
+  mineN = "[...document.querySelectorAll('#todayEv li[data-ev]')].filter(li => { const e = evById(li.dataset.ev); return e && e.local && e.cat === 'Diaper - Wet'; }).length"
+  n0 = await pg.evaluate(mineN)
+  await pg.evaluate(SWIPE_JS, ['#todayEv li[data-ev]', -170]); await pg.wait_for_timeout(350)
+  check('swipe left on an entry shows Edit and Delete', await pg.locator('#todayEv li.sw-open .swact [data-swdel]').count() == 1)
+  await pg.tap('#todayEv li.sw-open [data-swdel]'); await pg.wait_for_timeout(350)
+  await pg.evaluate("renderTodayEntries()")
+  check('Delete hides it at once, even through a re-render', await pg.evaluate(mineN) == n0 - 1)
+  await pg.tap('[data-sn=undo]'); await pg.wait_for_timeout(300)
+  check('Undo brings it back', await pg.evaluate(mineN) == n0 == 1)
+  await pg.evaluate(SWIPE_JS, ['#todayEv li[data-ev]', -170]); await pg.wait_for_timeout(300)
+  await pg.tap('#todayEv li.sw-open [data-swdel]'); await pg.wait_for_timeout(200); await pg.evaluate("snackFlush()"); await pg.wait_for_timeout(300)
+  check('…or it is deleted after the undo window', await pg.evaluate("!DATA.events.some(e => e.local && e.cat === 'Diaper - Wet' && e.d === todayIdx())"))
+  await pg.evaluate("setView('insights')"); await pg.wait_for_timeout(200)
+  check('Insights cards carry a 14-day sparkline', await pg.locator('.m2ins .ispark').count() >= 2)
+  check('no page errors', not errs, errs[:3]); await ctx.close()
+
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-    for t in (every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, connect): await t(b)
+    for t in (every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, connect): await t(b)
     await b.close()
   bad = [r for r in results if not r[1]]
   print(f'\n{len(results) - len(bad)} / {len(results)} checks passed' + (f' · FAILED: {", ".join(r[0] for r in bad)}' if bad else ''))

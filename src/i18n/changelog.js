@@ -1,6 +1,15 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.1.0', date:'2026-11-28',
+    en:['Bigger touch targets everywhere on phones: every button, chip, tab, field, ⓘ and filter in Sleep, Feeding, Health, Routine, Check-ins, Birth family, Badges, Data, Insights and the day panel is at least 44 px (checked by a test). Tab rows that didn’t fit now scroll sideways instead of wrapping.',
+        'Swipe left on one of Today’s entries for ✏️ Edit and 🗑 Delete. Delete takes it away at once with Undo for 5 seconds.',
+        'Insights cards show a small 14-day chart (the last week darker).',
+        'Slimmer header on phones: one row with the title and buttons, status pills on a single scrolling line; the routine score lives on the Home chips.'],
+    fr:['Cibles plus grandes partout sur téléphone : chaque bouton, pastille, onglet, champ, ⓘ et filtre de Sommeil, Alimentation, Santé, Routine, Bilans, Famille biologique, Badges, Données, Aperçus et du panneau du jour fait au moins 44 px (vérifié par un test). Les rangées d’onglets trop larges défilent de côté au lieu de passer à la ligne.',
+        'Balayez vers la gauche une entrée du jour pour ✏️ Modifier et 🗑 Supprimer. Supprimer la retire tout de suite, avec Annuler pendant 5 secondes.',
+        'Les cartes d’Aperçus montrent un petit graphique sur 14 jours (la dernière semaine plus foncée).',
+        'En-tête plus mince sur téléphone : une rangée avec le titre et les boutons, les pastilles d’état sur une seule ligne qui défile; le score de routine est dans les pastilles de l’Accueil.'] },
   { v:'2.0.0', date:'2026-11-28',
     en:['Baby Next, the mobile-first edition (test site; same Sheet and settings as the current app). On phones, Today opens on a new Home: what’s happening now with a live timer and a ring toward the next nap window, one big button for the most likely next log (Start nap, Woke up, Bedtime; at night Night waking, then Back asleep, with Up for the day beside it), and big tiles for milk, meals, diapers, water and meds.',
         'One-tap logging: a tile opens a small sheet with big buttons (e.g. Wet · Poop · Both, with optional how-wet and consistency) and saves on tap. Every quick log shows Undo and Edit for 5 seconds.',

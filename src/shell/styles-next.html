@@ -17,6 +17,8 @@
 .m2ins .ia{font-size:13px!important;font-weight:650}
 .m2ins .ia.good{color:var(--good)!important} .m2ins .ia.bad{color:var(--bad)!important}
 .m2ins .go{font-size:26px;color:var(--faint)}
+.ispark{width:96px;height:30px;flex:none;overflow:visible}.ispark polyline{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.ispark polyline.old{stroke:var(--faint);opacity:.7}.ispark circle{fill:var(--accent)}
+@media (max-width:380px){.ispark{width:70px}}
 
 /* Snackbar (Undo / Edit) */
 .snack{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:95;max-width:520px;margin:0 auto;display:flex;align-items:center;gap:6px;padding:6px 6px 6px 16px;min-height:56px;border-radius:16px;background:#111827;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.3);transform:translateY(140%);opacity:0;transition:transform .28s var(--spring),opacity .2s;overflow:hidden;pointer-events:none}
@@ -118,6 +120,50 @@
   #qlog .linkbtn{display:inline-flex;align-items:center;min-height:44px;min-width:44px;padding:0 8px}
   /* Entries and plan rows a little roomier */
   #todayEv .feed li,#planList .pl-row{min-height:52px}
+}
+
+/* ───────────── V7 phase 2 (2.1): header, touch sizes everywhere, swipe rows, sections ───────────── */
+@media (max-width:720px){
+  /* Header: one tidy row, status pills in a single scrolling line */
+  header.app{padding:8px 10px 6px}
+  header.app h1{font-size:17px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  header.app .actions .btn{min-width:44px;min-height:44px;border-radius:14px}
+  header.app .verpill{min-height:36px}
+  header.app .meta{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  header.app .meta::-webkit-scrollbar{display:none}
+  header.app .meta .pill{flex:none;min-height:30px}
+  #scorePill,#syncInfo{display:none!important}   /* the score is a Home chip */
+  /* Touch sizes in every section */
+  main .card-head > .ibtn,main .card-head > .fbtn,.ibtn,.fbtn{width:44px;height:44px;border-color:transparent;background:var(--panel2)}
+  main .card-head > .fbtn{right:50px}
+  main .card-head:not(:has(> .ibtn)) > .fbtn, main .card-head:has(.sub.sub-i:empty) > .fbtn{right:0}
+  main .card-head:has(> .ibtn, > .fbtn){padding-right:50px;min-height:44px}
+  main .card-head:has(> .ibtn):has(> .fbtn){padding-right:100px}
+  main .card-head:has(.sub.sub-i:empty):has(> .fbtn){padding-right:50px}
+  main .card-head h2,main .card-head h3{font-size:17px}
+  main .btn,main .btn.sm,.modal .btn,.drawer .btn,.drawer .btn.sm{min-height:44px;padding-left:14px;padding-right:14px;font-size:14.5px;border-radius:12px}
+  main .chip,.drawer .chip{min-height:44px;padding:0 14px;font-size:14px}
+  main .seg button,.drawer .seg button{min-height:44px;padding:0 14px;font-size:14.5px}
+  main .seg,.drawer .seg{max-width:100%;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none} main .seg button,.drawer .seg button{white-space:nowrap;flex:none}
+  main input:not([type=checkbox]):not([type=radio]):not([type=range]),main select,main textarea{min-height:44px;font-size:16px}
+  main input[type=checkbox],main input[type=radio]{width:22px;height:22px}
+  main label.switch{min-height:44px;display:flex;align-items:center}
+  .cisq{width:44px;height:52px;font-size:12px}
+  .drawer .btn.icon,.modal .btn.icon{min-width:44px;min-height:44px}
+  main .card{border-radius:18px}
+  main table{font-size:14px} main th,main td{padding:8px 6px}
+  .card .tblwrap,.card .tablewrap{overflow-x:auto}
+  /* Swipe actions on Today's entries */
+  #todayEv .evlist{overflow:hidden}
+  #todayEv .evlist li{position:relative;transition:transform .25s var(--spring),opacity .2s;background:var(--panel)}
+  #todayEv .evlist li .swact{position:absolute;top:0;bottom:0;left:100%;width:152px;display:flex}
+  #todayEv .evlist li .swact button{flex:1;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:20px;background:var(--accent);color:#fff;font-family:inherit;cursor:pointer}
+  #todayEv .evlist li .swact button.del{background:var(--bad)}
+  #todayEv .evlist li .swact small{font-size:12px;font-weight:650}
+  #todayEv .evlist li.sw-gone{opacity:0;transform:translateX(-100%)!important;height:0;padding:0;margin:0;overflow:hidden;transition:all .25s var(--ease)}
+  #todayEv .evlist li{min-height:56px;padding-top:8px;padding-bottom:8px}
+  /* Today's plan rows */
+  #planList .pl-row,#planList li{min-height:52px;font-size:15px}
 }
 @media (prefers-reduced-motion: reduce){
   .pressed,.m2primary:active,.m2second:active,.m2tile:active,.m2big:active,.m2pill:active,.m2chip:active,.m2ins:active{transform:none}
