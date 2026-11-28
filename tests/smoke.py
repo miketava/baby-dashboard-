@@ -391,10 +391,38 @@ async def translations(b):
   check('the setting turns it off', await pg.locator('#todayEv .trm').count() == 0)
   check('no page errors', not errs, errs[:3]); await ctx.close()
 
+async def redesign_timeline(b):
+  print('V7 phase 3: Timeline day view (phone)')
+  for prof in PROFILES:
+    for lang in ('en', 'fr'):
+      ctx, pg, errs = await open_page(b, prof, lang, PHONE, touch=True)
+      await pg.evaluate("setView('timeline')"); await pg.wait_for_timeout(300)
+      ok = await pg.evaluate("document.body.classList.contains('tl-day') && !!$('#dayView .dvag') && getComputedStyle($('#tlGridCard')).display === 'none'")
+      check(f'{prof} · {lang}: Timeline opens on today as a day view', ok and not errs, errs[:2])
+      await ctx.close()
+  ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True)
+  await pg.evaluate("setView('timeline')"); await pg.wait_for_timeout(300)
+  T0 = await pg.evaluate("todayIdx()")
+  await pg.tap('[data-dvgo="-1"]'); await pg.wait_for_timeout(500)
+  check('‹ goes to yesterday', await pg.evaluate("dvDay()") == T0 - 1 and 'Yesterday' in await pg.inner_text('#dayView h2'))
+  await pg.evaluate(SWIPE_JS, ['#dayView .dvag', 160]); await pg.wait_for_timeout(500)
+  check('swiping right goes back another day', await pg.evaluate("dvDay()") == T0 - 2)
+  check('the day has blocks and instant markers', await pg.locator('#dayView .dvb').count() > 3 and await pg.locator('#dayView .dvm').count() > 0)
+  await pg.locator('#dayView .dvb').first.tap(); await pg.wait_for_timeout(400)
+  check('tapping a block shows its details in a sheet', await pg.is_visible('#m2sheet.on .dvinfo') and await pg.locator('#m2sheet [data-dvopen]').count() == 1)
+  await pg.tap('#m2sheet [data-dvopen]'); await pg.wait_for_timeout(500)
+  check('…with Open the day', await pg.evaluate("$('#drawer').classList.contains('on')"))
+  await pg.evaluate("closeDrawer()"); await pg.wait_for_timeout(200)
+  small = await pg.evaluate(TAP_AUDIT, '#dayView :is(.dvmode button, .dvnav button, .dvchips button)')
+  check('day view controls ≥ 44 px', not small, small[:3])
+  await pg.tap('[data-dvmode=grid]'); await pg.wait_for_timeout(300)
+  check('All days switches back to the 24-hour grid', await pg.evaluate("!document.body.classList.contains('tl-day') && getComputedStyle($('#tlGridCard')).display !== 'none' && $$('#timeline .tl-row').length > 3"))
+  check('no page errors', not errs, errs[:3]); await ctx.close()
+
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-    for t in (every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, translations, connect): await t(b)
+    for t in (every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, translations, connect): await t(b)
     await b.close()
   bad = [r for r in results if not r[1]]
   print(f'\n{len(results) - len(bad)} / {len(results)} checks passed' + (f' · FAILED: {", ".join(r[0] for r in bad)}' if bad else ''))

@@ -1,0 +1,95 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   V7 phase 3 (2.2) — Timeline on phones: one day at a time, hours top to bottom, blocks you can tap.
+   ‹ › or a sideways swipe change the day; Day / Grid switches back to the 24-hour grid (rows or columns) as before.
+   Uses the same segments as the grid (daySegments: midnight split, lanes, wakings drawn inside the night) and the
+   same filters (funnel on the card).
+   ════════════════════════════════════════════════════════════════════════════ */
+const DV_H = 46;                 // pixels per hour
+let DV_SCROLLED = null;          // the day we last scrolled to (so 30-second refreshes don't jump the page)
+const dvPhone = () => innerWidth <= 720;
+const dvOn = () => dvPhone() && (UI.tlMode || 'day') === 'day' && !(multiKid() && S.kidView === 'all') && !(TOUR && TOUR.steps[TOUR.i]?.tab === 'timeline' && !TOUR.steps[TOUR.i].dayview);   // the tour shows the grid for its grid steps
+function dvDay(){ const T0 = todayIdx(), first = dataSpan()[0] ?? T0; let D = UI.tlDay ?? T0; return Math.max(first, Math.min(T0, D)); }
+const dvLabel = D => { const T0 = todayIdx(); return D === T0 ? L('Today', 'Aujourd’hui') : D === T0 - 1 ? L('Yesterday', 'Hier') : fmtDay(D, { weekday: 'long' }); };
+
+function renderDayView(){
+  const box = $('#dayView'); if (!box) return;
+  document.body.classList.toggle('tl-day', dvOn());
+  if (!dvPhone()) { if (box.innerHTML) box.innerHTML = ''; return; }
+  const mode = `<div class="seg dvmode" role="group" aria-label="${esc(L('Timeline layout', 'Disposition'))}"><button type="button" data-dvmode="day" class="${dvOn() ? 'on' : ''}">${L('Day', 'Jour')}</button><button type="button" data-dvmode="grid" class="${dvOn() ? '' : 'on'}">${L('All days', 'Tous les jours')}</button></div>`;
+  if (!dvOn()) { box.innerHTML = mode; return; }
+  const D = dvDay(), T0 = todayIdx(), first = dataSpan()[0] ?? T0, m = DAYS.get(D);
+  const { segs, marks, links } = daySegments(D);
+  const y = min => (min / 60 * DV_H).toFixed(1);
+  const hours = Array.from({ length: 25 }, (_, h) => `<div class="dvh" style="top:${y(h * 60)}px"><span>${h < 24 ? pad(h) + ':00' : ''}</span></div>`).join('');
+  const blocks = segs.map(sg => {
+    const e = sg.e, top = sg.x0, h = Math.max(20, (sg.x1 - sg.x0) / 60 * DV_H), n = sg.n || 1, lane = sg.lane || 0, col = catColor(e.cat);
+    const inner = !!sg.host, tall = h >= 40;
+    const time = `${fmtTime(Math.max(e.s, D * DAY) - D * DAY)}${e.t != null ? '–' + (e.ongoing ? L('now', 'maint.') : fmtTime(Math.min(e.t, (D + 1) * DAY) - D * DAY)) : ''}`;
+    return `<button type="button" class="dvb${inner ? ' in' : ''}${e.ongoing ? ' live' : ''}${sg.cl ? ' cl' : ''}${sg.cr ? ' cr' : ''}" data-dvev="${e.id}" style="top:${y(top)}px;height:${h.toFixed(1)}px;--l:${lane};--n:${n};--c:${col}">
+      <span class="dvt">${cat(e.cat).icon}${tall || (sg.x1 - sg.x0) >= 25 ? ` <b>${esc(catL(e.cat))}</b>` : ''}</span>${tall ? `<small>${time}${isSleep(e) && e.so > e.s && !sg.cl ? ` · ${L('asleep', 'endormie')} ${fmtTime((e.so - e.d * DAY) % DAY)}` : ''}</small>` : ''}</button>`; }).join('');
+  // instant entries: icons in the right-hand column; ones closer than 26 px share the row side by side
+  let lastY = -99, slot = 0;
+  const mk = marks.slice().sort((a, b) => a.x - b.x).map(k => { const py = k.x / 60 * DV_H; slot = py - lastY < 26 ? slot + 1 : 0; if (!slot) lastY = py;
+    return `<button type="button" class="dvm" data-dvev="${k.e.id}" style="top:${(py - 13).toFixed(1)}px;--s:${Math.min(slot, 2)}" title="${esc(catL(k.e.cat) + ' ' + fmtTime(k.x))}">${cat(k.e.cat).icon}</button>`; }).join('');
+  const lk = links.map(k => `<i class="dvlink" style="top:${y(k.x0)}px;height:${Math.max(2, (k.x1 - k.x0) / 60 * DV_H).toFixed(1)}px"></i><button type="button" class="dvm" data-dvev="${k.e.id}" style="top:${(k.x0 / 60 * DV_H - 13).toFixed(1)}px;--s:0">💬</button>`).join('');
+  const now = D === T0 ? `<div class="dvnow" style="top:${y(nowMin())}px"><span>${fmtTime(nowMin())}</span></div>` : '';
+  const sc = m?.score?.score ?? (D === T0 && m && mod('schedule') ? scoreDay(m)?.score : null);
+  const chip = (v, l) => v ? `<span class="dvc"><b>${v}</b><small>${l}</small></span>` : '';
+  const chips = m ? [
+    m.nightKnown ? chip(fmtDur(m.nightSleep), L('night', 'nuit')) : '',
+    m.napCount || m.daySleep ? chip(`${m.napCount || 0} · ${fmtDur(m.daySleep || 0)}`, L('naps', 'siestes')) : '',
+    m.milk != null ? chip(fmtOz(m.milk), L('milk', 'lait')) : '',
+    mod('diapers') && (m.wet || m.poop) ? chip(`${m.wet || 0} · ${m.poop || 0}`, L('wet · dirty', 'pipi · caca')) : '',
+    sc != null ? `<button type="button" class="dvc score ${scoreTone(sc)}" data-dvday="${D}"><b>${sc}</b><small>${L('score', 'score')}</small></button>` : '',
+  ].join('') : '';
+  box.innerHTML = `${mode}
+    <div class="card dvcard" data-noswipe>
+      <div class="card-head"><div><h2>${esc(dvLabel(D))}</h2><div class="sub">${L('Tap a block for details and to edit · swipe sideways or ‹ › for other days · the funnel hides categories', 'Touchez un bloc pour les détails et pour modifier · glissez de côté ou ‹ › pour les autres jours · l’entonnoir masque des catégories')}</div></div></div>
+      <div class="dvnav"><button type="button" class="btn" data-dvgo="-1" ${D <= first ? 'disabled' : ''} aria-label="${esc(L('Previous day', 'Jour précédent'))}">‹</button>
+        <button type="button" class="dvdate" data-dvday="${D}">${esc(fmtDay(D, { weekday: 'short', month: 'long', day: 'numeric' }))}</button>
+        <button type="button" class="btn" data-dvgo="1" ${D >= T0 ? 'disabled' : ''} aria-label="${esc(L('Next day', 'Jour suivant'))}">›</button></div>
+      ${chips ? `<div class="dvchips">${chips}</div>` : ''}
+      <div class="dvag" style="height:${y(24 * 60)}px">${hours}${blocks}${lk}${mk}${now}${segs.length || marks.length ? '' : `<p class="dvempty">${L('Nothing logged this day', 'Rien de noté ce jour-là')}</p>`}</div>
+    </div>`;
+  if (DV_SCROLLED !== D) {   // bring the useful part into view once per day shown: now, or the morning
+    DV_SCROLLED = D;
+    const ag = box.querySelector('.dvag'), at = D === T0 ? nowMin() - 120 : (segs.filter(s => !isNight(s.e)).map(s => s.x0).sort((a, b) => a - b)[0] ?? 360) - 60;
+    if (VIEW === 'timeline') requestAnimationFrame(() => scrollTo({ top: Math.max(0, ag.getBoundingClientRect().top + scrollY + at / 60 * DV_H - 140), behavior: 'auto' }));
+  }
+}
+function dvGo(delta){
+  const D = dvDay() + delta, T0 = todayIdx(), first = dataSpan()[0] ?? T0; if (D < first || D > T0) { haptic(20); return false; }
+  UI.tlDay = D; saveUI(); haptic(5);
+  const card = $('#dayView .dvcard');
+  if (card && !reduceMotion()) { card.style.transition = 'transform .16s var(--ease),opacity .16s'; card.style.transform = `translateX(${delta > 0 ? -40 : 40}px)`; card.style.opacity = '0';
+    setTimeout(() => { renderDayView(); const c2 = $('#dayView .dvcard'); if (!c2) return; c2.style.transition = 'none'; c2.style.transform = `translateX(${delta > 0 ? 40 : -40}px)`; c2.style.opacity = '0';
+      requestAnimationFrame(() => { c2.style.transition = 'transform .22s var(--spring),opacity .2s'; c2.style.transform = ''; c2.style.opacity = ''; }); }, 150); }
+  else renderDayView();
+  return true;
+}
+/** Details of one entry in the bottom sheet, with Edit and Open the day. */
+function dvInfo(id){
+  const e = evById(id); if (!e) return;
+  const canEdit = !viewOnly() && DATA.source !== 'demo';
+  openSheet(`${cat(e.cat).icon} ${catL(e.cat)}`, `<div class="dvinfo">${eventHTML(e)}</div><div class="m2grid2">${canEdit ? `<button type="button" class="btn primary" data-edit="${e.id}" data-mclose>✏️ ${L('Edit', 'Modifier')}</button>` : ''}<button type="button" class="btn" data-dvopen="${e.d}:${e.id}" data-mclose>📅 ${L('Open the day', 'Ouvrir la journée')}</button></div>`);
+}
+(() => {
+  const box = $('#dayView'); if (!box) return;
+  box.addEventListener('click', e => {
+    const md = e.target.closest('[data-dvmode]'); if (md) { UI.tlMode = md.dataset.dvmode; saveUI(); haptic(5); renderTimeline(); return; }
+    const g = e.target.closest('[data-dvgo]'); if (g) return dvGo(+g.dataset.dvgo);
+    const d = e.target.closest('[data-dvday]'); if (d) return openDrawer(+d.dataset.dvday);
+    const b = e.target.closest('[data-dvev]'); if (b) { haptic(5); return dvInfo(b.dataset.dvev); }
+  });
+  let x0 = null, y0 = 0, dx = 0, on = false;
+  box.addEventListener('touchstart', e => { if (!e.target.closest('.dvcard') || e.touches.length !== 1) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; on = false; }, { passive: true });
+  box.addEventListener('touchmove', e => { if (x0 == null) return; dx = e.touches[0].clientX - x0; const dy = e.touches[0].clientY - y0;
+    if (!on && Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.6) on = true;
+    if (on) { const c = $('#dayView .dvcard'); if (c) { c.style.transition = 'none'; c.style.transform = `translateX(${dx * .5}px)`; } } }, { passive: true });
+  box.addEventListener('touchend', () => { if (x0 == null) return; const c = $('#dayView .dvcard'); x0 = null;
+    if (on && Math.abs(dx) > 70 && dvGo(dx < 0 ? 1 : -1)) return;
+    if (c) { c.style.transition = 'transform .25s var(--spring)'; c.style.transform = ''; } });
+  document.addEventListener('click', e => { const o = e.target.closest('[data-dvopen]'); if (o) { const [D, id] = o.dataset.dvopen.split(':'); setTimeout(() => openDrawer(+D, +id), 50); } });
+  addEventListener('resize', debounce(() => { if (VIEW === 'timeline') renderDayView(); }, 200));
+})();
+{ const base = renderTimeline; renderTimeline = function(){ if (dvOn()) { renderDayView(); return; } base(); renderDayView(); }; }

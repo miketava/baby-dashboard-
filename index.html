@@ -1012,6 +1012,42 @@ main{overflow-x:clip}
   /* Today's plan rows */
   #planList .pl-row,#planList li{min-height:52px;font-size:15px}
 }
+
+/* ───────────── V7 phase 3 (2.2): Timeline day view on phones ───────────── */
+.dayview{display:none}
+@media (max-width:720px){
+  .dayview{display:block}
+  body.tl-day #tlGridCard{display:none}
+  .dvmode{display:flex;margin:0 0 10px} .dvmode button{flex:1;min-height:44px;font-size:15px}
+  .dvcard{padding-bottom:12px}
+  .dvnav{display:flex;align-items:center;gap:8px;margin:4px -4px 8px;padding:6px 4px;position:sticky;top:0;z-index:6;background:var(--panel);border-radius:0 0 14px 14px}
+  .dvnav .btn{min-width:52px;min-height:48px;font-size:22px;justify-content:center;border-radius:14px}
+  .dvnav .btn:disabled{opacity:.35}
+  .dvdate{flex:1;min-height:48px;border:1px solid var(--border);border-radius:14px;background:var(--panel2);color:var(--text);font:inherit;font-weight:650;font-size:15px;cursor:pointer}
+  .dvchips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 0 12px;padding-bottom:2px}
+  .dvc{flex:none;display:flex;flex-direction:column;min-width:80px;min-height:48px;padding:6px 12px;border-radius:14px;border:1px solid var(--border);background:var(--panel);color:var(--text);font:inherit;text-align:left}
+  .dvc b{font-size:16px;font-variant-numeric:tabular-nums} .dvc small{font-size:12px;color:var(--muted)}
+  .dvc.score.good{border-color:var(--good)} .dvc.score.warn{border-color:var(--warn)} .dvc.score.bad{border-color:var(--bad)}
+  .dvag{position:relative;margin:0 -4px;border-top:1px solid var(--border)}
+  .dvh{position:absolute;left:0;right:0;border-top:1px solid var(--border);height:0}
+  .dvh span{position:absolute;left:2px;top:2px;font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums}
+  .dvh:nth-child(odd){border-top-style:dashed;opacity:.7}
+  .dvb{position:absolute;left:calc(46px + (100% - 104px) * var(--l) / var(--n));width:calc((100% - 104px) / var(--n) - 4px);display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:1px;padding:4px 8px;border:0;border-left:4px solid var(--c);border-radius:10px;background:color-mix(in srgb,var(--c) 22%,var(--panel));color:var(--text);font:inherit;text-align:left;overflow:hidden;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.06);transition:transform .12s var(--ease)}
+  .dvb:active{transform:scale(.98)}
+  .dvb[style*='height:2'],.dvb[style*='height:3']{padding-top:2px;padding-bottom:2px}
+  .dvb .dvt{font-size:13px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%} .dvb small{font-size:11.5px;color:var(--muted);white-space:nowrap}
+  .dvb.in{left:calc(46px + (100% - 104px) * var(--l) / var(--n) + 14px);width:calc((100% - 104px) / var(--n) - 32px);border-left-width:3px;background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--c) 45%,var(--panel)) 0 5px,color-mix(in srgb,var(--c) 25%,var(--panel)) 5px 10px);z-index:2}
+  .dvb.live{background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--c) 30%,var(--panel)) 0 6px,color-mix(in srgb,var(--c) 14%,var(--panel)) 6px 12px)}
+  .dvb.cl{border-top-left-radius:0;border-top-right-radius:0} .dvb.cr{border-bottom-left-radius:0;border-bottom-right-radius:0}
+  .dvm{position:absolute;right:calc(4px + var(--s) * 18px);width:44px;height:26px;border-radius:13px;border:1px solid var(--border);background:var(--panel);font-size:15px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:3;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .dvm::before{content:'';position:absolute;inset:-9px 0}   /* 44 px tall hit area */
+  .dvlink{position:absolute;right:25px;width:2px;background:var(--faint);opacity:.6}
+  .dvnow{position:absolute;left:40px;right:0;border-top:2px solid var(--bad);z-index:4;pointer-events:none}
+  .dvnow span{position:absolute;left:-40px;top:-9px;background:var(--bad);color:#fff;font-size:10.5px;font-weight:700;padding:1px 4px;border-radius:6px}
+  .dvempty{position:absolute;top:40%;left:0;right:0;text-align:center;color:var(--muted)}
+  .dvinfo{font-size:15px;line-height:1.5;margin-bottom:10px}
+  .m2sheet .m2grid2 .btn{min-height:52px;justify-content:center;font-size:15px;border-radius:14px}
+}
 @media (prefers-reduced-motion: reduce){
   .pressed,.m2primary:active,.m2second:active,.m2tile:active,.m2big:active,.m2pill:active,.m2chip:active,.m2ins:active{transform:none}
   .m2hero.flip,.m2tile.done .ok,.m2chip.tick b:first-child{animation:none}
@@ -1124,7 +1160,8 @@ main{overflow-x:clip}
 
   <section class="view" id="v-insights"><div class="m2page"><h2 class="m2h">Insights</h2><div id="insightsBody"></div></div></section>
   <section class="view" id="v-timeline">
-    <div class="card">
+    <div id="dayView" class="dayview"></div>
+    <div class="card" id="tlGridCard">
       <div class="card-head">
         <button type="button" class="obtn" id="tlOpts" title="Display options: layout, order, target overlay, labels, colour key" aria-label="Display options" data-noi18n><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
         <div><h2>24-Hour Spectrum</h2><div class="sub">15-minute grid · hover a block for details · click a day for the full breakdown · ⭐/✚ badges = milestones &amp; health notes</div></div>
@@ -1498,7 +1535,7 @@ const NEXT_IMPORT = ['settings.v1', 'me.v1', 'reports.v3', 'filter.v1', 'ui.v2',
    1. CONSTANTS & DEFAULTS
    ════════════════════════════════════════════════════════════════════════════ */
 /** Dashboard version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '2.1.1';   // redesign branch (test site): 2.x; main stays 1.x
+const APP_VERSION = '2.2.0';   // redesign branch (test site): 2.x; main stays 1.x
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -1508,6 +1545,9 @@ const REQUIRED_SCRIPT = '1.10';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.2.0', date:'2026-11-28',
+    en:['Timeline on phones: one day at a time, hours top to bottom. Sleep, outings and feeds are blocks (wakings drawn inside the night), instant entries are icons on the right, a red line marks now, and the day’s night sleep, naps, milk, diapers and score sit on top. Tap a block for its details, Edit or Open the day; swipe sideways or ‹ › for other days. All days switches back to the 24-hour grid. The filter funnel works the same.'],
+    fr:['Chronologie sur téléphone : une journée à la fois, les heures de haut en bas. Le sommeil, les sorties et les boires sont des blocs (les réveils dessinés dans la nuit), les entrées ponctuelles des icônes à droite, une ligne rouge marque maintenant, et la nuit, les siestes, le lait, les couches et le score du jour sont en haut. Touchez un bloc pour ses détails, Modifier ou Ouvrir la journée; glissez de côté ou ‹ › pour les autres jours. Tous les jours revient à la grille de 24 h. L’entonnoir des filtres fonctionne de la même façon.'] },
   { v:'2.1.1', date:'2026-11-28',
     en:['From the current app (v1.47): 🌐 notes in the app’s language. Notes typed in English show in French with the app in French (and the other way round), translated once by Google Translate through your Apps Script; reports say so and can switch back to the originals. Needs Apps Script v1.10 (Settings → Data source → Update script).'],
     fr:['De l’app actuelle (v1.47) : 🌐 notes dans la langue de l’app. Les notes écrites en anglais s’affichent en français quand l’app est en français (et inversement), traduites une fois par Google Traduction par votre Apps Script; les rapports l’indiquent et peuvent revenir aux originaux. Demande l’Apps Script v1.10 (Réglages → Source de données → Mettre à jour le script).'] },
@@ -9231,7 +9271,9 @@ function tourSteps(){
     { tab:'today', el: cardOf('#todayEv'), title:L('Today’s entries', 'Entrées d’aujourd’hui'), body: () => L('Everything logged today, newest first. Tap ✏️ (or press and hold) to fix an entry you just made. <b>📋 Copy for AI</b> copies the day as text, ready to paste into an AI assistant for a written summary.', 'Tout ce qui a été noté aujourd’hui, les plus récentes d’abord. Touchez ✏️ (ou appui long) pour corriger une entrée. <b>📋 Copier pour l’IA</b> copie la journée en texte, à coller dans un assistant IA pour un résumé rédigé.') },
     { tab:'today', el: () => innerWidth <= 720 ? $('#bbar') : $('#tabs'), title:L('Sections', 'Sections'), body: () => innerWidth <= 720 ? L('Today, Timeline and Check-ins sit in the bar at the bottom, with ＋ in the middle for logging. <b>More</b> holds Routine, Sleep, Feeding, Health, Birth Family and Data. Or just <b>swipe left or right</b> on the page to go through the sections in order; a label at the top names the one you’re on (turn it off in Settings → General).', 'Aujourd’hui, Chronologie et Bilans sont dans la barre du bas, avec ＋ au centre pour noter. <b>Plus</b> regroupe Routine, Sommeil, Alimentation, Santé, Famille biologique et Données. Ou <b>glissez à gauche ou à droite</b> sur la page pour passer d’une section à l’autre; une étiquette en haut nomme celle où vous êtes (désactivable dans Paramètres → Général).') : L('Every section in one place: <b>Daily</b> (today, the timeline, check-ins), <b>Analysis</b> (routine, sleep, feeding, health), and your raw <b>Data</b>.', 'Toutes les sections au même endroit : <b>Au quotidien</b> (aujourd’hui, chronologie, bilans), <b>Analyses</b> (routine, sommeil, alimentation, santé) et vos <b>Données</b> brutes.') },
     ...(multiKid() ? [{ el:'#kidSeg', title:L('Your children', 'Vos enfants'), body:L('Switch between children here. Each has their own profile, schedule, reports and check-ins; “All” stacks everyone’s days on one timeline. Quick Log asks which child an entry is for.', 'Passez d’un enfant à l’autre ici. Chacun a son profil, son horaire, ses rapports et ses bilans; « Tous » empile les journées de chacun sur une même chronologie. La saisie rapide demande à quel enfant l’entrée s’applique.') }] : []),
-    { tab:'timeline', el: () => $('#v-timeline .fbtn'), title:'Filters', body:'Choose a date range or a type of day, search notes and tags, or switch categories on and off. Every chart and table follows these filters.' },
+    { tab:'timeline', dayview:true, el: () => $('#dayView .dvcard'), skip: () => innerWidth > 720, title:L('One day at a time', 'Une journée à la fois'),
+      body: () => L('On a phone the Timeline shows one day from top to bottom: blocks for sleep, outings and feeds, icons on the right for instant entries, a red line for now. Tap a block for its details and to edit it; swipe sideways or use ‹ › for other days. <b>All days</b> at the top switches to the 24-hour grid, which the next steps show.', 'Sur téléphone, la Chronologie montre une journée de haut en bas : des blocs pour le sommeil, les sorties et les boires, des icônes à droite pour les entrées ponctuelles, une ligne rouge pour maintenant. Touchez un bloc pour ses détails et pour le modifier; glissez de côté ou ‹ › pour les autres jours. <b>Tous les jours</b> en haut passe à la grille de 24 h, que montrent les étapes suivantes.') },
+    { tab:'timeline', el: () => $('#v-timeline #tlGridCard .fbtn'), title:'Filters', body:'Choose a date range or a type of day, search notes and tags, or switch categories on and off. Every chart and table follows these filters.' },
     { tab:'timeline', el: () => innerWidth <= 720 ? $('#tlOpts') : $('#v-timeline .tl-toolbar'), title:L('Display options', 'Options d’affichage'), body: () => L(`The filter chooses <i>which</i> days and categories are shown; ${innerWidth <= 720 ? 'this button changes' : 'these controls change'} <i>how</i> the grid is drawn: rows or columns, newest or oldest first, your schedule targets on top, diapers & meds, and <b>compact or all labels</b> for each day.${innerWidth <= 720 ? ' The colour key is in there too.' : ''}`, `Le filtre choisit <i>quels</i> jours et catégories s’affichent; ${innerWidth <= 720 ? 'ce bouton change' : 'ces réglages changent'} <i>comment</i> la grille est dessinée : lignes ou colonnes, plus récents ou plus anciens d’abord, vos cibles par-dessus, couches et médicaments, et les <b>étiquettes compactes ou complètes</b> de chaque jour.${innerWidth <= 720 ? ' La légende des couleurs s’y trouve aussi.' : ''}`) },
     { tab:'timeline', el: () => $('#timeline .tl-row'), title:'24-hour timeline',
       body: () => birth ? 'Each row is one day on a 24-hour grid: feeds, sleep and diapers as they happened. Click a day to see everything in order with daily totals.'
@@ -9300,6 +9342,7 @@ function showTourStep(i){
   TOUR.i = i; const s = steps[i];
   $('#filterbar').classList.toggle('open', s.el === '#filterbar');   // the sticky filter bar would cover later targets on phones
   s.prep?.();
+  if (s.tab === 'timeline' && VIEW === 'timeline') renderTimeline();   // V7: the day view (phones) gives way to the grid for the grid steps
   if (s.tab && VIEW !== s.tab) setView(s.tab, { hist:false });
   const el = typeof s.el === 'function' ? s.el() : $(s.el);
   if (!el || !el.getClientRects().length) return showTourStep(i + (TOUR.dir || 1));
@@ -10025,6 +10068,8 @@ function openMini(kind){
   M2S = { kind, sel: { meal: mealByTime(nowMin()) } }; renderMini();
   $('#m2sheet').classList.add('on'); haptic(5);
 }
+/** Any content in the bottom sheet (entry details from the day view…). */
+function openSheet(title, html){ M2S = { kind: 'html', title, html, sel: {} }; renderMini(); $('#m2sheet').classList.add('on'); }
 function closeMini(){ $('#m2sheet')?.classList.remove('on'); M2S = null; }
 const bigBtn = (act, icon, label, sub = '') => `<button type="button" class="m2big" data-mact="${act}"><span class="e">${icon}</span><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</button>`;
 const pillRow = (key, opts, sel) => `<div class="m2pills">${opts.map(([v, l, ic = '']) => `<button type="button" class="m2pill${sel === v ? ' on' : ''}" data-mpick="${key}" data-v="${esc(v)}">${ic}${esc(l)}</button>`).join('')}</div>`;
@@ -10032,7 +10077,8 @@ function renderMini(){
   const box = $('#m2sheetBody'); if (!box || !M2S) return;
   const k = M2S.kind, s = M2S.sel, unit = metric() ? 'ml' : 'oz';
   let title = '', body = '';
-  if (k === 'diaper') {
+  if (k === 'html') { title = M2S.title; body = M2S.html; }
+  else if (k === 'diaper') {
     title = L('Diaper', 'Couche');
     body = `<div class="m2lbl">${L('How wet (optional)', 'Quantité de pipi (facultatif)')}</div>${pillRow('pee', PEE().map(([v, n], i) => [v, n, '💧'.repeat(i + 1) + ' ']), s.pee)}
       <div class="m2lbl">${L('Poop (optional)', 'Caca (facultatif)')}</div>${pillRow('stool', STOOL().map(([v, n]) => [v, n]), s.stool)}
@@ -10332,6 +10378,101 @@ function swipeDelete(li, ev){
   });
 }
 { const box = $('#todayEv'); if (box) swipeRows(box); }
+/* ════════════════════════════════════════════════════════════════════════════
+   V7 phase 3 (2.2) — Timeline on phones: one day at a time, hours top to bottom, blocks you can tap.
+   ‹ › or a sideways swipe change the day; Day / Grid switches back to the 24-hour grid (rows or columns) as before.
+   Uses the same segments as the grid (daySegments: midnight split, lanes, wakings drawn inside the night) and the
+   same filters (funnel on the card).
+   ════════════════════════════════════════════════════════════════════════════ */
+const DV_H = 46;                 // pixels per hour
+let DV_SCROLLED = null;          // the day we last scrolled to (so 30-second refreshes don't jump the page)
+const dvPhone = () => innerWidth <= 720;
+const dvOn = () => dvPhone() && (UI.tlMode || 'day') === 'day' && !(multiKid() && S.kidView === 'all') && !(TOUR && TOUR.steps[TOUR.i]?.tab === 'timeline' && !TOUR.steps[TOUR.i].dayview);   // the tour shows the grid for its grid steps
+function dvDay(){ const T0 = todayIdx(), first = dataSpan()[0] ?? T0; let D = UI.tlDay ?? T0; return Math.max(first, Math.min(T0, D)); }
+const dvLabel = D => { const T0 = todayIdx(); return D === T0 ? L('Today', 'Aujourd’hui') : D === T0 - 1 ? L('Yesterday', 'Hier') : fmtDay(D, { weekday: 'long' }); };
+
+function renderDayView(){
+  const box = $('#dayView'); if (!box) return;
+  document.body.classList.toggle('tl-day', dvOn());
+  if (!dvPhone()) { if (box.innerHTML) box.innerHTML = ''; return; }
+  const mode = `<div class="seg dvmode" role="group" aria-label="${esc(L('Timeline layout', 'Disposition'))}"><button type="button" data-dvmode="day" class="${dvOn() ? 'on' : ''}">${L('Day', 'Jour')}</button><button type="button" data-dvmode="grid" class="${dvOn() ? '' : 'on'}">${L('All days', 'Tous les jours')}</button></div>`;
+  if (!dvOn()) { box.innerHTML = mode; return; }
+  const D = dvDay(), T0 = todayIdx(), first = dataSpan()[0] ?? T0, m = DAYS.get(D);
+  const { segs, marks, links } = daySegments(D);
+  const y = min => (min / 60 * DV_H).toFixed(1);
+  const hours = Array.from({ length: 25 }, (_, h) => `<div class="dvh" style="top:${y(h * 60)}px"><span>${h < 24 ? pad(h) + ':00' : ''}</span></div>`).join('');
+  const blocks = segs.map(sg => {
+    const e = sg.e, top = sg.x0, h = Math.max(20, (sg.x1 - sg.x0) / 60 * DV_H), n = sg.n || 1, lane = sg.lane || 0, col = catColor(e.cat);
+    const inner = !!sg.host, tall = h >= 40;
+    const time = `${fmtTime(Math.max(e.s, D * DAY) - D * DAY)}${e.t != null ? '–' + (e.ongoing ? L('now', 'maint.') : fmtTime(Math.min(e.t, (D + 1) * DAY) - D * DAY)) : ''}`;
+    return `<button type="button" class="dvb${inner ? ' in' : ''}${e.ongoing ? ' live' : ''}${sg.cl ? ' cl' : ''}${sg.cr ? ' cr' : ''}" data-dvev="${e.id}" style="top:${y(top)}px;height:${h.toFixed(1)}px;--l:${lane};--n:${n};--c:${col}">
+      <span class="dvt">${cat(e.cat).icon}${tall || (sg.x1 - sg.x0) >= 25 ? ` <b>${esc(catL(e.cat))}</b>` : ''}</span>${tall ? `<small>${time}${isSleep(e) && e.so > e.s && !sg.cl ? ` · ${L('asleep', 'endormie')} ${fmtTime((e.so - e.d * DAY) % DAY)}` : ''}</small>` : ''}</button>`; }).join('');
+  // instant entries: icons in the right-hand column; ones closer than 26 px share the row side by side
+  let lastY = -99, slot = 0;
+  const mk = marks.slice().sort((a, b) => a.x - b.x).map(k => { const py = k.x / 60 * DV_H; slot = py - lastY < 26 ? slot + 1 : 0; if (!slot) lastY = py;
+    return `<button type="button" class="dvm" data-dvev="${k.e.id}" style="top:${(py - 13).toFixed(1)}px;--s:${Math.min(slot, 2)}" title="${esc(catL(k.e.cat) + ' ' + fmtTime(k.x))}">${cat(k.e.cat).icon}</button>`; }).join('');
+  const lk = links.map(k => `<i class="dvlink" style="top:${y(k.x0)}px;height:${Math.max(2, (k.x1 - k.x0) / 60 * DV_H).toFixed(1)}px"></i><button type="button" class="dvm" data-dvev="${k.e.id}" style="top:${(k.x0 / 60 * DV_H - 13).toFixed(1)}px;--s:0">💬</button>`).join('');
+  const now = D === T0 ? `<div class="dvnow" style="top:${y(nowMin())}px"><span>${fmtTime(nowMin())}</span></div>` : '';
+  const sc = m?.score?.score ?? (D === T0 && m && mod('schedule') ? scoreDay(m)?.score : null);
+  const chip = (v, l) => v ? `<span class="dvc"><b>${v}</b><small>${l}</small></span>` : '';
+  const chips = m ? [
+    m.nightKnown ? chip(fmtDur(m.nightSleep), L('night', 'nuit')) : '',
+    m.napCount || m.daySleep ? chip(`${m.napCount || 0} · ${fmtDur(m.daySleep || 0)}`, L('naps', 'siestes')) : '',
+    m.milk != null ? chip(fmtOz(m.milk), L('milk', 'lait')) : '',
+    mod('diapers') && (m.wet || m.poop) ? chip(`${m.wet || 0} · ${m.poop || 0}`, L('wet · dirty', 'pipi · caca')) : '',
+    sc != null ? `<button type="button" class="dvc score ${scoreTone(sc)}" data-dvday="${D}"><b>${sc}</b><small>${L('score', 'score')}</small></button>` : '',
+  ].join('') : '';
+  box.innerHTML = `${mode}
+    <div class="card dvcard" data-noswipe>
+      <div class="card-head"><div><h2>${esc(dvLabel(D))}</h2><div class="sub">${L('Tap a block for details and to edit · swipe sideways or ‹ › for other days · the funnel hides categories', 'Touchez un bloc pour les détails et pour modifier · glissez de côté ou ‹ › pour les autres jours · l’entonnoir masque des catégories')}</div></div></div>
+      <div class="dvnav"><button type="button" class="btn" data-dvgo="-1" ${D <= first ? 'disabled' : ''} aria-label="${esc(L('Previous day', 'Jour précédent'))}">‹</button>
+        <button type="button" class="dvdate" data-dvday="${D}">${esc(fmtDay(D, { weekday: 'short', month: 'long', day: 'numeric' }))}</button>
+        <button type="button" class="btn" data-dvgo="1" ${D >= T0 ? 'disabled' : ''} aria-label="${esc(L('Next day', 'Jour suivant'))}">›</button></div>
+      ${chips ? `<div class="dvchips">${chips}</div>` : ''}
+      <div class="dvag" style="height:${y(24 * 60)}px">${hours}${blocks}${lk}${mk}${now}${segs.length || marks.length ? '' : `<p class="dvempty">${L('Nothing logged this day', 'Rien de noté ce jour-là')}</p>`}</div>
+    </div>`;
+  if (DV_SCROLLED !== D) {   // bring the useful part into view once per day shown: now, or the morning
+    DV_SCROLLED = D;
+    const ag = box.querySelector('.dvag'), at = D === T0 ? nowMin() - 120 : (segs.filter(s => !isNight(s.e)).map(s => s.x0).sort((a, b) => a - b)[0] ?? 360) - 60;
+    if (VIEW === 'timeline') requestAnimationFrame(() => scrollTo({ top: Math.max(0, ag.getBoundingClientRect().top + scrollY + at / 60 * DV_H - 140), behavior: 'auto' }));
+  }
+}
+function dvGo(delta){
+  const D = dvDay() + delta, T0 = todayIdx(), first = dataSpan()[0] ?? T0; if (D < first || D > T0) { haptic(20); return false; }
+  UI.tlDay = D; saveUI(); haptic(5);
+  const card = $('#dayView .dvcard');
+  if (card && !reduceMotion()) { card.style.transition = 'transform .16s var(--ease),opacity .16s'; card.style.transform = `translateX(${delta > 0 ? -40 : 40}px)`; card.style.opacity = '0';
+    setTimeout(() => { renderDayView(); const c2 = $('#dayView .dvcard'); if (!c2) return; c2.style.transition = 'none'; c2.style.transform = `translateX(${delta > 0 ? 40 : -40}px)`; c2.style.opacity = '0';
+      requestAnimationFrame(() => { c2.style.transition = 'transform .22s var(--spring),opacity .2s'; c2.style.transform = ''; c2.style.opacity = ''; }); }, 150); }
+  else renderDayView();
+  return true;
+}
+/** Details of one entry in the bottom sheet, with Edit and Open the day. */
+function dvInfo(id){
+  const e = evById(id); if (!e) return;
+  const canEdit = !viewOnly() && DATA.source !== 'demo';
+  openSheet(`${cat(e.cat).icon} ${catL(e.cat)}`, `<div class="dvinfo">${eventHTML(e)}</div><div class="m2grid2">${canEdit ? `<button type="button" class="btn primary" data-edit="${e.id}" data-mclose>✏️ ${L('Edit', 'Modifier')}</button>` : ''}<button type="button" class="btn" data-dvopen="${e.d}:${e.id}" data-mclose>📅 ${L('Open the day', 'Ouvrir la journée')}</button></div>`);
+}
+(() => {
+  const box = $('#dayView'); if (!box) return;
+  box.addEventListener('click', e => {
+    const md = e.target.closest('[data-dvmode]'); if (md) { UI.tlMode = md.dataset.dvmode; saveUI(); haptic(5); renderTimeline(); return; }
+    const g = e.target.closest('[data-dvgo]'); if (g) return dvGo(+g.dataset.dvgo);
+    const d = e.target.closest('[data-dvday]'); if (d) return openDrawer(+d.dataset.dvday);
+    const b = e.target.closest('[data-dvev]'); if (b) { haptic(5); return dvInfo(b.dataset.dvev); }
+  });
+  let x0 = null, y0 = 0, dx = 0, on = false;
+  box.addEventListener('touchstart', e => { if (!e.target.closest('.dvcard') || e.touches.length !== 1) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; on = false; }, { passive: true });
+  box.addEventListener('touchmove', e => { if (x0 == null) return; dx = e.touches[0].clientX - x0; const dy = e.touches[0].clientY - y0;
+    if (!on && Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.6) on = true;
+    if (on) { const c = $('#dayView .dvcard'); if (c) { c.style.transition = 'none'; c.style.transform = `translateX(${dx * .5}px)`; } } }, { passive: true });
+  box.addEventListener('touchend', () => { if (x0 == null) return; const c = $('#dayView .dvcard'); x0 = null;
+    if (on && Math.abs(dx) > 70 && dvGo(dx < 0 ? 1 : -1)) return;
+    if (c) { c.style.transition = 'transform .25s var(--spring)'; c.style.transform = ''; } });
+  document.addEventListener('click', e => { const o = e.target.closest('[data-dvopen]'); if (o) { const [D, id] = o.dataset.dvopen.split(':'); setTimeout(() => openDrawer(+D, +id), 50); } });
+  addEventListener('resize', debounce(() => { if (VIEW === 'timeline') renderDayView(); }, 200));
+})();
+{ const base = renderTimeline; renderTimeline = function(){ if (dvOn()) { renderDayView(); return; } base(); renderDayView(); }; }
 /* ── V7 phase 1 wiring: Home, mini sheets, snackbar, press feedback ── */
 (() => {
   const home = $('#m2home');

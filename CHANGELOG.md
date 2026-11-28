@@ -8,6 +8,14 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v2.2.0 — 2026-11-28 · Baby Next (redesign, phase 3) · Apps Script v1.10
+
+- **Timeline day view (phones):** the Timeline opens on today as one day, 00:00 at the top to 24:00 at the bottom (46 px an hour), scrolled to now (or the morning on past days). Same segments as the grid (midnight split, lanes for overlaps, wakings drawn striped inside the night, ongoing entries striped); instant entries are icons in a right-hand column (side by side when close), family contact is two dots joined by a line; a red line marks now.
+- A sticky bar with **‹ date ›** (tap the date for the day panel) and the day's chips: night, naps (count · total), milk, wet · dirty, routine score (tap for the breakdown). **Swipe sideways** or ‹ › to change day, with a slide; stops at today and the first day logged.
+- **Tap a block or icon:** its details in the bottom sheet, with **✏️ Edit** and **📅 Open the day**.
+- **Day / All days** at the top switches to the 24-hour grid (rows or columns, display options as before); remembered on this device. Filters: the funnel on the day card, as everywhere. The guided tour gains a *One day at a time* step on phones and shows the grid for its grid steps.
+- Tests: `redesign_timeline` (3 families × EN/FR, ‹ and swipe, blocks and markers, details sheet, Open the day, 44 px controls, back to the grid).
+
 ## v2.1.1 — 2026-11-28 · Baby Next · **Apps Script v1.10**
 
 - Merged `main` v1.47.0: **🌐 notes in the app's language** (see v1.47.0 below).

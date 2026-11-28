@@ -165,6 +165,42 @@
   /* Today's plan rows */
   #planList .pl-row,#planList li{min-height:52px;font-size:15px}
 }
+
+/* ───────────── V7 phase 3 (2.2): Timeline day view on phones ───────────── */
+.dayview{display:none}
+@media (max-width:720px){
+  .dayview{display:block}
+  body.tl-day #tlGridCard{display:none}
+  .dvmode{display:flex;margin:0 0 10px} .dvmode button{flex:1;min-height:44px;font-size:15px}
+  .dvcard{padding-bottom:12px}
+  .dvnav{display:flex;align-items:center;gap:8px;margin:4px -4px 8px;padding:6px 4px;position:sticky;top:0;z-index:6;background:var(--panel);border-radius:0 0 14px 14px}
+  .dvnav .btn{min-width:52px;min-height:48px;font-size:22px;justify-content:center;border-radius:14px}
+  .dvnav .btn:disabled{opacity:.35}
+  .dvdate{flex:1;min-height:48px;border:1px solid var(--border);border-radius:14px;background:var(--panel2);color:var(--text);font:inherit;font-weight:650;font-size:15px;cursor:pointer}
+  .dvchips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 0 12px;padding-bottom:2px}
+  .dvc{flex:none;display:flex;flex-direction:column;min-width:80px;min-height:48px;padding:6px 12px;border-radius:14px;border:1px solid var(--border);background:var(--panel);color:var(--text);font:inherit;text-align:left}
+  .dvc b{font-size:16px;font-variant-numeric:tabular-nums} .dvc small{font-size:12px;color:var(--muted)}
+  .dvc.score.good{border-color:var(--good)} .dvc.score.warn{border-color:var(--warn)} .dvc.score.bad{border-color:var(--bad)}
+  .dvag{position:relative;margin:0 -4px;border-top:1px solid var(--border)}
+  .dvh{position:absolute;left:0;right:0;border-top:1px solid var(--border);height:0}
+  .dvh span{position:absolute;left:2px;top:2px;font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums}
+  .dvh:nth-child(odd){border-top-style:dashed;opacity:.7}
+  .dvb{position:absolute;left:calc(46px + (100% - 104px) * var(--l) / var(--n));width:calc((100% - 104px) / var(--n) - 4px);display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:1px;padding:4px 8px;border:0;border-left:4px solid var(--c);border-radius:10px;background:color-mix(in srgb,var(--c) 22%,var(--panel));color:var(--text);font:inherit;text-align:left;overflow:hidden;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.06);transition:transform .12s var(--ease)}
+  .dvb:active{transform:scale(.98)}
+  .dvb[style*='height:2'],.dvb[style*='height:3']{padding-top:2px;padding-bottom:2px}
+  .dvb .dvt{font-size:13px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%} .dvb small{font-size:11.5px;color:var(--muted);white-space:nowrap}
+  .dvb.in{left:calc(46px + (100% - 104px) * var(--l) / var(--n) + 14px);width:calc((100% - 104px) / var(--n) - 32px);border-left-width:3px;background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--c) 45%,var(--panel)) 0 5px,color-mix(in srgb,var(--c) 25%,var(--panel)) 5px 10px);z-index:2}
+  .dvb.live{background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--c) 30%,var(--panel)) 0 6px,color-mix(in srgb,var(--c) 14%,var(--panel)) 6px 12px)}
+  .dvb.cl{border-top-left-radius:0;border-top-right-radius:0} .dvb.cr{border-bottom-left-radius:0;border-bottom-right-radius:0}
+  .dvm{position:absolute;right:calc(4px + var(--s) * 18px);width:44px;height:26px;border-radius:13px;border:1px solid var(--border);background:var(--panel);font-size:15px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:3;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .dvm::before{content:'';position:absolute;inset:-9px 0}   /* 44 px tall hit area */
+  .dvlink{position:absolute;right:25px;width:2px;background:var(--faint);opacity:.6}
+  .dvnow{position:absolute;left:40px;right:0;border-top:2px solid var(--bad);z-index:4;pointer-events:none}
+  .dvnow span{position:absolute;left:-40px;top:-9px;background:var(--bad);color:#fff;font-size:10.5px;font-weight:700;padding:1px 4px;border-radius:6px}
+  .dvempty{position:absolute;top:40%;left:0;right:0;text-align:center;color:var(--muted)}
+  .dvinfo{font-size:15px;line-height:1.5;margin-bottom:10px}
+  .m2sheet .m2grid2 .btn{min-height:52px;justify-content:center;font-size:15px;border-radius:14px}
+}
 @media (prefers-reduced-motion: reduce){
   .pressed,.m2primary:active,.m2second:active,.m2tile:active,.m2big:active,.m2pill:active,.m2chip:active,.m2ins:active{transform:none}
   .m2hero.flip,.m2tile.done .ok,.m2chip.tick b:first-child{animation:none}

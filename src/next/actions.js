@@ -77,6 +77,8 @@ function openMini(kind){
   M2S = { kind, sel: { meal: mealByTime(nowMin()) } }; renderMini();
   $('#m2sheet').classList.add('on'); haptic(5);
 }
+/** Any content in the bottom sheet (entry details from the day view…). */
+function openSheet(title, html){ M2S = { kind: 'html', title, html, sel: {} }; renderMini(); $('#m2sheet').classList.add('on'); }
 function closeMini(){ $('#m2sheet')?.classList.remove('on'); M2S = null; }
 const bigBtn = (act, icon, label, sub = '') => `<button type="button" class="m2big" data-mact="${act}"><span class="e">${icon}</span><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</button>`;
 const pillRow = (key, opts, sel) => `<div class="m2pills">${opts.map(([v, l, ic = '']) => `<button type="button" class="m2pill${sel === v ? ' on' : ''}" data-mpick="${key}" data-v="${esc(v)}">${ic}${esc(l)}</button>`).join('')}</div>`;
@@ -84,7 +86,8 @@ function renderMini(){
   const box = $('#m2sheetBody'); if (!box || !M2S) return;
   const k = M2S.kind, s = M2S.sel, unit = metric() ? 'ml' : 'oz';
   let title = '', body = '';
-  if (k === 'diaper') {
+  if (k === 'html') { title = M2S.title; body = M2S.html; }
+  else if (k === 'diaper') {
     title = L('Diaper', 'Couche');
     body = `<div class="m2lbl">${L('How wet (optional)', 'Quantité de pipi (facultatif)')}</div>${pillRow('pee', PEE().map(([v, n], i) => [v, n, '💧'.repeat(i + 1) + ' ']), s.pee)}
       <div class="m2lbl">${L('Poop (optional)', 'Caca (facultatif)')}</div>${pillRow('stool', STOOL().map(([v, n]) => [v, n]), s.stool)}
