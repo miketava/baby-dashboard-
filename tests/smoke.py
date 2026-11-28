@@ -227,7 +227,7 @@ async def connect(b):
 DOC_INJECT = """(() => {
   const b = demoRecords(), T = todayIdx(); b.headers = [...b.headers, 'Private Notes'];
   const add = (d, st, en, cat, notes, tags, priv) => b.records.push({ 'Date': isoOf(T + d), 'Start Time': st, 'End Time': en, 'Category': cat, 'Notes': notes || '', 'Tags': tags || '', 'Private Notes': priv || '' });
-  add(-1, '10:00', '', 'Health / Incident', 'Runny nose', '', 'PRIV-SECRET-123');
+  add(-1, '10:00', '', 'Health / Incident', 'Runny nose', '', 'PRIV-SECRET-123'); add(-1, '12:30', '', 'Lunch', 'Après la sieste, elle a mangé', '', '');
   add(-2, '18:00', '', 'Temperature', 'after nap', '', ''); b.records[b.records.length - 1]['Value'] = '38.4';
   add(-1, '07:30', '', 'Diaper - Poop', '', 'hard'); add(-2, '07:30', '', 'Diaper - Poop', '', 'hard'); add(-3, '07:30', '', 'Diaper - Poop', '', 'hard');
   b.planned = []; b.appts = [{ id:'doc1', date: isoOf(T + 1), start:'10:00', end:'10:30', title:'Pédiatre - Dr Roy', calendar:'Famille' }];
@@ -360,12 +360,41 @@ async def redesign_sections(b):
   check('…or it is deleted after the undo window', await pg.evaluate("!DATA.events.some(e => e.local && e.cat === 'Diaper - Wet' && e.d === todayIdx())"))
   await pg.evaluate("setView('insights')"); await pg.wait_for_timeout(200)
   check('Insights cards carry a 14-day sparkline', await pg.locator('.m2ins .ispark').count() >= 2)
+async def translations(b):
+  print('Notes in the app’s language (v1.47)')
+  ctx, pg, errs = await open_page(b, 'placement', 'fr')
+  await pg.evaluate(DOC_INJECT); await pg.wait_for_timeout(200)
+  # pretend to be live with Apps Script v1.10 and a translate endpoint
+  await pg.evaluate("""(() => { DATA.source = 'live'; S.endpoint = 'https://example.invalid/exec'; S.token = 'x'.repeat(20); SCRIPT_SEEN = '1.10';
+    window.__trCalls = []; window.cfgPost = async body => { __trCalls.push(body); return { ok: true, translations: body.texts.map(t => [body.to, t, 'FR: ' + t]) }; }; })()""")
+  n = await pg.evaluate("ensureTranslations()")
+  calls = await pg.evaluate("__trCalls")
+  check('asks the script for English notes, in batches of 40, into French', n > 0 and all(c['action'] == 'translate' and c['to'] == 'fr' and len(c['texts']) <= 40 for c in calls), (n, len(calls)))
+  check('never sends private notes', not any('PRIV-SECRET-123' in t for c in calls for t in c['texts']))
+  check('French-looking notes are not sent', not any(t == 'Après la sieste, elle a mangé' for c in calls for t in c['texts']))
+  again = await pg.evaluate("__trCalls.length = 0, ensureTranslations().then(() => __trCalls.length)")
+  check('each note is translated once', again == 0, again)
+  await pg.evaluate("setView('today')"); await pg.wait_for_timeout(200)
+  check('entries show the translation with a 🌐 (original on hover)', await pg.locator('#todayEv .trm').count() > 0)
+  await pg.evaluate("openDoctorReport('doc1'); docSince = '30'; S.report.includeNotes = true; renderReport()"); await pg.wait_for_timeout(300)
+  txt = await pg.evaluate("$('#repBody').innerText")
+  check('the doctor summary uses the French notes and says so', 'FR: Runny nose' in txt and 'Notes traduites automatiquement' in txt, txt[-300:])
+  await pg.evaluate("S.report.origNotes = true; renderReport()"); await pg.wait_for_timeout(200)
+  txt = await pg.evaluate("$('#repBody').innerText")
+  check('Original notes puts the English back', 'Runny nose' in txt and 'FR: Runny nose' not in txt and 'traduites automatiquement' not in txt)
+  await pg.evaluate("S.report.origNotes = false")
+  await pg.fill('#repComment', 'Is the rash an allergy?'); await pg.wait_for_timeout(600)
+  check('questions typed in English offer 🌐 Translate', await pg.is_visible('#repTrQ'))
+  await pg.click('#repTrQ'); await pg.wait_for_timeout(400)
+  check('…and are replaced by the translation', await pg.input_value('#repComment') == 'FR: Is the rash an allergy?')
+  await pg.evaluate("S.translateNotes = false; renderAll()")
+  check('the setting turns it off', await pg.locator('#todayEv .trm').count() == 0)
   check('no page errors', not errs, errs[:3]); await ctx.close()
 
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-    for t in (every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, connect): await t(b)
+    for t in (every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, translations, connect): await t(b)
     await b.close()
   bad = [r for r in results if not r[1]]
   print(f'\n{len(results) - len(bad)} / {len(results)} checks passed' + (f' · FAILED: {", ".join(r[0] for r in bad)}' if bad else ''))

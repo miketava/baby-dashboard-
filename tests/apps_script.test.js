@@ -50,7 +50,7 @@ t('appointments: matched, titled, visits kept apart', () => {
   assert.deepStrictEqual(g2.planned.map(v => v.start), ['12:00'], 'only the parents’ visit is a visit (not “Visite médicale”)');
   assert.deepStrictEqual(g2.appts.map(a => a.title), ['Dentiste Ava', 'Doctor appointment', 'Visite médicale CLSC'], 'cancelled and all-day ones are left out');
   assert.ok(g2.appts.every(a => a.id && a.calendar && /^\d\d:\d\d$/.test(a.start)));
-  assert.strictEqual(g2.scriptVersion, '1.9');
+  assert.strictEqual(g2.scriptVersion, '1.10');
 });
 t('the part before a dash decides: home visit, family visit, appointment', () => {
   const day = (h, d) => { const x = new Date(Date.now() + d * 864e5); x.setUTCHours(h, 0, 0, 0); return x; };
@@ -69,7 +69,7 @@ t('viewer keys get no appointments or settings', () => {
 t('a fresh script is unclaimed until a dashboard claims it', () => {
   const g = load({ claim: false });
   const r = JSON.parse(g.api.doGet({ parameter: { token: '' } }));
-  assert.strictEqual(r.ok, false); assert.strictEqual(r.unclaimed, true); assert.strictEqual(r.scriptVersion, '1.9');
+  assert.strictEqual(r.ok, false); assert.strictEqual(r.unclaimed, true); assert.strictEqual(r.scriptVersion, '1.10');
   assert.strictEqual(g.raw({ action: 'append', token: 'x', row: { Category: 'Meds' } }).unclaimed, true, 'no writes before claim');
   assert.strictEqual(g.raw({ action: 'claim', secret: 'too-short' }).ok, false);
   assert.ok(g.raw({ action: 'claim', secret: 'a-long-enough-secret-123', viewers: { 'view-abc': { label: 'TS', exclude: ['Guest'] } } }).ok);
@@ -144,5 +144,26 @@ t('the code holds no secret', () => {
   assert.ok(!/const SECRET\s*=\s*'/.test(code) && !/const VIEWERS\s*=/.test(code));
   const m = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'apps-script', 'appsscript.json'), 'utf8'));
   assert.ok(m.oauthScopes.includes('https://www.googleapis.com/auth/script.projects') && m.oauthScopes.includes('https://www.googleapis.com/auth/spreadsheets.currentonly'));
+});
+// ── v1.10: translations ──
+t('translate: each text once, kept in a Translations tab, returned with the rows', () => {
+  const g = load();
+  g.post({ action: 'append', row: { Date: '2026-11-27', 'Start Time': '15:50', Category: 'Health / Incident', Notes: 'Mild rash on cheeks after lunch' } });
+  let r = g.post({ action: 'translate', to: 'fr', texts: ['Mild rash on cheeks after lunch', 'Mild rash on cheeks after lunch', '', 'Clingy after the visit'] });
+  assert.ok(r.ok && r.added === 2 && r.translations.length === 2, JSON.stringify(r));
+  assert.strictEqual(r.translations[0][2], '[fr] Mild rash on cheeks after lunch');
+  r = g.post({ action: 'translate', to: 'fr', texts: ['Clingy after the visit'] });
+  assert.ok(r.added === 0 && g.trCalls.length === 2, 'cached, not translated again');
+  const got = g.get().translations; assert.strictEqual(got.length, 2);
+  assert.ok(!g.post({ action: 'translate', to: 'de', texts: ['x'] }).ok);
+});
+t('translate: viewer keys get only translations of notes they can see, and cannot translate', () => {
+  const g = load(); g.post({ action: 'viewers', viewers: { 'view-key-1': { label: 'TS', exclude: ['Family Contact'] } } });
+  g.post({ action: 'append', row: { Date: '2026-11-27', 'Start Time': '10:00', Category: 'Milestone', Notes: 'First steps' } });
+  g.post({ action: 'append', row: { Date: '2026-11-27', 'Start Time': '11:00', Category: 'Family Contact', Notes: 'Mom asked for photos' } });
+  g.post({ action: 'translate', to: 'fr', texts: ['First steps', 'Mom asked for photos'] });
+  const v = JSON.parse(g.api.doGet({ parameter: { token: 'view-key-1' } }));
+  assert.deepStrictEqual(v.translations.map(x => x[1]), ['First steps']);
+  assert.ok(!g.raw({ token: 'view-key-1', action: 'translate', to: 'fr', texts: ['First steps'] }).ok);
 });
 console.log(`apps_script: ${n} checks passed`);

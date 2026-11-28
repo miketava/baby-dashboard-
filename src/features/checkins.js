@@ -164,7 +164,7 @@ function renderCheckins(){
     return `<div class="card ciacard"><div class="card-head"><div><h2>${a.icon} ${L(a.en, a.fr)}</h2><div class="sub" data-keep>${L(`${rows.length} check-in${rows.length === 1 ? '' : 's'} in range`, `${plural(rows.length, '', '', 'bilan', 'bilans')} dans la période`)}</div></div></div>
       <div class="cidots">${days.map(d => { const e = rows.find(x => x.d === d.D); return `<i class="${e ? (e.outcome || 'set').toLowerCase() : ''}" title="${esc(fmtDayShort(d.D))}${e?.outcome ? ' · ' + esc(ocL(e.outcome)) : ''}"></i>`; }).join('')}</div>
       ${sum.length ? `<ul class="find">${sum.map(s => `<li>${s}</li>`).join('')}</ul>` : `<p class="muted">${L('Nothing recorded yet.', 'Rien d’enregistré pour l’instant.')}</p>`}
-      ${notes.length ? `<ul class="feed cinotes">${notes.map(e => `<li data-day="${e.d}" data-ev="${e.id}"><b>${fmtDayShort(e.d)}</b> ${esc(e.notes)}</li>`).join('')}</ul>` : ''}</div>`; }).join('');
+      ${notes.length ? `<ul class="feed cinotes">${notes.map(e => `<li data-day="${e.d}" data-ev="${e.id}"><b>${fmtDayShort(e.d)}</b> ${noteHTML(e.notes)}</li>`).join('')}</ul>` : ''}</div>`; }).join('');
 }
 /** Weekly observations for the report (range of days). */
 function checkinReportHTML(days){
@@ -174,7 +174,7 @@ function checkinReportHTML(days){
   return `<h2>${L('Observations', 'Observations')}</h2><p class="sub">${L(`From the end-of-day check-ins: ${nDays} of ${days.length} days. Counts show how many days each answer was given; quotes are the caregiver's own notes.`, `Tirées des bilans de fin de journée : ${nDays} jours sur ${days.length}. Les chiffres indiquent le nombre de jours où chaque réponse a été donnée; les citations sont les notes du parent.`)}</p>`
     + ciAreas().map(a => { const rows = all.filter(e => e.cat.toLowerCase() === a.cat.toLowerCase()); if (!rows.length) return '';
       const sum = ciSummary(a, rows), extra = a.id === 'parents' ? contactAgreementHTML(days) : '';
-      return `<h3>${a.icon} ${L(a.en, a.fr)}</h3>${sum.length ? `<ul>${sum.map(s => `<li>${s}</li>`).join('')}</ul>` : ''}${extra}${rows.filter(e => e.notes).map(e => `<p class="sub" style="margin:2px 0"><b>${fmtDay(e.d, { month:'short', day:'numeric' })}</b> — ${esc(e.notes)}</p>`).join('')}`; }).join('');
+      return `<h3>${a.icon} ${L(a.en, a.fr)}</h3>${sum.length ? `<ul>${sum.map(s => `<li>${s}</li>`).join('')}</ul>` : ''}${extra}${rows.filter(e => e.notes).map(e => `<p class="sub" style="margin:2px 0"><b>${fmtDay(e.d, { month:'short', day:'numeric' })}</b> — ${esc(noteTxt(e.notes))}</p>`).join('')}`; }).join('');
 }
 /** Family-contact agreement (Settings: contacts per week, photos allowed) checked against the log. */
 function contactAgreementHTML(days){

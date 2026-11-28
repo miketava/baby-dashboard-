@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v2.1.1 — 2026-11-28 · Baby Next · **Apps Script v1.10**
+
+- Merged `main` v1.47.0: **🌐 notes in the app's language** (see v1.47.0 below).
+
 ## v2.1.0 — 2026-11-28 · Baby Next (redesign, phase 2 part 1) · Apps Script v1.9 (no script change)
 
 - **Touch sizes in every section (phones):** buttons (including the small ones), chips, segmented tabs, fields, switches, the ⓘ and filter buttons, check-in day squares and the day panel's ‹ › ✕ are at least 44 px; text fields 16 px. Segmented tabs that don't fit scroll sideways instead of wrapping. `tests/smoke.py` audits every section (Timeline excepted, phase 3) and the day panel for both demo families.
@@ -26,6 +30,16 @@ Versions **2.x** are the mobile-first redesign (spec: `docs/V7-spec-mobile-first
 - **Bottom bar:** Today · Timeline · ＋ · Insights · More; long-press ＋ reopens the last thing logged on this device. **Insights:** one card per topic, last 7 days vs the 7 before, with Report and Doctor visit buttons.
 - **Feel:** press feedback, spring sheets, number pops, a short vibration on saves (Android), `prefers-reduced-motion` respected. Tap targets ≥ 44 px (checked by a test).
 - **Its own storage on the test site** (`bld2.*` keys): first launch copies the connection, settings, Who am I, saved reports and badge state from the current app (never its offline queue or drafts). Own icon (moon with a **2**), name *Baby Next* and offline cache.
+## v1.47.0 — 2026-11-28 · **Apps Script v1.10** (update it for translations)
+
+- **🌐 Notes in the app's language.** Notes are typed in one language; with the app in the other, they show translated, English ⇄ French, by Google Translate through the family's own Apps Script (`LanguageApp`, no key or account needed).
+  - **Once per note, shared:** the script keeps each translation in a new **Translations** tab (To · Original · Translation · At) and sends them with the rows, so both phones show the same text and nothing is translated twice. A viewer key gets the translations of the notes it can see and can't ask for new ones.
+  - **What's sent:** the dashboard asks for the notes of the last 120 days (newest first, up to 120 per sync, 40 per request), and for a report's whole range when it's opened. Notes that already look like the app's language are skipped. **Private Notes are never sent.**
+  - **Where it shows:** Today's entries, the day panel, Milestones and Health lists, Check-in notes, and reports. A small 🌐 marks a translated note (its tooltip / long-press shows the original). The Data table and CSV export keep the originals.
+  - **Reports:** Doctor visit and the period / caseworker report use the translations with a footnote ("Notes translated automatically from French…"); the new **Original notes** option puts the originals back. In the Doctor visit summary, questions typed in the other language get **🌐 Translate to …**, which replaces them with the translation to check before printing.
+  - *Settings → General → Notes in the app's language* turns it off and shows how many notes are translated, or what's missing (e.g. the script version).
+- **Apps Script v1.10:** the `translate` action (family key only) and the Translations tab. **To update:** *Settings → Data source → Update script* with one-tap updates, or *Setup guide → Copy script* → paste over `Code.gs` → *Deploy → Manage deployments → ✏️ → New version*. No new permissions to approve beyond what Google asks for translation, if anything.
+- Tests: `tests/apps_script.test.js` (translate once, cached, viewer scope; 21 checks), `tests/smoke.py` (translations: batches, no private notes, French notes skipped, 🌐 in lists, doctor summary in French with footnote, Original notes, translating questions, the setting).
 
 ## v1.46.0 — 2026-11-28 · Apps Script v1.9 (no script change)
 

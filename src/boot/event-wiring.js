@@ -173,8 +173,10 @@ function wire(){
   $('#repSeg').onclick = e => { const b = e.target.closest('button'); if (b) { repMode = b.dataset.n; repSnap = null; if (repMode === 'doctor' && !docAppt) { const a = nextDocAppt(); if (a) docAppt = { id: a.id, title: a.title, D: a.D, st: a.st }; } renderReport(); } };
   $('#repPrev').onclick = () => { repIdx = reportRange().p.idx - 1; renderReport(); };
   $('#repNext').onclick = () => { repIdx = reportRange().p.idx + 1; renderReport(); };
+  $('#repTrQ').onclick = docTranslateQuestions;
+  $('#repComment').addEventListener('input', docTrBtn);
   $('#repComment').oninput = debounce(e => { REPS.comments[reportRange().key] = e.target.value; saveReps(); renderReport(); }, 400);
-  for (const [id, k] of [['#repCal','includeCalendar'], ['#repDaily','includeDaily'], ['#repNotes','includeNotes'], ['#repSuggest','docSuggest']]) $(id).onchange = e => { S.report[k === 'includeDaily' && repMode === 'doctor' ? 'docDaily' : k] = e.target.checked; saveSettings(); renderReport(); };
+  for (const [id, k] of [['#repCal','includeCalendar'], ['#repDaily','includeDaily'], ['#repNotes','includeNotes'], ['#repSuggest','docSuggest'], ['#repOrig','origNotes']]) $(id).onchange = e => { S.report[k === 'includeDaily' && repMode === 'doctor' ? 'docDaily' : k] = e.target.checked; saveSettings(); renderReport(); };
   $('#repDocNav').onchange = onDoctorNav;
   document.addEventListener('click', e => { const b = e.target.closest('[data-docrep]'); if (b) { e.preventDefault(); openDoctorReport(b.dataset.docrep || null); } });   // v1.46: “Summary for this appointment”
   $('#repSnaps').onchange = e => { repSnap = e.target.value || null; renderReport(); };
@@ -199,6 +201,7 @@ function wire(){
       const re = /^targets\.|dayBoundary|foodWords|^score\./.test(el.dataset.set);
       if (el.dataset.set === 'theme') { saveSettings(); applyTheme(); renderAll(); return; }
       if (el.dataset.set.startsWith('profile.')) { if (el.dataset.set === 'profile.name' && el.value && /^Baby Routine Dashboard$/.test(S.title)) S.title = el.value + "'s Routine"; saveSettings(); analyze(); renderAll(); if (el.type !== 'text') renderSettings(); return; }
+      if (el.dataset.set === 'translateNotes') { saveSettings(); flashSaved(); renderAll(); if (v) ensureTranslations(); return; }
       if (el.dataset.set === 'reminders.enabled') { toggleReminders(v); return; }
       if (el.dataset.set === 'ntfyTopic' || el.dataset.set.startsWith('reminders.')) { saveSettings(); const c = $('#ntfyCode'); if (c) c.textContent = ntfySnippet(); renderToday(); return; }
       if (!['endpoint','token'].includes(el.dataset.set)) settingsChanged(re); else saveSettings();
@@ -304,6 +307,7 @@ function setLang(l){
   applyModules(); renderAll(); renderVerPill();
   if ($('#mSettings').classList.contains('on')) renderSettings();
   if ($('#report').classList.contains('on')) renderReport();
+  ensureTranslations();   // v1.47: notes in the new language
 }
 function importConfig(file){
   if (!file) return; const rd = new FileReader();
