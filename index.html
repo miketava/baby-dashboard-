@@ -904,7 +904,7 @@ main{overflow-x:clip}
 .m2primary,.m2second,.m2tile,.m2big,.m2pill,.m2chip,.m2ins{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .pressed,.m2primary:active,.m2second:active,.m2tile:active,.m2big:active,.m2pill:active,.m2chip:active,.m2ins:active{transform:scale(.96)}
 
-@media (max-width:720px){
+@media (max-width:1024px){
   /* Home replaces the Today banner; the banner is one tap away (Details) */
   .m2home{display:flex;flex-direction:column;gap:12px;margin-bottom:12px}
   body:not(.m2details) #v-today #today{display:none}
@@ -952,6 +952,13 @@ main{overflow-x:clip}
   .m2card .btn{min-height:44px;font-size:14.5px;border-radius:12px;margin-top:6px}
   .m2card.gone{transform:translateX(110%)!important;opacity:0!important}
   .m2x{position:absolute;right:2px;top:2px;width:var(--tap);height:var(--tap);border:0;background:transparent;color:var(--muted);font-size:15px;cursor:pointer;border-radius:12px}
+}
+@media (min-width:721px) and (max-width:1024px){
+  .m2home{max-width:860px;margin:0 auto 16px}
+  .m2tiles{grid-template-columns:repeat(6,1fr)}
+  .m2hero{padding:20px}
+}
+@media (max-width:720px){
   /* Bottom bar: bigger, with a raised ＋ */
   .bbar{padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
   .bbar button{min-height:58px;font-size:11.5px;border-radius:14px;transition:transform .12s var(--ease),color .15s}
@@ -1048,6 +1055,48 @@ main{overflow-x:clip}
   .dvinfo{font-size:15px;line-height:1.5;margin-bottom:10px}
   .m2sheet .m2grid2 .btn{min-height:52px;justify-content:center;font-size:15px;border-radius:14px}
 }
+
+/* ───────────── V7 phase 4 (2.3): Settings list, report flow on phones, wizard ───────────── */
+#setNav .sic,#setNav .sdesc,#setNav .schev,#repOptsBtn{display:none}
+@media (max-width:720px){
+  #mSettings .mhead{gap:4px} #mSettings .mhead .btn.icon{min-width:44px;min-height:44px;font-size:20px}
+  #mSettings.setmenu .mpane{display:none}
+  #mSettings.setmenu .mnav{display:flex;flex-direction:column;overflow:visible;border:0;width:100%;padding:4px 0}
+  #mSettings.setmenu .mnav button{display:grid;grid-template-columns:40px 1fr 20px;grid-template-rows:auto auto;column-gap:10px;align-items:center;text-align:left;min-height:68px;padding:10px 12px;border-radius:0;border:0;border-bottom:1px solid var(--border);background:transparent;color:var(--text);font-size:16px;font-weight:650;white-space:normal}
+  #mSettings.setmenu .mnav button.on{background:transparent;color:var(--text)}
+  #mSettings.setmenu .mnav button:active{background:var(--panel2)}
+  #mSettings.setmenu .sic{display:block;grid-row:1 / 3;font-style:normal;font-size:24px;text-align:center}
+  #mSettings.setmenu .sdesc{display:block;grid-column:2;font-size:13px;font-weight:400;color:var(--muted);line-height:1.35}
+  #mSettings.setmenu .schev{display:block;grid-column:3;grid-row:1 / 3;color:var(--faint);font-size:22px}
+  #mSettings.setpage .mnav{display:none}
+  .modal .mbody{font-size:15px}
+  .modal .btn,.modal select,.modal input:not([type=checkbox]):not([type=radio]):not([type=range]){min-height:44px}
+  .modal .btn{border-radius:12px}
+  .modal label.switch{min-height:44px}
+  .modal p a,.modal .hint a,.modal .faint a,.modal li a{display:inline-block;padding:14px 0;margin:-14px 0}   /* inline links: 44 px tall to the finger, same layout */
+  .modal input[type=range]{height:44px}
+  .modal .sw-b{min-width:44px}
+  .modal td input,.modal td select{min-width:44px}
+  .modal td input[type=checkbox]{width:44px;height:44px;margin:0}
+  .modal .btn{min-width:44px} .modal input[type=color]{min-width:44px;min-height:44px}
+  /* Report: title + Close, then type, period, copies; Print pinned at the bottom; options folded */
+  #report .rep-tools{gap:8px;padding:10px 12px}
+  #report .rep-tools > b{flex:1;font-size:18px;order:0}
+  #repClose{order:1;min-height:44px}
+  #repSeg{order:2;flex-basis:100%;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none} #repSeg button{flex:none;white-space:nowrap;min-height:44px}
+  #repNav,#repDocNav{order:3;flex-basis:100%;justify-content:center}
+  #repNav .btn{min-width:48px;min-height:44px;font-size:16px} #repDocNav select{flex:1;min-height:44px;font-size:15px;min-width:0}
+  #repSnaps{order:4;flex:1;min-width:0;min-height:44px} #repSave,#repHtml{order:5;min-height:44px}
+  #repOptsBtn{display:inline-flex;order:6;flex-basis:100%;justify-content:center;min-height:44px}
+  #report .rep-tools > .grow{display:none}
+  #repPrint{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));min-height:56px;z-index:30;justify-content:center;font-size:16px;border-radius:16px;box-shadow:0 10px 24px rgba(79,70,229,.38)}
+  #repBody{padding-bottom:96px}
+  #report:not(.opts) #repOpts{display:none}
+  #repOpts label.switch{min-height:44px} #repOpts .btn{min-height:44px}
+  /* Setup wizard */
+  .wiz .btn{min-height:48px;font-size:15px} .wiz .chip,.wiz .seg button{min-height:44px} .wiz input,.wiz select{min-height:48px;font-size:16px}
+}
+@media print{#repPrint{position:static}}
 @media (prefers-reduced-motion: reduce){
   .pressed,.m2primary:active,.m2second:active,.m2tile:active,.m2big:active,.m2pill:active,.m2chip:active,.m2ins:active{transform:none}
   .m2hero.flip,.m2tile.done .ok,.m2chip.tick b:first-child{animation:none}
@@ -1486,6 +1535,7 @@ main{overflow-x:clip}
     <span class="grow"></span>
     <button class="btn" id="repSave" title="Keep an unchangeable copy of this report on this device">Save copy</button>
     <button class="btn" id="repHtml" title="Download as a standalone HTML file">Download</button>
+    <button class="btn" id="repOptsBtn" type="button">⚙ Options</button>
     <button class="btn primary" id="repPrint">Print / Save as PDF</button><button class="btn" id="repClose">Close</button>
   </div>
   <div class="rep-opts" id="repOpts">
@@ -1535,7 +1585,7 @@ const NEXT_IMPORT = ['settings.v1', 'me.v1', 'reports.v3', 'filter.v1', 'ui.v2',
    1. CONSTANTS & DEFAULTS
    ════════════════════════════════════════════════════════════════════════════ */
 /** Dashboard version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '2.2.0';   // redesign branch (test site): 2.x; main stays 1.x
+const APP_VERSION = '2.3.0';   // redesign branch (test site): 2.x; main stays 1.x
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -1545,6 +1595,13 @@ const REQUIRED_SCRIPT = '1.10';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.3.0', date:'2026-11-28',
+    en:['Settings on phones open on a list of pages, each with an icon and what it holds; tap one to open it full screen, ‹ (or the phone’s Back) to return to the list. Every Settings page, the setup wizard and the report screen now have 44 px buttons, fields, switches and links.',
+        'Reports on phones: title and Close on top, then the report type, the period and saved copies; options and comments (or the questions for the doctor) fold behind one button; Print / Save as PDF sits at the bottom, under your thumb.',
+        'Tablets get the new Home too (six tiles across); computers keep the classic Today panel.'],
+    fr:['Sur téléphone, les Réglages s’ouvrent sur une liste de pages, chacune avec une icône et son contenu; touchez-en une pour l’ouvrir en plein écran, ‹ (ou le bouton Retour du téléphone) pour revenir à la liste. Chaque page des Réglages, l’assistant de configuration et l’écran des rapports ont maintenant des boutons, champs, interrupteurs et liens de 44 px.',
+        'Rapports sur téléphone : le titre et Fermer en haut, puis le type de rapport, la période et les copies enregistrées; les options et commentaires (ou les questions pour le médecin) se replient derrière un bouton; Imprimer / Enregistrer en PDF est en bas, sous le pouce.',
+        'Les tablettes ont aussi le nouvel Accueil (six tuiles par rangée); les ordinateurs gardent le panneau Aujourd’hui classique.'] },
   { v:'2.2.0', date:'2026-11-28',
     en:['Timeline on phones: one day at a time, hours top to bottom. Sleep, outings and feeds are blocks (wakings drawn inside the night), instant entries are icons on the right, a red line marks now, and the day’s night sleep, naps, milk, diapers and score sit on top. Tap a block for its details, Edit or Open the day; swipe sideways or ‹ › for other days. All days switches back to the 24-hour grid. The filter funnel works the same.'],
     fr:['Chronologie sur téléphone : une journée à la fois, les heures de haut en bas. Le sommeil, les sorties et les boires sont des blocs (les réveils dessinés dans la nuit), les entrées ponctuelles des icônes à droite, une ligne rouge marque maintenant, et la nuit, les siestes, le lait, les couches et le score du jour sont en haut. Touchez un bloc pour ses détails, Modifier ou Ouvrir la journée; glissez de côté ou ‹ › pour les autres jours. Tous les jours revient à la grille de 24 h. L’entonnoir des filtres fonctionne de la même façon.'] },
@@ -7014,6 +7071,7 @@ function periodMetrics(days){
 function renderReport(){
   TR_USED = false;   // v1.47: set by noteTxt when a translated note is used (footnote)
   docTrBtn();
+  $('#repOptsBtn').textContent = repMode === 'doctor' ? L('❓ Questions & options', '❓ Questions et options') : L('⚙ Options & comments', '⚙ Options et commentaires');
   $$('#repSeg button').forEach(b => b.classList.toggle('on', b.dataset.n === repMode));
   const R = reportRange(), O = S.report;
   $('#repNav').classList.toggle('hidden', repMode !== 'period');
@@ -9263,7 +9321,7 @@ function tourSteps(){
   const path = S.profile.path || 'routine', birth = !mod('schedule') && mod('newborn');
   const low = () => [...DAYS.values()].filter(d => d.score?.score != null && !d.isToday).sort((a, b) => a.score.score - b.score.score)[0];
   const steps = [
-    { tab:'today', el: () => innerWidth <= 720 ? $('#m2home .m2hero') : $('#today'), title:'Right now', prep: () => { UI.todayCollapsed = false; renderToday(); },
+    { tab:'today', el: () => innerWidth <= 1024 ? $('#m2home .m2hero') : $('#today'), title:'Right now', prep: () => { UI.todayCollapsed = false; renderToday(); },
       body: () => birth ? 'Time since the last feed and diaper, sleep in the last 24 hours, and today on a mini timeline with a red “now” line.'
         : 'What’s happening right now: how long since the last sleep, when the next nap window opens (worked out from today’s actual wake-up), what’s coming up, and today’s totals against your targets.' },
     { tab:'today', el: () => innerWidth <= 720 ? $('#bbar .bplus') : $('#fab'), mod:'quicklog', title:'＋ Quick Log', body: () => L('One-tap logging, grouped by Sleep, Feeding, Diapers, Health, Activities and Visits & family. <b>Suggested now</b> at the top offers what you usually log at this hour, and anything in progress (End nap…) sits first in its group. <b>🍼 Milk</b> has 2–5 oz buttons; <b>🍽 Meal</b> lets you pick breakfast, lunch, snack or dinner (an earlier meal takes its planned time). Each form only shows the fields that fit, and every time field has <b>Now</b> and −5 / −15 / −30 min. The first time, it asks your first name so entries are signed. On a phone, swipe the panel down to close it. With a Google Sheet connected it writes straight into the Sheet; offline it saves on this device and syncs later.', 'Notez en un geste, par groupes : Sommeil, Alimentation, Couches, Santé, Activités, Visites et famille. <b>Suggéré maintenant</b>, en haut, propose ce que vous notez d’habitude à cette heure, et ce qui est en cours (Fin de sieste…) vient en tête de son groupe. <b>🍼 Lait</b> a des boutons de 2 à 5 oz; <b>🍽 Repas</b> permet de choisir déjeuner, dîner, collation ou souper (un repas plus tôt prend son heure prévue). Chaque formulaire n’affiche que les champs utiles, et chaque champ d’heure a <b>Maint.</b> et −5 / −15 / −30 min. La première fois, il demande votre prénom pour signer les entrées. Sur téléphone, glissez le panneau vers le bas pour le fermer. Avec une feuille Google connectée, tout va directement dans la feuille; hors ligne, c’est gardé sur l’appareil et synchronisé plus tard.') },
@@ -10131,7 +10189,7 @@ function onMini(e){
    Coming up, Today's plan and Today's entries follow below, so nothing is lost.
    ════════════════════════════════════════════════════════════════════════════ */
 const M2_DISMISS = 'bld.m2dismiss.v1';
-const M2_PHONE = matchMedia('(max-width:720px)');
+const M2_PHONE = matchMedia('(max-width:1024px)');   // phones and tablets (2.3)
 M2_PHONE.addEventListener?.('change', () => renderHome());
 let M2_LAST = {};   // last values shown, so only changes animate
 
@@ -10226,7 +10284,7 @@ const calloutKey = c => String(hashStr(c.html.replace(/<[^>]+>/g, '').replace(/\
 function renderHome(){
   const box = $('#m2home'); if (!box) return;
   const td = $('#today'); if (td && box.contains(td)) box.after(td);   // the old banner lives under the hero only while Details is open
-  if (!M2_PHONE.matches) { if (box.innerHTML) box.innerHTML = ''; document.body.classList.remove('m2details'); return; }   // phones only (phase 1)
+  if (!M2_PHONE.matches) { if (box.innerHTML) box.innerHTML = ''; document.body.classList.remove('m2details'); return; }   // phones and tablets
   const S0 = todayState(), h = heroState(S0), ro = viewOnly(), nowA = S0.nowA;
   const timer = h.since != null ? fmtDur(nowA - h.since) : '';
   const acts = ro ? [] : primaryActions(S0), a0 = acts[0], a1 = acts[1];
@@ -10473,6 +10531,56 @@ function dvInfo(id){
   addEventListener('resize', debounce(() => { if (VIEW === 'timeline') renderDayView(); }, 200));
 })();
 { const base = renderTimeline; renderTimeline = function(){ if (dvOn()) { renderDayView(); return; } base(); renderDayView(); }; }
+/* ════════════════════════════════════════════════════════════════════════════
+   V7 phase 4 (2.3) — Settings on phones: a list of pages first (icon, name, what's in it), then the page full
+   screen with ‹ Settings to go back. Back (phone / browser) goes to the list before closing. Swiping between
+   pages still works. Opening Settings on a given page (e.g. from the version pill) goes straight there.
+   ════════════════════════════════════════════════════════════════════════════ */
+let SET_MENU = false;
+const SET_INFO = {
+  general:   ['⚙️', 'Who am I, language, theme, music, translation, private notes', 'Qui je suis, langue, thème, musique, traduction, notes privées'],
+  profile:   ['👶', 'Name, birth date, family path, features on or off', 'Nom, date de naissance, parcours, fonctions activées'],
+  source:    ['🔗', 'Google Sheet connection, Apps Script, other phones', 'Connexion à la feuille Google, Apps Script, autres téléphones'],
+  guide:     ['🧭', 'Set up the Sheet and the script, step by step', 'Installer la feuille et le script, étape par étape'],
+  notify:    ['🔔', 'Reminders, medications, vaccines, phone push', 'Rappels, médicaments, vaccins, notifications'],
+  targets:   ['🎯', 'Sleep, milk, water and wake-window targets', 'Cibles de sommeil, de lait, d’eau et d’éveil'],
+  templates: ['🗓️', 'Day templates and calendar appointments', 'Modèles de journée et rendez-vous'],
+  score:     ['📊', 'What the routine score counts, and how much', 'Ce que compte le score de routine, et combien'],
+  reports:   ['📄', 'Report title, prepared by, sections', 'Titre du rapport, préparé par, sections'],
+  cats:      ['🏷️', 'Categories and their colours', 'Catégories et leurs couleurs'],
+  foods:     ['🥕', 'Food words and allergens', 'Aliments et allergènes'],
+  presets:   ['🔎', 'Saved filter presets', 'Filtres enregistrés'],
+  sharing:   ['🤝', 'Viewer keys for a caseworker, versions', 'Clés de lecture pour l’intervenant, versions'],
+  backup:    ['💾', 'Export, import, sync settings', 'Exporter, importer, synchroniser les réglages'],
+  about:     ['ℹ️', 'What’s new and the full changelog', 'Nouveautés et historique complet'],
+};
+const setPhone = () => innerWidth <= 720;
+function decorateSetNav(){
+  $$('#setNav button').forEach(b => {
+    const i = SET_INFO[b.dataset.p]; if (!i) return;
+    if (!b.querySelector('.sic')) { b.insertAdjacentHTML('afterbegin', `<i class="sic" aria-hidden="true" data-noi18n>${i[0]}</i>`); b.insertAdjacentHTML('beforeend', `<small class="sdesc" data-noi18n></small><span class="schev" aria-hidden="true" data-noi18n>›</span>`); }
+    b.querySelector('.sdesc').textContent = L(i[1], i[2]);
+  });
+}
+function setMenuState(){
+  const m = $('#mSettings'); if (!m) return;
+  const menu = setPhone() && SET_MENU;
+  m.classList.toggle('setmenu', menu); m.classList.toggle('setpage', setPhone() && !SET_MENU);
+  const back = $('#setBack'), title = $('#mSettings .mhead h3');
+  if (back) back.classList.toggle('hidden', !(setPhone() && !SET_MENU));
+  const lbl = b => b ? [...b.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim() : '';
+  if (title) title.textContent = setPhone() && !SET_MENU ? lbl($(`#setNav button[data-p="${setPane}"]`)) || L('Settings', 'Réglages') : L('Settings', 'Réglages');
+  if (setPhone()) decorateSetNav();
+}
+(() => {
+  const head = $('#mSettings .mhead'); if (!head) return;
+  head.insertAdjacentHTML('afterbegin', `<button type="button" class="btn icon ghost hidden" id="setBack" aria-label="Settings">‹</button>`);
+  $('#setBack').onclick = () => { SET_MENU = true; haptic(5); renderSettings(); $('#mSettings .mbody')?.scrollTo?.(0, 0); };
+  // the nav list opens a page (event-wiring sets the pane and renders)
+  $('#setNav').addEventListener('click', e => { if (e.target.closest('button')) { SET_MENU = false; haptic(5); } }, true);
+})();
+{ const base = openSettings; openSettings = function(p){ SET_MENU = setPhone() && !p; base(p); }; }
+{ const base = renderSettings; renderSettings = function(){ base(); setMenuState(); }; }
 /* ── V7 phase 1 wiring: Home, mini sheets, snackbar, press feedback ── */
 (() => {
   const home = $('#m2home');
@@ -10681,6 +10789,7 @@ function wire(){
   $('#repPrev').onclick = () => { repIdx = reportRange().p.idx - 1; renderReport(); };
   $('#repNext').onclick = () => { repIdx = reportRange().p.idx + 1; renderReport(); };
   $('#repTrQ').onclick = docTranslateQuestions;
+  $('#repOptsBtn').onclick = () => { $('#report').classList.toggle('opts'); haptic(5); };   // V7: phones fold the options away
   $('#repComment').addEventListener('input', docTrBtn);
   $('#repComment').oninput = debounce(e => { REPS.comments[reportRange().key] = e.target.value; saveReps(); renderReport(); }, 400);
   for (const [id, k] of [['#repCal','includeCalendar'], ['#repDaily','includeDaily'], ['#repNotes','includeNotes'], ['#repSuggest','docSuggest'], ['#repOrig','origNotes']]) $(id).onchange = e => { S.report[k === 'includeDaily' && repMode === 'doctor' ? 'docDaily' : k] = e.target.checked; saveSettings(); renderReport(); };
@@ -10862,6 +10971,7 @@ function navPushView(v){ if (NAV_FROM_POP) return; if (history.state?.o) history
   const OV = [
     ['#tour',      el => el.classList.contains('on'),                          () => endTour()],
     ['#report',    el => el.classList.contains('on'),                          () => closeReport()],
+    ['#setBack',   () => $('#mSettings').classList.contains('on') && $('#mSettings').classList.contains('setpage'), () => $('#setBack').click()],   // V7: a Settings page → back to the list
     ...$$('.modal').map(m => ['#' + m.id, el => el.classList.contains('on'),    () => { const c = $('#' + m.id + ' [data-close]'); if (c) c.click(); else { m.classList.remove('on'); closeModals(); } }]),
     ['#m2sheet',   el => el.classList.contains('on'),                          () => closeMini()],   // V7 mini sheets
     ['#qlog',      el => el.classList.contains('on'),                          () => closeQuickLog()],

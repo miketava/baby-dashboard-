@@ -419,10 +419,48 @@ async def redesign_timeline(b):
   check('All days switches back to the 24-hour grid', await pg.evaluate("!document.body.classList.contains('tl-day') && getComputedStyle($('#tlGridCard')).display !== 'none' && $$('#timeline .tl-row').length > 3"))
   check('no page errors', not errs, errs[:3]); await ctx.close()
 
+async def redesign_phase4(b):
+  print('V7 phase 4: Settings list, report flow, wizard, tablets')
+  for lang in ('en', 'fr'):
+    ctx, pg, errs = await open_page(b, 'placement', lang, PHONE, touch=True)
+    await pg.tap('#btnSettings'); await pg.wait_for_timeout(400)
+    rows = await pg.locator('#mSettings.setmenu #setNav button .sdesc').count()
+    check(f'{lang}: Settings opens on a list of pages with what each holds', rows >= 10 and not await pg.is_visible('#setPane'))
+    pages = await pg.evaluate("[...document.querySelectorAll('#setNav button')].filter(b => b.offsetParent).map(b => b.dataset.p)")
+    worst = []
+    for pn in pages:
+      await pg.evaluate(f"$('#setNav [data-p={pn}]').click()"); await pg.wait_for_timeout(150)
+      small = await pg.evaluate(TAP_AUDIT, f'#mSettings :is({TAPPABLE})')
+      if small: worst.append((pn, small[:2]))
+      await pg.evaluate("$('#setBack').click()"); await pg.wait_for_timeout(80)
+    check(f'{lang}: every Settings page: tap targets ≥ 44 px', not worst, worst[:3])
+    await pg.tap('#setNav [data-p=targets]'); await pg.wait_for_timeout(250)
+    check(f'{lang}: a page shows its name and ‹ back', await pg.is_visible('#setBack') and await pg.evaluate("$('#mSettings .mhead h3').textContent.length > 3"))
+    await pg.go_back(); await pg.wait_for_timeout(300)
+    check(f'{lang}: phone Back returns to the list, then closes', await pg.evaluate("$('#mSettings').classList.contains('on') && $('#mSettings').classList.contains('setmenu')"))
+    await pg.evaluate("$('#mSettings [data-close]').click(); openReport('doctor')"); await pg.wait_for_timeout(400)
+    check(f'{lang}: report options are folded, Print is pinned at the bottom', not await pg.is_visible('#repOpts') and await pg.evaluate("getComputedStyle($('#repPrint')).position === 'fixed'"))
+    await pg.tap('#repOptsBtn'); await pg.wait_for_timeout(200)
+    check(f'{lang}: …and open with one tap (questions for the doctor)', await pg.is_visible('#repComment'))
+    small = await pg.evaluate(TAP_AUDIT, f'#report :is(.rep-tools, .rep-opts) :is({TAPPABLE})')
+    check(f'{lang}: report controls ≥ 44 px', not small, small[:3])
+    await pg.evaluate("closeReport(); openWizard()"); await pg.wait_for_timeout(300)
+    small = await pg.evaluate(TAP_AUDIT, f'.modal.on :is({TAPPABLE})')
+    check(f'{lang}: setup wizard tap targets ≥ 44 px', not small, small[:3])
+    check(f'{lang}: no page errors', not errs, errs[:3]); await ctx.close()
+  ctx, pg, errs = await open_page(b, 'placement', 'en', (820, 1180), touch=True)
+  check('tablet (820 px): Home with six tiles across', await pg.evaluate("!!$('#m2home .m2hero') && getComputedStyle($('.m2tiles')).gridTemplateColumns.split(' ').length === 6"))
+  small = await pg.evaluate(TAP_AUDIT, f'#m2home :is({TAPPABLE})')
+  check('tablet: Home tap targets ≥ 44 px', not small, small[:3])
+  check('no page errors', not errs, errs[:3]); await ctx.close()
+  ctx, pg, errs = await open_page(b, 'placement', 'en', DESKTOP)
+  check('computer: classic Today banner, no Home', await pg.evaluate("!$('#m2home').innerHTML && getComputedStyle($('#today')).display !== 'none'"))
+  await ctx.close()
+
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-    for t in (every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, translations, connect): await t(b)
+    for t in (every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, translations, connect): await t(b)
     await b.close()
   bad = [r for r in results if not r[1]]
   print(f'\n{len(results) - len(bad)} / {len(results)} checks passed' + (f' · FAILED: {", ".join(r[0] for r in bad)}' if bad else ''))

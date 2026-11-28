@@ -174,6 +174,7 @@ function wire(){
   $('#repPrev').onclick = () => { repIdx = reportRange().p.idx - 1; renderReport(); };
   $('#repNext').onclick = () => { repIdx = reportRange().p.idx + 1; renderReport(); };
   $('#repTrQ').onclick = docTranslateQuestions;
+  $('#repOptsBtn').onclick = () => { $('#report').classList.toggle('opts'); haptic(5); };   // V7: phones fold the options away
   $('#repComment').addEventListener('input', docTrBtn);
   $('#repComment').oninput = debounce(e => { REPS.comments[reportRange().key] = e.target.value; saveReps(); renderReport(); }, 400);
   for (const [id, k] of [['#repCal','includeCalendar'], ['#repDaily','includeDaily'], ['#repNotes','includeNotes'], ['#repSuggest','docSuggest'], ['#repOrig','origNotes']]) $(id).onchange = e => { S.report[k === 'includeDaily' && repMode === 'doctor' ? 'docDaily' : k] = e.target.checked; saveSettings(); renderReport(); };

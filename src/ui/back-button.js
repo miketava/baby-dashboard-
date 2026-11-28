@@ -10,6 +10,7 @@ function navPushView(v){ if (NAV_FROM_POP) return; if (history.state?.o) history
   const OV = [
     ['#tour',      el => el.classList.contains('on'),                          () => endTour()],
     ['#report',    el => el.classList.contains('on'),                          () => closeReport()],
+    ['#setBack',   () => $('#mSettings').classList.contains('on') && $('#mSettings').classList.contains('setpage'), () => $('#setBack').click()],   // V7: a Settings page → back to the list
     ...$$('.modal').map(m => ['#' + m.id, el => el.classList.contains('on'),    () => { const c = $('#' + m.id + ' [data-close]'); if (c) c.click(); else { m.classList.remove('on'); closeModals(); } }]),
     ['#m2sheet',   el => el.classList.contains('on'),                          () => closeMini()],   // V7 mini sheets
     ['#qlog',      el => el.classList.contains('on'),                          () => closeQuickLog()],

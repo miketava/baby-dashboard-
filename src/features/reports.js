@@ -37,6 +37,7 @@ function periodMetrics(days){
 function renderReport(){
   TR_USED = false;   // v1.47: set by noteTxt when a translated note is used (footnote)
   docTrBtn();
+  $('#repOptsBtn').textContent = repMode === 'doctor' ? L('❓ Questions & options', '❓ Questions et options') : L('⚙ Options & comments', '⚙ Options et commentaires');
   $$('#repSeg button').forEach(b => b.classList.toggle('on', b.dataset.n === repMode));
   const R = reportRange(), O = S.report;
   $('#repNav').classList.toggle('hidden', repMode !== 'period');

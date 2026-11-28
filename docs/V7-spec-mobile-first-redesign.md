@@ -2,6 +2,8 @@
 
 > **Status (2026-11-28):** phase 1 built on `redesign`: test-site storage, new bottom bar (Today · Timeline · ＋ · Insights · More), Home (hero with live timer and ring, primary action, quick tiles with one-tap mini sheets, Today chips, heads-up cards), Undo / Edit snackbar, Insights hub, press feedback, springs and haptics. At night the main button is *Night waking* (then *Back asleep*), with *Up for the day* beside it, so one tap never ends the night by mistake. Long-press ＋ reopens the last thing logged. Tests: `tests/smoke.py` (redesign_home).
 > **2.1.0:** 44 px touch sizes across all sections and the day panel (audited), swipe Edit / Delete with Undo on Today's entries, Insights sparklines, slimmer phone header. Still to do in phase 2: takeaway-first restyle of each analysis card, day panel layout.
+> **2.2.0 (phase 3):** Timeline day view on phones (one day, hours top to bottom, tap a block, swipe days, Day / All days).
+> **2.3.0 (phase 4):** Settings as a list → page with back, 44 px in Settings / wizard / report, report toolbar with folded options and Print pinned at the bottom, Home on tablets (721–1024 px). Computers keep the classic layout by choice. Still open: takeaway-first analysis cards and the day panel layout (phase 2 remainder).
 
 **Goal:** the same app underneath (every metric, template, report, sync rule and Sheet column), with a front end built for a phone held in one hand: logging in one or two taps with the thumb, big targets, clear state at a glance, and motion and feedback that make it feel like an app rather than a web page. Power-user depth (reports, timeline, analysis, settings) stays, one level further in.
 

@@ -4,7 +4,7 @@
    Coming up, Today's plan and Today's entries follow below, so nothing is lost.
    ════════════════════════════════════════════════════════════════════════════ */
 const M2_DISMISS = 'bld.m2dismiss.v1';
-const M2_PHONE = matchMedia('(max-width:720px)');
+const M2_PHONE = matchMedia('(max-width:1024px)');   // phones and tablets (2.3)
 M2_PHONE.addEventListener?.('change', () => renderHome());
 let M2_LAST = {};   // last values shown, so only changes animate
 
@@ -99,7 +99,7 @@ const calloutKey = c => String(hashStr(c.html.replace(/<[^>]+>/g, '').replace(/\
 function renderHome(){
   const box = $('#m2home'); if (!box) return;
   const td = $('#today'); if (td && box.contains(td)) box.after(td);   // the old banner lives under the hero only while Details is open
-  if (!M2_PHONE.matches) { if (box.innerHTML) box.innerHTML = ''; document.body.classList.remove('m2details'); return; }   // phones only (phase 1)
+  if (!M2_PHONE.matches) { if (box.innerHTML) box.innerHTML = ''; document.body.classList.remove('m2details'); return; }   // phones and tablets
   const S0 = todayState(), h = heroState(S0), ro = viewOnly(), nowA = S0.nowA;
   const timer = h.since != null ? fmtDur(nowA - h.since) : '';
   const acts = ro ? [] : primaryActions(S0), a0 = acts[0], a1 = acts[1];

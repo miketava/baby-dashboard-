@@ -8,6 +8,13 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v2.3.0 — 2026-11-28 · Baby Next (redesign, phase 4) · Apps Script v1.10
+
+- **Settings (phones):** opens on a list: one 68 px row per page with an icon, its name and a line on what's in it (General: who am I, language, theme, music, translation, private notes…). Tapping opens the page full screen with its name in the title and **‹** back to the list; the phone's / browser's Back does the same before closing. Opening Settings on a page (e.g. the version pill → About & changes) goes straight there. Swiping between pages still works.
+- **44 px everywhere in Settings, the setup wizard and the report screen:** buttons (including ✕ / ↺ in tables), fields, selects, colour pickers, range sliders, the routine-score − / +, switches, and inline links (taller hit area, same layout). `tests/smoke.py` audits every Settings page, the wizard and the report controls in English and French.
+- **Report screen (phones):** title and Close on one row, then the report type (scrolls sideways), the period or doctor-visit pickers, and saved copies / Save copy / Download. **⚙ Options & comments** (❓ Questions & options for a doctor visit) folds the options and the comments box away; **Print / Save as PDF** is pinned at the bottom.
+- **Tablets (721–1024 px):** the Home from 2.0 (hero, primary button, six tiles across, chips, notices) replaces the Today banner, which stays behind the hero's Details. Computers keep the classic Today panel.
+
 ## v2.2.0 — 2026-11-28 · Baby Next (redesign, phase 3) · Apps Script v1.10
 
 - **Timeline day view (phones):** the Timeline opens on today as one day, 00:00 at the top to 24:00 at the bottom (46 px an hour), scrolled to now (or the morning on past days). Same segments as the grid (midnight split, lanes for overlaps, wakings drawn striped inside the night, ongoing entries striped); instant entries are icons in a right-hand column (side by side when close), family contact is two dots joined by a line; a red line marks now.

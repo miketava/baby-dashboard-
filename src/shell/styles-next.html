@@ -57,7 +57,7 @@
 .m2primary,.m2second,.m2tile,.m2big,.m2pill,.m2chip,.m2ins{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .pressed,.m2primary:active,.m2second:active,.m2tile:active,.m2big:active,.m2pill:active,.m2chip:active,.m2ins:active{transform:scale(.96)}
 
-@media (max-width:720px){
+@media (max-width:1024px){
   /* Home replaces the Today banner; the banner is one tap away (Details) */
   .m2home{display:flex;flex-direction:column;gap:12px;margin-bottom:12px}
   body:not(.m2details) #v-today #today{display:none}
@@ -105,6 +105,13 @@
   .m2card .btn{min-height:44px;font-size:14.5px;border-radius:12px;margin-top:6px}
   .m2card.gone{transform:translateX(110%)!important;opacity:0!important}
   .m2x{position:absolute;right:2px;top:2px;width:var(--tap);height:var(--tap);border:0;background:transparent;color:var(--muted);font-size:15px;cursor:pointer;border-radius:12px}
+}
+@media (min-width:721px) and (max-width:1024px){
+  .m2home{max-width:860px;margin:0 auto 16px}
+  .m2tiles{grid-template-columns:repeat(6,1fr)}
+  .m2hero{padding:20px}
+}
+@media (max-width:720px){
   /* Bottom bar: bigger, with a raised ＋ */
   .bbar{padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
   .bbar button{min-height:58px;font-size:11.5px;border-radius:14px;transition:transform .12s var(--ease),color .15s}
@@ -201,6 +208,48 @@
   .dvinfo{font-size:15px;line-height:1.5;margin-bottom:10px}
   .m2sheet .m2grid2 .btn{min-height:52px;justify-content:center;font-size:15px;border-radius:14px}
 }
+
+/* ───────────── V7 phase 4 (2.3): Settings list, report flow on phones, wizard ───────────── */
+#setNav .sic,#setNav .sdesc,#setNav .schev,#repOptsBtn{display:none}
+@media (max-width:720px){
+  #mSettings .mhead{gap:4px} #mSettings .mhead .btn.icon{min-width:44px;min-height:44px;font-size:20px}
+  #mSettings.setmenu .mpane{display:none}
+  #mSettings.setmenu .mnav{display:flex;flex-direction:column;overflow:visible;border:0;width:100%;padding:4px 0}
+  #mSettings.setmenu .mnav button{display:grid;grid-template-columns:40px 1fr 20px;grid-template-rows:auto auto;column-gap:10px;align-items:center;text-align:left;min-height:68px;padding:10px 12px;border-radius:0;border:0;border-bottom:1px solid var(--border);background:transparent;color:var(--text);font-size:16px;font-weight:650;white-space:normal}
+  #mSettings.setmenu .mnav button.on{background:transparent;color:var(--text)}
+  #mSettings.setmenu .mnav button:active{background:var(--panel2)}
+  #mSettings.setmenu .sic{display:block;grid-row:1 / 3;font-style:normal;font-size:24px;text-align:center}
+  #mSettings.setmenu .sdesc{display:block;grid-column:2;font-size:13px;font-weight:400;color:var(--muted);line-height:1.35}
+  #mSettings.setmenu .schev{display:block;grid-column:3;grid-row:1 / 3;color:var(--faint);font-size:22px}
+  #mSettings.setpage .mnav{display:none}
+  .modal .mbody{font-size:15px}
+  .modal .btn,.modal select,.modal input:not([type=checkbox]):not([type=radio]):not([type=range]){min-height:44px}
+  .modal .btn{border-radius:12px}
+  .modal label.switch{min-height:44px}
+  .modal p a,.modal .hint a,.modal .faint a,.modal li a{display:inline-block;padding:14px 0;margin:-14px 0}   /* inline links: 44 px tall to the finger, same layout */
+  .modal input[type=range]{height:44px}
+  .modal .sw-b{min-width:44px}
+  .modal td input,.modal td select{min-width:44px}
+  .modal td input[type=checkbox]{width:44px;height:44px;margin:0}
+  .modal .btn{min-width:44px} .modal input[type=color]{min-width:44px;min-height:44px}
+  /* Report: title + Close, then type, period, copies; Print pinned at the bottom; options folded */
+  #report .rep-tools{gap:8px;padding:10px 12px}
+  #report .rep-tools > b{flex:1;font-size:18px;order:0}
+  #repClose{order:1;min-height:44px}
+  #repSeg{order:2;flex-basis:100%;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none} #repSeg button{flex:none;white-space:nowrap;min-height:44px}
+  #repNav,#repDocNav{order:3;flex-basis:100%;justify-content:center}
+  #repNav .btn{min-width:48px;min-height:44px;font-size:16px} #repDocNav select{flex:1;min-height:44px;font-size:15px;min-width:0}
+  #repSnaps{order:4;flex:1;min-width:0;min-height:44px} #repSave,#repHtml{order:5;min-height:44px}
+  #repOptsBtn{display:inline-flex;order:6;flex-basis:100%;justify-content:center;min-height:44px}
+  #report .rep-tools > .grow{display:none}
+  #repPrint{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));min-height:56px;z-index:30;justify-content:center;font-size:16px;border-radius:16px;box-shadow:0 10px 24px rgba(79,70,229,.38)}
+  #repBody{padding-bottom:96px}
+  #report:not(.opts) #repOpts{display:none}
+  #repOpts label.switch{min-height:44px} #repOpts .btn{min-height:44px}
+  /* Setup wizard */
+  .wiz .btn{min-height:48px;font-size:15px} .wiz .chip,.wiz .seg button{min-height:44px} .wiz input,.wiz select{min-height:48px;font-size:16px}
+}
+@media print{#repPrint{position:static}}
 @media (prefers-reduced-motion: reduce){
   .pressed,.m2primary:active,.m2second:active,.m2tile:active,.m2big:active,.m2pill:active,.m2chip:active,.m2ins:active{transform:none}
   .m2hero.flip,.m2tile.done .ok,.m2chip.tick b:first-child{animation:none}
