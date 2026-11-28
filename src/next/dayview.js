@@ -42,6 +42,17 @@ function renderDayView(){
     mod('diapers') && (m.wet || m.poop) ? chip(`${m.wet || 0} · ${m.poop || 0}`, L('wet · dirty', 'pipi · caca')) : '',
     sc != null ? `<button type="button" class="dvc score ${scoreTone(sc)}" data-dvday="${D}"><b>${sc}</b><small>${L('score', 'score')}</small></button>` : '',
   ].join('') : '';
+  // Already showing a day: change only what differs (title, date, arrows, chips, hours), so nothing else is rebuilt or flashes
+  const card = box.querySelector('.dvcard');
+  if (card && box.querySelector('.dvmode button.on')?.dataset.dvmode === 'day') {
+    card.querySelector('.card-head h2').textContent = dvLabel(D);
+    const dt = card.querySelector('.dvdate'); dt.textContent = fmtDay(D, { weekday: 'short', month: 'long', day: 'numeric' }); dt.dataset.dvday = D;
+    card.querySelector('[data-dvgo="-1"]').disabled = D <= first; card.querySelector('[data-dvgo="1"]').disabled = D >= T0;
+    let ch = card.querySelector('.dvchips'); if (!ch) { card.querySelector('.dvnav').insertAdjacentHTML('afterend', '<div class="dvchips"></div>'); ch = card.querySelector('.dvchips'); }
+    ch.innerHTML = chips; ch.hidden = !chips;
+    const ag = card.querySelector('.dvag'); ag.innerHTML = `${hours}${blocks}${lk}${mk}${now}${segs.length || marks.length ? '' : `<p class="dvempty">${L('Nothing logged this day', 'Rien de noté ce jour-là')}</p>`}`;
+    return dvFirstScroll(D, segs);
+  }
   box.innerHTML = `${mode}
     <div class="card dvcard" data-noswipe>
       <div class="card-head"><div><h2>${esc(dvLabel(D))}</h2><div class="sub">${L('Tap a block for details and to edit · swipe sideways or ‹ › for other days · the funnel hides categories', 'Touchez un bloc pour les détails et pour modifier · glissez de côté ou ‹ › pour les autres jours · l’entonnoir masque des catégories')}</div></div></div>
@@ -51,18 +62,20 @@ function renderDayView(){
       ${chips ? `<div class="dvchips">${chips}</div>` : ''}
       <div class="dvag" style="height:${y(24 * 60)}px">${hours}${blocks}${lk}${mk}${now}${segs.length || marks.length ? '' : `<p class="dvempty">${L('Nothing logged this day', 'Rien de noté ce jour-là')}</p>`}</div>
     </div>`;
-  if (!DV_SCROLLED) {   // once when the Timeline is opened: now (today) or the morning; changing day keeps the scroll where it is
-    DV_SCROLLED = true;
-    const ag = box.querySelector('.dvag'), at = D === T0 ? nowMin() - 120 : (segs.filter(s => !isNight(s.e)).map(s => s.x0).sort((a, b) => a - b)[0] ?? 360) - 60;
-    if (VIEW === 'timeline') requestAnimationFrame(() => scrollTo({ top: Math.max(0, ag.getBoundingClientRect().top + scrollY + at / 60 * DV_H - 140), behavior: 'auto' }));
-  }
+  dvFirstScroll(D, segs);
+}
+/** Once when the Timeline is opened: bring now (today) or the morning into view. Changing day never scrolls. */
+function dvFirstScroll(D, segs){
+  if (DV_SCROLLED || VIEW !== 'timeline') return; DV_SCROLLED = true;
+  const ag = $('#dayView .dvag'), at = D === todayIdx() ? nowMin() - 120 : (segs.filter(s => !isNight(s.e)).map(s => s.x0).sort((a, b) => a - b)[0] ?? 360) - 60;
+  if (ag) requestAnimationFrame(() => scrollTo({ top: Math.max(0, ag.getBoundingClientRect().top + scrollY + at / 60 * DV_H - 140), behavior: 'auto' }));
 }
 function dvGo(delta){
   const D = dvDay() + delta, T0 = todayIdx(), first = dataSpan()[0] ?? T0; if (D < first || D > T0) { haptic(20); return false; }
   UI.tlDay = D; saveUI(); haptic(5);
   // the header (date, ‹ ›) stays put and the page keeps its scroll: only the day's chips and hours slide
   const y = scrollY, moving = () => $$('#dayView .dvag, #dayView .dvchips');
-  const swap = () => { renderDayView(); scrollTo(0, y); };
+  const swap = () => { renderDayView(); if (Math.abs(scrollY - y) > 1) scrollTo(0, y); };
   if (reduceMotion()) { swap(); return true; }
   moving().forEach(el => { el.style.transition = 'transform .14s var(--ease),opacity .14s'; el.style.transform = `translateX(${delta > 0 ? -36 : 36}px)`; el.style.opacity = '0'; });
   setTimeout(() => { swap(); moving().forEach(el => { el.style.transition = 'none'; el.style.transform = `translateX(${delta > 0 ? 36 : -36}px)`; el.style.opacity = '0';

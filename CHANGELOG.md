@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v2.4.2 — 2026-11-28 · Baby Next · Apps Script v1.10
+
+- **Fix — whole-screen flash when changing day in the Timeline day view.** The card was rebuilt each time (header, filter and ⓘ buttons included). Now the title, date, ‹ › state, the chips and the hours are updated in place; the card, the sticky date bar and the page scroll (the hour in view) are untouched. The jump to the current time happens only when the Timeline is opened. Tests: same card and header after ‹ ›, scroll unchanged.
+
 ## v2.4.1 — 2026-11-28 · Baby Next · Apps Script v1.10
 
 - **Fix — Timeline day view jumped to now on every day change.** The scroll to the current time (or the morning on past days) now happens once, when the Timeline is opened from another section. Changing day with ‹ › or a swipe keeps the page at the same hour; the date bar stays fixed and only the chips and hours slide (and follow the finger while swiping). Test: scroll position unchanged after ‹.

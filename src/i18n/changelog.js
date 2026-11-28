@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.4.2', date:'2026-11-28',
+    en:['Timeline day view: changing day no longer redraws the whole card (the flash). Only the date, the day’s numbers and the hours change; the hour you were looking at stays in view.'],
+    fr:['Chronologie, vue par jour : changer de jour ne redessine plus toute la carte (le clignotement). Seuls la date, les chiffres du jour et les heures changent; l’heure que vous regardiez reste à l’écran.'] },
   { v:'2.4.1', date:'2026-11-28',
     en:['Timeline day view: changing day (‹ › or a swipe) no longer jumps back to the current time. The page stays at the same hour, the date bar stays put, and only the hours slide to the other day. It scrolls to now only when you open the Timeline.'],
     fr:['Chronologie, vue par jour : changer de jour (‹ › ou un glissement) ne ramène plus à l’heure actuelle. La page reste à la même heure, la barre de date ne bouge pas, et seules les heures glissent vers l’autre jour. Elle va à maintenant seulement à l’ouverture de la Chronologie.'] },
