@@ -1450,7 +1450,7 @@ const NEXT_IMPORT = ['settings.v1', 'me.v1', 'reports.v3', 'filter.v1', 'ui.v2',
    1. CONSTANTS & DEFAULTS
    ════════════════════════════════════════════════════════════════════════════ */
 /** Dashboard version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '1.46.0';
+const APP_VERSION = '2.0.0';   // redesign branch (test site): 2.x; main stays 1.x
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -1460,6 +1460,17 @@ const REQUIRED_SCRIPT = '1.9';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.0.0', date:'2026-11-28',
+    en:['Baby Next, the mobile-first edition (test site; same Sheet and settings as the current app). On phones, Today opens on a new Home: what’s happening now with a live timer and a ring toward the next nap window, one big button for the most likely next log (Start nap, Woke up, Bedtime; at night Night waking, then Back asleep, with Up for the day beside it), and big tiles for milk, meals, diapers, water and meds.',
+        'One-tap logging: a tile opens a small sheet with big buttons (e.g. Wet · Poop · Both, with optional how-wet and consistency) and saves on tap. Every quick log shows Undo and Edit for 5 seconds.',
+        'Today chips (day sleep, milk, diapers, water, score) and notices as cards you can swipe away for the day. The full Today panel is still there: tap the status card.',
+        'New bottom bar: Today · Timeline · ＋ · Insights · More. Insights shows one card per topic with the last 7 days against the 7 before; long-press ＋ to log the last thing again.',
+        'Buttons give a little press, sheets spring up, numbers pop when they change, and Android phones give a short vibration on saves (reduced-motion settings respected). Its own icon (moon with a 2) and Home Screen name, Baby Next.'],
+    fr:['Baby Next, l’édition pensée pour le téléphone (site d’essai; même Sheet et mêmes réglages que l’app actuelle). Sur téléphone, Aujourd’hui s’ouvre sur un nouvel Accueil : ce qui se passe maintenant avec un minuteur en direct et un anneau vers la prochaine fenêtre de sieste, un gros bouton pour l’entrée la plus probable (Début de sieste, Réveillé, Coucher; la nuit, Réveil la nuit puis Rendormi, avec Levé pour la journée à côté) et de grandes tuiles pour le lait, les repas, les couches, l’eau et les médicaments.',
+        'Entrées en un geste : une tuile ouvre un petit panneau à gros boutons (p. ex. Pipi · Caca · Les deux, avec quantité et consistance facultatives) et enregistre au toucher. Chaque entrée rapide offre Annuler et Modifier pendant 5 secondes.',
+        'Pastilles du jour (sommeil de jour, lait, couches, eau, score) et avis en cartes à balayer pour la journée. Le panneau Aujourd’hui complet est toujours là : touchez la carte d’état.',
+        'Nouvelle barre du bas : Aujourd’hui · Chronologie · ＋ · Aperçus · Plus. Aperçus montre une carte par sujet, les 7 derniers jours contre les 7 précédents; appui long sur ＋ pour refaire la dernière entrée.',
+        'Les boutons s’enfoncent un peu, les panneaux montent avec un rebond, les chiffres s’animent quand ils changent et les téléphones Android vibrent brièvement à l’enregistrement (réglage « réduire les animations » respecté). Sa propre icône (lune avec un 2) et son nom sur l’écran d’accueil, Baby Next.'] },
   { v:'1.46.0', date:'2026-11-28',
     en:['🩺 Doctor visit summary: Report → Doctor visit builds a one- or two-page summary for the pediatrician, covering the time since the last Medical / Appointment entry (or the last 14 to 90 days). Growth with WHO percentiles, sleep against the range recommended for her age, feeding, diapers, health (fevers, medications, vaccines), mood, milestones and patterns, each with small arrows against the period before. Ends with your questions for the doctor plus suggestions from the log. Prints, saves as PDF and keeps saved copies like the other reports; never includes private notes, family contact or visit details.',
         'When an accepted appointment is today or tomorrow, “Summary for this appointment” opens it from the appointment’s details in Coming up and from the Tomorrow card.',

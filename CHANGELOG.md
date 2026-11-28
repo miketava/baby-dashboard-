@@ -8,6 +8,18 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v2.0.0 — 2026-11-28 · **Baby Next** (redesign branch → test site `miketava.github.io/baby-dashboard-next/`) · Apps Script v1.9 (no script change)
+
+Versions **2.x** are the mobile-first redesign (spec: `docs/V7-spec-mobile-first-redesign.md`), built on the `redesign` branch and published to the test site; `main` stays **1.x**. Phases: 2.0 Home and one-tap logging, 2.1 analysis sections and lists, 2.2 phone Timeline, 2.3 Settings / wizard / reports and wide screens. Fixes from `main` merged in bump the patch number.
+
+- **Home (phones):** hero card with the live state and timer and a progress ring toward the next nap window (green → amber → red); *Next* line; tap for the full Today panel (template picker, music, banner lines). One big button for the most likely next log (*Start nap*, *Woke up*, *Bedtime*; at night *Night waking* → *Back asleep*, with *Up for the day* beside it, so one tap never ends the night by mistake).
+- **Quick tiles:** Milk (or Feed for newborns), Meal, Diaper, Water, Meds, More…, each with when it was last logged. Mini sheets with big buttons save on one tap: Diaper (*Wet · Poop · Both*, optional how-wet and consistency), Milk and Water amounts, Meal (type preselected; *Ate well · Partly · Refused*), Meds (✓ Given), Feed (start left / right, bottle).
+- **Undo / Edit** for 5 s after every quick log. New rows save at once (Undo deletes them); ending a nap, night or outing waits for the 5 s (saved at once if the app goes to the background).
+- **Today chips** (day sleep vs budget, milk vs target, wet · dirty, water, routine score) open their section. **Notices** (appointments, meds, vaccines, trends…) as cards: ✕ or swipe sideways hides one for today.
+- **Bottom bar:** Today · Timeline · ＋ · Insights · More; long-press ＋ reopens the last thing logged on this device. **Insights:** one card per topic, last 7 days vs the 7 before, with Report and Doctor visit buttons.
+- **Feel:** press feedback, spring sheets, number pops, a short vibration on saves (Android), `prefers-reduced-motion` respected. Tap targets ≥ 44 px (checked by a test).
+- **Its own storage on the test site** (`bld2.*` keys): first launch copies the connection, settings, Who am I, saved reports and badge state from the current app (never its offline queue or drafts). Own icon (moon with a **2**), name *Baby Next* and offline cache.
+
 ## v1.46.0 — 2026-11-28 · Apps Script v1.9 (no script change)
 
 - **🩺 Doctor visit summary** (spec: `V6 spec — pediatrician visit summary`). *Report → 🩺 Doctor visit* (next to *Reporting period* and *Current filters*): one page, two at most, for a pediatrician, in rounded numbers rather than rows.
