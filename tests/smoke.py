@@ -457,10 +457,35 @@ async def redesign_phase4(b):
   check('computer: classic Today banner, no Home', await pg.evaluate("!$('#m2home').innerHTML && getComputedStyle($('#today')).display !== 'none'"))
   await ctx.close()
 
+async def redesign_fold(b):
+  print('V7 phase 2 remainder: takeaway-first cards, compact day panel (phone)')
+  for lang in ('en', 'fr'):
+    ctx, pg, errs = await open_page(b, 'placement', lang, PHONE, touch=True)
+    for v in ('sleep', 'nutrition', 'health', 'patterns', 'checkins', 'contact'):
+      await pg.evaluate(f"setView('{v}')"); await pg.wait_for_timeout(250)
+      r = await pg.evaluate(f"(() => {{ const cs = [...document.querySelectorAll('#v-{v} .m2fold')]; return [cs.length, cs.filter(c => c.classList.contains('open')).length, cs.filter(c => (c.querySelector(':scope > .m2take, :scope > .take')?.textContent || '').trim()).length]; }})()")
+      check(f'{lang} · {v}: folded cards, first open, most with a takeaway', r[0] >= 3 and r[1] == 1 and r[2] >= r[0] * .6, r)
+    check(f'{lang}: no page errors', not errs, errs[:2]); await ctx.close()
+  ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True)
+  await pg.evaluate("setView('nutrition')"); await pg.wait_for_timeout(250)
+  c2 = pg.locator('#v-nutrition .m2fold').nth(1)
+  check('a folded card hides its chart', not await c2.locator('canvas').first.is_visible())
+  await c2.locator('.card-head h2').tap(); await pg.wait_for_timeout(300)
+  check('tapping the title opens it with its chart drawn', await c2.locator('canvas').first.is_visible() and await pg.evaluate("(() => { const c = document.querySelectorAll('#v-nutrition .m2fold')[1].querySelector('canvas'); return c.width > 50; })()"))
+  await pg.evaluate("setView('sleep'); setView('nutrition')"); await pg.wait_for_timeout(250)
+  check('…and stays open (remembered on this device)', await pg.evaluate("document.querySelectorAll('#v-nutrition .m2fold')[1].classList.contains('open')"))
+  await pg.evaluate("setView('today'); openDrawer(todayIdx() - 1)"); await pg.wait_for_timeout(400)
+  r = await pg.evaluate("[document.querySelectorAll('#drBody .pr').length, [...document.querySelectorAll('#drBody .pr')].filter(p => p.offsetParent).length, !!$('#drBody .drallparts')]")
+  check('day panel: only the score parts that lost points, with All parts', r[2] and r[1] < r[0], r)
+  await pg.tap('#drBody .drallparts'); await pg.wait_for_timeout(200)
+  check('…All parts shows the rest', await pg.evaluate("[...document.querySelectorAll('#drBody .pr')].every(p => p.offsetParent)"))
+  await pg.evaluate("closeDrawer()")
+  check('no page errors', not errs, errs[:3]); await ctx.close()
+
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-    for t in (every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, translations, connect): await t(b)
+    for t in (every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
     await b.close()
   bad = [r for r in results if not r[1]]
   print(f'\n{len(results) - len(bad)} / {len(results)} checks passed' + (f' · FAILED: {", ".join(r[0] for r in bad)}' if bad else ''))

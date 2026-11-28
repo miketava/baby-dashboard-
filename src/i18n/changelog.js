@@ -1,6 +1,11 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.4.0', date:'2026-11-28',
+    en:['Sleep, Feeding, Health, Routine, Check-ins and Birth family on phones read as a list of takeaways: each card folds to its title and one line (e.g. “About 14 oz of milk a day this week, up 1 oz on the week before”, “Latest weight 21 lb 6 oz (51st percentile)”, “Most asked about: update, food, visit”). Tap a title to open its charts and tables; the first card starts open and your choices are remembered.',
+        'Day panel on phones: the routine score shows only the parts that lost points (All parts for the rest), and the day’s numbers sit three across, so the entries come sooner.'],
+    fr:['Sommeil, Alimentation, Santé, Routine, Bilans et Famille biologique se lisent sur téléphone comme une liste de constats : chaque carte se replie sur son titre et une ligne (p. ex. « Environ 14 oz de lait par jour cette semaine, en hausse de 1 oz », « Dernier poids 21 lb 6 oz (51e percentile) », « Sujets les plus fréquents : nouvelles, repas, visite »). Touchez un titre pour ouvrir ses graphiques et tableaux; la première carte est ouverte et vos choix sont retenus.',
+        'Panneau du jour sur téléphone : le score de routine ne montre que les parties qui ont perdu des points (Toutes les parties pour le reste), et les chiffres du jour sont trois par rangée, pour arriver plus vite aux entrées.'] },
   { v:'2.3.0', date:'2026-11-28',
     en:['Settings on phones open on a list of pages, each with an icon and what it holds; tap one to open it full screen, ‹ (or the phone’s Back) to return to the list. Every Settings page, the setup wizard and the report screen now have 44 px buttons, fields, switches and links.',
         'Reports on phones: title and Close on top, then the report type, the period and saved copies; options and comments (or the questions for the doctor) fold behind one button; Print / Save as PDF sits at the bottom, under your thumb.',

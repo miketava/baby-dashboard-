@@ -8,6 +8,13 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v2.4.0 — 2026-11-28 · Baby Next (redesign, phase 2 complete) · Apps Script v1.10
+
+- **Takeaway-first sections (phones):** in Sleep, Feeding, Health, Routine & Visits, Check-ins and Birth Family, every card folds to its title (with ▾) and one line. Cards that already open with a bold takeaway (the Sleep tab) keep it; for the others the line is worked out from the same data: milk a day this week vs the week before (and the target), the busiest hour for milk, milk and water a day, the late-feed finding, the last bath, foods offered, meals and refusals, new foods, the latest milestone, health notes and follow-ups, the latest weight and percentile, teeth so far, the next vaccines (or earlier ones not logged), wet / dirty a day and the last poop, the routine score this week vs last and the week's best and worst day, check-ins done, contacts this week, the busiest time and the most asked-about topics. Otherwise the card's first short line.
+  - Tap the title to open the charts and tables (they redraw at full size); the first card of each section starts open; what you open or close is remembered on this device. The guided tour shows everything unfolded.
+- **Day panel (phones):** the routine score lists only the parts that lost points, with **All parts (n at full points)** for the rest; the day's numbers are three across; the header (date, ‹ › ✕) stays at the top while you scroll.
+- Tests: `redesign_fold` (six sections × EN/FR, opening a card draws its chart, remembered state, day panel parts). 208 checks.
+
 ## v2.3.0 — 2026-11-28 · Baby Next (redesign, phase 4) · Apps Script v1.10
 
 - **Settings (phones):** opens on a list: one 68 px row per page with an icon, its name and a line on what's in it (General: who am I, language, theme, music, translation, private notes…). Tapping opens the page full screen with its name in the title and **‹** back to the list; the phone's / browser's Back does the same before closing. Opening Settings on a page (e.g. the version pill → About & changes) goes straight there. Swiping between pages still works.

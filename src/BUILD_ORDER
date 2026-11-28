@@ -88,6 +88,7 @@ next/insights.js
 next/rows.js
 next/dayview.js
 next/settings-menu.js
+next/fold.js
 next/wiring.js
 boot/event-wiring.js
 boot/boot.js
