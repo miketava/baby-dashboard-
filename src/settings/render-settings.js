@@ -178,6 +178,9 @@ function renderSettings(){
     b.onclick = e => { e.preventDefault(); e.stopPropagation(); p.hidden = !p.hidden; b.classList.toggle('on', !p.hidden); }; p.hidden = true;
     // v1.45.4: the ⓘ sits at the END of the row it explains (a field's label line, or the switch / row just above), not on a line of its own
     if (p.tagName !== 'P') { const f = p.closest('.field'); f.classList.add('hasinfo'); f.prepend(b); b.classList.add('inl'); return; }
+    // v2.7.8: right-aligned on the section's title (SLEEP MUSIC…) when it doesn't have one yet; otherwise top-right of the row it explains
+    let h = p.previousElementSibling; while (h && !h.matches('h4')) h = h.previousElementSibling;
+    if (h && !h.classList.contains('hashint')) { h.classList.add('hashint'); h.append(b); return; }
     let prev = p.previousElementSibling; while (prev && !prev.textContent.trim() && !prev.querySelector('input,select,textarea')) prev = prev.previousElementSibling;   // skip empty rows
     if (prev && !prev.matches('h4, .hintrow') && prev.offsetParent !== undefined) { const row = document.createElement('div'); row.className = 'hintrow'; prev.before(row); row.append(prev, b); }
     else if (prev?.matches('h4')) { prev.classList.add('hashint'); prev.append(b); }

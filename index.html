@@ -391,7 +391,7 @@ body.viewonly .fab{display:none!important}
 .upchev{color:var(--muted);font-size:13px}
 .upbox .hintbtn{flex:none;min-height:0!important;width:40px;height:40px;padding:0!important;border-radius:99px;font-size:19px;line-height:1;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;margin:0}
 .hintbtn .ic{width:22px;height:22px;border:1.6px solid currentColor;border-radius:50%;font:italic 700 14px Georgia,serif;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
-.hintrow{display:flex;align-items:center;gap:6px} .hintrow > :first-child{flex:1;min-width:0}
+.hintrow{display:flex;align-items:flex-start;gap:6px} .hintrow > .hintbtn{margin-top:-8px} .hintrow > :first-child{flex:1;min-width:0}
 .field.hasinfo{position:relative} .field.hasinfo > .hintbtn.inl{position:absolute;right:-6px;top:-12px}
 h4.hashint{display:flex;align-items:center;justify-content:space-between}
 .hintbtn.on{color:var(--accent)}
@@ -1716,7 +1716,7 @@ const NEXT_IMPORT = ['settings.v1', 'me.v1', 'reports.v3', 'filter.v1', 'ui.v2',
    1. CONSTANTS & DEFAULTS
    ════════════════════════════════════════════════════════════════════════════ */
 /** Dashboard version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '2.7.7';   // redesign branch (test site): 2.x; main stays 1.x
+const APP_VERSION = '2.7.8';   // redesign branch (test site): 2.x; main stays 1.x
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -1726,6 +1726,9 @@ const REQUIRED_SCRIPT = '1.12';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.7.8', date:'2026-11-29',
+    en:['Settings: the ⓘ buttons now sit at the right end of their section’s title instead of beside (and squeezing) the boxes they explain.'],
+    fr:['Réglages : les boutons ⓘ sont maintenant au bout du titre de leur section, au lieu d’être à côté des champs qu’ils expliquent (en les rétrécissant).'] },
   { v:'2.7.7', date:'2026-11-29',
     en:['Language is now an EN | FR switch at the top, next to the settings cog; the highlighted side is the language in use. It’s no longer in the More list (Settings still has it too).'],
     fr:['La langue est maintenant un sélecteur EN | FR en haut, à côté de la roue des réglages; le côté en surbrillance est la langue utilisée. Elle n’est plus dans la liste Plus (les Réglages l’ont toujours aussi).'] },
@@ -10371,6 +10374,9 @@ function renderSettings(){
     b.onclick = e => { e.preventDefault(); e.stopPropagation(); p.hidden = !p.hidden; b.classList.toggle('on', !p.hidden); }; p.hidden = true;
     // v1.45.4: the ⓘ sits at the END of the row it explains (a field's label line, or the switch / row just above), not on a line of its own
     if (p.tagName !== 'P') { const f = p.closest('.field'); f.classList.add('hasinfo'); f.prepend(b); b.classList.add('inl'); return; }
+    // v2.7.8: right-aligned on the section's title (SLEEP MUSIC…) when it doesn't have one yet; otherwise top-right of the row it explains
+    let h = p.previousElementSibling; while (h && !h.matches('h4')) h = h.previousElementSibling;
+    if (h && !h.classList.contains('hashint')) { h.classList.add('hashint'); h.append(b); return; }
     let prev = p.previousElementSibling; while (prev && !prev.textContent.trim() && !prev.querySelector('input,select,textarea')) prev = prev.previousElementSibling;   // skip empty rows
     if (prev && !prev.matches('h4, .hintrow') && prev.offsetParent !== undefined) { const row = document.createElement('div'); row.className = 'hintrow'; prev.before(row); row.append(prev, b); }
     else if (prev?.matches('h4')) { prev.classList.add('hashint'); prev.append(b); }

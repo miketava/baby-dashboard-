@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v2.7.8 — 2026-11-29 · Baby Next · Apps Script v1.12
+
+- **Settings ⓘ placement:** a long explanation's ⓘ now goes to the right end of its section title (the nearest `h4` above it) when that title doesn't already have one; otherwise it sits at the top-right of the row it explains (top-aligned, not centred on the box). Field-level ⓘ on a label line is unchanged. Boxes keep their full width.
+
 ## v2.7.7 — 2026-11-29 · Baby Next · Apps Script v1.12
 
 - **EN | FR switch in the header**, right before the settings cog, on every screen size (it used to be tucked into More as “Français / English”). Both halves are shown; the active language is highlighted. Settings → General keeps its language picker, and both stay in step (`paintLang()`).

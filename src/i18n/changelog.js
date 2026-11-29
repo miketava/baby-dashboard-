@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.7.8', date:'2026-11-29',
+    en:['Settings: the ⓘ buttons now sit at the right end of their section’s title instead of beside (and squeezing) the boxes they explain.'],
+    fr:['Réglages : les boutons ⓘ sont maintenant au bout du titre de leur section, au lieu d’être à côté des champs qu’ils expliquent (en les rétrécissant).'] },
   { v:'2.7.7', date:'2026-11-29',
     en:['Language is now an EN | FR switch at the top, next to the settings cog; the highlighted side is the language in use. It’s no longer in the More list (Settings still has it too).'],
     fr:['La langue est maintenant un sélecteur EN | FR en haut, à côté de la roue des réglages; le côté en surbrillance est la langue utilisée. Elle n’est plus dans la liste Plus (les Réglages l’ont toujours aussi).'] },
