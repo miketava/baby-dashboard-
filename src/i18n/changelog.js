@@ -1,6 +1,13 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.8.0', date:'2026-11-29',
+    en:['Meet CribSheets: the app has a name. It’s in the header, the browser tab, the Home Screen, the welcome screen and at the bottom of every report. A Dashboard title you set yourself is kept.',
+        'The mobile-first redesign is now the app itself: one-tap logging, the Home screen, the day view, Insights, folded cards, the Settings accordion, the family trees and the rest. Your settings, offline entries and drafts carry over as they were; a family tree started on the test site comes along too.',
+        'To see the new name on your phone’s Home Screen, remove the app there and add it again. The Apps Script needs v1.12 (Settings → Data source) for the family trees to back up to your Sheet.'],
+    fr:['Voici CribSheets : l’application a un nom. Il est dans l’en-tête, l’onglet du navigateur, l’écran d’accueil, l’écran de bienvenue et au bas de chaque rapport. Un titre que vous avez choisi est conservé.',
+        'La refonte pensée pour le téléphone devient l’application elle-même : saisie en un geste, l’écran Accueil, la vue Jour, les Aperçus, les cartes repliées, les Réglages en accordéon, les arbres familiaux et le reste. Vos réglages, entrées hors ligne et brouillons sont conservés tels quels; un arbre familial commencé sur le site d’essai suit aussi.',
+        'Pour voir le nouveau nom sur l’écran d’accueil du téléphone, retirez l’application et ajoutez-la de nouveau. L’Apps Script doit être en v1.12 (Réglages → Source de données) pour que les arbres familiaux soient sauvegardés dans votre feuille.'] },
   { v:'2.7.8', date:'2026-11-29',
     en:['Settings: the ⓘ buttons now sit at the right end of their section’s title instead of beside (and squeezing) the boxes they explain.'],
     fr:['Réglages : les boutons ⓘ sont maintenant au bout du titre de leur section, au lieu d’être à côté des champs qu’ils expliquent (en les rétrécissant).'] },

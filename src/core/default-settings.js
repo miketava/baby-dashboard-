@@ -1,5 +1,5 @@
 const DEFAULT_SETTINGS = {
-  title: 'Baby Routine Dashboard',
+  title: '',   // blank = the app's name (APP_NAME)
   lang: '',                      // '' = from the browser · 'en' · 'fr'
   theme: 'auto',                 // auto | light | dark
   endpoint: '', token: '',

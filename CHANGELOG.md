@@ -8,6 +8,16 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v2.8.0 — 2026-11-29 · CribSheets · Apps Script v1.12
+
+**The app is now called CribSheets, and the mobile-first redesign (Baby Next, 2.0–2.7.8) is the app.** `main` moved forward to the `redesign` branch; work continues on `main`.
+
+- **One place for the name:** `APP_NAME` (and `APP_TAGLINE`, `APP_OLD_NAMES`) in `src/core/version.js`. `{{APP_NAME}}` in the page shell is stamped by the build, which also rewrites the name in `manifest.webmanifest` (name and short name), `sw.js`, the `Code.gs` header and the README heading. The build fails if an old name is still in the page outside `APP_OLD_NAMES` and the changelog. A future rename = one line.
+- **Where it shows:** header and browser tab (unless the family set their own Dashboard title; an old default title counts as unset), Home Screen name, the welcome step (*Welcome to CribSheets* + tagline *The baby log that spots the patterns*), About / version tooltip / support info, the share sheet, and a *Prepared with CribSheets · date* footer on the summary and doctor reports. Brand name not translated. A little of the verb in English: the empty Today hint (*Cribsheet the first feed or nap*) and the wizard's last button (*Start cribsheeting*).
+- **Storage on the app's URL:** keeps its own `bld.*` storage (offline queue, drafts, settings carry on). On first launch it copies, once, what only lived on the staging copy: the family trees (if the app has none) and the redesign's display choices (`fromNext` marker). The staging copy (`tools/deploy-next.sh` → baby-dashboard-next, now *CribSheets Next*) still works in its own `bld2.*` space; the script flips `NEXT_BUILD`, title, manifest name, favicon badge and cache.
+- **Offline cache renamed** `cribsheets-v1` so phones fetch the new page.
+- Users on main 1.48 will be asked for Apps Script v1.12 (adds the family-tree tabs; everything else unchanged).
+
 ## v2.7.8 — 2026-11-29 · Baby Next · Apps Script v1.12
 
 - **Settings ⓘ placement:** a long explanation's ⓘ now goes to the right end of its section title (the nearest `h4` above it) when that title doesn't already have one; otherwise it sits at the top-right of the row it explains (top-aligned, not centred on the box). Field-level ⓘ on a label line is unchanged. Boxes keep their full width.

@@ -63,7 +63,7 @@ function applyConnectCode(code){
 }
 async function shareConnectLink(){
   const url = connectLink(), text = L('Open this on your phone to connect the baby dashboard. It works like a password: send it only to the other caregiver.', 'Ouvrez ceci sur votre téléphone pour relier le tableau de bord. C’est comme un mot de passe : ne l’envoyez qu’à l’autre parent.');
-  if (navigator.share) { try { await navigator.share({ title: L('Baby dashboard', 'Tableau de bord bébé'), text, url }); return; } catch (err) { if (err.name === 'AbortError') return; } }
+  if (navigator.share) { try { await navigator.share({ title: APP_NAME, text, url }); return; } catch (err) { if (err.name === 'AbortError') return; } }
   toast(await copyText(url) ? L('Link copied: send it privately', 'Lien copié : envoyez-le en privé') : L('Copy failed', 'Échec de la copie'), !navigator.clipboard);
 }
 
@@ -93,7 +93,7 @@ function connectPaneHTML(){
 async function connectionCheck(){
   const box = $('#connCheck'); if (!box) return;
   box.hidden = false; box.textContent = L('Checking…', 'Vérification…');
-  const lines = [`Dashboard v${APP_VERSION} · needs script v${REQUIRED_SCRIPT} · data source: ${DATA.source} · script last seen: v${SCRIPT_SEEN || '?'}`];
+  const lines = [`${APP_NAME} v${APP_VERSION} · needs script v${REQUIRED_SCRIPT} · data source: ${DATA.source} · script last seen: v${SCRIPT_SEEN || '?'}`];
   const ep = String(S.endpoint || '').trim(), id = (ep.match(/\/s\/([^/]+)\//) || [])[1] || '';
   lines.push(`URL: ${ep ? ep.replace(id, id.slice(0, 6) + '…' + id.slice(-6)) : '(none)'} · secret on this phone: ${S.token ? S.token.length + ' chars' : 'none'}`);
   try {

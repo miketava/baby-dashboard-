@@ -4,6 +4,8 @@
 let repMode = 'period', repIdx = null, repSnap = null;
 let REPS = Object.assign({ comments:{}, snaps:[] }, lsGet(LS_REPORTS, {}));
 const saveReps = () => { if (!lsSet(LS_REPORTS, REPS)) toast('Storage is full — download older saved copies and delete them', true); };
+/** Footer on every report: which app made it, and when. */
+const madeWith = () => `<p class="madewith" style="margin-top:18px;font-size:11px;color:#6b7280">${L(`Prepared with ${APP_NAME}`, `Préparé avec ${APP_NAME}`)} · ${stampL(new Date())}</p>`;
 function periodBounds(idx){
   const [first, last] = dataSpan(), len = +S.report.periodDays || 14, anchor = parseDate(S.report.anchor) ?? first;
   const latest = Math.max(0, Math.floor((last - anchor) / len));
@@ -110,7 +112,7 @@ function renderReport(){
       ${days.map(d => `<tr><td>${fmtDay(d.D)}</td><td>${d.score?.score ?? '—'}${d.score?.partial ? '…' : ''}</td><td>${fmtTime(d.wake)}</td><td>${d.napCount}</td><td>${fmtDur(d.daySleep)}</td><td>${fmtTime(d.bed)}</td><td>${d.nightKnown ? fmtDur(d.overnightAwake) : '—'}</td><td>${fmtOz(d.milk)}</td><td>${d.accept == null ? '—' : Math.round(d.accept*100) + '%'}</td><td>${[d.visit && L('visit', 'visite'), d.homeVisit && L('home visit', 'visite à domicile'), d.medical && L('appointment', 'rendez-vous'), d.outing && L('outing', 'sortie'), d.guest && L('guests', 'invités'), d.reactNeg && plural(d.reactNeg, 'difficult reaction', 'difficult reactions', 'réaction difficile', 'réactions difficiles'), d.incidents && L('health note', 'note de santé'), d.milestones && L('milestone', 'étape')].filter(Boolean).join(', ')}</td></tr>`).join('')}
     </tbody></table>`) : ''}
     ${comment ? sec(L("Caregiver's comments", 'Commentaires du parent'), `<p style="white-space:pre-wrap">${esc(comment)}</p>`) : ''}
-    ${sec(L('How these figures are produced', 'Comment ces chiffres sont produits'), methodsHTML(evs, pv, wTxt, t))}${trFootnote()}`;
+    ${sec(L('How these figures are produced', 'Comment ces chiffres sont produits'), methodsHTML(evs, pv, wTxt, t))}${trFootnote()}${madeWith()}`;
 }
 /** “How these figures are produced” (both languages). */
 function methodsHTML(evs, pv, wTxt, t){

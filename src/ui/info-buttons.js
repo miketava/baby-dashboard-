@@ -28,7 +28,7 @@ const NO_FILTER_CARDS = ['.achgrid', '#chAchTimeline', '#chGrowth', '#teethBox',
 function renderVerPill(){
   const b = $('#verPill'); if (!b) return;
   b.innerHTML = `v${esc(APP_VERSION)}`;
-  b.title = L(`Dashboard v${APP_VERSION}${typeof SCRIPT_SEEN !== 'undefined' && SCRIPT_SEEN ? ` · Apps Script v${SCRIPT_SEEN}` : ''} — what’s new and the full changelog`, `Tableau de bord v${APP_VERSION}${typeof SCRIPT_SEEN !== 'undefined' && SCRIPT_SEEN ? ` · Apps Script v${SCRIPT_SEEN}` : ''} — nouveautés et historique complet`);
+  b.title = L(`${APP_NAME} v${APP_VERSION}${typeof SCRIPT_SEEN !== 'undefined' && SCRIPT_SEEN ? ` · Apps Script v${SCRIPT_SEEN}` : ''} — what’s new and the full changelog`, `${APP_NAME} v${APP_VERSION}${typeof SCRIPT_SEEN !== 'undefined' && SCRIPT_SEEN ? ` · Apps Script v${SCRIPT_SEEN}` : ''} — nouveautés et historique complet`);
   b.setAttribute('aria-label', b.title);
 }
 

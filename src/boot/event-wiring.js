@@ -201,7 +201,7 @@ function wire(){
       setPath(el.dataset.set, v);
       const re = /^targets\.|dayBoundary|foodWords|^score\./.test(el.dataset.set);
       if (el.dataset.set === 'theme') { saveSettings(); applyTheme(); renderAll(); return; }
-      if (el.dataset.set.startsWith('profile.')) { if (el.dataset.set === 'profile.name' && el.value && /^Baby Routine Dashboard$/.test(S.title)) S.title = el.value + "'s Routine"; saveSettings(); analyze(); renderAll(); if (el.type !== 'text') renderSettings(); return; }
+      if (el.dataset.set.startsWith('profile.')) { if (el.dataset.set === 'profile.name' && el.value && titleIsDefault(S.title)) S.title = el.value + "'s Routine"; saveSettings(); analyze(); renderAll(); if (el.type !== 'text') renderSettings(); return; }
       if (el.dataset.set === 'translateNotes') { saveSettings(); flashSaved(); renderAll(); if (v) ensureTranslations(); return; }
       if (el.dataset.set === 'reminders.enabled') { toggleReminders(v); return; }
       if (el.dataset.set === 'ntfyTopic' || el.dataset.set.startsWith('reminders.')) { saveSettings(); const c = $('#ntfyCode'); if (c) c.textContent = ntfySnippet(); renderToday(); return; }

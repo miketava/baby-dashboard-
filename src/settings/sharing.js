@@ -43,7 +43,7 @@ const clText = e => FRL() && e.fr ? e.fr : e.en;
 function aboutPaneHTML(){
   const sv = DATA.source !== 'live' ? L('not connected', 'non connecté') : !SCRIPT_SEEN ? L('not synced yet', 'pas encore synchronisé') : SCRIPT_SEEN === '0' ? L('older than 1.0 — please update', 'antérieur à 1.0 — à mettre à jour') : 'v' + SCRIPT_SEEN + (scriptOutdated() ? L(' — please update', ' — à mettre à jour') : ' ✓');
   return `<div class="kgrid" style="grid-template-columns:repeat(auto-fill,minmax(180px,1fr));margin-bottom:10px">
-      <div class="kpi"><span>${L('Dashboard', 'Tableau de bord')}</span><b>v${APP_VERSION}</b></div>
+      <div class="kpi"><span>${APP_NAME}</span><b>v${APP_VERSION}</b></div>
       <div class="kpi"><span>Apps Script</span><b style="font-size:15px">${esc(sv)}</b><span class="faint">${L('needs', 'requis :')} v${REQUIRED_SCRIPT}</span></div></div>
     <p class="hint" style="margin-top:0">${L('The dashboard is the index.html file you host; the Apps Script lives in your Sheet. When a release needs a new script, a notice tells you — paste the new Code.gs and deploy a new version (same URL).', 'Le tableau de bord est le fichier index.html que vous hébergez; l’Apps Script vit dans votre feuille. Quand une version exige un nouveau script, un avis vous le dit — collez le nouveau Code.gs et déployez une nouvelle version (même URL).')}</p>
     <h4>${L('Changelog', 'Historique des versions')}</h4>

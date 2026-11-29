@@ -28,5 +28,20 @@ const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1
 if (!scripts.length) fail('no inline <script> in the output');
 scripts.forEach((code, i) => { try { new vm.Script(code, { filename: `index.html <script> #${i + 1}` }); } catch (e) { fail(e.stack); } });
 const ver = (html.match(/const APP_VERSION = '([^']+)'/) || [])[1];
-fs.writeFileSync(path.join(root, 'index.html'), html);
+// The app's name lives only in src/core/version.js (APP_NAME): stamp it into the page and keep the files outside the page in step
+const name = (html.match(/const APP_NAME = '([^']+)'/) || [])[1]; if (!name) fail('APP_NAME missing from src/core/version.js');
+const out = html.replace(/\{\{APP_NAME\}\}/g, name);
+const sync = (file, fn) => { const p = path.join(root, file), before = fs.readFileSync(p, 'utf8'), after = fn(before); if (after !== before) { fs.writeFileSync(p, after); console.log(`  ${file}: name updated to ${name}`); } };
+sync('manifest.webmanifest', t => { const m = JSON.parse(t); m.name = name; m.short_name = name; return JSON.stringify(m, null, 2).replace(/\{ "src"/g, '{ "src"') + '\n'; });
+sync('sw.js', t => t.replace(/^\/\/ .*? — service worker:/, `// ${name} — service worker:`));
+sync('apps-script/Code.gs', t => t.replace(/^\/\/ .*? — Apps Script v/, `// ${name} — Apps Script v`));
+sync('apps-script/Reminders.gs', t => t.replace(/^\/\/ .*? — /, `// ${name} — `));
+sync('README.md', t => t.replace(/^# 🌙 .*$/m, `# 🌙 ${name}`));
+if (/\{\{APP_NAME\}\}/.test(out)) fail('an {{APP_NAME}} placeholder was left in the page');
+{ // the old names may only appear in APP_OLD_NAMES and in the changelog history, so a rename can't leave stragglers
+  const olds = JSON.parse(((out.match(/const APP_OLD_NAMES = (\[[^\]]*\])/) || [])[1] || '[]').replace(/'/g, '"'));
+  const body = out.replace(/const APP_OLD_NAMES = \[[^\]]*\];/, '').replace(/const CHANGELOG = \[[\s\S]*?\n\];/, '');
+  const left = olds.filter(o => body.includes(o)); if (left.length) fail(`old app name still in the page: ${left.join(', ')} (use APP_NAME)`);
+}
+fs.writeFileSync(path.join(root, 'index.html'), out);
 console.log(`BUILD OK · v${ver} · index.html ${(html.length / 1024).toFixed(0)} KB from ${order.length} files`);

@@ -1,7 +1,7 @@
-// Baby Routine Dashboard — service worker: makes the page installable and lets it open offline.
+// CribSheets — service worker: makes the page installable and lets it open offline.
 // The page itself is always fetched fresh when online (network first), so new versions show up
 // on the next reload. Requests to Google (your Sheet) are never cached.
-const CACHE = 'baby-log-v3';
+const CACHE = 'cribsheets-v1';
 const LIBS = ['cdn.jsdelivr.net'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'manifest.webmanifest', 'icon-192.png']).catch(() => {}))); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));

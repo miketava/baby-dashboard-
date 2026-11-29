@@ -167,7 +167,7 @@ function renderToday(){
       ${S0.lines.map(l => `<div class="line"><span class="ic">${l.ic}</span><span>${l.html}</span></div>`).join('')}
       ${S0.callouts.map(c => `<div class="callout ${c.cls}">${c.html}</div>`).join('')}
       ${S.reminders.enabled ? `<div class="hint">🔔 ${rem ? `Next reminder at ${fmtTime(rem.at - S.reminders.lead)}: <b>${esc(rem.title)}</b>` : 'No more reminders today'}${remPermissionNote()}</div>` : ''}
-      ${S0.m.stub || !S0.m.evs.length ? '<div class="hint">Nothing logged today yet — use <b>＋ Quick Log</b> to start the day.</div>' : ''}
+      ${S0.m.stub || !S0.m.evs.length ? `<div class="hint">${L('Nothing logged today yet. Cribsheet the first feed or nap with <b>＋</b>.', 'Rien de consigné aujourd’hui. Notez le premier boire ou la première sieste avec <b>＋</b>.')}</div>` : ''}
     </div>`;
   const tl = `<div class="today-tl"><div class="tl-scroll" id="todayScroll"><div class="tl h">${axisHTML()}${dayRowHTML(S0.m, { today:true })}</div></div></div>`;
   $('#todayBody').innerHTML = status + `<div class="budget">${budgetHTML(S0)}</div>` + tl;

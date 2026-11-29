@@ -331,12 +331,23 @@ async def redesign_home(b):
   a = await pg.evaluate(acts)
   check('during a waking: Back asleep, and the hero says awake in the night', 'Back asleep' in a[0] and 'Awake in the night' in await pg.inner_text('.m2state'), a)
   await ctx.close()
+  global PAGE
+  import tempfile
+  app_page = PAGE; stage = Path(tempfile.mkdtemp()) / 'index.html'
+  stage.write_text((ROOT / 'index.html').read_text(encoding='utf-8').replace('const NEXT_BUILD = false;', 'const NEXT_BUILD = true;', 1), encoding='utf-8')
+  PAGE = stage.as_uri()   # the staging copy (tools/deploy-next.sh flips NEXT_BUILD)
   ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE)
   imp = await pg.evaluate("JSON.parse(localStorage['bld2.imported'] || 'null')")   # property access reads the raw key
-  check('test-site storage: settings and Who am I copied, no offline queue', imp and 'settings.v1' in imp['keys'] and 'me.v1' in imp['keys'] and 'local.v2' not in imp['keys'], imp)
+  check('staging copy: settings and Who am I copied, no offline queue', imp and 'settings.v1' in imp['keys'] and 'me.v1' in imp['keys'] and 'local.v2' not in imp['keys'], imp)
   await pg.evaluate("S.title = 'Next only'; saveSettings()")
   raw = await pg.evaluate("[JSON.parse(localStorage['bld2.settings.v1']).title, JSON.parse(localStorage['bld.settings.v1']).title || '']")
-  check('the test site writes its own keys and leaves the current app’s settings alone', raw[0] == 'Next only' and raw[1] != 'Next only', raw)
+  check('the staging copy writes its own keys and leaves the app’s settings alone', raw[0] == 'Next only' and raw[1] != 'Next only', raw)
+  await ctx.close()
+  PAGE = app_page
+  ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE)
+  await pg.evaluate("S.title = 'App title'; saveSettings()")
+  raw = await pg.evaluate("[JSON.parse(localStorage['bld.settings.v1']).title, localStorage['bld2.settings.v1'] || '']")
+  check('the app itself keeps using its own storage (offline queue and drafts carry on)', raw[0] == 'App title' and 'App title' not in raw[1], raw)
   await ctx.close()
 
 SWIPE_JS = """([sel, dx]) => { const el = document.querySelector(sel), r = el.getBoundingClientRect(), x = r.left + r.width * .7, y = r.top + r.height / 2;
@@ -666,10 +677,40 @@ async def family_tree(b):
   check('viewer keys never see the family tree', await pg.evaluate("!NAV().some(t => t.v === 'family')"))
   await ctx.close()
 
+async def branding(b):
+  print('CribSheets: one name, everywhere (2.8.0)')
+  import json as _j
+  name = re.search(r"const APP_NAME = '([^']+)'", (ROOT / 'src' / 'core' / 'version.js').read_text(encoding='utf-8')).group(1)
+  man = _j.loads((ROOT / 'manifest.webmanifest').read_text(encoding='utf-8'))
+  check('manifest name and short name come from APP_NAME', man['name'] == name and man['short_name'] == name, man.get('name'))
+  check('service worker, Apps Script and README headers carry the name', all(name in (ROOT / f).read_text(encoding='utf-8').split('\n')[0] for f in ('sw.js', 'apps-script/Code.gs', 'README.md')))
+  for lang in ('en', 'fr'):
+    ctx, pg, errs = await open_page(b, 'placement', lang, PHONE, touch=True)
+    t = await pg.evaluate("[$('#appTitle').textContent, document.title]")
+    check(f'{lang}: header and tab show {name}', t == [name, name], t)
+    await pg.evaluate("S.title = 'Baby Routine Dashboard'; renderAll()"); await pg.wait_for_timeout(200)
+    check(f'{lang}: an old default title counts as unset', await pg.evaluate("$('#appTitle').textContent") == name)
+    await pg.evaluate("S.title = 'Ava’s Routine'; renderAll()"); await pg.wait_for_timeout(200)
+    check(f'{lang}: a title the family chose is kept', await pg.evaluate("$('#appTitle').textContent") == 'Ava’s Routine')
+    await pg.evaluate("S.title = ''; openWizard && openWizard()"); await pg.wait_for_timeout(400)
+    w = await pg.evaluate("$('#wizBody h3:not([hidden])')?.textContent || ''")
+    check(f'{lang}: the welcome step names the app', name in w, w)
+    await pg.evaluate("closeModals(); openReport('doctor')"); await pg.wait_for_timeout(500)
+    check(f'{lang}: reports end with “Prepared with {name}”', name in await pg.evaluate("$('#repBody .madewith')?.textContent || ''"))
+    check(f'{lang}: no page errors', not errs, errs[:3]); await ctx.close()
+  ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE)
+  await pg.evaluate("localStorage.removeItem('bld.fromNext'); localStorage.removeItem('bld.family.v1'); localStorage.setItem('bld2.family.v1', JSON.stringify({ people: [{ id: 'k', tree: 'both', name: '(your child)', at: 1 }], links: [], dirty: {} })); localStorage.setItem('bld2.ui.v2', JSON.stringify({ famAge: true, m2details: true }))")
+  await pg.reload(); await pg.wait_for_timeout(900)
+  r = await pg.evaluate("[JSON.parse(localStorage.getItem('bld.family.v1') || 'null')?.people?.length, FAM.people.length, UI.famAge === true, JSON.parse(localStorage.getItem('bld.fromNext')).keys]")
+  check('the app brings over the family tree started on the staging copy, once', r[0] == 1 and r[1] == 1 and r[2] and r[3] == ['family.v1', 'ui.v2'], r)
+  await pg.evaluate("localStorage.setItem('bld2.family.v1', JSON.stringify({ people: [], links: [] }))"); await pg.reload(); await pg.wait_for_timeout(700)
+  check('…and never again (later staging changes don’t overwrite it)', await pg.evaluate("FAM.people.length") == 1)
+  await ctx.close()
+
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-    for t in (family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
+    for t in (branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
     await b.close()
   bad = [r for r in results if not r[1]]
   print(f'\n{len(results) - len(bad)} / {len(results)} checks passed' + (f' · FAILED: {", ".join(r[0] for r in bad)}' if bad else ''))

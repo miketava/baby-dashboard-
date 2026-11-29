@@ -2,7 +2,9 @@
 const FRL = () => { try { return S.lang === 'fr'; } catch { return false; } };
 const L = (en, fr) => FRL() ? fr : en;
 const LOC = () => FRL() ? 'fr-CA' : undefined;
-const titleL = () => !S.title || S.title === 'Baby Routine Dashboard' ? L('Baby Routine Dashboard', 'Tableau de bord de la routine de bébé') : S.title;
+/** The header / tab title: the app's name unless the family set their own. */
+const titleIsDefault = t => !t || t === APP_NAME || APP_OLD_NAMES.includes(t);
+const titleL = () => titleIsDefault(S.title) ? APP_NAME : S.title;
 const stampL = d => d.toLocaleString(LOC(), { dateStyle:'long', timeStyle:'short' });
 const sideL = x => !FRL() ? (x || '') : ({ left:'gauche', right:'droit', both:'les deux' }[x] || x || '');
 const catL = c => FRL() && CAT_FR[c] ? CAT_FR[c] : c;
@@ -36,7 +38,7 @@ const FR_RX = [
   [/^Birth weight (.+)\.$/, 'Poids de naissance $1.'],
   [/^Built-in demo data · (\d+) events · (\d+) days$/, 'Données de démonstration · $1 événements · $2 jours'],
   [/^Diaper notes in range: (.+)$/, 'Notes de couches dans la période : $1'],
-  [/^Everything is stored only in this browser \(localStorage\)\. Clearing site data removes it\. Dashboard v(\S+)\.$/, 'Tout est gardé seulement dans ce navigateur (localStorage). Effacer les données du site les supprime. Tableau de bord v$1.'],
+  [/^Everything is stored only in this browser \(localStorage\)\. Clearing site data removes it\. (\S+) v(\S+)\.$/, 'Tout est gardé seulement dans ce navigateur (localStorage). Effacer les données du site les supprime. $1 v$2.'],
   [/^Feeds (\S+) \(not during a wake-up\) vs\. a wake-up starting (\S+) the same night$/, 'Boires $1 (hors réveil) et réveil commençant $2 la même nuit'],
   [/^Follow-up needed \((\d+)\)$/, 'Suivi requis ($1)'],
   [/^(Upper|Lower) (.+?) \((left|right)\) · usually (\S+) mo · tap to log$/, (m, ul, t, lr, r) => `${FR_TOOTH(ul, t, lr)} · habituellement ${r} mois · toucher pour noter`],

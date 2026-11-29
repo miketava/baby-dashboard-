@@ -13,7 +13,7 @@ function renderWizard(){
   $('#wizSkip').textContent = W.addKid ? L('Cancel', 'Annuler') : L('Skip setup', 'Passer');
   $('#wizDots').innerHTML = wizSteps().map((_, i) => `<i class="${i === W.step ? 'on' : i < W.step ? 'done' : ''}"></i>`).join('');
   let h = '';
-  if (st === 'child') h = `${W.addKid ? `<h3>${L('Add a child', 'Ajouter un enfant')}</h3><p class="muted">${L('Their own profile, targets and schedule. Your existing data stays as it is.', 'Son propre profil, ses cibles et son horaire. Vos données actuelles ne changent pas.')}</p>` : ''}<h3 ${W.addKid ? 'hidden' : ''}>Welcome 👋</h3><p class="muted">A few questions so the dashboard shows what matters for your family. Everything stays in this browser and can be changed later in Settings.</p>
+  if (st === 'child') h = `${W.addKid ? `<h3>${L('Add a child', 'Ajouter un enfant')}</h3><p class="muted">${L('Their own profile, targets and schedule. Your existing data stays as it is.', 'Son propre profil, ses cibles et son horaire. Vos données actuelles ne changent pas.')}</p>` : ''}<h3 ${W.addKid ? 'hidden' : ''}>${L(`Welcome to ${APP_NAME} 👋`, `Bienvenue dans ${APP_NAME} 👋`)}</h3><p class="muted" ${W.addKid ? 'hidden' : ''}><b>${APP_TAGLINE()}.</b> ${L('A few questions so it shows what matters for your family. Everything stays in this browser and can be changed later in Settings.', 'Quelques questions pour qu’il montre ce qui compte pour votre famille. Tout reste dans ce navigateur et peut être changé plus tard dans les Réglages.')}</p>
     ${W.addKid ? '' : `<div class="field" style="margin-bottom:8px">Language / Langue<div class="seg" id="wLang"><button data-lang="en" class="${FRL() ? '' : 'on'}">English</button><button data-lang="fr" class="${FRL() ? 'on' : ''}">Français</button></div></div>`}
     <div class="fgrid" style="grid-template-columns:1fr 1fr">
       <label class="field">Child's name or initials<input type="text" id="wName" value="${esc(W.name)}" placeholder="e.g. Leo or L.M."></label>
@@ -44,7 +44,7 @@ function renderWizard(){
   }
   $('#wizBody').innerHTML = h;
   $('#wizBack').disabled = W.step === 0;
-  $('#wizNext').textContent = last ? 'Finish' : 'Next';
+  $('#wizNext').textContent = last ? L('Start cribsheeting', 'C’est parti') : L('Next', 'Suivant');
   $('#wizNext').disabled = st === 'path' && !W.path;
 }
 function wizardCollect(){
@@ -70,7 +70,7 @@ function finishWizard(){
   if (W.vax) S.vaxSchedule = W.vax;
   const prevPath = S.profile.path, first = W.first;
   S.profile = { ...S.profile, onboarded:true, whatsNew:'', name:W.name, dob:W.dob, sex:W.sex, path:W.path, units:W.units, feeding:W.feeding, modules:{ ...W.modules } };
-  if (W.name && (first || /^Baby Routine Dashboard$/.test(S.title))) S.title = `${W.name}'s Routine`;
+  if (W.name && (first || titleIsDefault(S.title))) S.title = `${W.name}'s Routine`;
   if (W.name && !S.report.childLabel) S.report.childLabel = W.name;
   const b = bandFor(ageDays());
   if (b?.ww && mod('schedule') && first && !STORED_SETTINGS) applyBand(b);     // brand-new users: start from age-appropriate targets
