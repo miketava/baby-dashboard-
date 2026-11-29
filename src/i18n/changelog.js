@@ -1,6 +1,13 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.6.0', date:'2026-11-28',
+    en:['Bottom bar: the selected tab is now one light-purple square that slides from tab to tab, and follows your finger when you swipe between sections. No more pill.',
+        'Badges count every tier: Insights shows e.g. “23 of 100 earned” (20 badges × 5 tiers), with your bronze, silver and gold counts underneath.',
+        'The Badges page opens with a summary of how many badges reached each level: Bronze, Silver, Gold, Platinum and up.'],
+    fr:['Barre du bas : l’onglet choisi est maintenant un carré mauve pâle qui glisse d’un onglet à l’autre et suit votre doigt quand vous glissez entre les sections. Fini la pastille.',
+        'Les badges comptent chaque palier : Aperçus affiche p. ex. « 23 sur 100 obtenus » (20 badges × 5 paliers), avec vos bronzes, argents et ors en dessous.',
+        'La page Badges commence par un résumé du nombre de badges à chaque niveau : Bronze, Argent, Or, Platine et plus.'] },
   { v:'2.5.0', date:'2026-11-28',
     en:['Settings on phones is one scrolling page: every section is a row with what it holds. Tap one to open it right there; its header sticks to the top while you scroll through it and moves on when the next section comes. Tap the header again to fold it. No more going in and back out.',
         'The selected tab in the bottom bar now has a coloured pill behind its icon and a bold label.'],

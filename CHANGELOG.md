@@ -8,6 +8,12 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v2.6.0 — 2026-11-28 · Baby Next · Apps Script v1.10
+
+- **Bottom bar:** the 2.5 pill is gone. The selected tab gets a single light-purple square (`#bbarInd`, the full button size) that glides between tabs with a transform transition. It is re-added after each `renderNav()` at its last spot, so it slides rather than re-appearing. While a section swipe is dragged, `bbarDrag(dx)` moves it toward the tab you'd land on (More stands in for sections not in the bar), and it springs back if you let go early. It respects reduced motion.
+- **Insights → Badges card:** "X of Y earned" counts tiers (hidden badges excluded), with 🥉/🥈/🥇/💎/🌟/🔮 counts underneath.
+- **Badges page:** a per-level summary at the top: for each tier, the badges that reached it out of the badges that have that tier (`achTierCounts`).
+
 ## v2.5.0 — 2026-11-28 · Baby Next · Apps Script v1.10
 
 - **Settings as one page of sections (phones)**, replacing the list → page → ‹ back flow of 2.3: the modal scrolls as one page; each section is a 68 px row (icon, name, what's in it, ▾). Tapping a row opens that section **in place** right under it and scrolls it to the top; its row becomes the section header, tinted, and **sticks to the top while you scroll through the section**, then scrolls away with it when the next sections come. Tapping the header folds it; one section open at a time. Opening Settings on a page (version pill → About & changes, *Setup guide →* links) opens that section. Sideways swiping between pages is off on phones (scrolling replaces it); computers and tablets keep the side menu.

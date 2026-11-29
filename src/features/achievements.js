@@ -14,6 +14,9 @@ const ACH_TIERS = [
 ];
 const achTierName = i => L(...ACH_TIERS[i].slice(0, 2));
 const achTierColor = i => ACH_TIERS[i][2];
+const ACH_TIER_IC = ['🥉', '🥈', '🥇', '💎', '🌟', '🔮'];
+/** Per tier level: how many of these badges reached it, out of how many have that level. */
+const achTierCounts = rows => ACH_TIERS.map((_, i) => ({ i, got: rows.filter(r => r.earned > i).length, of: rows.filter(r => r.tiers.length > i).length })).filter(c => c.of);
 const ACH_WEEK = d => Math.floor((d + 3) / 7);          // Monday-based week number (day 0 = Thu 1970-01-01)
 const achAt = e => e.t ?? e.s;                           // when an event was “done”: its end, or its start if instant
 const achLogged = e => e.loggedAt != null && !e.preTracking ? e.loggedAt : null;

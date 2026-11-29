@@ -798,6 +798,10 @@ main{overflow-x:clip}
 .appt-btns{display:inline-flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .appt-tbl td{vertical-align:middle}
 /* ───────────── v1.35 badges ───────────── */
+.achsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px;margin:0 0 14px}
+.achsumc{display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 4px;border-radius:12px;border:1px solid var(--border);background:color-mix(in srgb,var(--tc) 12%,transparent)}
+.achsumc .e{font-size:22px;line-height:1}.achsumc b{font-size:18px;color:var(--tc)}.achsumc b small{font-size:12px;color:var(--muted);font-weight:600}
+.achsumc .n{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.03em}.achsumc.none{opacity:.45}
 .achgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:10px}
 .achc{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px 10px;border:1px solid var(--border);border-radius:14px;background:var(--panel);cursor:pointer;font:inherit;color:var(--text);text-align:center;transition:transform .12s,border-color .15s,box-shadow .15s;-webkit-touch-callout:none;user-select:none}
 .achc:hover{border-color:var(--accent);box-shadow:0 4px 14px rgba(0,0,0,.08)} .achc:active{transform:scale(.97)}
@@ -968,11 +972,11 @@ main{overflow-x:clip}
   .bbar{padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
   .bbar button{min-height:58px;font-size:11.5px;border-radius:14px;transition:transform .12s var(--ease),color .15s}
   .bbar button .ti{font-size:24px}
-  /* the selected tab: an accent pill behind its icon, bold label (2.5) */
-  .bbar button:not(.bplus) .ti{position:relative;z-index:0;display:inline-flex;align-items:center;justify-content:center;width:60px;height:32px;border-radius:99px;transition:background .2s}
-  .bbar button.on:not(.bplus) .ti{background:var(--accent-soft);animation:m2pill .3s var(--spring)}
+  /* the selected tab: a light-purple square that slides from tab to tab (2.5.1) */
+  .bbar button{position:relative;z-index:1}
   .bbar button.on:not(.bplus){color:var(--accent);font-weight:800}
-  @keyframes m2pill{from{transform:scaleX(.55);opacity:.3}to{transform:none;opacity:1}}
+  #bbarInd{position:absolute;left:0;top:6px;height:58px;border-radius:14px;background:var(--accent-soft);z-index:0;pointer-events:none;transition:transform .32s cubic-bezier(.2,.9,.25,1.12),width .2s}
+  @media (prefers-reduced-motion: reduce){ #bbarInd{transition:none} }
   .bbar .bplus i{width:60px;height:48px;border-radius:18px;transform:translateY(-10px);transition:transform .15s var(--spring)}
   .bbar .bplus.pressed i,.bbar .bplus:active i{transform:translateY(-10px) scale(.92)}
   /* Quick Log tiles: three across, bigger */
@@ -1619,7 +1623,7 @@ const NEXT_IMPORT = ['settings.v1', 'me.v1', 'reports.v3', 'filter.v1', 'ui.v2',
    1. CONSTANTS & DEFAULTS
    ════════════════════════════════════════════════════════════════════════════ */
 /** Dashboard version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '2.5.0';   // redesign branch (test site): 2.x; main stays 1.x
+const APP_VERSION = '2.6.0';   // redesign branch (test site): 2.x; main stays 1.x
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -1629,6 +1633,13 @@ const REQUIRED_SCRIPT = '1.10';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.6.0', date:'2026-11-28',
+    en:['Bottom bar: the selected tab is now one light-purple square that slides from tab to tab, and follows your finger when you swipe between sections. No more pill.',
+        'Badges count every tier: Insights shows e.g. “23 of 100 earned” (20 badges × 5 tiers), with your bronze, silver and gold counts underneath.',
+        'The Badges page opens with a summary of how many badges reached each level: Bronze, Silver, Gold, Platinum and up.'],
+    fr:['Barre du bas : l’onglet choisi est maintenant un carré mauve pâle qui glisse d’un onglet à l’autre et suit votre doigt quand vous glissez entre les sections. Fini la pastille.',
+        'Les badges comptent chaque palier : Aperçus affiche p. ex. « 23 sur 100 obtenus » (20 badges × 5 paliers), avec vos bronzes, argents et ors en dessous.',
+        'La page Badges commence par un résumé du nombre de badges à chaque niveau : Bronze, Argent, Or, Platine et plus.'] },
   { v:'2.5.0', date:'2026-11-28',
     en:['Settings on phones is one scrolling page: every section is a row with what it holds. Tap one to open it right there; its header sticks to the top while you scroll through it and moves on when the next section comes. Tap the header again to fold it. No more going in and back out.',
         'The selected tab in the bottom bar now has a coloured pill behind its icon and a bold label.'],
@@ -8456,6 +8467,9 @@ const ACH_TIERS = [
 ];
 const achTierName = i => L(...ACH_TIERS[i].slice(0, 2));
 const achTierColor = i => ACH_TIERS[i][2];
+const ACH_TIER_IC = ['🥉', '🥈', '🥇', '💎', '🌟', '🔮'];
+/** Per tier level: how many of these badges reached it, out of how many have that level. */
+const achTierCounts = rows => ACH_TIERS.map((_, i) => ({ i, got: rows.filter(r => r.earned > i).length, of: rows.filter(r => r.tiers.length > i).length })).filter(c => c.of);
 const ACH_WEEK = d => Math.floor((d + 3) / 7);          // Monday-based week number (day 0 = Thu 1970-01-01)
 const achAt = e => e.t ?? e.s;                           // when an event was “done”: its end, or its start if instant
 const achLogged = e => e.loggedAt != null && !e.preTracking ? e.loggedAt : null;
@@ -8789,6 +8803,7 @@ function renderAwards(){
         <button class="btn sm" id="achSound" title="${esc(L('Sounds when a badge unlocks (never at night or while asleep)', 'Sons quand un badge se débloque (jamais la nuit ni pendant le sommeil)'))}">${UI.achSound === false ? '🔇 ' + L('Sound off', 'Son coupé') : '🔊 ' + L('Sound on', 'Son activé')}</button>
         <button class="btn sm" id="achReplay">🎉 ${L('Replay', 'Rejouer')}</button></div>
       ${demo ? `<p class="callout info" style="margin:0 0 12px">${L('These are the example data’s badges. Your own start counting when your Sheet is connected, from the first entry in it.', 'Ce sont les badges des données d’exemple. Les vôtres se comptent dès que votre feuille est connectée, à partir de sa première entrée.')}</p>` : ''}
+      <div class="achsum" data-noi18n>${achTierCounts(shown).map(c => `<div class="achsumc${c.got ? '' : ' none'}" style="--tc:${achTierColor(c.i)}"><span class="e">${ACH_TIER_IC[c.i]}</span><b>${c.got}<small>/${c.of}</small></b><span class="n">${esc(achTierName(c.i))}</span></div>`).join('')}</div>
       <div class="achgrid">${shown.map(achCardHTML).join('')}</div>
       ${hid.length ? `<details class="achhid"><summary>${L(`Hidden (${hid.length})`, `Masqués (${hid.length})`)}</summary><div class="achgrid">${hid.map(achCardHTML).join('')}</div></details>` : ''}
       <p class="hint">${L('Tap a badge for details. Press and hold (right-click on a computer) to hide one you can’t or don’t want to earn. Badges come from what’s already logged and are never shared with viewer keys or reports.', 'Touchez un badge pour les détails. Appuyez longuement (clic droit sur un ordinateur) pour masquer un badge que vous ne pouvez ou ne voulez pas obtenir. Les badges viennent de ce qui est déjà noté et ne sont jamais partagés avec les clés de lecture ni dans les rapports.')}</p>
@@ -9681,6 +9696,7 @@ function syncFilterBtns(){
     e.preventDefault(); dx = ddx;
     const tabs = NAV(), i = tabs.findIndex(t => t.v === VIEW), j = i + (dx < 0 ? 1 : -1), edge = j < 0 || j >= tabs.length;
     const v = $('.view.on'); if (v) { v.style.transition = 'none'; v.style.transform = `translateX(${edge ? dx * .2 : dx}px)`; v.style.opacity = String(1 - Math.min(.45, Math.abs(dx) / 700)); }
+    if (typeof bbarDrag === 'function') bbarDrag(edge ? 0 : dx);
     if (!edge && Math.abs(dx) > 40) navPill(tabs[j], j, tabs.length, dx < 0 ? 'next' : 'prev'); else hidePill();
   }, { passive: false });
   const end = () => {
@@ -9688,8 +9704,9 @@ function syncFilterBtns(){
     const tabs = NAV(), i = tabs.findIndex(t => t.v === VIEW), dir = dx < 0 ? 1 : -1, j = i + dir, v = $('.view.on');
     const fast = Math.abs(dx) > 30 && Math.abs(dx) / Math.max(1, Date.now() - t0) > .5;
     const back = () => { if (!v) return; v.style.transition = 'transform .2s ease, opacity .2s ease'; v.style.transform = ''; v.style.opacity = ''; setTimeout(() => { v.style.transition = ''; }, 220); };
-    if (!(Math.abs(dx) > 90 || fast)) { back(); hidePill(); return; }
-    if (j < 0 || j >= tabs.length) { back(); navPill(tabs[i], i, tabs.length); return; }   // first / last section: spring back and show where you are
+    const unDrag = () => { if (typeof bbarDrag === 'function') bbarDrag(0); };
+    if (!(Math.abs(dx) > 90 || fast)) { back(); hidePill(); unDrag(); return; }
+    if (j < 0 || j >= tabs.length) { back(); unDrag(); navPill(tabs[i], i, tabs.length); return; }   // first / last section: spring back and show where you are
     anim = true; const w = innerWidth;
     const a = v.animate([{ transform: `translateX(${v.style.transform.match(/-?[\d.]+/)?.[0] || 0}px)`, opacity: v.style.opacity || 1 }, { transform: `translateX(${-dir * w}px)`, opacity: 0 }], { duration: 160, easing: 'ease-in', fill: 'forwards' });
     a.onfinish = () => {
@@ -10445,8 +10462,12 @@ function insightCards(){
   // Birth family
   if (nav.has('contact')) { const n = DATA.events.filter(e => e.k === 'contact' && e.d >= todayIdx() - 7).length;
     card('contact', '💬', L('Birth family', 'Famille biologique'), L(`${n} contact${n === 1 ? '' : 's'} this week`, `${n} contact${n > 1 ? 's' : ''} cette semaine`), ''); }
-  if (nav.has('awards')) { let n = 0; try { n = (ACH || computeAchievements()).list.filter(r => r.earned > 0).length; } catch {}
-    card('awards', '🏆', L('Badges', 'Badges'), n ? L(`${n} earned`, `${n} obtenus`) : L('See your badges', 'Voir vos badges'), ''); }
+  if (nav.has('awards')) { let sub = L('See your badges', 'Voir vos badges'), tiny = '';
+    try { const hid = achHiddenSet(), rows = (ACH || computeAchievements()).list.filter(r => !hid.has(r.a.id));
+      const now = rows.reduce((s, r) => s + r.earned, 0), all = rows.reduce((s, r) => s + r.tiers.length, 0);
+      if (all) sub = L(`${now} of ${all} earned`, `${now} sur ${all} obtenus`);
+      tiny = achTierCounts(rows).filter(c => c.got).map(c => `${ACH_TIER_IC[c.i]} ${c.got}`).join('  '); } catch {}
+    card('awards', '🏆', L('Badges', 'Badges'), sub, tiny); }
   card('timeline', '🗓️', L('Timeline', 'Chronologie'), L('Every day on the 24-hour grid', 'Chaque journée sur la grille de 24 h'), '');
   card('data', '🗂️', L('Data', 'Données'), L('Table, export and data check', 'Tableau, export et vérification'), '');
   return out;
@@ -10763,6 +10784,44 @@ function compactDrawer(){
 }
 document.addEventListener('click', e => { if (e.target.closest('.drallparts')) { UI.drAllParts = !UI.drAllParts; saveUI(); compactDrawer(); } });
 { const base = renderDrawer; renderDrawer = function(...a){ const r = base.apply(this, a); try { compactDrawer(); } catch {} return r; }; }
+/* ===== V7 · bottom bar: one light-purple square that slides between tabs =====
+   renderNav() rebuilds the bar's buttons on every view change, so the square is re-added
+   after each rebuild, starting where it last was and then gliding to the selected tab.
+   While a section swipe is being dragged, nav-swipe calls bbarDrag(dx) and the square
+   follows the finger toward the tab it would land on. */
+let BB_X = null;                 // last left offset (px) of the square, or null before the first layout
+/** The bar button that stands for view v: its own tab, or More for everything else. */
+const bbarBtn = v => $(`#bbar button[data-v="${v}"]`) || $('#bbar button[data-more]');
+function bbarPlace(x, w, animate, btn){
+  const bar = $('#bbar'); if (!bar) return;
+  let ind = $('#bbarInd');
+  if (!ind) { ind = document.createElement('i'); ind.id = 'bbarInd'; ind.setAttribute('aria-hidden', 'true'); bar.prepend(ind); }
+  ind.style.width = w + 'px';
+  if (btn) { ind.style.top = btn.offsetTop + 'px'; ind.style.height = btn.offsetHeight + 'px'; }
+  ind.style.transition = animate ? '' : 'none';
+  ind.style.transform = `translateX(${x}px)`;
+  BB_X = x;
+}
+function bbarSync(){
+  const btn = bbarBtn(VIEW); if (!btn || !btn.offsetWidth) return;
+  const x = btn.offsetLeft, w = btn.offsetWidth, from = BB_X;
+  if (from == null || REDUCED_MOTION()) { bbarPlace(x, w, false, btn); return; }
+  bbarPlace(from, w, false, btn);
+  requestAnimationFrame(() => requestAnimationFrame(() => bbarPlace(x, w, true)));
+}
+const REDUCED_MOTION = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+{ const base = renderNav; renderNav = function(){ base(); bbarSync(); }; }
+addEventListener('resize', () => { BB_X = null; bbarSync(); });
+
+/** Called while a section swipe is dragged (dx in px; 0 = released back). */
+function bbarDrag(dx){
+  const ind = $('#bbarInd'); if (!ind) return;
+  const tabs = NAV(), i = tabs.findIndex(t => t.v === VIEW), j = i + (dx < 0 ? 1 : -1);
+  const a = bbarBtn(VIEW); if (!a) return;
+  if (!dx || j < 0 || j >= tabs.length) { bbarPlace(a.offsetLeft, a.offsetWidth, true); return; }
+  const b = bbarBtn(tabs[j].v) || a, p = Math.min(1, Math.abs(dx) / innerWidth);
+  bbarPlace(a.offsetLeft + (b.offsetLeft - a.offsetLeft) * p, a.offsetWidth, false);
+}
 /* ── V7 phase 1 wiring: Home, mini sheets, snackbar, press feedback ── */
 (() => {
   const home = $('#m2home');

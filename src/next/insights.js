@@ -44,8 +44,12 @@ function insightCards(){
   // Birth family
   if (nav.has('contact')) { const n = DATA.events.filter(e => e.k === 'contact' && e.d >= todayIdx() - 7).length;
     card('contact', '💬', L('Birth family', 'Famille biologique'), L(`${n} contact${n === 1 ? '' : 's'} this week`, `${n} contact${n > 1 ? 's' : ''} cette semaine`), ''); }
-  if (nav.has('awards')) { let n = 0; try { n = (ACH || computeAchievements()).list.filter(r => r.earned > 0).length; } catch {}
-    card('awards', '🏆', L('Badges', 'Badges'), n ? L(`${n} earned`, `${n} obtenus`) : L('See your badges', 'Voir vos badges'), ''); }
+  if (nav.has('awards')) { let sub = L('See your badges', 'Voir vos badges'), tiny = '';
+    try { const hid = achHiddenSet(), rows = (ACH || computeAchievements()).list.filter(r => !hid.has(r.a.id));
+      const now = rows.reduce((s, r) => s + r.earned, 0), all = rows.reduce((s, r) => s + r.tiers.length, 0);
+      if (all) sub = L(`${now} of ${all} earned`, `${now} sur ${all} obtenus`);
+      tiny = achTierCounts(rows).filter(c => c.got).map(c => `${ACH_TIER_IC[c.i]} ${c.got}`).join('  '); } catch {}
+    card('awards', '🏆', L('Badges', 'Badges'), sub, tiny); }
   card('timeline', '🗓️', L('Timeline', 'Chronologie'), L('Every day on the 24-hour grid', 'Chaque journée sur la grille de 24 h'), '');
   card('data', '🗂️', L('Data', 'Données'), L('Table, export and data check', 'Tableau, export et vérification'), '');
   return out;

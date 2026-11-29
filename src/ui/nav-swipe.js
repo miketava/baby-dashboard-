@@ -31,6 +31,7 @@
     e.preventDefault(); dx = ddx;
     const tabs = NAV(), i = tabs.findIndex(t => t.v === VIEW), j = i + (dx < 0 ? 1 : -1), edge = j < 0 || j >= tabs.length;
     const v = $('.view.on'); if (v) { v.style.transition = 'none'; v.style.transform = `translateX(${edge ? dx * .2 : dx}px)`; v.style.opacity = String(1 - Math.min(.45, Math.abs(dx) / 700)); }
+    if (typeof bbarDrag === 'function') bbarDrag(edge ? 0 : dx);
     if (!edge && Math.abs(dx) > 40) navPill(tabs[j], j, tabs.length, dx < 0 ? 'next' : 'prev'); else hidePill();
   }, { passive: false });
   const end = () => {
@@ -38,8 +39,9 @@
     const tabs = NAV(), i = tabs.findIndex(t => t.v === VIEW), dir = dx < 0 ? 1 : -1, j = i + dir, v = $('.view.on');
     const fast = Math.abs(dx) > 30 && Math.abs(dx) / Math.max(1, Date.now() - t0) > .5;
     const back = () => { if (!v) return; v.style.transition = 'transform .2s ease, opacity .2s ease'; v.style.transform = ''; v.style.opacity = ''; setTimeout(() => { v.style.transition = ''; }, 220); };
-    if (!(Math.abs(dx) > 90 || fast)) { back(); hidePill(); return; }
-    if (j < 0 || j >= tabs.length) { back(); navPill(tabs[i], i, tabs.length); return; }   // first / last section: spring back and show where you are
+    const unDrag = () => { if (typeof bbarDrag === 'function') bbarDrag(0); };
+    if (!(Math.abs(dx) > 90 || fast)) { back(); hidePill(); unDrag(); return; }
+    if (j < 0 || j >= tabs.length) { back(); unDrag(); navPill(tabs[i], i, tabs.length); return; }   // first / last section: spring back and show where you are
     anim = true; const w = innerWidth;
     const a = v.animate([{ transform: `translateX(${v.style.transform.match(/-?[\d.]+/)?.[0] || 0}px)`, opacity: v.style.opacity || 1 }, { transform: `translateX(${-dir * w}px)`, opacity: 0 }], { duration: 160, easing: 'ease-in', fill: 'forwards' });
     a.onfinish = () => {

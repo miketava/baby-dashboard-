@@ -181,6 +181,10 @@ main{overflow-x:clip}
 .appt-btns{display:inline-flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .appt-tbl td{vertical-align:middle}
 /* ───────────── v1.35 badges ───────────── */
+.achsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px;margin:0 0 14px}
+.achsumc{display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 4px;border-radius:12px;border:1px solid var(--border);background:color-mix(in srgb,var(--tc) 12%,transparent)}
+.achsumc .e{font-size:22px;line-height:1}.achsumc b{font-size:18px;color:var(--tc)}.achsumc b small{font-size:12px;color:var(--muted);font-weight:600}
+.achsumc .n{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.03em}.achsumc.none{opacity:.45}
 .achgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:10px}
 .achc{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px 10px;border:1px solid var(--border);border-radius:14px;background:var(--panel);cursor:pointer;font:inherit;color:var(--text);text-align:center;transition:transform .12s,border-color .15s,box-shadow .15s;-webkit-touch-callout:none;user-select:none}
 .achc:hover{border-color:var(--accent);box-shadow:0 4px 14px rgba(0,0,0,.08)} .achc:active{transform:scale(.97)}
