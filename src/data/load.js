@@ -133,7 +133,7 @@ async function syncLive({ quiet=false, skipFlush=false } = {}){
     if (!Array.isArray(records)) throw new Error('Unexpected response shape');
     if (data.calError) toast(L('Calendar: ', 'Agenda : ') + data.calError, true);
     ingest({ headers: headers || Object.keys(records[0] || {}), records, planned: Array.isArray(data.planned) ? data.planned : null, appts: Array.isArray(data.appts) ? data.appts : null }, 'live', data.viewer ? 'Live · view only' : 'Live · Google Sheet', { viewer: data.viewer || null });
-    SCRIPT_SEEN = data.scriptVersion || '0'; SCRIPT_CAN_UPDATE = !!data.selfUpdate; renderNotice();
+    SCRIPT_SEEN = data.scriptVersion || '0'; renderNotice();
     if (Array.isArray(data.translations)) { loadTr(data.translations); saveTr(); }   // v1.47: notes in the app's language
     setTimeout(() => ensureTranslations(), 1500); if (typeof renderVerPill === 'function') renderVerPill();
     if (typeof cfgOnSync === 'function') cfgOnSync(data).catch(e => console.warn('config sync', e));
