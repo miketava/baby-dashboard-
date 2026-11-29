@@ -1,10 +1,12 @@
 # V8 spec — Family trees (birth family genealogy, foster-family sandbox)
 
-Status: **draft, not started** · Target: Baby Next (redesign branch) first, 2.7+
+Status: **draft, not started** · revised 2026-11-28 after the sandbox import (93 people, 149 links) · Target: Baby Next (redesign branch) first, 2.7+
 
 ## 1. Goal
 
-A browsable family tree, first names only, that can hold real-world messiness: divorces, remarriages, step- and half-siblings, adoption, foster placements, and people who are only partly known. Mike's own family (his side and his spouse's) is the sandbox for proving it out. A tree for the child's birth family comes later and gets filled in over time.
+A browsable family tree, first names only, that can hold real-world messiness: divorces, remarriages, step- and half-siblings, adoption, foster placements, and people who are only partly known. There are two trees, **Our family** (Mike's and Tracey's sides) and **Birth family**, joined by one shared person: **the child**. Our family is the sandbox for proving it out. The birth family gets filled in over time, in the app, by the family themselves.
+
+No family data ever lives in the code. It lives in the user's Sheet and browser, like the logs. Tests use an invented family.
 
 Not a genealogy product. No surnames, no record sources, no ancestry imports (GEDCOM is out of scope for v1).
 
@@ -16,11 +18,12 @@ Two kinds of records. Everything else is derived.
 | field | notes |
 |---|---|
 | `id` | short stable id (`p1`, `p2`… or generated) |
-| `tree` | which tree: e.g. `foster`, `birth` |
+| `tree` | `ours`, `birth`, or `both` (only the child, see §2a) |
 | `name` | first name or nickname only; `?` allowed for unknown |
 | `sex` | optional (`F`/`M`/blank). Only used for labels like "aunt/uncle" vs "parent's sibling" |
-| `born` | optional year (or `~1960`) |
+| `born` | optional `YYYY-MM` or `YYYY` (or `~1960`) |
 | `died` | optional year or `✝` |
+| `order` | optional birth order among siblings, used when birth dates are missing (e.g. a mom's 7 siblings with no dates) |
 | `side` | optional free label: `Mike`, `spouse`, `mother's side`… |
 | `note` | optional, short. Private |
 
@@ -29,8 +32,14 @@ Two kinds of records. Everything else is derived.
 |---|---|
 | `a`, `b` | person ids |
 | `type` | `parent` (a is parent of b) or `partner` |
-| `kind` | for `parent`: `bio` (default), `adoptive`, `step`, `foster`, `unknown`. For `partner`: `married`, `together`, `divorced`, `separated`, `widowed` |
-| `from`, `to` | optional years (partnerships mainly) |
+| `kind` | for `parent`: `bio` (default), `adoptive`, `step`, `foster`, `unknown`. For `partner`: `married`, `together`, `engaged`, `divorced`, `separated`, `widowed` |
+| `start`, `end` | optional `YYYY-MM` / `YYYY` (partnerships; also when a foster link began) |
+| `note` | optional (e.g. "wedding planned 2027-05") |
+
+**Foster → adoptive:** changing the kind of the child's links from `foster` to `adoptive` keeps the old kind and date in the link's history (`was: foster since …`), so the tree can say "adopted 2027-xx".
+
+### 2a. The child: one person, two trees
+The child is a single Person with `tree: both`. In **Our family** the child hangs under Mike & Tracey (foster, later adoptive). In **Birth family** the child hangs under the birth parents (bio). It is never copied. Renaming the child or changing a detail updates both views.
 
 ### Derived (never stored)
 - **Siblings**: share ≥1 parent. Full = same two bio parents; **half** = exactly one shared bio parent; **step** = parents are partners but no shared parent.
@@ -46,7 +55,8 @@ Why this shape: two tables are trivially editable in a Sheet, and any coupling (
 
 ## 4. Browsing (the tree view)
 - **Layout:** rows by generation. Partners sit side by side, joined by a line: solid = together/married, dashed = divorced/separated. Children hang from the **couple's** connector, so kids of different partnerships hang from different connectors. A person with several partners has them on either side (or in sequence), each with its own branch.
-- **Focus:** the tree is centred on one person (default: Mike, or the child for the birth tree). Tapping someone re-centres on them with a short glide. A "Back to …" chip returns to the default.
+- **Two trees, one anchor:** a big segmented slider at the top, **Our family ⇄ Birth family**, which you can tap or swipe. Switching keeps the child fixed in the same spot on screen while one tree slides out and the other slides in, so the child is the pivot. During a horizontal drag the outgoing tree follows the finger (same feel as the section swipe and the bottom-bar square), snapping at the halfway point or on a fast flick. The child's card gets a distinct ring in both trees.
+- **Focus:** the tree opens centred on the child. Tapping someone re-centres on them with a short glide. A "Back to …" chip returns to the default.
 - **Range:** shows focus ± 2 generations, plus each visible person's partners and children. "Show more" expands a branch. This keeps big families readable on a phone.
 - **Gestures:** pan, pinch-zoom, double-tap to fit. Desktop: drag, wheel zoom.
 - **Cards:** name, years if known, a small badge for adoptive/step/foster, ✝ if deceased, `?` style for unknowns.
@@ -68,19 +78,20 @@ Implementation note: a small custom layered layout (assign generation by parent 
 - For the sandbox, Claude converts a plain-text description into the two tables.
 
 ## 7. Phases
-1. **Data + list mode + import** (no drawing yet): prove the model on Mike's family, check derived relations are right.
-2. **Tree view** (layout, focus, pan/zoom), read-only.
-3. **Editing** on the tree, Sheet sync, Apps Script tabs.
-4. **Birth-family tree** wired into Placement → Birth Family; optional per-tree viewer sharing.
+1. **Data, import, list mode and basic editing** (add, rename, link, delete from the list), plus Sheet sync: you can build and keep a tree from day one. Prove the model on the sandbox import and check derived relations.
+2. **Tree view** (layout, focus on the child, pan/zoom), with editing from the cards.
+3. **The two-tree slider** with the child as the anchor; the birth-family tree wired into Placement → Birth Family.
+4. Polish: foster → adoptive history, optional per-tree viewer sharing, export.
 
 ## 8. Tests
 - Relation derivation: full/half/step siblings, cousins, in-laws, multi-marriage, adoptive vs bio.
-- Layout: no overlapping cards; children under the right couple; 3-partner case.
+- Layout: no overlapping cards; children under the right couple; 3-partner case (Jocelyne-style: three husbands, kids from two).
+- Two-tree slider: the child keeps the same screen position across the switch; a drag past halfway switches, short of it springs back.
+- Same first names (two Emilies, two Roberts, two Alexandres) stay distinct by id; labels add context when needed ("Emilie, Kelly's daughter").
 - Import: bad ids, dangling links, cycles.
 - Privacy: nothing family-related in viewer GET or reports.
 - Tap targets ≥ 44 px on the tree and sheets.
 
 ## 9. Open questions
 - Should sex be stored at all, or should labels stay neutral ("parent's sibling")? Default: optional field, neutral labels when blank.
-- Same person in two trees (e.g. the child is in both foster and birth trees)? v1: separate copies; v2 maybe cross-tree links.
 - Photos: out of scope for v1 (privacy and Sheet size).
