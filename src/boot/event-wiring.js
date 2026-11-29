@@ -301,8 +301,11 @@ function wire(){
   addEventListener('resize', debounce(() => { if (VIEW === 'timeline' && S.orientation === 'v') renderTimeline(); }, 200));
   addEventListener('online', () => { if (S.endpoint && QUEUE.some(q => q.status === 'pending')) syncLive({ quiet:true }); });
 }
+/** The EN | FR toggle next to the settings cog: the highlighted half is the language in use. */
+function paintLang(){ const b = $('#btnLang'); if (!b) return; const fr = S.lang === 'fr';
+  b.querySelectorAll('[data-l]').forEach(x => x.classList.toggle('on', (x.dataset.l === 'fr') === fr)); b.setAttribute('aria-pressed', String(fr)); }
 function setLang(l){
-  S.lang = l; saveSettings(); translateStatic(); $('#btnLang').textContent = l === 'fr' ? 'EN' : 'FR';
+  S.lang = l; saveSettings(); translateStatic(); paintLang();
   applyModules(); renderAll(); renderVerPill();
   if ($('#mSettings').classList.contains('on')) renderSettings();
   if ($('#report').classList.contains('on')) renderReport();

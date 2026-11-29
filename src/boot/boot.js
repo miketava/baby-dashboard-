@@ -3,7 +3,8 @@
    ════════════════════════════════════════════════════════════════════════════ */
 (function boot(){
   applyTheme(); wire(); wireOnboarding(); fixKidIds(); translateStatic(); i18nWatch();
-  if (S.profile.onboarded && ensureLibTemplates()) lsSet(LS_SETTINGS, S);   // v1.26: midday / afternoon visit and appointment templates, once $('#btnLang').textContent = S.lang === 'fr' ? 'EN' : 'FR';
+  if (S.profile.onboarded && ensureLibTemplates()) lsSet(LS_SETTINGS, S);   // v1.26: midday / afternoon visit and appointment templates, once
+  paintLang();
   // Installable app: only when hosted (GitHub Pages etc.) next to sw.js; silently skipped when opened as a file.
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   const cache = S.cacheData ? lsGet(LS_CACHE, null) : null;

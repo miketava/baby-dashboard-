@@ -661,6 +661,9 @@ svg.teeth .tooth.in rect{fill:#fffbeb;stroke:#d97706;stroke-width:1.8;stroke-das
 .medrow{padding:10px;border:1px solid var(--border);border-radius:12px;margin-bottom:8px}
 .pips{display:flex;gap:2px;margin-top:5px;flex-wrap:wrap} .pips i{width:7px;height:10px;border-radius:2px;background:var(--border);overflow:hidden;display:block} .pips i b{display:block;height:100%} .pips.na i{background:transparent;border:1px dashed var(--border)}
 header.app .actions [data-tucked]{display:none!important}
+.langtg{display:inline-flex;align-items:stretch;padding:3px;gap:2px;min-height:44px;border:1px solid var(--border);border-radius:12px;background:var(--panel);cursor:pointer;flex:none}
+.langtg span{display:flex;align-items:center;padding:0 8px;border-radius:9px;font-weight:800;font-size:12.5px;color:var(--muted);letter-spacing:.02em;transition:background .2s,color .2s}
+.langtg span.on{background:var(--accent-soft);color:var(--accent)}
 .pill.score{font-weight:700;cursor:pointer;border:1px solid transparent} .pill.score:hover{border-color:currentColor}
 .smartrow{margin:0 0 12px;padding:10px;border-radius:12px;background:color-mix(in srgb,var(--accent) 7%,var(--panel));border:1px solid color-mix(in srgb,var(--accent) 25%,var(--border))}
 .smartrow > .faint{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.05em;font-weight:700;margin-bottom:6px}
@@ -1245,9 +1248,9 @@ main{overflow-x:clip}
     <button class="btn" id="btnRefresh" title="Refresh data from Google Sheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span class="lbl-txt">Refresh</span></button>
     <button class="btn icon" id="btnReport" data-tucked title="Doctor / case-worker summary report (print or PDF)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg></button>
     <button class="btn icon" id="btnCsv" data-tucked title="Import a Daily Log CSV"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg></button>
-    <button class="btn icon" id="btnLang" data-tucked title="Français / English" style="font-weight:700;font-size:12.5px">FR</button>
     <button class="btn icon" id="btnTheme" data-tucked title="Toggle light / dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
     <button class="btn icon" id="btnHelp" data-tucked title="Guided tour" style="font-weight:800;min-width:34px">?</button>
+    <button class="langtg" id="btnLang" title="English / Français" aria-label="Language: English / Français" data-noi18n><span data-l="en">EN</span><span data-l="fr">FR</span></button>
     <button class="btn icon" id="btnSettings" title="Settings & setup guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     <button class="verpill" id="verPill" data-noi18n></button>
   </div>
@@ -1713,7 +1716,7 @@ const NEXT_IMPORT = ['settings.v1', 'me.v1', 'reports.v3', 'filter.v1', 'ui.v2',
    1. CONSTANTS & DEFAULTS
    ════════════════════════════════════════════════════════════════════════════ */
 /** Dashboard version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '2.7.6';   // redesign branch (test site): 2.x; main stays 1.x
+const APP_VERSION = '2.7.7';   // redesign branch (test site): 2.x; main stays 1.x
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -1723,6 +1726,9 @@ const REQUIRED_SCRIPT = '1.12';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.7.7', date:'2026-11-29',
+    en:['Language is now an EN | FR switch at the top, next to the settings cog; the highlighted side is the language in use. It’s no longer in the More list (Settings still has it too).'],
+    fr:['La langue est maintenant un sélecteur EN | FR en haut, à côté de la roue des réglages; le côté en surbrillance est la langue utilisée. Elle n’est plus dans la liste Plus (les Réglages l’ont toujours aussi).'] },
   { v:'2.7.6', date:'2026-11-29',
     en:['Family tree: brothers and sisters now always read from eldest to youngest, left to right, on both sides of the tree; the one in your child’s direct line sits at the end closest to the centre. Without birth dates, they keep the order they were entered in.'],
     fr:['Arbre familial : les frères et sœurs se lisent maintenant toujours du plus vieux au plus jeune, de gauche à droite, des deux côtés de l’arbre; celui de la lignée directe de votre enfant est au bout le plus près du centre. Sans date de naissance, ils gardent l’ordre dans lequel ils ont été entrés.'] },
@@ -9467,7 +9473,7 @@ function renderNav(){
   last = ''; let m = '';
   tabs.forEach(t => { if (t.g !== last) { m += `<div class="mgrp">${esc(grp(t.g))}</div>`; last = t.g; }
     m += `<button data-v="${t.v}" class="${t.v === VIEW ? 'on' : ''}"><span class="ti" aria-hidden="true">${t.ic}</span>${esc(t.n)}</button>`; });
-  m += `<div class="mgrp">${esc(L('More', 'Plus'))}</div><button data-act="report"><span class="ti">📄</span>${esc(L('Report', 'Rapport'))}</button><button data-act="settings"><span class="ti">⚙️</span>${esc(L('Settings', 'Paramètres'))}</button><button data-act="tour"><span class="ti">❔</span>${esc(L('Guided tour', 'Visite guidée'))}</button><button data-act="lang"><span class="ti">🌐</span>${FRL() ? 'English' : 'Français'}</button><button data-act="theme"><span class="ti">${document.documentElement.dataset.theme === 'dark' ? '☀️' : '🌙'}</span>${esc(document.documentElement.dataset.theme === 'dark' ? L('Light mode', 'Mode clair') : L('Dark mode', 'Mode sombre'))}</button>${S.endpoint ? '' : `<button data-act="csv"><span class="ti">📥</span>${esc(L('Import CSV', 'Importer un CSV'))}</button>`}`;
+  m += `<div class="mgrp">${esc(L('More', 'Plus'))}</div><button data-act="report"><span class="ti">📄</span>${esc(L('Report', 'Rapport'))}</button><button data-act="settings"><span class="ti">⚙️</span>${esc(L('Settings', 'Paramètres'))}</button><button data-act="tour"><span class="ti">❔</span>${esc(L('Guided tour', 'Visite guidée'))}</button><button data-act="theme"><span class="ti">${document.documentElement.dataset.theme === 'dark' ? '☀️' : '🌙'}</span>${esc(document.documentElement.dataset.theme === 'dark' ? L('Light mode', 'Mode clair') : L('Dark mode', 'Mode sombre'))}</button>${S.endpoint ? '' : `<button data-act="csv"><span class="ti">📥</span>${esc(L('Import CSV', 'Importer un CSV'))}</button>`}`;
   $('#moreList').innerHTML = m; $('#moreTitle').textContent = L('All sections', 'Toutes les sections');
 }
 function openMore(){ hideTip(); $('#moreSheet').classList.add('on'); $('#scrim').classList.add('on'); }
@@ -12036,8 +12042,11 @@ function wire(){
   addEventListener('resize', debounce(() => { if (VIEW === 'timeline' && S.orientation === 'v') renderTimeline(); }, 200));
   addEventListener('online', () => { if (S.endpoint && QUEUE.some(q => q.status === 'pending')) syncLive({ quiet:true }); });
 }
+/** The EN | FR toggle next to the settings cog: the highlighted half is the language in use. */
+function paintLang(){ const b = $('#btnLang'); if (!b) return; const fr = S.lang === 'fr';
+  b.querySelectorAll('[data-l]').forEach(x => x.classList.toggle('on', (x.dataset.l === 'fr') === fr)); b.setAttribute('aria-pressed', String(fr)); }
 function setLang(l){
-  S.lang = l; saveSettings(); translateStatic(); $('#btnLang').textContent = l === 'fr' ? 'EN' : 'FR';
+  S.lang = l; saveSettings(); translateStatic(); paintLang();
   applyModules(); renderAll(); renderVerPill();
   if ($('#mSettings').classList.contains('on')) renderSettings();
   if ($('#report').classList.contains('on')) renderReport();
@@ -12056,7 +12065,8 @@ function importConfig(file){
    ════════════════════════════════════════════════════════════════════════════ */
 (function boot(){
   applyTheme(); wire(); wireOnboarding(); fixKidIds(); translateStatic(); i18nWatch();
-  if (S.profile.onboarded && ensureLibTemplates()) lsSet(LS_SETTINGS, S);   // v1.26: midday / afternoon visit and appointment templates, once $('#btnLang').textContent = S.lang === 'fr' ? 'EN' : 'FR';
+  if (S.profile.onboarded && ensureLibTemplates()) lsSet(LS_SETTINGS, S);   // v1.26: midday / afternoon visit and appointment templates, once
+  paintLang();
   // Installable app: only when hosted (GitHub Pages etc.) next to sw.js; silently skipped when opened as a file.
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   const cache = S.cacheData ? lsGet(LS_CACHE, null) : null;

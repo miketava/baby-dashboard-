@@ -8,6 +8,12 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v2.7.7 — 2026-11-29 · Baby Next · Apps Script v1.12
+
+- **EN | FR switch in the header**, right before the settings cog, on every screen size (it used to be tucked into More as “Français / English”). Both halves are shown; the active language is highlighted. Settings → General keeps its language picker, and both stay in step (`paintLang()`).
+- Fix: the header language button was never set at start-up (the line had ended up inside a comment); it now reflects the saved language from the first paint.
+- Tests: toggle placement, switching, sync with Settings, removed from More.
+
 ## v2.7.6 — 2026-11-29 · Baby Next · Apps Script v1.12
 
 - **Family tree — sibling order:** siblings (and children under a couple) read eldest → youngest left to right on both halves. Blocks are built outward from the centre, so on the left half they're laid youngest-first; the person on the child's line is still pulled to the end nearest the centre (e.g. *Suzanne · Louise · Jocelyne · Carole · Robert · Hélène* on the left, *Leon · Hartley · Murray · Marvin* on the right). The child's own siblings: older on the left, younger on the right. Ties (no birth date or order) keep the order they were entered in; unknown dates come after known ones.

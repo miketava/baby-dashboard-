@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.7.7', date:'2026-11-29',
+    en:['Language is now an EN | FR switch at the top, next to the settings cog; the highlighted side is the language in use. It’s no longer in the More list (Settings still has it too).'],
+    fr:['La langue est maintenant un sélecteur EN | FR en haut, à côté de la roue des réglages; le côté en surbrillance est la langue utilisée. Elle n’est plus dans la liste Plus (les Réglages l’ont toujours aussi).'] },
   { v:'2.7.6', date:'2026-11-29',
     en:['Family tree: brothers and sisters now always read from eldest to youngest, left to right, on both sides of the tree; the one in your child’s direct line sits at the end closest to the centre. Without birth dates, they keep the order they were entered in.'],
     fr:['Arbre familial : les frères et sœurs se lisent maintenant toujours du plus vieux au plus jeune, de gauche à droite, des deux côtés de l’arbre; celui de la lignée directe de votre enfant est au bout le plus près du centre. Sans date de naissance, ils gardent l’ordre dans lequel ils ont été entrés.'] },

@@ -548,6 +548,14 @@ FAKE_FAMILY = {'people': [
 
 async def family_tree(b):
   print('V8: family trees')
+  ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True)
+  t = await pg.evaluate("[$('#btnLang .on').textContent, getComputedStyle($('#btnLang')).display !== 'none', $('#btnLang').nextElementSibling.id]")
+  check('EN | FR toggle sits next to the settings cog, the current language highlighted', t == ['EN', True, 'btnSettings'], t)
+  await pg.tap('#btnLang'); await pg.wait_for_timeout(250)
+  check('…tapping it switches the app to French', await pg.evaluate("S.lang === 'fr' && $('#btnLang .on').textContent === 'FR'"))
+  await pg.evaluate("setLang('en')")
+  check('…the Settings language picker keeps it in step, and More no longer lists it', await pg.evaluate("$('#btnLang .on').textContent === 'EN' && !document.querySelector('#moreList [data-act=lang], [data-act=lang]')"))
+  await ctx.close()
   for lang in ('en', 'fr'):
     ctx, pg, errs = await open_page(b, 'placement', lang, PHONE, touch=True)
     await pg.evaluate("setView('family')"); await pg.wait_for_timeout(300)
