@@ -57,6 +57,7 @@ Why this shape: two tables are trivially editable in a Sheet, and any coupling (
 - **Layout:** rows by generation. Partners sit side by side, joined by a line: solid = together/married, dashed = divorced/separated. Children hang from the **couple's** connector, so kids of different partnerships hang from different connectors. A person with several partners has them on either side (or in sequence), each with its own branch.
 - **Two trees, one anchor:** a big segmented slider at the top, **Our family ⇄ Birth family**, which you can tap or swipe. Switching keeps the child fixed in the same spot on screen while one tree slides out and the other slides in, so the child is the pivot. During a horizontal drag the outgoing tree follows the finger (same feel as the section swipe and the bottom-bar square), snapping at the halfway point or on a fast flick. The child's card gets a distinct ring in both trees.
 - **Never mixed:** the two families are never drawn on the same canvas. Each tree is wholly its own space with its **own colour scheme** (e.g. Our family in the app's purple, Birth family in a distinct teal/green family), so you always know which one you're in at a glance: card tints, connector lines, slider segment, header chip.
+- **Colour fades with distance from the child:** each card's tint and its connector lines get lighter the further the person is from the child, counted in family steps (parent, child or partner = 1 step; so parents 1, grandparents and aunts 2, cousins 3…). The child and parents are the richest shade, far cousins' in-laws nearly neutral. About 5–6 visible shades, capped so distant people never wash out completely. Only the tint fades: names stay full-contrast text. Re-centring on someone else doesn't change the fade; it's always measured from the child, so the gradient doubles as a "how close to our kid" map.
 - **Each tree is a big canvas** you pan in every direction (it won't fit a phone screen): older generations up, younger down, each side of the family spreading sideways.
 - **Focus:** each tree opens centred on the child. Tapping someone glides the canvas to centre on them. A "⌖ Back to [child]" button is always one tap away.
 - **Zoom levels:** zoomed out, people are dots or initials so you see the shape; zoomed in, names and years appear.
@@ -91,6 +92,7 @@ Implementation note: a small custom layered layout (assign generation by parent 
 - Relation derivation: full/half/step siblings, cousins, in-laws, multi-marriage, adoptive vs bio.
 - Layout: no overlapping cards; children under the right couple; 3-partner case (Jocelyne-style: three husbands, kids from two).
 - Two-tree slider: the child keeps the same screen position across the switch; a drag past halfway switches, short of it springs back.
+- Colour fade: steps from the child computed by breadth-first walk; the child and parents get shade 0–1; text contrast ≥ 4.5:1 at every shade.
 - Same first names (two Emilies, two Roberts, two Alexandres) stay distinct by id; labels add context when needed ("Emilie, Kelly's daughter").
 - Import: bad ids, dangling links, cycles.
 - Privacy: nothing family-related in viewer GET or reports.
