@@ -1174,6 +1174,11 @@ main{overflow-x:clip}
 .ftn .sx{font-size:19px;font-weight:900} .ftn .sx.F,.sxi.F{fill:#db2777;color:#db2777} .ftn .sx.M,.sxi.M{fill:#2563eb;color:#2563eb}
 [data-theme="dark"] .ftn .sx.F,[data-theme="dark"] .sxi.F{fill:#f472b6;color:#f472b6} [data-theme="dark"] .ftn .sx.M,[data-theme="dark"] .sxi.M{fill:#60a5fa;color:#60a5fa}
 .famsvg.far .ftn .sx{font-size:26px} .sxi{font-weight:900;font-size:1.15em}
+.edges .ml.ex{stroke-dasharray:.1 6;stroke-width:3}
+.ftn.ex .card{stroke-dasharray:.1 5;stroke-linecap:round;stroke-width:2.6}
+.ftn.dead .card{fill:color-mix(in srgb,var(--faint) 22%,var(--panel))!important;stroke:var(--faint)!important}
+.ftn.dead .nm{fill:var(--muted)} .ftn.dead .sb{fill:var(--faint)} .ftn.dead .sx{opacity:.55}
+.ftn .pride{font-size:13px;text-anchor:middle} .famsvg.far .ftn .pride{font-size:22px}
 .ftn .ring{fill:none;stroke:var(--tc);stroke-width:3.5;opacity:.85}
 .ftn.anc .card{stroke-width:2.5}
 .ftn.sel .card{stroke:var(--tc)!important;stroke-width:3.5}
@@ -1708,7 +1713,7 @@ const NEXT_IMPORT = ['settings.v1', 'me.v1', 'reports.v3', 'filter.v1', 'ui.v2',
    1. CONSTANTS & DEFAULTS
    ════════════════════════════════════════════════════════════════════════════ */
 /** Dashboard version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '2.7.3';   // redesign branch (test site): 2.x; main stays 1.x
+const APP_VERSION = '2.7.4';   // redesign branch (test site): 2.x; main stays 1.x
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -1718,6 +1723,9 @@ const REQUIRED_SCRIPT = '1.12';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.7.4', date:'2026-11-28',
+    en:['Family tree: divorced and separated couples are joined by a dotted line, and an ex who married into the family has a dotted border. People who have passed away are shown in grey.', 'A same-sex couple gets a little 🏳️‍🌈 on both cards.'],
+    fr:['Arbre familial : les couples divorcés ou séparés sont reliés par une ligne pointillée, et un ex entré dans la famille par alliance a un contour pointillé. Les personnes décédées sont en gris.', 'Un couple de même sexe a un petit 🏳️‍🌈 sur ses deux cartes.'] },
   { v:'2.7.3', date:'2026-11-28',
     en:['Family tree: 🎂 Ages switches the cards between birth years and ages, worked out from the birth month (≈ when only the year is known, months for little ones under 2, and the age they died at for someone who has passed). The person panel shows both.'],
     fr:['Arbre familial : 🎂 Âges fait passer les cartes des années de naissance aux âges, calculés d’après le mois de naissance (≈ quand seule l’année est connue, en mois pour les petits de moins de 2 ans, et l’âge au décès pour une personne disparue). Le panneau de la personne montre les deux.'] },
@@ -11238,6 +11246,10 @@ function ftAge(p, now = new Date()){
 const ftWhen = p => { const by = ftYear(p.born), dy = ftYear(p.died), dead = !!String(p.died || '').trim();
   if (UI.famAge) return ftAge(p) || (dead ? '✝' : '');
   return by ? (dead ? `${by}–${dy || '✝'}` : by) : dead && dy ? `✝ ${dy}` : ''; };
+/** An ex who married into the family: no parents in this tree, and every partnership in it ended (divorced / separated). */
+const ftIsEx = id => { const ms = famMates(id).filter(m => famInTree(famP(m.id), FT.tree)); return ms.length > 0 && ms.every(m => /divorced|separated/.test(m.kind)) && !famParents(id).some(x => famInTree(famP(x.id), FT.tree)); };
+/** In a partnership with someone of the same sex (both known) in this tree. */
+const ftSameSex = id => { const sx = famP(id)?.sex; return (sx === 'F' || sx === 'M') && famMates(id).some(m => famInTree(famP(m.id), FT.tree) && famP(m.id)?.sex === sx); };
 const ftCut = (s, n) => s.length > n ? s.slice(0, n - 1) + '…' : s;
 const ftYear = v => (String(v || '').match(/\d{4}/) || [''])[0];
 function ftCard(n, anchor){
@@ -11247,21 +11259,22 @@ function ftCard(n, anchor){
   const badge = kinds[0] ? famKindName(kinds[0]) : '';
   const ini = unk ? '?' : main.split(/[\s-]+/).map(w => w[0]).join('').slice(0, 2);
   const isA = p.id === anchor, sel = p.id === FT.sel;
-  return `<g class="ftn${unk ? ' unk' : ''}${isA ? ' anc' : ''}${sel ? ' sel' : ''}" data-pid="${esc(p.id)}" transform="translate(${n.x},${n.y})">
+  return `<g class="ftn${unk ? ' unk' : ''}${isA ? ' anc' : ''}${sel ? ' sel' : ''}${dead ? ' dead' : ''}${ftIsEx(p.id) ? ' ex' : ''}" data-pid="${esc(p.id)}" transform="translate(${n.x},${n.y})">
     ${isA ? `<rect class="ring" x="-5" y="-5" width="${FT_CW + 10}" height="${FT_CH + 10}" rx="18"/>` : ''}
     <rect class="card" width="${FT_CW}" height="${FT_CH}" rx="13" style="fill:${ftFill(n.steps)};stroke:${ftLine(n.steps)}"/>
     <text class="nm" x="${FT_CW / 2}" y="${sub ? 25 : 34}">${dead ? '✝ ' : ''}${esc(ftCut(unk ? '?' : main, dead ? 12 : 14))}</text>
     ${sub ? `<text class="sb" x="${FT_CW / 2}" y="43">${esc(ftCut(sub, 20))}</text>` : ''}
     <text class="ini" x="${FT_CW / 2}" y="40">${esc(ini)}</text>
+    ${ftSameSex(p.id) ? `<text class="pride" x="${FT_CW - 12}" y="${FT_CH - 9}" aria-label="${esc(L('same-sex couple', 'couple de même sexe'))}">🏳️‍🌈</text>` : ''}
     ${p.sex === 'F' || p.sex === 'M' ? `<text class="sx ${p.sex}" x="12" y="21" aria-label="${p.sex === 'F' ? esc(L('female', 'femme')) : esc(L('male', 'homme'))}">${p.sex === 'F' ? '♀' : '♂'}</text>` : ''}
     ${badge ? `<g class="bdg" transform="translate(${FT_CW - 8},-7)"><rect x="${-badge.length * 6.2 - 10}" width="${badge.length * 6.2 + 12}" height="17" rx="8.5"/><text x="${-badge.length * 3.1 - 4}" y="12.5">${esc(badge)}</text></g>` : ''}
   </g>`;
 }
 function ftSVG(lay, anchor){
   let e = '';
-  lay.mates.forEach(m => { const y = m.l.y + FT_CH / 2, dash = /divorced|separated/.test(m.kind) ? ' stroke-dasharray="6 5"' : '', c = ftLine(m.steps);
-    e += m.adj ? `<line class="ml" x1="${m.l.x + FT_CW}" y1="${y}" x2="${m.r.x}" y2="${y}" style="stroke:${c}"${dash}/>`
-      : `<path class="ml" d="M${m.l.cx},${m.l.y} C${m.l.cx},${m.l.y - 34} ${m.r.cx},${m.r.y - 34} ${m.r.cx},${m.r.y}" style="stroke:${c}" fill="none"${dash}/>`;
+  lay.mates.forEach(m => { const y = m.l.y + FT_CH / 2, dash = /divorced|separated/.test(m.kind) ? ' class="ex"' : '', c = ftLine(m.steps);
+    e += m.adj ? `<line class="ml${dash ? ' ex' : ''}" x1="${m.l.x + FT_CW}" y1="${y}" x2="${m.r.x}" y2="${y}" style="stroke:${c}"/>`
+      : `<path class="ml${dash ? ' ex' : ''}" d="M${m.l.cx},${m.l.y} C${m.l.cx},${m.l.y - 34} ${m.r.cx},${m.r.y - 34} ${m.r.cx},${m.r.y}" style="stroke:${c}" fill="none"/>`;
     if (m.kind === 'engaged' && m.adj) e += `<circle class="ring2" cx="${(m.l.x + FT_CW + m.r.x) / 2}" cy="${y}" r="4" style="stroke:${c}"/>`; });
   let tog = '';
   lay.units.forEach(u => { const c = ftLine(u.steps), kids = u.kids;

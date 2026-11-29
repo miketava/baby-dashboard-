@@ -8,6 +8,11 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v2.7.4 — 2026-11-28 · Baby Next · Apps Script v1.12
+
+- **Family tree:** divorced / separated partner lines are dotted (round dots, slightly thicker). An **ex who married in** (no parents in that tree, and every partnership in it ended) gets a dotted card border; blood relatives who divorced keep a solid card. **Deceased** people are grey (fill, border, name and the ♀/♂ dimmed) instead of tinted. A **same-sex couple** (both sexes set and equal) gets a small 🏳️‍🌈 in the bottom-right corner of both cards.
+- Tests: ex and deceased styling, dotted divorce lines, rainbow flag only on same-sex couples (72 family checks).
+
 ## v2.7.3 — 2026-11-28 · Baby Next · Apps Script v1.12
 
 - **Family tree — 🎂 Ages toggle** (remembered on the device, `UI.famAge`): cards and list rows show ages instead of birth years. From *YYYY-MM*, the age in whole years (to the month); from a year only, *≈* the year difference; under 2, in months; if deceased with a year, *✝ at ≈n*. The person panel shows *born 1958-03 (age 68)*. On narrow phones the Import button drops its label to make room.

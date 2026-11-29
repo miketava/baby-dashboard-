@@ -165,6 +165,10 @@ function ftAge(p, now = new Date()){
 const ftWhen = p => { const by = ftYear(p.born), dy = ftYear(p.died), dead = !!String(p.died || '').trim();
   if (UI.famAge) return ftAge(p) || (dead ? '✝' : '');
   return by ? (dead ? `${by}–${dy || '✝'}` : by) : dead && dy ? `✝ ${dy}` : ''; };
+/** An ex who married into the family: no parents in this tree, and every partnership in it ended (divorced / separated). */
+const ftIsEx = id => { const ms = famMates(id).filter(m => famInTree(famP(m.id), FT.tree)); return ms.length > 0 && ms.every(m => /divorced|separated/.test(m.kind)) && !famParents(id).some(x => famInTree(famP(x.id), FT.tree)); };
+/** In a partnership with someone of the same sex (both known) in this tree. */
+const ftSameSex = id => { const sx = famP(id)?.sex; return (sx === 'F' || sx === 'M') && famMates(id).some(m => famInTree(famP(m.id), FT.tree) && famP(m.id)?.sex === sx); };
 const ftCut = (s, n) => s.length > n ? s.slice(0, n - 1) + '…' : s;
 const ftYear = v => (String(v || '').match(/\d{4}/) || [''])[0];
 function ftCard(n, anchor){
@@ -174,21 +178,22 @@ function ftCard(n, anchor){
   const badge = kinds[0] ? famKindName(kinds[0]) : '';
   const ini = unk ? '?' : main.split(/[\s-]+/).map(w => w[0]).join('').slice(0, 2);
   const isA = p.id === anchor, sel = p.id === FT.sel;
-  return `<g class="ftn${unk ? ' unk' : ''}${isA ? ' anc' : ''}${sel ? ' sel' : ''}" data-pid="${esc(p.id)}" transform="translate(${n.x},${n.y})">
+  return `<g class="ftn${unk ? ' unk' : ''}${isA ? ' anc' : ''}${sel ? ' sel' : ''}${dead ? ' dead' : ''}${ftIsEx(p.id) ? ' ex' : ''}" data-pid="${esc(p.id)}" transform="translate(${n.x},${n.y})">
     ${isA ? `<rect class="ring" x="-5" y="-5" width="${FT_CW + 10}" height="${FT_CH + 10}" rx="18"/>` : ''}
     <rect class="card" width="${FT_CW}" height="${FT_CH}" rx="13" style="fill:${ftFill(n.steps)};stroke:${ftLine(n.steps)}"/>
     <text class="nm" x="${FT_CW / 2}" y="${sub ? 25 : 34}">${dead ? '✝ ' : ''}${esc(ftCut(unk ? '?' : main, dead ? 12 : 14))}</text>
     ${sub ? `<text class="sb" x="${FT_CW / 2}" y="43">${esc(ftCut(sub, 20))}</text>` : ''}
     <text class="ini" x="${FT_CW / 2}" y="40">${esc(ini)}</text>
+    ${ftSameSex(p.id) ? `<text class="pride" x="${FT_CW - 12}" y="${FT_CH - 9}" aria-label="${esc(L('same-sex couple', 'couple de même sexe'))}">🏳️‍🌈</text>` : ''}
     ${p.sex === 'F' || p.sex === 'M' ? `<text class="sx ${p.sex}" x="12" y="21" aria-label="${p.sex === 'F' ? esc(L('female', 'femme')) : esc(L('male', 'homme'))}">${p.sex === 'F' ? '♀' : '♂'}</text>` : ''}
     ${badge ? `<g class="bdg" transform="translate(${FT_CW - 8},-7)"><rect x="${-badge.length * 6.2 - 10}" width="${badge.length * 6.2 + 12}" height="17" rx="8.5"/><text x="${-badge.length * 3.1 - 4}" y="12.5">${esc(badge)}</text></g>` : ''}
   </g>`;
 }
 function ftSVG(lay, anchor){
   let e = '';
-  lay.mates.forEach(m => { const y = m.l.y + FT_CH / 2, dash = /divorced|separated/.test(m.kind) ? ' stroke-dasharray="6 5"' : '', c = ftLine(m.steps);
-    e += m.adj ? `<line class="ml" x1="${m.l.x + FT_CW}" y1="${y}" x2="${m.r.x}" y2="${y}" style="stroke:${c}"${dash}/>`
-      : `<path class="ml" d="M${m.l.cx},${m.l.y} C${m.l.cx},${m.l.y - 34} ${m.r.cx},${m.r.y - 34} ${m.r.cx},${m.r.y}" style="stroke:${c}" fill="none"${dash}/>`;
+  lay.mates.forEach(m => { const y = m.l.y + FT_CH / 2, dash = /divorced|separated/.test(m.kind) ? ' class="ex"' : '', c = ftLine(m.steps);
+    e += m.adj ? `<line class="ml${dash ? ' ex' : ''}" x1="${m.l.x + FT_CW}" y1="${y}" x2="${m.r.x}" y2="${y}" style="stroke:${c}"/>`
+      : `<path class="ml${dash ? ' ex' : ''}" d="M${m.l.cx},${m.l.y} C${m.l.cx},${m.l.y - 34} ${m.r.cx},${m.r.y - 34} ${m.r.cx},${m.r.y}" style="stroke:${c}" fill="none"/>`;
     if (m.kind === 'engaged' && m.adj) e += `<circle class="ring2" cx="${(m.l.x + FT_CW + m.r.x) / 2}" cy="${y}" r="4" style="stroke:${c}"/>`; });
   let tog = '';
   lay.units.forEach(u => { const c = ftLine(u.steps), kids = u.kids;

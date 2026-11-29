@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.7.4', date:'2026-11-28',
+    en:['Family tree: divorced and separated couples are joined by a dotted line, and an ex who married into the family has a dotted border. People who have passed away are shown in grey.', 'A same-sex couple gets a little 🏳️‍🌈 on both cards.'],
+    fr:['Arbre familial : les couples divorcés ou séparés sont reliés par une ligne pointillée, et un ex entré dans la famille par alliance a un contour pointillé. Les personnes décédées sont en gris.', 'Un couple de même sexe a un petit 🏳️‍🌈 sur ses deux cartes.'] },
   { v:'2.7.3', date:'2026-11-28',
     en:['Family tree: 🎂 Ages switches the cards between birth years and ages, worked out from the birth month (≈ when only the year is known, months for little ones under 2, and the age they died at for someone who has passed). The person panel shows both.'],
     fr:['Arbre familial : 🎂 Âges fait passer les cartes des années de naissance aux âges, calculés d’après le mois de naissance (≈ quand seule l’année est connue, en mois pour les petits de moins de 2 ans, et l’âge au décès pour une personne disparue). Le panneau de la personne montre les deux.'] },
