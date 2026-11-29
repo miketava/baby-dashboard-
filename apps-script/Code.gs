@@ -1,4 +1,4 @@
-// Baby Routine Dashboard — Apps Script v1.11 — private endpoint for your Google Sheet (read, quick-log, edits, timestamps)
+// Baby Routine Dashboard — Apps Script v1.12 — private endpoint for your Google Sheet (read, quick-log, edits, timestamps)
 // Nothing personal lives in this code. The secret and the viewer keys are kept in this project's Script Properties
 // (⚙ Project Settings → Script properties), set by the dashboard the first time it connects and by its Sharing screen.
 // To update the script: replace ALL of this file with the new version, then Deploy → Manage deployments → ✏️ → New version.
@@ -11,7 +11,7 @@ const SECRET_MIN = 16;
 // show a "Not included: …" line naming those categories. Each key: { label, exclude: [...], from, child, childName, blank }.
 const PRIVATE_COL = /^\s*priv(ate|é|e)/i;   // private columns, never sent to viewer keys (v1.8)
 const SHEET_NAME = 'Daily Log';                     // tab holding one row per event
-const SCRIPT_VERSION = '1.11';                       // the dashboard checks this to tell you when to redeploy
+const SCRIPT_VERSION = '1.12';                       // the dashboard checks this to tell you when to redeploy
 
 // Planned visits from your Google Calendar (optional). Timed events whose title matches VISIT_MATCH, from 60 days back
 // to 60 days ahead, let the dashboard pick the right day template before the visit is logged. Only the date, start and
@@ -75,6 +75,35 @@ function tab_(name, headers) {
   if (!sh) { sh = ss.insertSheet(name); sh.getRange(1, 1, sh.getMaxRows(), headers.length).setNumberFormat('@'); sh.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold'); sh.setFrozenRows(1); }
   return sh;
 }
+// v1.12: family trees (first names only) in two tabs. Rows are merged by key: the newer “Updated At” wins, and a
+// deleted row stays as a tombstone (Deleted = 1) so another phone can't bring it back. Never sent to viewer keys.
+const FAM_P = 'Family People', FAM_L = 'Family Links';
+const FAM_PC = ['ID', 'Tree', 'Name', 'Sex', 'Born', 'Died', 'Order', 'Side', 'Note', 'Updated At', 'Deleted'];
+const FAM_LC = ['A', 'B', 'Type', 'Kind', 'Start', 'End', 'Note', 'Was', 'Updated At', 'Deleted'];
+const FAM_PK = { ID:'id', Tree:'tree', Name:'name', Sex:'sex', Born:'born', Died:'died', Order:'order', Side:'side', Note:'note', 'Updated At':'at', Deleted:'del' };
+const FAM_LK = { A:'a', B:'b', Type:'type', Kind:'kind', Start:'start', End:'end', Note:'note', Was:'was', 'Updated At':'at', Deleted:'del' };
+const famKey_ = (r, links) => links ? r.a + '|' + r.b + '|' + r.type : r.id;
+function famRead_(name, cols, keys) {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name); if (!sh || sh.getLastRow() < 2) return [];
+  const h = headers_(sh);
+  return sh.getRange(2, 1, sh.getLastRow() - 1, h.length).getDisplayValues().filter(r => r.some(c => String(c).trim() !== ''))
+    .map(r => { const o = {}; h.forEach((k, i) => { if (keys[k]) o[keys[k]] = r[i]; }); o.at = Number(o.at) || 0; o.del = o.del === '1' || o.del === 'TRUE'; return o; });
+}
+function readFamily_() { return { people: famRead_(FAM_P, FAM_PC, FAM_PK), links: famRead_(FAM_L, FAM_LC, FAM_LK) }; }
+function famWrite_(name, cols, keys, incoming, links) {
+  const cur = famRead_(name, cols, keys), map = {}, order = [];
+  cur.forEach(r => { const k = famKey_(r, links); if (!(k in map)) order.push(k); map[k] = r; });
+  (incoming || []).forEach(r => { const k = famKey_(r, links); if (!k || k === '||') return;
+    if (!(k in map)) { order.push(k); map[k] = r; } else if ((Number(r.at) || 0) > (map[k].at || 0)) map[k] = r; });
+  const sh = tab_(name, cols), vals = order.map(k => cols.map(c => { const v = map[k][keys[c]]; return c === 'Deleted' ? (v ? '1' : '') : v == null ? '' : String(v); }));
+  if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).clearContent();
+  if (vals.length) sh.getRange(2, 1, vals.length, cols.length).setNumberFormat('@').setValues(vals);
+}
+function writeFamily_(people, links) {
+  famWrite_(FAM_P, FAM_PC, FAM_PK, people, false); famWrite_(FAM_L, FAM_LC, FAM_LK, links, true);
+  return readFamily_();
+}
+
 // v1.10: automatic translation of Notes (English ⇄ French) with Google Translate (LanguageApp), each text translated
 // once and kept in a “Translations” tab. Private Notes are never sent here.
 const TR_SHEET = 'Translations', TR_COLS = ['To', 'Original', 'Translation', 'At'], TR_MAX = 40, TR_LEN = 2000;
@@ -196,6 +225,7 @@ function doGet(e) {
   let appts = [];
   if (!viewer) try { appts = appointments_(); } catch (err) { calError = calError || String(err.message || err); }
   const shared = viewer ? {} : { config: readConfig_(), meds: readMeds_(), appts: appts };
+  if (!viewer) try { shared.family = readFamily_(); } catch (err) {}   // v1.12: never to viewer keys
   // v1.10: saved translations; a viewer key only gets those of the notes it can see
   try { const tr = readTranslations_(), notes = {}; rows.forEach(r => { if (r.Notes) notes[String(r.Notes).trim()] = 1; });
     shared.translations = viewer ? tr.filter(t => notes[t[1]]) : tr; } catch (err) {}
@@ -225,6 +255,7 @@ function doPost(e) {
     }
     if (p.action === 'config') return out_({ ok: true, updated: writeConfig_(p.items || [], p.by) });
     if (p.action === 'meds') return out_({ ok: true, updated: writeMeds_(p.rows || [], p.by) });
+    if (p.action === 'family') return out_({ ok: true, family: writeFamily_(p.people || [], p.links || []) });
     if (p.action === 'translate') { try { return out_(translate_(p.texts, p.to)); } catch (err) { return out_({ ok: false, error: 'Translation failed: ' + (err.message || err) }); } }
     const sh = sheet_(), row = p.row || {};
     loggedCol_(sh);

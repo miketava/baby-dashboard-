@@ -24,6 +24,7 @@ const MODULES = [
   ['cocooning',    'Cocooning',                'Outings and guests per week during a quiet settling-in period, and how the child did on those days'],
   ['reminders',    'Reminders',                'Browser and phone reminders before naps, meals and feeds'],
   ['quicklog',     'Quick Log',                'One-tap logging that writes to the Sheet'],
+  ['familyTree',   'Family trees',             'Your family and the birth family as two browsable trees (first names only), backed up to the Sheet and never shared'],
   ['badges',       'Badges & achievements',                   'Tiered badges for logging, diapers, sleep, foods and more, with a little celebration when one unlocks'],
 ];
 const ALL_ON = Object.fromEntries(MODULES.map(([k]) => [k, true]));
@@ -31,7 +32,7 @@ const ALL_ON = Object.fromEntries(MODULES.map(([k]) => [k, true]));
 const MOD_GROUPS = [
   ['Sleep & routine', 'Sommeil et routine', ['schedule', 'reminders', 'quicklog', 'badges']],
   ['Feeding & health', 'Alimentation et santé', ['newborn', 'food', 'hydration', 'diapers', 'growth', 'teeth', 'health', 'milestones']],
-  ['Placement & caseworker', 'Placement et intervenant', ['visits', 'workerReports', 'checkins', 'familyContact', 'cocooning']],
+  ['Placement & caseworker', 'Placement et intervenant', ['visits', 'workerReports', 'checkins', 'familyContact', 'cocooning', 'familyTree']],
 ];
 const PATHS = {
   birth:     { label:'Birth / newborn', icon:'👶', blurb:'Feeding, diapers, growth and sleep for a new baby. No fixed schedule needed.', demo:'newborn',

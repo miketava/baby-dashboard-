@@ -8,6 +8,23 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v2.7.0 — 2026-11-28 · Baby Next · Apps Script v1.12 (V8: family trees)
+
+- **Family tree 🌳** (new section, module `familyTree`, on by default; under Placement for the placement path, Just for fun otherwise). Spec: `docs/V8-spec-family-tree.md`.
+  - **Two separate trees**, *Our family* and *Birth family*, each with its own colour scheme (accent purple / teal), never drawn together. The child is one person shared by both (`tree: 'both'`).
+  - **Switching** with the big segmented control (tap, or drag its thumb): the child keeps its exact screen spot while the old tree slides out and the new one comes in.
+  - **Canvas:** one-finger pan, pinch-zoom, wheel zoom, double-tap to fit, ＋/−/⤢ buttons. Below 55 % zoom cards show initials. A mini-map (tap or drag it) and a ⌖ button to come back to the child.
+  - **Colour fades with distance from the child**, counted in family steps (parent, child or partner = 1), over 7 shades. Only fills and lines fade; names keep full contrast.
+  - **Layout:** generations from the child (BFS), partners side by side (someone with several partners sits in the middle; non-adjacent partners get an arc), children hang from their parents' couple. Ordering uses barycentre sweeps; x uses least-squares placement with minimum gaps (pool-adjacent-violators) alternating top-down and bottom-up. Divorced/separated lines are dashed; foster/adoptive drops are dashed, step drops dotted; non-birth links carry a small badge.
+  - **Fold** any branch with its − button (shows +n); the child's own line never folds.
+  - **Relations** worked out from the links: parent (with kind), sibling (full / half / step), grandparents, aunts and uncles (incl. by marriage), cousins, nieces and nephews, in-laws, step-parents and stepchildren, great-aunts/uncles, parents' cousins… EN/FR, gendered when the sex is known.
+  - **Editing:** tap someone → panel with ＋ Parent / Partner / Child (“with whom?”) / Sibling (shared parents; unknown parents created when needed) and Edit (name, sex, born, order among siblings, deceased + year, note, every link's kind and years, remove a link, delete the person). Changing a parent link's kind keeps the old one in `was` (e.g. *foster since …* → adoptive). Undo on every change. An empty tree offers *＋ Birth mother / Birth father*.
+  - **List mode:** grouped by relation to the child, with search.
+  - **Import / export:** a .json file, pasted JSON, or the People and Links tables pasted from a spreadsheet (headers included); checks for duplicate ids, links to missing people and cycles; merge or replace. Export downloads JSON.
+  - **Storage & sync:** `bld.family.v1` on the device (namespaced on Baby Next); pushed to the Sheet after each change and merged on every load. Viewer keys never see it (the module is off for them and the script never sends it).
+- **Apps Script v1.12:** `Family People` and `Family Links` tabs (plain-text cells, so dates like 1986-05 stay text); `family` action merges rows by key (person id; link a|b|type) where the newer *Updated At* wins; deleted rows stay as tombstones so a stale phone can't bring them back; `family` in GET for the family only. Builds on main's v1.11 (one-tap updates removed), merged in.
+- Tests: `family_tree` (EN/FR, 49 checks, an invented family): no overlapping cards, centred child, relations, half/step siblings, fade, panel and tap targets, add child under the couple + undo, foster → adoptive history, fold, child pinned across the switch, birth tree colours and start, trees kept apart, list groups and search, import checks (JSON and pasted tables), no section swipe on the canvas, hidden from viewer keys. Apps Script: family merge, tombstones, viewers.
+
 ## v2.6.0 — 2026-11-28 · Baby Next · Apps Script v1.10
 
 - **Bottom bar:** the 2.5 pill is gone. The selected tab gets a single light-purple square (`#bbarInd`, the full button size) that glides between tabs with a transform transition. It is re-added after each `renderNav()` at its last spot, so it slides rather than re-appearing. While a section swipe is dragged, `bbarDrag(dx)` moves it toward the tab you'd land on (More stands in for sections not in the bar), and it springs back if you let go early. It respects reduced motion.

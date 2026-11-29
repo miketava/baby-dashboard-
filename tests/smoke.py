@@ -380,7 +380,7 @@ async def translations(b):
   ctx, pg, errs = await open_page(b, 'placement', 'fr')
   await pg.evaluate(DOC_INJECT); await pg.wait_for_timeout(200)
   # pretend to be live with Apps Script v1.10 and a translate endpoint
-  await pg.evaluate("""(() => { DATA.source = 'live'; S.endpoint = 'https://example.invalid/exec'; S.token = 'x'.repeat(20); SCRIPT_SEEN = '1.10';
+  await pg.evaluate("""(() => { DATA.source = 'live'; S.endpoint = 'https://example.invalid/exec'; S.token = 'x'.repeat(20); SCRIPT_SEEN = '1.12';
     window.__trCalls = []; window.cfgPost = async body => { __trCalls.push(body); return { ok: true, translations: body.texts.map(t => [body.to, t, 'FR: ' + t]) }; }; })()""")
   n = await pg.evaluate("ensureTranslations()")
   calls = await pg.evaluate("__trCalls")
@@ -522,10 +522,101 @@ async def redesign_fold(b):
   await pg.evaluate("closeDrawer()")
   check('no page errors', not errs, errs[:3]); await ctx.close()
 
+# An invented family (never a real one): grandparents, a divorce and remarriage, half- and step-siblings, a foster child in both trees
+FAKE_FAMILY = {'people': [
+  {'id': 'kid', 'tree': 'both', 'name': '(your child)'},
+  {'id': 'ana', 'tree': 'ours', 'name': 'Ana', 'sex': 'F', 'born': '1985-04'}, {'id': 'ben', 'tree': 'ours', 'name': 'Ben', 'sex': 'M', 'born': '1984'},
+  {'id': 'gma', 'tree': 'ours', 'name': 'Rosa', 'sex': 'F'}, {'id': 'gpa', 'tree': 'ours', 'name': 'Tom', 'sex': 'M', 'died': '2019'},
+  {'id': 'gpa2', 'tree': 'ours', 'name': 'Ugo', 'sex': 'M'},
+  {'id': 'cla', 'tree': 'ours', 'name': 'Clara', 'sex': 'F'}, {'id': 'hal', 'tree': 'ours', 'name': 'Hal', 'sex': 'M'},
+  {'id': 'dan', 'tree': 'ours', 'name': 'Dan', 'sex': 'M'}, {'id': 'eve', 'tree': 'ours', 'name': 'Eve', 'sex': 'F'},
+  {'id': 'fay', 'tree': 'ours', 'name': 'Fay', 'sex': 'F'}, {'id': 'gus', 'tree': 'ours', 'name': 'Gus', 'sex': 'M'},
+  {'id': 'ivy', 'tree': 'ours', 'name': 'Ivy', 'sex': 'F'}, {'id': 'jo', 'tree': 'ours', 'name': 'Jo'},
+  {'id': 'unk', 'tree': 'ours', 'name': '?', 'note': 'Ben’s father'}],
+ 'links': [
+  {'a': 'ana', 'b': 'kid', 'type': 'parent', 'kind': 'foster'}, {'a': 'ben', 'b': 'kid', 'type': 'parent', 'kind': 'foster'},
+  {'a': 'ana', 'b': 'ben', 'type': 'partner', 'kind': 'married', 'start': '2015'},
+  {'a': 'gma', 'b': 'ana', 'type': 'parent'}, {'a': 'gpa', 'b': 'ana', 'type': 'parent'}, {'a': 'gma', 'b': 'gpa', 'type': 'partner', 'kind': 'divorced'},
+  {'a': 'gma', 'b': 'gpa2', 'type': 'partner', 'kind': 'married'}, {'a': 'gma', 'b': 'hal', 'type': 'parent'}, {'a': 'gpa2', 'b': 'hal', 'type': 'parent'},
+  {'a': 'gma', 'b': 'cla', 'type': 'parent'}, {'a': 'gpa', 'b': 'cla', 'type': 'parent'},
+  {'a': 'cla', 'b': 'dan', 'type': 'partner', 'kind': 'married'}, {'a': 'cla', 'b': 'eve', 'type': 'parent'}, {'a': 'dan', 'b': 'eve', 'type': 'parent'},
+  {'a': 'hal', 'b': 'fay', 'type': 'partner', 'kind': 'divorced'}, {'a': 'hal', 'b': 'gus', 'type': 'parent'}, {'a': 'fay', 'b': 'gus', 'type': 'parent'},
+  {'a': 'hal', 'b': 'ivy', 'type': 'partner', 'kind': 'married'}, {'a': 'ivy', 'b': 'jo', 'type': 'parent'}, {'a': 'hal', 'b': 'jo', 'type': 'parent', 'kind': 'step'},
+  {'a': 'unk', 'b': 'ben', 'type': 'parent'}]}
+
+async def family_tree(b):
+  print('V8: family trees')
+  for lang in ('en', 'fr'):
+    ctx, pg, errs = await open_page(b, 'placement', lang, PHONE, touch=True)
+    await pg.evaluate("setView('family')"); await pg.wait_for_timeout(300)
+    check(f'{lang}: empty state offers to start with the child or import', await pg.is_visible('[data-fact=start]') and await pg.is_visible('#famRoot [data-fact=import]'))
+    await pg.evaluate("d => { famImport(d); renderFamily(); }", FAKE_FAMILY); await pg.wait_for_timeout(500)
+    n = await pg.evaluate("document.querySelectorAll('#famSvg .ftn').length")
+    check(f'{lang}: the tree draws everyone in Our family', n == 15, n)
+    r = await pg.evaluate("""(() => { const c = $('#famSvg .ftn.anc').getBoundingClientRect(), s = $('#famStage').getBoundingClientRect(); return [Math.round(c.left + c.width / 2 - s.left - s.width / 2), $('#famSvg .ftn.anc .nm').textContent]; })()""")
+    check(f'{lang}: it opens centred on the child, shown with the app’s child name', abs(r[0]) < 4 and '(' not in r[1], r)
+    over = await pg.evaluate("""(() => { const rs = [...document.querySelectorAll('#famSvg .ftn .card')].map(e => e.getBoundingClientRect()); let o = 0;
+      rs.forEach((a, i) => rs.slice(i + 1).forEach(b => { if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) o++; })); return o; })()""")
+    check(f'{lang}: no two cards overlap', over == 0, over)
+    rel = await pg.evaluate("['ana','gma','cla','eve','hal','gus','jo','gpa2','fay'].map(id => famRelation(id, 'kid'))")
+    want = (['Mother (foster)', 'Grandmother', 'Aunt', 'Cousin', 'Uncle', 'Cousin', 'Cousin']) if lang == 'en' else None
+    check(f'{lang}: relations to the child: foster mother, grandmother, aunt, cousin…', rel[0].startswith(('Mother', 'Mère')) and rel[1] in ('Grandmother', 'Grand-mère') and rel[2] in ('Aunt', 'Tante') and rel[3] in ('Cousin', 'Cousine'), rel)
+    sib = await pg.evaluate("[...famSiblings('ana')].concat([...famSiblings('gus')])")
+    check(f'{lang}: half- and step-siblings are worked out from the links', ['hal', 'half'] in sib and ['jo', 'step'] in sib, sib)
+    fills = await pg.evaluate("['ana','eve'].map(id => $(`#famSvg .ftn[data-pid=${id}] .card`).style.fill)")
+    check(f'{lang}: colour fades with distance from the child', fills[0] != fills[1] and '46%' in await pg.evaluate("$('#famSvg .ftn.anc .card').style.fill"), fills)
+    await pg.evaluate("ftSelect('cla')"); await pg.wait_for_timeout(450)
+    check(f'{lang}: tapping someone opens their panel with the edit actions', await pg.is_visible('#famSheet.on [data-fadd=partner]') and await pg.evaluate("$('#famSheet b').textContent.includes('Clara')"))
+    small = await pg.evaluate(TAP_AUDIT, f'#famRoot :is({TAPPABLE})')
+    check(f'{lang}: family tree tap targets ≥ 44 px', not small, small[:3])
+    await pg.tap('#famSheet [data-fadd=child]'); await pg.wait_for_timeout(300)
+    await pg.fill('#fmName', 'Nell'); await pg.tap('#mFam [data-sexseg] [data-sex=F]'); await pg.tap('#mFam [data-fsave]'); await pg.wait_for_timeout(500)
+    k = await pg.evaluate("(() => { const p = famLive().people.find(p => p.name === 'Nell'); return p && famParents(p.id).map(x => x.id).sort(); })()")
+    check(f'{lang}: ＋ Child adds them under the couple (with the partner)', k == ['cla', 'dan'], k)
+    await pg.evaluate("$('#snack [data-sn=undo]').click()"); await pg.wait_for_timeout(300)
+    check(f'{lang}: …and Undo takes it back', await pg.evaluate("!famLive().people.some(p => p.name === 'Nell')"))
+    await pg.evaluate("FT.sel = 'kid'; ftOpenEdit('kid')"); await pg.wait_for_timeout(250)
+    await pg.evaluate("[...document.querySelectorAll('#fmBody .fm-link')].slice(0, 2).forEach(r => { r.querySelector('[data-lkind]').value = 'adoptive'; })")
+    await pg.tap('#mFam [data-fsave]'); await pg.wait_for_timeout(400)
+    w = await pg.evaluate("famParents('kid').map(x => [x.kind, x.l.was])")
+    check(f'{lang}: foster → adoptive keeps the history on the link', all(x[0] == 'adoptive' and x[1].startswith('foster') for x in w), w)
+    check(f'{lang}: the child can’t be deleted (it joins both trees)', await pg.evaluate("ftOpenEdit('kid'), !$('#mFam [data-fdel]')"))
+    await pg.evaluate("closeModals()")
+    fold = await pg.evaluate("(() => { const k = [...document.querySelectorAll('#famSvg [data-fold]')].map(e => e.dataset.fold).find(k => k === 'fay|hal'); FT.fold.add(k); ftDraw(); return document.querySelectorAll('#famSvg .ftn').length; })()")
+    check(f'{lang}: folding a branch hides it (+n), never the child’s own line', fold == 14 and await pg.evaluate("!!$('#famSvg .ftn.anc') && [...document.querySelectorAll('#famSvg .ftfold text')].some(t => t.textContent === '+1')"), fold)
+    await pg.evaluate("FT.fold.clear(); ftDraw(); ftSelect('kid')"); await pg.wait_for_timeout(450)
+    before = await pg.evaluate("(() => { const r = $('#famSvg .ftn.anc .card').getBoundingClientRect(); return [r.left, r.top]; })()")
+    await pg.tap('#famSeg [data-tree=birth]'); await pg.wait_for_timeout(500)
+    after = await pg.evaluate("(() => { const r = $('#famSvg .ftn.anc .card').getBoundingClientRect(); return [r.left, r.top]; })()")
+    check(f'{lang}: switching to Birth family keeps the child in the same spot', abs(before[0] - after[0]) < 2 and abs(before[1] - after[1]) < 2, (before, after))
+    col = await pg.evaluate("getComputedStyle($('#famBox')).getPropertyValue('--tc').trim()")
+    check(f'{lang}: …in its own colours, with a way to start it', col.startswith('#0d9488') and await pg.is_visible('[data-fstartp=F]') and await pg.evaluate("document.querySelectorAll('#famSvg .ftn').length === 1"), col)
+    await pg.tap('[data-fstartp=F]'); await pg.wait_for_timeout(400)
+    await pg.fill('#fmName', 'Mara'); await pg.tap('#mFam [data-fsave]'); await pg.wait_for_timeout(400)
+    t = await pg.evaluate("[famLive().people.find(p => p.name === 'Mara')?.tree, famParents('kid').find(x => famP(x.id).name === 'Mara')?.kind]")
+    check(f'{lang}: the birth mother goes in the birth tree only, as a birth parent', t == ['birth', 'bio'], t)
+    check(f'{lang}: the two trees stay apart', await pg.evaluate("ftSwitch('ours'), !famLive().people.filter(p => p.tree === 'ours').some(p => p.name === 'Mara') && !document.querySelector('#famSvg .ftn[data-pid=\"' + famLive().people.find(p => p.name === 'Mara').id + '\"]')"))
+    await pg.wait_for_timeout(400)
+    await pg.tap('[data-fmode=list]'); await pg.wait_for_timeout(250)
+    hs = await pg.evaluate("[...document.querySelectorAll('#famList h3')].map(h => h.firstChild.textContent.trim())")
+    check(f'{lang}: list mode groups people by how they’re related', len(hs) >= 4, hs)
+    await pg.fill('#famQ', 'gu'); await pg.wait_for_timeout(150)
+    check(f'{lang}: …and finds someone by name', await pg.evaluate("document.querySelectorAll('#famList [data-pick]').length") == 2)
+    bad = await pg.evaluate("famCheck(famParse(JSON.stringify({ people: [{ id: 'x' }, { id: 'x' }], links: [{ a: 'x', b: 'nobody', type: 'parent' }] })))")
+    check(f'{lang}: import flags duplicate ids and links to missing people', bad['dup'] == ['x'] and len(bad['dangling']) == 1, bad)
+    tsv = await pg.evaluate("famParse('id\\ttree\\tname\\na1\\tours\\tAl\\n\\na\\tb\\ttype\\tkind\\na1\\tkid\\tparent\\tbio')")
+    check(f'{lang}: tables pasted from a spreadsheet are read too', len(tsv['people']) == 1 and tsv['links'][0]['b'] == 'kid', tsv)
+    check(f'{lang}: the canvas isn’t a section-swipe target', await pg.evaluate("FT.mode = 'tree', renderFamily(), !!$('#famStage[data-noswipe]') && !!$('#famSeg[data-noswipe]')"))
+    check(f'{lang}: no page errors', not errs, errs[:3]); await ctx.close()
+  ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True)
+  await pg.evaluate("d => { famImport(d); DATA.viewer = { label: 'TS' }; applyModules(); }", FAKE_FAMILY)
+  check('viewer keys never see the family tree', await pg.evaluate("!NAV().some(t => t.v === 'family')"))
+  await ctx.close()
+
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-    for t in (every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
+    for t in (family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
     await b.close()
   bad = [r for r in results if not r[1]]
   print(f'\n{len(results) - len(bad)} / {len(results)} checks passed' + (f' · FAILED: {", ".join(r[0] for r in bad)}' if bad else ''))

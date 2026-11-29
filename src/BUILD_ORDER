@@ -51,6 +51,7 @@ features/sleep-music.js
 features/baby-growth-teeth.js
 features/kids.js
 features/family-contact.js
+features/family-data.js
 features/checkins.js
 features/settling.js
 views/data.js
@@ -90,6 +91,7 @@ next/dayview.js
 next/settings-menu.js
 next/fold.js
 next/bbar.js
+next/family-tree.js
 next/wiring.js
 boot/event-wiring.js
 boot/boot.js

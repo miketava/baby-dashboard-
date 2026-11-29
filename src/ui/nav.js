@@ -23,6 +23,7 @@ const NAV = () => [
   { v:'nutrition', ic:'🍼', g:'analysis',  n:L('Feeding', 'Alimentation') },
   { v:'health',    ic:'🩺', g:'analysis',  n:L('Health & Growth', 'Santé et croissance') },
   { v:'contact',   ic:'💬', g:'placement', n:L('Birth Family', 'Famille biologique'), mod:'familyContact' },
+  { v:'family',    ic:'🌳', g: S.profile?.path === 'placement' || !S.profile?.path ? 'placement' : 'fun', n:L('Family tree', 'Arbre familial'), mod:'familyTree' },
   { v:'data',      ic:'🗂️', g:'data',      n:L('Data', 'Données') },
   { v:'awards',    ic:'🏆', g:'fun',       n:L('Badges', 'Badges'), mod:'badges' },
 ].filter(t => !t.mod || mod(t.mod));

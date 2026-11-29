@@ -289,4 +289,79 @@
   .m2hero.flip,.m2tile.done .ok,.m2chip.tick b:first-child,.m2fold.unfold > *{animation:none!important}
   .snack,.m2sheet .m2panel,#qlog,.m2card{transition:opacity .15s!important}
 }
+/* ───────────── V8: family trees (two separate trees, child as the pivot, colour fades with distance) ───────────── */
+.fam{--tc:var(--accent);position:relative}
+.fam.fam-birth{--tc:#0d9488} [data-theme="dark"] .fam.fam-birth{--tc:#2dd4bf}
+.famseg{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:0;padding:4px;border-radius:18px;background:var(--panel2);border:1px solid var(--border);touch-action:pan-y;user-select:none;margin-bottom:10px}
+.famseg button{position:relative;z-index:1;border:0;background:transparent;min-height:54px;font-size:15.5px;font-weight:700;color:var(--muted);border-radius:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+.famseg button small{font-size:11.5px;font-weight:700;opacity:.7;background:var(--panel);border-radius:99px;padding:1px 7px}
+.famseg button.ours.on{color:var(--accent)} .famseg button.birth.on{color:#0d9488} [data-theme="dark"] .famseg button.birth.on{color:#2dd4bf}
+.famthumb{position:absolute;left:0;top:4px;bottom:4px;border-radius:14px;background:var(--panel);box-shadow:0 2px 10px rgba(15,23,42,.12),inset 0 0 0 2px color-mix(in srgb,var(--tc) 55%,transparent);transition:transform .34s cubic-bezier(.2,.9,.25,1.12),width .2s,box-shadow .3s;z-index:0}
+.famtools{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.famtg{display:inline-flex;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.famtg button{border:0;background:var(--panel);min-height:44px;padding:0 14px;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer}
+.famtg button.on{background:color-mix(in srgb,var(--tc) 16%,var(--panel));color:var(--tc)}
+.famtools .btn{min-height:44px;min-width:44px}
+.famstat{font-size:12.5px;color:var(--muted);margin:0 2px 8px}
+.famstat .linkbtn{min-height:32px}
+.famstage{position:relative;height:60vh;min-height:360px;border-radius:18px;border:1px solid var(--border);overflow:hidden;touch-action:none;cursor:grab;
+  background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--tc) 7%,var(--panel)),var(--panel) 70%)}
+.famstage:active{cursor:grabbing}
+.famlayer{position:absolute;inset:0}
+.famsvg{display:block;width:100%;height:100%;font-family:inherit}
+.ftn{cursor:pointer}
+.ftn .card{stroke-width:1.5;transition:stroke-width .15s}
+.ftn.unk .card{stroke-dasharray:5 4}
+.ftn .nm{font-size:13.5px;font-weight:700;fill:var(--text);text-anchor:middle}
+.ftn.unk .nm{fill:var(--muted)}
+.ftn .sb{font-size:11px;fill:var(--muted);text-anchor:middle}
+.ftn .ini{font-size:26px;font-weight:800;fill:var(--text);text-anchor:middle;display:none}
+.famsvg.far .ftn .nm,.famsvg.far .ftn .sb,.famsvg.far .bdg{display:none} .famsvg.far .ftn .ini{display:block}
+.ftn .ring{fill:none;stroke:var(--tc);stroke-width:3.5;opacity:.85}
+.ftn.anc .card{stroke-width:2.5}
+.ftn.sel .card{stroke:var(--tc)!important;stroke-width:3.5}
+.bdg rect{fill:var(--tc)} .bdg text{fill:#fff;font-size:10.5px;font-weight:800;text-anchor:middle}
+.edges .ml,.edges .ul{stroke-width:2.2;fill:none;stroke-linecap:round}
+.edges .ring2{fill:var(--panel);stroke-width:2}
+.ftfold{cursor:pointer} .ftfold circle{fill:var(--panel);stroke:color-mix(in srgb,var(--tc) 55%,var(--panel));stroke-width:1.5}
+.ftfold text{font-size:11px;font-weight:800;fill:var(--tc);text-anchor:middle}
+.fammini{position:absolute;right:10px;top:10px;width:110px;height:78px;border-radius:12px;background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--border);box-shadow:0 2px 10px rgba(15,23,42,.1);touch-action:none;cursor:pointer}
+.fammini .vp{fill:color-mix(in srgb,var(--tc) 10%,transparent);stroke:var(--tc)}
+.famhome{position:absolute;left:10px;top:10px;min-height:44px;padding:0 14px;border-radius:99px;border:1px solid var(--border);background:var(--panel);font-weight:700;font-size:14px;color:var(--tc);box-shadow:0 2px 10px rgba(15,23,42,.1);cursor:pointer;max-width:55%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.famzoom{position:absolute;left:10px;bottom:10px;display:flex;flex-direction:column;gap:6px}
+.famzoom button{width:44px;height:44px;border-radius:12px;border:1px solid var(--border);background:var(--panel);font-size:20px;font-weight:700;color:var(--text);cursor:pointer;box-shadow:0 2px 8px rgba(15,23,42,.08)}
+.famsheet{position:absolute;left:8px;right:8px;bottom:8px;z-index:3;background:var(--panel);border:1px solid var(--border);border-radius:18px;box-shadow:0 10px 30px rgba(15,23,42,.18);padding:12px 12px 10px;
+  transform:translateY(calc(100% + 20px));opacity:0;pointer-events:none;transition:transform .28s var(--ease),opacity .2s}
+.famsheet.on{transform:none;opacity:1;pointer-events:auto}
+@media (min-width:721px){.famsheet{left:auto;width:380px;right:66px}}
+.fsh-h{display:flex;align-items:flex-start;gap:8px;border-left:4px solid var(--tc);padding-left:10px}
+.fsh-h > div{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.fsh-h b{font-size:18px} .fsh-h b small{font-weight:600;color:var(--muted);font-size:13px} .fsh-h span{font-size:13px;color:var(--muted)} .fsh-h em{font-size:12.5px;color:var(--faint)}
+.fsh-h .btn.icon{min-width:44px;min-height:44px}
+.fsh-b{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}
+.fsh-b button{min-height:48px;border-radius:12px;border:1px solid var(--border);background:color-mix(in srgb,var(--tc) 8%,var(--panel));font-size:12.5px;font-weight:700;color:var(--text);cursor:pointer;padding:2px}
+@media (max-width:420px){.fsh-b{grid-template-columns:repeat(3,1fr)}}
+.famlist{display:flex;flex-direction:column;gap:6px;padding-bottom:120px}
+.famlist h3{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:14px 2px 2px} .famlist h3 small{color:var(--faint)}
+.famq{min-height:48px;font-size:16px;border-radius:12px}
+.famrow{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;min-height:56px;padding:9px 14px;border-radius:14px;border:1px solid var(--border);cursor:pointer;
+  background:color-mix(in srgb,var(--tc) var(--sh,10%),var(--panel));color:var(--text)}
+.famrow b{font-size:15.5px} .famrow b i{font-weight:500;color:var(--muted);font-size:13px} .famrow span{font-size:12.5px;color:var(--muted)}
+.famrow.anc{border:2px solid var(--tc)}
+.fam-empty p{max-width:560px}
+.famstart{position:absolute;left:50%;top:58%;transform:translateX(-50%);width:min(340px,calc(100% - 24px));background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:12px 14px;box-shadow:0 6px 20px rgba(15,23,42,.12);display:flex;flex-direction:column;gap:6px;text-align:center;z-index:2}
+.famstage.solo .famzoom,.famstage.solo .fammini{display:none}
+.famstart span{font-size:13px;color:var(--muted)} .famstart .row{justify-content:center} .famstart .btn{min-height:46px}
+#mFam .mpane{display:flex;flex-direction:column;gap:10px}
+#mFam h4{margin:8px 0 0;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+#mFam input,#mFam select,#mFam textarea{min-height:46px;font-size:16px}
+#mFam .check{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
+#mFam .check input{width:22px;height:22px;min-height:0}
+#mFam .famsex,#mFam [data-tseg]{display:flex;margin-top:4px} #mFam .famsex button,#mFam [data-tseg] button{flex:1;min-height:44px;font-size:14.5px}
+.fm-link{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.fm-link span{flex:1 1 120px;font-weight:600}
+.fm-link select{flex:1 1 120px} .fm-link input{width:84px}
+.fm-link.gone{opacity:.4;text-decoration:line-through}
+.fm-act{display:flex;gap:8px;margin-top:6px} .fm-act .btn{min-height:48px}
+#fmPaste{width:100%;font-family:var(--mono);font-size:13px}
 </style>

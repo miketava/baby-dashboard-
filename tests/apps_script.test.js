@@ -50,7 +50,7 @@ t('appointments: matched, titled, visits kept apart', () => {
   assert.deepStrictEqual(g2.planned.map(v => v.start), ['12:00'], 'only the parents’ visit is a visit (not “Visite médicale”)');
   assert.deepStrictEqual(g2.appts.map(a => a.title), ['Dentiste Ava', 'Doctor appointment', 'Visite médicale CLSC'], 'cancelled and all-day ones are left out');
   assert.ok(g2.appts.every(a => a.id && a.calendar && /^\d\d:\d\d$/.test(a.start)));
-  assert.strictEqual(g2.scriptVersion, '1.11');
+  assert.strictEqual(g2.scriptVersion, '1.12');
 });
 t('the part before a dash decides: home visit, family visit, appointment', () => {
   const day = (h, d) => { const x = new Date(Date.now() + d * 864e5); x.setUTCHours(h, 0, 0, 0); return x; };
@@ -69,7 +69,7 @@ t('viewer keys get no appointments or settings', () => {
 t('a fresh script is unclaimed until a dashboard claims it', () => {
   const g = load({ claim: false });
   const r = JSON.parse(g.api.doGet({ parameter: { token: '' } }));
-  assert.strictEqual(r.ok, false); assert.strictEqual(r.unclaimed, true); assert.strictEqual(r.scriptVersion, '1.11');
+  assert.strictEqual(r.ok, false); assert.strictEqual(r.unclaimed, true); assert.strictEqual(r.scriptVersion, '1.12');
   assert.strictEqual(g.raw({ action: 'append', token: 'x', row: { Category: 'Meds' } }).unclaimed, true, 'no writes before claim');
   assert.strictEqual(g.raw({ action: 'claim', secret: 'too-short' }).ok, false);
   assert.ok(g.raw({ action: 'claim', secret: 'a-long-enough-secret-123', viewers: { 'view-abc': { label: 'TS', exclude: ['Guest'] } } }).ok);
@@ -103,7 +103,7 @@ t('one-tap updates are gone (v1.11): no selfUpdate flag, the action is refused, 
   const r = g.post({ action: 'selfUpdate', files: { Code: "const SCRIPT_VERSION = '9.0';\nfunction doGet(e) {}" } });
   assert.notStrictEqual(r.version, '9.0');
   const out = g.api.diagnose();
-  assert.ok(/v1\.11/.test(out) && /secret set\): yes/.test(out) && /New version/.test(out), out);
+  assert.ok(/v1\.12/.test(out) && /secret set\): yes/.test(out) && /New version/.test(out), out);
   assert.strictEqual(g.apiCalls.length, 0);
 });
 t('private notes never reach a viewer key (v1.8)', () => {
@@ -139,5 +139,20 @@ t('translate: viewer keys get only translations of notes they can see, and canno
   const v = JSON.parse(g.api.doGet({ parameter: { token: 'view-key-1' } }));
   assert.deepStrictEqual(v.translations.map(x => x[1]), ['First steps']);
   assert.ok(!g.raw({ token: 'view-key-1', action: 'translate', to: 'fr', texts: ['First steps'] }).ok);
+});
+t('family: merged by key, newer wins, tombstones stay, never sent to viewers (v1.12)', () => {
+  const g = load();
+  let f = g.get().family; assert.deepStrictEqual(f, { people: [], links: [] });
+  let r = g.post({ action: 'family', people: [{ id: 'p1', tree: 'ours', name: 'Ana', born: '1986-05', at: 10 }, { id: 'p2', tree: 'ours', name: 'Ben', at: 10 }],
+    links: [{ a: 'p1', b: 'p2', type: 'partner', kind: 'married', start: '2015-05', at: 10 }] });
+  assert.ok(r.ok); assert.strictEqual(r.family.people.length, 2); assert.strictEqual(r.family.people[0].born, '1986-05', 'text, not a date');
+  g.post({ action: 'family', people: [{ id: 'p1', tree: 'ours', name: 'Old name', at: 5 }], links: [] });
+  assert.strictEqual(g.get().family.people[0].name, 'Ana', 'an older edit loses');
+  g.post({ action: 'family', people: [{ id: 'p2', tree: 'ours', name: 'Ben', at: 20, del: true }], links: [{ a: 'p1', b: 'p2', type: 'partner', kind: 'married', at: 20, del: true }] });
+  f = g.get().family; assert.strictEqual(f.people.find(p => p.id === 'p2').del, true); assert.strictEqual(f.links[0].del, true);
+  g.post({ action: 'family', people: [{ id: 'p2', tree: 'ours', name: 'Ben', at: 15 }], links: [] });
+  assert.strictEqual(g.get().family.people.find(p => p.id === 'p2').del, true, 'a stale phone can’t bring a deleted person back');
+  g.post({ action: 'viewers', viewers: { 'view-9': { label: 'TS' } } });
+  assert.strictEqual(g.get({ token: 'view-9' }).family, undefined);
 });
 console.log(`apps_script: ${n} checks passed`);

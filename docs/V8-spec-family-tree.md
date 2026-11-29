@@ -1,6 +1,6 @@
 # V8 spec — Family trees (birth family genealogy, foster-family sandbox)
 
-Status: **draft, not started** · revised 2026-11-28 after the sandbox import (93 people, 149 links) · Target: Baby Next (redesign branch) first, 2.7+
+Status: **built in Baby Next 2.7.0** (Apps Script v1.12) · revised 2026-11-28 after the sandbox import (93 people, 149 links) · Target: Baby Next (redesign branch) first, 2.7+
 
 ## 1. Goal
 
@@ -49,7 +49,7 @@ The child is a single Person with `tree: both`. In **Our family** the child hang
 Why this shape: two tables are trivially editable in a Sheet, and any coupling (three marriages, kids from each) is just more rows. No special cases in storage.
 
 ## 3. Storage & sync
-- New Sheet tabs **`People`** and **`Links`**, columns exactly as above. The Apps Script adds `family` read/write actions (script version bump).
+- New Sheet tabs **`Family People`** and **`Family Links`** (columns as above plus `Updated At` and `Deleted`; plain-text cells). Apps Script **v1.12** adds the `family` action and returns the trees in GET to the family only. Rows merge by key; the newer `Updated At` wins; deletions stay as tombstones.
 - Locally: `bld2.family.v1` JSON `{ people:[], links:[] }`, synced like Config (last-write-wins per row by `id`; links keyed `a|b|type`).
 - **Privacy:** never sent to viewer keys, never in reports, unless a later per-tree "share with viewers" toggle is added (off by default). Behind a module toggle `familyTree`, shown under **Placement → Birth Family** and also usable standalone (foster-family sandbox) by anyone.
 
