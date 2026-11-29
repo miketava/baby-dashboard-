@@ -96,17 +96,17 @@ function renderMini(){
     const water = k === 'water', chips = water ? waterChips() : milkChips();
     title = water ? L('Water', 'Eau') : L('Milk', 'Lait');
     body = `<div class="m2grid${chips.length > 4 ? '3' : '2'}">${chips.map(v => bigBtn(`${k}:${v}`, water ? '💧' : '🍼', `${v} ${water ? 'ml' : unit}`)).join('')}</div>
-      <button type="button" class="m2link" data-mact="${k}:other">${L('Other amount, time or notes…', 'Autre quantité, heure ou notes…')}</button>`;
+`;
   } else if (k === 'meal') {
     title = L('Meal', 'Repas');
     body = `${pillRow('meal', ['Breakfast', 'Lunch', 'Snack', 'Dinner'].map(c => [c, catL(c)]), s.meal)}
       <div class="m2grid3">${bigBtn('meal:Ate Well', '😋', L('Ate well', 'Bien mangé'))}${bigBtn('meal:Partial', '😐', L('Partly', 'En partie'))}${bigBtn('meal:Refused', '🙅', L('Refused', 'Refusé'))}</div>
-      <button type="button" class="m2link" data-mact="meal:other">${L('Add foods, time or notes…', 'Ajouter aliments, heure ou notes…')}</button>`;
+`;
   } else if (k === 'meds') {
     title = L('Medication', 'Médicament');
     const ds = medDoses(todayIdx());
     body = `${ds.length ? `<div class="m2list">${ds.map(d => `<div class="m2row"><div><b>${esc(d.md.name)}</b>${d.md.dose ? ' ' + esc(d.md.dose) : ''}<small>${d.t != null ? fmtTime(d.t) : L('today', 'aujourd’hui')}</small></div>${d.given ? `<span class="pl-did">✓ ${fmtTime(d.given.st ?? 0)}</span>` : `<button type="button" class="btn primary" data-medgive="${d.i}" data-mclose>✓ ${L('Given', 'Donné')}</button>`}</div>`).join('')}</div>` : `<p class="muted">${L('No medication scheduled today (Settings → Reminders → Medications).', 'Aucun médicament prévu aujourd’hui (Réglages → Rappels → Médicaments).')}</p>`}
-      <button type="button" class="m2link" data-mact="meds:other">${L('Log another medication…', 'Noter un autre médicament…')}</button>`;
+`;
   } else if (k === 'feed') {
     title = L('Feed', 'Boire');
     const last = FEEDS.filter(f => f.s <= nowAbs() && f.breastMin).pop();
@@ -114,7 +114,17 @@ function renderMini(){
     body = `<div class="m2grid2">${bigBtn('feed:left', '🤱', L('Start left', 'Commencer à gauche'), hint('left'))}${bigBtn('feed:right', '🤱', L('Start right', 'Commencer à droite'), hint('right'))}</div>
       <div class="m2lbl">${L('Bottle', 'Biberon')}</div><div class="m2grid${milkChips().length > 4 ? '3' : '2'}">${milkChips().map(v => bigBtn(`bottle:${v}`, '🍼', `${v} ${unit}`)).join('')}</div>`;
   }
+  if (k !== 'html') body += `<button type="button" class="m2link m2more" data-mact="detail">⌃ ${L('Time, notes & more', 'Heure, notes et plus')}</button>`;
+  $('#m2pullhint').textContent = k === 'html' ? '' : L('Swipe up for time and notes', 'Glissez vers le haut pour l’heure et les notes');
   $('#m2sheetTitle').textContent = title; box.innerHTML = body;
+}
+/** The full Quick Log form for what the mini sheet was about, with what's picked so far (start time now, end time, notes…). */
+function miniDetail(){
+  if (!M2S || M2S.kind === 'html') return;
+  const k = M2S.kind, s = M2S.sel, row = { 'Start Time': fmtTime(nowMin()) };
+  if (k === 'diaper') { row['Category'] = s.pee && s.stool ? 'Diaper - Wet + Poop' : s.stool ? 'Diaper - Poop' : 'Diaper - Wet'; row['Tags'] = [s.pee, s.stool].filter(Boolean).join(', '); }
+  else row['Category'] = { milk: 'Milk', water: 'Water', meal: s.meal, meds: 'Meds', feed: 'Breastfeed' }[k] || 'Milk';
+  haptic(10); closeMini(); openQuickLogWith(row);
 }
 function onMini(e){
   if (e.target.closest('[data-mclose]')) { setTimeout(closeMini, 0); return; }
@@ -122,7 +132,7 @@ function onMini(e){
   if (p) { const k = p.dataset.mpick; M2S.sel[k] = M2S.sel[k] === p.dataset.v && k !== 'meal' ? null : p.dataset.v; haptic(5); renderMini(); return; }
   const b = e.target.closest('[data-mact]'); if (!b || !M2S) return;
   const [act, arg] = b.dataset.mact.split(':'), s = M2S.sel, r = blankRow(), tile = $(`.m2tile[data-tile="${M2S.kind === 'feed' ? 'feed' : M2S.kind}"]`);
-  if (arg === 'other') { closeMini(); return openQuickLogWith({ 'Category': act === 'meal' ? s.meal : act === 'water' ? 'Water' : act === 'meds' ? 'Meds' : 'Milk' }); }
+  if (act === 'detail') return miniDetail();
   closeMini();
   if (act === 'wet' || act === 'poop' || act === 'both') {
     r['Category'] = act === 'wet' ? 'Diaper - Wet' : act === 'poop' ? 'Diaper - Poop' : 'Diaper - Wet + Poop';

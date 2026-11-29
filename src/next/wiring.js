@@ -7,10 +7,18 @@
   if (sh) {
     sh.addEventListener('click', e => { if (e.target.closest('[data-m2close]')) return closeMini(); onMini(e); });
     // swipe down from the handle or title to close
-    const panel = sh.querySelector('.m2panel'); let y0 = null, dy = 0;
-    panel.addEventListener('touchstart', e => { y0 = e.target.closest('[data-m2grab]') ? e.touches[0].clientY : null; dy = 0; }, { passive: true });
-    panel.addEventListener('touchmove', e => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); panel.style.transition = 'none'; panel.style.transform = `translateY(${dy}px)`; }, { passive: true });
-    panel.addEventListener('touchend', () => { if (y0 == null) return; panel.style.transition = ''; panel.style.transform = ''; if (dy > 80) closeMini(); y0 = null; });
+    // swipe down to close; swipe UP (anywhere, when the sheet isn't scrolled) for the full form: time, end time, notes
+    const panel = sh.querySelector('.m2panel'); let y0 = null, dy = 0, grab = false, drag = false;
+    panel.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; dy = 0; drag = false; grab = !!e.target.closest('[data-m2grab]') || panel.scrollTop <= 0; }, { passive: true });
+    panel.addEventListener('touchmove', e => { if (y0 == null) return; dy = e.touches[0].clientY - y0;
+      const up = dy < 0 && panel.scrollTop <= 0 && M2S?.kind !== 'html', down = dy > 0 && grab;
+      if (!drag && Math.abs(dy) > 10 && (up || down)) drag = true;
+      if (!drag) return;
+      panel.style.transition = 'none'; panel.style.transform = `translateY(${dy > 0 ? dy : dy * .35}px)`;
+      panel.classList.toggle('pullready', dy < -70); }, { passive: true });
+    panel.addEventListener('touchend', () => { if (y0 == null) return; y0 = null; panel.style.transition = ''; panel.classList.remove('pullready');
+      if (drag && dy < -70) { panel.style.transform = ''; return miniDetail(); }
+      panel.style.transform = ''; if (drag && dy > 80) closeMini(); });
   }
   // Press feedback + a tiny haptic on the big targets (CSS does the scale; this adds a class that survives fast taps)
   const PRESS = '.m2primary,.m2second,.m2tile,.m2big,.m2pill,.m2chip,.m2ins,.bbar button,#qlog .preset';

@@ -297,6 +297,23 @@ async def redesign_home(b):
   check('the snackbar offers Undo and Edit', await pg.locator('#snack.on [data-sn=undo]').count() == 1 and await pg.locator('#snack.on [data-sn=edit]').count() == 1)
   await pg.tap('[data-sn=undo]'); await pg.wait_for_timeout(400)
   check('Undo removes it again', await pg.evaluate(cnt) == n0)
+  VSWIPE = """([sel, dy]) => { const el = document.querySelector(sel), r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + 120;
+    const t = (cy) => new Touch({ identifier: 2, target: el, clientX: x, clientY: cy });
+    el.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [t(y)], changedTouches: [t(y)] }));
+    for (let i = 1; i <= 6; i++) el.dispatchEvent(new TouchEvent('touchmove', { bubbles: true, touches: [t(y + dy * i / 6)], changedTouches: [t(y + dy * i / 6)] }));
+    el.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [t(y + dy)] })); }"""
+  await pg.tap('.m2tile[data-tile=diaper]'); await pg.wait_for_timeout(400)
+  check('the sheet says it can be swiped up for time and notes', 'Swipe up' in await pg.inner_text('#m2pullhint'))
+  await pg.tap('.m2pill[data-v=hard]'); await pg.wait_for_timeout(100)
+  await pg.evaluate(VSWIPE, ['#m2sheet .m2panel', -160]); await pg.wait_for_timeout(500)
+  ql = await pg.evaluate("QL && [QL.row['Category'], QL.row['Tags'], !!QL.row['Start Time'], $('#qlog').classList.contains('on'), !$('#m2sheet').classList.contains('on')]")
+  check('swiping up opens the full form with what was picked (Poop · hard, start time now)', ql and ql[0] == 'Diaper - Poop' and 'hard' in ql[1] and ql[2] and ql[3] and ql[4], ql)
+  check('…which has Notes and End time', await pg.locator('#qlog textarea, #qlog [name=Notes], #qlog #qNotes').count() > 0)
+  await pg.evaluate("closeQuickLog()"); await pg.wait_for_timeout(300)
+  await pg.tap('.m2tile[data-tile=meal]'); await pg.wait_for_timeout(400)
+  await pg.tap('#m2sheet [data-mact=detail]'); await pg.wait_for_timeout(400)
+  check('“Time, notes & more” does the same (meal type kept)', await pg.evaluate("$('#qlog').classList.contains('on') && ['Breakfast','Lunch','Snack','Dinner'].includes(QL.row['Category'])"))
+  await pg.evaluate("closeQuickLog()"); await pg.wait_for_timeout(300)
   await pg.tap('.m2primary'); await pg.wait_for_timeout(300)
   check('the primary button starts a nap, then becomes Woke up', await pg.evaluate("DATA.events.some(e => e.ongoing && isNap(e))") and 'Woke up' in await pg.inner_text('.m2primary'))
   await pg.wait_for_timeout(5300)

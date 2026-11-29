@@ -8,6 +8,11 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v2.4.3 — 2026-11-28 · Baby Next · Apps Script v1.10
+
+- **Swipe up for the full form.** The one-tap sheets from the Home tiles had no way to set the time, an end time or notes. Now **swipe the sheet up** (anywhere on it, or from the handle; a hint under the handle says so and turns blue when releasing will open it), or tap **⌃ Time, notes & more** at the bottom. The full Quick Log form opens with the start time set to now and what was picked carried over: Diaper → *Wet*, *Poop* or *Wet + Poop* from the pills chosen, with their tags; Meal → the meal type; Milk, Water, Meds, Feed → that category. Replaces the separate *Other amount…*, *Add foods…* and *Log another medication…* links. Swipe down still closes.
+- Tests: swipe up carries Poop · hard into the form (with Notes and End time); the button keeps the meal type.
+
 ## v2.4.2 — 2026-11-28 · Baby Next · Apps Script v1.10
 
 - **Fix — whole-screen flash when changing day in the Timeline day view.** The card was rebuilt each time (header, filter and ⓘ buttons included). Now the title, date, ‹ › state, the chips and the hours are updated in place; the card, the sticky date bar and the page scroll (the hour in view) are untouched. The jump to the current time happens only when the Timeline is opened. Tests: same card and header after ‹ ›, scroll unchanged.

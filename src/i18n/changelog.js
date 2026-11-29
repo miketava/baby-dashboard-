@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.4.3', date:'2026-11-28',
+    en:['The quick sheets (diaper, milk, meal, water, meds, feed) now go to the full Quick Log form: swipe up on the sheet, or tap ⌃ Time, notes & more. What you picked comes with you (e.g. Poop with Hard, or the meal type), with the start time set to now and the end time, notes and everything else ready to fill.'],
+    fr:['Les panneaux rapides (couche, lait, repas, eau, médicaments, boire) mènent maintenant au formulaire complet : glissez le panneau vers le haut, ou touchez ⌃ Heure, notes et plus. Ce que vous avez choisi suit (p. ex. Caca avec Dur, ou le type de repas), avec l’heure de début à maintenant et l’heure de fin, les notes et le reste prêts à remplir.'] },
   { v:'2.4.2', date:'2026-11-28',
     en:['Timeline day view: changing day no longer redraws the whole card (the flash). Only the date, the day’s numbers and the hours change; the hour you were looking at stays in view.'],
     fr:['Chronologie, vue par jour : changer de jour ne redessine plus toute la carte (le clignotement). Seuls la date, les chiffres du jour et les heures changent; l’heure que vous regardiez reste à l’écran.'] },
