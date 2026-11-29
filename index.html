@@ -1168,6 +1168,9 @@ main{overflow-x:clip}
 .ftn .sb{font-size:11px;fill:var(--muted);text-anchor:middle}
 .ftn .ini{font-size:26px;font-weight:800;fill:var(--text);text-anchor:middle;display:none}
 .famsvg.far .ftn .nm,.famsvg.far .ftn .sb,.famsvg.far .bdg{display:none} .famsvg.far .ftn .ini{display:block}
+.ftn .sx{font-size:19px;font-weight:900} .ftn .sx.F,.sxi.F{fill:#db2777;color:#db2777} .ftn .sx.M,.sxi.M{fill:#2563eb;color:#2563eb}
+[data-theme="dark"] .ftn .sx.F,[data-theme="dark"] .sxi.F{fill:#f472b6;color:#f472b6} [data-theme="dark"] .ftn .sx.M,[data-theme="dark"] .sxi.M{fill:#60a5fa;color:#60a5fa}
+.famsvg.far .ftn .sx{font-size:26px} .sxi{font-weight:900;font-size:1.15em}
 .ftn .ring{fill:none;stroke:var(--tc);stroke-width:3.5;opacity:.85}
 .ftn.anc .card{stroke-width:2.5}
 .ftn.sel .card{stroke:var(--tc)!important;stroke-width:3.5}
@@ -1610,6 +1613,9 @@ main{overflow-x:clip}
   </div>
 </div>
 
+<div class="modal" id="mFam" role="dialog" aria-modal="true" aria-label="Family tree" data-noi18n>
+  <div class="box"><div class="mhead"><h3 id="fmTitle"></h3><span class="grow"></span><button class="btn icon ghost" data-close aria-label="Close">✕</button></div><div class="mpane" id="fmBody"></div></div>
+</div>
 <div class="modal" id="mCheckin" role="dialog" aria-modal="true" aria-label="Check-in">
   <div class="box">
     <div class="mhead"><h3 id="ciTitle">End-of-day check-in</h3><span class="grow"></span><button class="btn icon ghost" data-close>✕</button></div>
@@ -1699,7 +1705,7 @@ const NEXT_IMPORT = ['settings.v1', 'me.v1', 'reports.v3', 'filter.v1', 'ui.v2',
    1. CONSTANTS & DEFAULTS
    ════════════════════════════════════════════════════════════════════════════ */
 /** Dashboard version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '2.7.1';   // redesign branch (test site): 2.x; main stays 1.x
+const APP_VERSION = '2.7.2';   // redesign branch (test site): 2.x; main stays 1.x
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -1709,6 +1715,9 @@ const REQUIRED_SCRIPT = '1.12';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.7.2', date:'2026-11-28',
+    en:['Family tree: the edit and add forms now close with ✕, Cancel or your phone’s Back button.', 'Cards show ♀ or ♂ in the corner when it’s known, so girls and boys are clear at a glance, even with unknown or unusual names.'],
+    fr:['Arbre familial : les formulaires de modification et d’ajout se ferment maintenant avec ✕, Annuler ou le bouton Retour du téléphone.', 'Les cartes montrent ♀ ou ♂ dans le coin quand on le sait, pour distinguer filles et garçons d’un coup d’œil, même avec des noms inconnus ou peu courants.'] },
   { v:'2.7.1', date:'2026-11-28',
     en:['Family tree: a new layout built around your child. One parent’s whole side is on the left and the other’s on the right; grandparents sit right above the parents, the parents’ brothers and sisters right beside them, and first cousins on your child’s row.',
         'Further branches (great-aunts and uncles and their families) sit further out with more space, eldest first; a branch whose line has to reach back in is raised a row so its line passes over the top instead of through the tree. Someone with two partners sits between them, each family under its own couple.'],
@@ -11210,6 +11219,7 @@ const ftShade = s => Math.max(0, Math.min(6, s));
 const ftFill = s => `color-mix(in srgb, var(--tc) ${FT_FILL[ftShade(s)]}%, var(--panel))`;
 const ftLine = s => `color-mix(in srgb, var(--tc) ${FT_LINE[ftShade(s)]}%, var(--panel))`;
 function ftSplit(p){ const n = famName(p), m = n.match(/^(.*?)\s*\((.+)\)$/); return m ? [m[1], m[2]] : [n, '']; }
+const ftSym = p => p.sex === 'F' ? '<span class="sxi F">♀</span> ' : p.sex === 'M' ? '<span class="sxi M">♂</span> ' : '';
 const ftCut = (s, n) => s.length > n ? s.slice(0, n - 1) + '…' : s;
 const ftYear = v => (String(v || '').match(/\d{4}/) || [''])[0];
 function ftCard(n, anchor){
@@ -11225,6 +11235,7 @@ function ftCard(n, anchor){
     <text class="nm" x="${FT_CW / 2}" y="${sub ? 25 : 34}">${dead ? '✝ ' : ''}${esc(ftCut(unk ? '?' : main, dead ? 12 : 14))}</text>
     ${sub ? `<text class="sb" x="${FT_CW / 2}" y="43">${esc(ftCut(sub, 20))}</text>` : ''}
     <text class="ini" x="${FT_CW / 2}" y="40">${esc(ini)}</text>
+    ${p.sex === 'F' || p.sex === 'M' ? `<text class="sx ${p.sex}" x="12" y="21" aria-label="${p.sex === 'F' ? esc(L('female', 'femme')) : esc(L('male', 'homme'))}">${p.sex === 'F' ? '♀' : '♂'}</text>` : ''}
     ${badge ? `<g class="bdg" transform="translate(${FT_CW - 8},-7)"><rect x="${-badge.length * 6.2 - 10}" width="${badge.length * 6.2 + 12}" height="17" rx="8.5"/><text x="${-badge.length * 3.1 - 4}" y="12.5">${esc(badge)}</text></g>` : ''}
   </g>`;
 }
@@ -11464,7 +11475,7 @@ function ftList(anchor){
     <button type="button" class="famrow anc" data-pick="${esc(anchor)}"><b>${esc(famName(famP(anchor)))}</b><span>${L('At the centre of both trees', 'Au centre des deux arbres')}</span></button>
     ${order.filter(k => groups.has(k)).map(k => { const g = groups.get(k); g.rows.sort((a, b) => a.steps - b.steps || famName(a.p).localeCompare(famName(b.p)));
       return `<h3>${esc(g.t)} <small>${g.rows.length}</small></h3>${g.rows.map(({ p, steps }) => `<button type="button" class="famrow" data-pick="${esc(p.id)}" style="--sh:${FT_FILL[ftShade(steps)]}%">
-        <b>${esc(famName(p))}${famUnknown(p) && p.note ? ` <i>${esc(p.note)}</i>` : ''}</b><span>${esc(famRelation(p.id, anchor))}${ftYear(p.born) ? ' · ' + ftYear(p.born) : ''}${String(p.died || '').trim() ? ' · ✝' : ''}</span></button>`).join('')}`; }).join('')}`;
+        <b>${ftSym(p)}${esc(famName(p))}${famUnknown(p) && p.note ? ` <i>${esc(p.note)}</i>` : ''}</b><span>${esc(famRelation(p.id, anchor))}${ftYear(p.born) ? ' · ' + ftYear(p.born) : ''}${String(p.died || '').trim() ? ' · ✝' : ''}</span></button>`).join('')}`; }).join('')}`;
 }
 
 /* ── the selected person: a bottom panel with what they are to the child, and the edit actions ── */
@@ -11473,7 +11484,7 @@ function ftSheet(){
   if (!p) { el.classList.remove('on'); el.innerHTML = ''; return; }
   const anchor = famAnchor(), [main, nick] = ftSplit(p), born = String(p.born || ''), died = String(p.died || '');
   const facts = [famRelation(p.id, anchor), born && L(`born ${born}`, `né·e ${born}`), died && (died === '✝' ? L('deceased', 'décédé·e') : L(`died ${died}`, `décédé·e ${died}`)), p.side].filter(Boolean);
-  el.innerHTML = `<div class="fsh-h"><div><b>${esc(famUnknown(p) ? '?' : main)}${nick ? ` <small>“${esc(nick)}”</small>` : ''}</b><span>${esc(facts.join(' · '))}</span>${p.note ? `<em>${esc(p.note)}</em>` : ''}</div>
+  el.innerHTML = `<div class="fsh-h"><div><b>${ftSym(p)}${esc(famUnknown(p) ? '?' : main)}${nick ? ` <small>“${esc(nick)}”</small>` : ''}</b><span>${esc(facts.join(' · '))}</span>${p.note ? `<em>${esc(p.note)}</em>` : ''}</div>
       <button type="button" class="btn icon ghost" data-fact="unsel" aria-label="${esc(L('Close', 'Fermer'))}">✕</button></div>
     <div class="fsh-b">
       <button type="button" data-fadd="parent">＋ ${L('Parent', 'Parent')}</button><button type="button" data-fadd="partner">＋ ${L('Partner', 'Conjoint')}</button>
@@ -11484,12 +11495,7 @@ function ftSheet(){
 }
 
 /* ── edit / add form ──────────────────────────────────────────────── */
-function ftModal(){
-  let m = $('#mFam'); if (m) return m;
-  m = document.createElement('div'); m.className = 'modal'; m.id = 'mFam'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.dataset.noi18n = '';
-  m.innerHTML = `<div class="box"><div class="mhead"><h3 id="fmTitle"></h3><span class="grow"></span><button class="btn icon ghost" data-close>✕</button></div><div class="mpane" id="fmBody"></div></div>`;
-  document.body.appendChild(m); return m;
-}
+function ftModal(){ return $('#mFam'); }
 const ftOpt = (list, cur) => list.map(k => `<option value="${k}"${k === cur ? ' selected' : ''}>${esc(famKindName(k))}</option>`).join('');
 const ftSexSeg = cur => `<div class="seg famsex" data-sexseg>${[['F', L('Female', 'Femme')], ['M', L('Male', 'Homme')], ['', '—']].map(([v, t]) => `<button type="button" data-sex="${v}" class="${(cur || '') === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
 function ftPersonFields(p = {}){
@@ -11607,6 +11613,7 @@ function ftDoImport(){
 document.addEventListener('click', e => {
   const t = e.target;
   if (t.closest('#mFam')) {
+    if (t.closest('#fmBody [data-close]')) { closeModals(); FM = null; return; }
     const sx = t.closest('[data-sexseg] button, [data-tseg] button'); if (sx) { sx.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === sx)); return; }
     if (t.id === 'fmDead') { $('#fmDiedF').classList.toggle('hidden', !t.checked); return; }
     const rm = t.closest('[data-lrm]'); if (rm) { const row = rm.closest('.fm-link'); row.dataset.rm = row.dataset.rm ? '' : '1'; row.classList.toggle('gone', !!row.dataset.rm); return; }

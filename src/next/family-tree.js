@@ -152,6 +152,7 @@ const ftShade = s => Math.max(0, Math.min(6, s));
 const ftFill = s => `color-mix(in srgb, var(--tc) ${FT_FILL[ftShade(s)]}%, var(--panel))`;
 const ftLine = s => `color-mix(in srgb, var(--tc) ${FT_LINE[ftShade(s)]}%, var(--panel))`;
 function ftSplit(p){ const n = famName(p), m = n.match(/^(.*?)\s*\((.+)\)$/); return m ? [m[1], m[2]] : [n, '']; }
+const ftSym = p => p.sex === 'F' ? '<span class="sxi F">♀</span> ' : p.sex === 'M' ? '<span class="sxi M">♂</span> ' : '';
 const ftCut = (s, n) => s.length > n ? s.slice(0, n - 1) + '…' : s;
 const ftYear = v => (String(v || '').match(/\d{4}/) || [''])[0];
 function ftCard(n, anchor){
@@ -167,6 +168,7 @@ function ftCard(n, anchor){
     <text class="nm" x="${FT_CW / 2}" y="${sub ? 25 : 34}">${dead ? '✝ ' : ''}${esc(ftCut(unk ? '?' : main, dead ? 12 : 14))}</text>
     ${sub ? `<text class="sb" x="${FT_CW / 2}" y="43">${esc(ftCut(sub, 20))}</text>` : ''}
     <text class="ini" x="${FT_CW / 2}" y="40">${esc(ini)}</text>
+    ${p.sex === 'F' || p.sex === 'M' ? `<text class="sx ${p.sex}" x="12" y="21" aria-label="${p.sex === 'F' ? esc(L('female', 'femme')) : esc(L('male', 'homme'))}">${p.sex === 'F' ? '♀' : '♂'}</text>` : ''}
     ${badge ? `<g class="bdg" transform="translate(${FT_CW - 8},-7)"><rect x="${-badge.length * 6.2 - 10}" width="${badge.length * 6.2 + 12}" height="17" rx="8.5"/><text x="${-badge.length * 3.1 - 4}" y="12.5">${esc(badge)}</text></g>` : ''}
   </g>`;
 }
@@ -406,7 +408,7 @@ function ftList(anchor){
     <button type="button" class="famrow anc" data-pick="${esc(anchor)}"><b>${esc(famName(famP(anchor)))}</b><span>${L('At the centre of both trees', 'Au centre des deux arbres')}</span></button>
     ${order.filter(k => groups.has(k)).map(k => { const g = groups.get(k); g.rows.sort((a, b) => a.steps - b.steps || famName(a.p).localeCompare(famName(b.p)));
       return `<h3>${esc(g.t)} <small>${g.rows.length}</small></h3>${g.rows.map(({ p, steps }) => `<button type="button" class="famrow" data-pick="${esc(p.id)}" style="--sh:${FT_FILL[ftShade(steps)]}%">
-        <b>${esc(famName(p))}${famUnknown(p) && p.note ? ` <i>${esc(p.note)}</i>` : ''}</b><span>${esc(famRelation(p.id, anchor))}${ftYear(p.born) ? ' · ' + ftYear(p.born) : ''}${String(p.died || '').trim() ? ' · ✝' : ''}</span></button>`).join('')}`; }).join('')}`;
+        <b>${ftSym(p)}${esc(famName(p))}${famUnknown(p) && p.note ? ` <i>${esc(p.note)}</i>` : ''}</b><span>${esc(famRelation(p.id, anchor))}${ftYear(p.born) ? ' · ' + ftYear(p.born) : ''}${String(p.died || '').trim() ? ' · ✝' : ''}</span></button>`).join('')}`; }).join('')}`;
 }
 
 /* ── the selected person: a bottom panel with what they are to the child, and the edit actions ── */
@@ -415,7 +417,7 @@ function ftSheet(){
   if (!p) { el.classList.remove('on'); el.innerHTML = ''; return; }
   const anchor = famAnchor(), [main, nick] = ftSplit(p), born = String(p.born || ''), died = String(p.died || '');
   const facts = [famRelation(p.id, anchor), born && L(`born ${born}`, `né·e ${born}`), died && (died === '✝' ? L('deceased', 'décédé·e') : L(`died ${died}`, `décédé·e ${died}`)), p.side].filter(Boolean);
-  el.innerHTML = `<div class="fsh-h"><div><b>${esc(famUnknown(p) ? '?' : main)}${nick ? ` <small>“${esc(nick)}”</small>` : ''}</b><span>${esc(facts.join(' · '))}</span>${p.note ? `<em>${esc(p.note)}</em>` : ''}</div>
+  el.innerHTML = `<div class="fsh-h"><div><b>${ftSym(p)}${esc(famUnknown(p) ? '?' : main)}${nick ? ` <small>“${esc(nick)}”</small>` : ''}</b><span>${esc(facts.join(' · '))}</span>${p.note ? `<em>${esc(p.note)}</em>` : ''}</div>
       <button type="button" class="btn icon ghost" data-fact="unsel" aria-label="${esc(L('Close', 'Fermer'))}">✕</button></div>
     <div class="fsh-b">
       <button type="button" data-fadd="parent">＋ ${L('Parent', 'Parent')}</button><button type="button" data-fadd="partner">＋ ${L('Partner', 'Conjoint')}</button>
@@ -426,12 +428,7 @@ function ftSheet(){
 }
 
 /* ── edit / add form ──────────────────────────────────────────────── */
-function ftModal(){
-  let m = $('#mFam'); if (m) return m;
-  m = document.createElement('div'); m.className = 'modal'; m.id = 'mFam'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.dataset.noi18n = '';
-  m.innerHTML = `<div class="box"><div class="mhead"><h3 id="fmTitle"></h3><span class="grow"></span><button class="btn icon ghost" data-close>✕</button></div><div class="mpane" id="fmBody"></div></div>`;
-  document.body.appendChild(m); return m;
-}
+function ftModal(){ return $('#mFam'); }
 const ftOpt = (list, cur) => list.map(k => `<option value="${k}"${k === cur ? ' selected' : ''}>${esc(famKindName(k))}</option>`).join('');
 const ftSexSeg = cur => `<div class="seg famsex" data-sexseg>${[['F', L('Female', 'Femme')], ['M', L('Male', 'Homme')], ['', '—']].map(([v, t]) => `<button type="button" data-sex="${v}" class="${(cur || '') === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
 function ftPersonFields(p = {}){
@@ -549,6 +546,7 @@ function ftDoImport(){
 document.addEventListener('click', e => {
   const t = e.target;
   if (t.closest('#mFam')) {
+    if (t.closest('#fmBody [data-close]')) { closeModals(); FM = null; return; }
     const sx = t.closest('[data-sexseg] button, [data-tseg] button'); if (sx) { sx.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === sx)); return; }
     if (t.id === 'fmDead') { $('#fmDiedF').classList.toggle('hidden', !t.checked); return; }
     const rm = t.closest('[data-lrm]'); if (rm) { const row = rm.closest('.fm-link'); row.dataset.rm = row.dataset.rm ? '' : '1'; row.classList.toggle('gone', !!row.dataset.rm); return; }

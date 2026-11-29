@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.7.2', date:'2026-11-28',
+    en:['Family tree: the edit and add forms now close with ✕, Cancel or your phone’s Back button.', 'Cards show ♀ or ♂ in the corner when it’s known, so girls and boys are clear at a glance, even with unknown or unusual names.'],
+    fr:['Arbre familial : les formulaires de modification et d’ajout se ferment maintenant avec ✕, Annuler ou le bouton Retour du téléphone.', 'Les cartes montrent ♀ ou ♂ dans le coin quand on le sait, pour distinguer filles et garçons d’un coup d’œil, même avec des noms inconnus ou peu courants.'] },
   { v:'2.7.1', date:'2026-11-28',
     en:['Family tree: a new layout built around your child. One parent’s whole side is on the left and the other’s on the right; grandparents sit right above the parents, the parents’ brothers and sisters right beside them, and first cousins on your child’s row.',
         'Further branches (great-aunts and uncles and their families) sit further out with more space, eldest first; a branch whose line has to reach back in is raised a row so its line passes over the top instead of through the tree. Someone with two partners sits between them, each family under its own couple.'],

@@ -8,6 +8,12 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v2.7.2 — 2026-11-28 · Baby Next · Apps Script v1.12
+
+- **Fix — the family tree's edit / add / import form couldn't be closed.** It was created after start-up, so its ✕ and Cancel had no handler and the Back button didn't know about it. The form (`#mFam`) is now part of the page like the other dialogs; ✕, Cancel and Back close it and leave you on the tree.
+- **♀ / ♂ on the cards** (top-left, pink / blue, larger when zoomed out), in the person panel and in list mode, when the sex is set.
+- Tests: ✕, Cancel and Back close the form; symbols shown only when known (61 family checks).
+
 ## v2.7.1 — 2026-11-28 · Baby Next · Apps Script v1.12
 
 - **Family tree layout rebuilt around the child** (replaces the generic layered layout, which crossed lines and scattered siblings):
