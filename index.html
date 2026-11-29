@@ -1739,7 +1739,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '2.8.1';
+const APP_VERSION = '2.8.2';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -1749,6 +1749,9 @@ const REQUIRED_SCRIPT = '1.12';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.8.2', date:'2026-11-29',
+    en:['Fix: tapping Edit on an entry’s info panel (from the day view or the day’s list) opened the edit form behind the panel. The panel now closes and the form is on top.'],
+    fr:['Correctif : toucher Modifier dans le panneau d’information d’une entrée (vue Jour ou liste du jour) ouvrait le formulaire derrière le panneau. Le panneau se ferme maintenant et le formulaire est au premier plan.'] },
   { v:'2.8.1', date:'2026-11-29',
     en:['Fix: Edit on the bar that appears after you log something did nothing when the entry had just reached your Sheet. It now waits a moment for it and opens it. Tapping the message itself opens Edit too.'],
     fr:['Correctif : Modifier, sur la barre qui apparaît après une entrée, ne faisait rien quand l’entrée venait d’arriver dans votre feuille. Il attend maintenant un instant et l’ouvre. Toucher le message lui-même ouvre aussi Modifier.'] },
@@ -8196,6 +8199,10 @@ function editBlock(ev){
 }
 function openEdit(ev){
   if (!ev) return; const why = editBlock(ev); if (why) return toast(why, true);
+  // whatever the entry was opened from (the day view's info sheet, the day panel, a dialog) closes, so the form isn't left underneath
+  if ($('#m2sheet')?.classList.contains('on') && typeof closeMini === 'function') closeMini();
+  if ($('#drawer')?.classList.contains('on')) closeDrawer();
+  if ($('.modal.on')) closeModals();
   const r = ev.raw || {}, en = ev.t != null ? fmtTime(ev.t % DAY) : (r.end || '');
   QL = { op:'update', ev, row: { 'Date': isoOf(ev.d), 'Start Time': ev.allDay ? '' : fmtTime(ev.st), 'End Time': ev.t != null ? en : '', 'Duration (min)': '', 'Category': ev.cat,
     'Milk (oz)': ev.milk ?? '', 'Notes': ev.notes || '', 'Water (ml)': ev.water ?? '', 'Tags': ev.tags.join(', '), 'Outcome / Rating': ev.outcome || '', 'Value': r.value || '', ...(r.kid ? { 'Child': r.kid } : {}) } };
@@ -10932,7 +10939,7 @@ function dvGo(delta){
 /** Details of one entry in the bottom sheet, with Edit and Open the day. */
 function dvInfo(id){
   const e = evById(id); if (!e) return;
-  const canEdit = !viewOnly() && DATA.source !== 'demo';
+  const canEdit = !editBlock(e);   // includes your own just-logged entries, even with example data
   openSheet(`${cat(e.cat).icon} ${catL(e.cat)}`, `<div class="dvinfo">${eventHTML(e)}</div><div class="m2grid2">${canEdit ? `<button type="button" class="btn primary" data-edit="${e.id}" data-mclose>✏️ ${L('Edit', 'Modifier')}</button>` : ''}<button type="button" class="btn" data-dvopen="${e.d}:${e.id}" data-mclose>📅 ${L('Open the day', 'Ouvrir la journée')}</button></div>`);
 }
 (() => {

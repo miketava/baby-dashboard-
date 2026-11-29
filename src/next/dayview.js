@@ -85,7 +85,7 @@ function dvGo(delta){
 /** Details of one entry in the bottom sheet, with Edit and Open the day. */
 function dvInfo(id){
   const e = evById(id); if (!e) return;
-  const canEdit = !viewOnly() && DATA.source !== 'demo';
+  const canEdit = !editBlock(e);   // includes your own just-logged entries, even with example data
   openSheet(`${cat(e.cat).icon} ${catL(e.cat)}`, `<div class="dvinfo">${eventHTML(e)}</div><div class="m2grid2">${canEdit ? `<button type="button" class="btn primary" data-edit="${e.id}" data-mclose>✏️ ${L('Edit', 'Modifier')}</button>` : ''}<button type="button" class="btn" data-dvopen="${e.d}:${e.id}" data-mclose>📅 ${L('Open the day', 'Ouvrir la journée')}</button></div>`);
 }
 (() => {

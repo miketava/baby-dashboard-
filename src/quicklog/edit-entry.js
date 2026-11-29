@@ -10,6 +10,10 @@ function editBlock(ev){
 }
 function openEdit(ev){
   if (!ev) return; const why = editBlock(ev); if (why) return toast(why, true);
+  // whatever the entry was opened from (the day view's info sheet, the day panel, a dialog) closes, so the form isn't left underneath
+  if ($('#m2sheet')?.classList.contains('on') && typeof closeMini === 'function') closeMini();
+  if ($('#drawer')?.classList.contains('on')) closeDrawer();
+  if ($('.modal.on')) closeModals();
   const r = ev.raw || {}, en = ev.t != null ? fmtTime(ev.t % DAY) : (r.end || '');
   QL = { op:'update', ev, row: { 'Date': isoOf(ev.d), 'Start Time': ev.allDay ? '' : fmtTime(ev.st), 'End Time': ev.t != null ? en : '', 'Duration (min)': '', 'Category': ev.cat,
     'Milk (oz)': ev.milk ?? '', 'Notes': ev.notes || '', 'Water (ml)': ev.water ?? '', 'Tags': ev.tags.join(', '), 'Outcome / Rating': ev.outcome || '', 'Value': r.value || '', ...(r.kid ? { 'Child': r.kid } : {}) } };

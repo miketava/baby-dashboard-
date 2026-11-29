@@ -8,6 +8,11 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v2.8.2 — 2026-11-29 · CribSheets · Apps Script v1.12
+
+- **Fix — Edit left the info panel on top of the form.** `openEdit()` now closes whatever the entry was opened from (the day view's info sheet `#m2sheet`, the day panel `#drawer`, any open dialog) before showing the form. The day view's info sheet also offers Edit on your own just-logged entries with example data (it uses `editBlock()` instead of a blanket demo check).
+- Tests: Edit from the info sheet and from the day panel.
+
 ## v2.8.1 — 2026-11-29 · CribSheets · Apps Script v1.12
 
 - **Fix — Undo bar → Edit did nothing on a live Sheet.** Once the new row had been sent, the entry was looked up among loaded entries before the app had reloaded the Sheet, found nothing and stopped silently. Edit now shows *Opening…*, waits for the reload already running (or starts one) and opens the row, or says where to edit it if it still can't be found.

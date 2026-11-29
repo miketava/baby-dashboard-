@@ -708,7 +708,7 @@ async def branding(b):
   await ctx.close()
 
 async def snack_edit_live(b):
-  print('Undo bar → Edit on a live Sheet, before it has reloaded (2.8.1)')
+  print('Edit from the Undo bar, info sheets and the day panel (2.8.1–2.8.2)')
   EP = 'https://script.google.com/macros/s/TESTEDIT/exec'
   H = ['Date', 'Start Time', 'End Time', 'Duration (min)', 'Category', 'Milk (oz)', 'Notes', 'Logged At']
   rows = []
@@ -737,6 +737,15 @@ async def snack_edit_live(b):
   await pg.tap('.m2tile[data-tile=diaper]'); await pg.wait_for_timeout(350); await pg.tap('[data-mact=wet]'); await pg.wait_for_timeout(250)
   await pg.tap('#snack [data-sn=edit]'); await pg.wait_for_timeout(500)
   check('with example data too, Edit opens the entry you just logged', await pg.evaluate("$('#qlog').classList.contains('on') && QL.ev?.local === true"))
+  await pg.evaluate("closeQuickLog()"); await pg.wait_for_timeout(300)
+  eid = await pg.evaluate("DATA.events.filter(e => e.local).at(-1).id")
+  await pg.evaluate(f"dvInfo({eid})"); await pg.wait_for_timeout(350)
+  await pg.tap('#m2sheet [data-edit]'); await pg.wait_for_timeout(400)
+  check('Edit from an entry’s info sheet closes the sheet and shows the form on top', await pg.evaluate("$('#qlog').classList.contains('on') && !$('#m2sheet').classList.contains('on')"))
+  await pg.evaluate("closeQuickLog()"); await pg.wait_for_timeout(300)
+  await pg.evaluate(f"openDrawer(evById({eid}).d, {eid})"); await pg.wait_for_timeout(350)
+  await pg.evaluate(f"document.querySelector('#drawer li[data-ev=\"{eid}\"]') ? openEdit(evById({eid})) : null"); await pg.wait_for_timeout(350)
+  check('…and from the day panel, the panel closes', await pg.evaluate("$('#qlog').classList.contains('on') && !$('#drawer').classList.contains('on')"))
   check('no page errors', not errs, errs[:3]); await ctx.close()
 
 async def main():
