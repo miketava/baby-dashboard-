@@ -33,6 +33,11 @@ function onSnack(e){
   if (b.dataset.sn === 'undo') { haptic(20); s.undo?.(); } else s.edit?.();
 }
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') snackFlush(); });
+/* the snackbar sits at the top, clear of the bottom bar, sheets and the family tree panel; flick it up to dismiss */
+{ let y0 = null; const el = () => $('#snack');
+  addEventListener('pointerdown', e => { if (e.target.closest('#snack') && !e.target.closest('button')) y0 = e.clientY; });
+  addEventListener('pointermove', e => { if (y0 == null) return; const d = Math.min(0, e.clientY - y0); el().style.transform = d ? `translateY(${d}px)` : ''; });
+  addEventListener('pointerup', e => { if (y0 == null) return; const d = e.clientY - y0; y0 = null; el().style.transform = ''; if (d < -24) snackFlush(); }); }
 addEventListener('pagehide', snackFlush);
 
 /* ── Saving ── */

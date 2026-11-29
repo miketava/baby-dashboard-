@@ -872,7 +872,7 @@ main{overflow-x:clip}
 @media (max-width:380px){.ispark{width:70px}}
 
 /* Snackbar (Undo / Edit) */
-.snack{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:95;max-width:520px;margin:0 auto;display:flex;align-items:center;gap:6px;padding:6px 6px 6px 16px;min-height:56px;border-radius:16px;background:#111827;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.3);transform:translateY(140%);opacity:0;transition:transform .28s var(--spring),opacity .2s;overflow:hidden;pointer-events:none}
+.snack{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));touch-action:none;z-index:95;max-width:520px;margin:0 auto;display:flex;align-items:center;gap:6px;padding:6px 6px 6px 16px;min-height:56px;border-radius:16px;background:#111827;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.3);transform:translateY(-140%);opacity:0;transition:transform .28s var(--spring),opacity .2s;overflow:hidden;pointer-events:none}
 .snack.on{transform:none;opacity:1;pointer-events:auto}
 .snack .sn-t{flex:1;font-weight:600;font-size:15px}
 .snack .sn-b{border:0;background:transparent;color:#a5b4fc;font:inherit;font-weight:800;font-size:15px;min-height:var(--tap);min-width:var(--tap);padding:0 12px;border-radius:12px;cursor:pointer}
@@ -880,7 +880,7 @@ main{overflow-x:clip}
 .snack .sn-bar{position:absolute;left:0;bottom:0;height:3px;background:#818cf8;width:100%;transform-origin:left}
 .snack.on .sn-bar{animation:snbar 5s linear forwards}
 @keyframes snbar{to{transform:scaleX(0)}}
-@media (min-width:721px){.snack{bottom:24px}}
+@media (min-width:721px){.snack{top:16px}}
 
 /* Mini sheet */
 .m2sheet{position:fixed;inset:0;z-index:90;pointer-events:none}
@@ -1713,7 +1713,7 @@ const NEXT_IMPORT = ['settings.v1', 'me.v1', 'reports.v3', 'filter.v1', 'ui.v2',
    1. CONSTANTS & DEFAULTS
    ════════════════════════════════════════════════════════════════════════════ */
 /** Dashboard version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '2.7.4';   // redesign branch (test site): 2.x; main stays 1.x
+const APP_VERSION = '2.7.5';   // redesign branch (test site): 2.x; main stays 1.x
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -1723,6 +1723,9 @@ const REQUIRED_SCRIPT = '1.12';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.7.5', date:'2026-11-29',
+    en:['The Undo / Edit bar now appears at the top of the screen, so it no longer covers the bottom bar, the Quick Log sheet or the family tree’s buttons. Flick it up to dismiss it.'],
+    fr:['La barre Annuler / Modifier apparaît maintenant en haut de l’écran : elle ne cache plus la barre du bas, la fenêtre de saisie rapide ni les boutons de l’arbre familial. Glissez-la vers le haut pour la fermer.'] },
   { v:'2.7.4', date:'2026-11-28',
     en:['Family tree: divorced and separated couples are joined by a dotted line, and an ex who married into the family has a dotted border. People who have passed away are shown in grey.', 'A same-sex couple gets a little 🏳️‍🌈 on both cards.'],
     fr:['Arbre familial : les couples divorcés ou séparés sont reliés par une ligne pointillée, et un ex entré dans la famille par alliance a un contour pointillé. Les personnes décédées sont en gris.', 'Un couple de même sexe a un petit 🏳️‍🌈 sur ses deux cartes.'] },
@@ -10410,6 +10413,11 @@ function onSnack(e){
   if (b.dataset.sn === 'undo') { haptic(20); s.undo?.(); } else s.edit?.();
 }
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') snackFlush(); });
+/* the snackbar sits at the top, clear of the bottom bar, sheets and the family tree panel; flick it up to dismiss */
+{ let y0 = null; const el = () => $('#snack');
+  addEventListener('pointerdown', e => { if (e.target.closest('#snack') && !e.target.closest('button')) y0 = e.clientY; });
+  addEventListener('pointermove', e => { if (y0 == null) return; const d = Math.min(0, e.clientY - y0); el().style.transform = d ? `translateY(${d}px)` : ''; });
+  addEventListener('pointerup', e => { if (y0 == null) return; const d = e.clientY - y0; y0 = null; el().style.transform = ''; if (d < -24) snackFlush(); }); }
 addEventListener('pagehide', snackFlush);
 
 /* ── Saving ── */

@@ -8,6 +8,11 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v2.7.5 — 2026-11-29 · Baby Next · Apps Script v1.12
+
+- **The Undo / Edit snackbar moved to the top** (below the safe area on phones, 16 px from the top on wider screens), sliding down instead of up. It covered the bottom bar, the next Quick Log sheet and the family tree's person panel. A flick upward dismisses it (a pending “end” is saved, as when it times out).
+- Tests: the snackbar sits at the top clear of the family panel and bottom bar; flicking it up dismisses it (77 family checks).
+
 ## v2.7.4 — 2026-11-28 · Baby Next · Apps Script v1.12
 
 - **Family tree:** divorced / separated partner lines are dotted (round dots, slightly thicker). An **ex who married in** (no parents in that tree, and every partnership in it ended) gets a dotted card border; blood relatives who divorced keep a solid card. **Deceased** people are grey (fill, border, name and the ♀/♂ dimmed) instead of tinted. A **same-sex couple** (both sexes set and equal) gets a small 🏳️‍🌈 in the bottom-right corner of both cards.

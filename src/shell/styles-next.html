@@ -21,7 +21,7 @@
 @media (max-width:380px){.ispark{width:70px}}
 
 /* Snackbar (Undo / Edit) */
-.snack{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:95;max-width:520px;margin:0 auto;display:flex;align-items:center;gap:6px;padding:6px 6px 6px 16px;min-height:56px;border-radius:16px;background:#111827;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.3);transform:translateY(140%);opacity:0;transition:transform .28s var(--spring),opacity .2s;overflow:hidden;pointer-events:none}
+.snack{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));touch-action:none;z-index:95;max-width:520px;margin:0 auto;display:flex;align-items:center;gap:6px;padding:6px 6px 6px 16px;min-height:56px;border-radius:16px;background:#111827;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.3);transform:translateY(-140%);opacity:0;transition:transform .28s var(--spring),opacity .2s;overflow:hidden;pointer-events:none}
 .snack.on{transform:none;opacity:1;pointer-events:auto}
 .snack .sn-t{flex:1;font-weight:600;font-size:15px}
 .snack .sn-b{border:0;background:transparent;color:#a5b4fc;font:inherit;font-weight:800;font-size:15px;min-height:var(--tap);min-width:var(--tap);padding:0 12px;border-radius:12px;cursor:pointer}
@@ -29,7 +29,7 @@
 .snack .sn-bar{position:absolute;left:0;bottom:0;height:3px;background:#818cf8;width:100%;transform-origin:left}
 .snack.on .sn-bar{animation:snbar 5s linear forwards}
 @keyframes snbar{to{transform:scaleX(0)}}
-@media (min-width:721px){.snack{bottom:24px}}
+@media (min-width:721px){.snack{top:16px}}
 
 /* Mini sheet */
 .m2sheet{position:fixed;inset:0;z-index:90;pointer-events:none}
