@@ -968,6 +968,11 @@ main{overflow-x:clip}
   .bbar{padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
   .bbar button{min-height:58px;font-size:11.5px;border-radius:14px;transition:transform .12s var(--ease),color .15s}
   .bbar button .ti{font-size:24px}
+  /* the selected tab: an accent pill behind its icon, bold label (2.5) */
+  .bbar button:not(.bplus) .ti{position:relative;z-index:0;display:inline-flex;align-items:center;justify-content:center;width:60px;height:32px;border-radius:99px;transition:background .2s}
+  .bbar button.on:not(.bplus) .ti{background:var(--accent-soft);animation:m2pill .3s var(--spring)}
+  .bbar button.on:not(.bplus){color:var(--accent);font-weight:800}
+  @keyframes m2pill{from{transform:scaleX(.55);opacity:.3}to{transform:none;opacity:1}}
   .bbar .bplus i{width:60px;height:48px;border-radius:18px;transform:translateY(-10px);transition:transform .15s var(--spring)}
   .bbar .bplus.pressed i,.bbar .bplus:active i{transform:translateY(-10px) scale(.92)}
   /* Quick Log tiles: three across, bigger */
@@ -1064,16 +1069,20 @@ main{overflow-x:clip}
 /* ───────────── V7 phase 4 (2.3): Settings list, report flow on phones, wizard ───────────── */
 #setNav .sic,#setNav .sdesc,#setNav .schev,#repOptsBtn{display:none}
 @media (max-width:720px){
-  #mSettings .mhead{gap:4px} #mSettings .mhead .btn.icon{min-width:44px;min-height:44px;font-size:20px}
-  #mSettings.setmenu .mpane{display:none}
-  #mSettings.setmenu .mnav{display:flex;flex-direction:column;overflow:visible;border:0;width:100%;padding:4px 0}
-  #mSettings.setmenu .mnav button{display:grid;grid-template-columns:40px 1fr 20px;grid-template-rows:auto auto;column-gap:10px;align-items:center;text-align:left;min-height:68px;padding:10px 12px;border-radius:0;border:0;border-bottom:1px solid var(--border);background:transparent;color:var(--text);font-size:16px;font-weight:650;white-space:normal}
-  #mSettings.setmenu .mnav button.on{background:transparent;color:var(--text)}
-  #mSettings.setmenu .mnav button:active{background:var(--panel2)}
-  #mSettings.setmenu .sic{display:block;grid-row:1 / 3;font-style:normal;font-size:24px;text-align:center}
-  #mSettings.setmenu .sdesc{display:block;grid-column:2;font-size:13px;font-weight:400;color:var(--muted);line-height:1.35}
-  #mSettings.setmenu .schev{display:block;grid-column:3;grid-row:1 / 3;color:var(--faint);font-size:22px}
-  #mSettings.setpage .mnav{display:none}
+  #mSettings .mhead .btn.icon{min-width:44px;min-height:44px;font-size:20px}
+  #mSettings.setacc .mbody{display:block;overflow-y:auto}
+  #mSettings.setacc .mnav{display:block;overflow:visible;border:0;width:100%;padding:0}
+  #mSettings.setacc .mnav button[data-p]{display:grid;width:100%;grid-template-columns:40px 1fr 22px;grid-template-rows:auto auto;column-gap:10px;align-items:center;text-align:left;min-height:68px;padding:10px 14px;border-radius:0;border:0;border-bottom:1px solid var(--border);background:var(--panel);color:var(--text);font-size:16px;font-weight:650;white-space:normal}
+  #mSettings.setacc .mnav button[data-p]:active{background:var(--panel2)}
+  #mSettings.setacc .sic{display:block;grid-row:1 / 3;font-style:normal;font-size:24px;text-align:center}
+  #mSettings.setacc .sdesc{display:block;grid-column:2;font-size:13px;font-weight:400;color:var(--muted);line-height:1.35}
+  #mSettings.setacc .schev{display:block;grid-column:3;grid-row:1 / 3;color:var(--faint);font-size:15px;transition:transform .2s var(--ease)}
+  #mSettings.setacc #setPane{display:none;overflow:visible;padding:14px 14px 28px;border-bottom:1px solid var(--border);background:var(--bg)}
+  #mSettings.setacc.secopen #setSec #setPane{display:block;animation:m2unfold .25s var(--ease)}
+  #mSettings.setacc .setsec > button[data-p]{position:sticky;top:0;z-index:6;background:color-mix(in srgb,var(--accent) 13%,var(--panel));color:var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+  #mSettings.setacc .setsec > button[data-p] .sdesc{display:none}
+  #mSettings.setacc .setsec > button[data-p] .schev{transform:rotate(180deg);color:var(--accent)}
+  #setBack{display:none!important}
   .modal .mbody{font-size:15px}
   .modal .btn,.modal select,.modal input:not([type=checkbox]):not([type=radio]):not([type=range]){min-height:44px}
   .modal .btn{border-radius:12px}
@@ -1610,7 +1619,7 @@ const NEXT_IMPORT = ['settings.v1', 'me.v1', 'reports.v3', 'filter.v1', 'ui.v2',
    1. CONSTANTS & DEFAULTS
    ════════════════════════════════════════════════════════════════════════════ */
 /** Dashboard version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '2.4.3';   // redesign branch (test site): 2.x; main stays 1.x
+const APP_VERSION = '2.5.0';   // redesign branch (test site): 2.x; main stays 1.x
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -1620,6 +1629,11 @@ const REQUIRED_SCRIPT = '1.10';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.5.0', date:'2026-11-28',
+    en:['Settings on phones is one scrolling page: every section is a row with what it holds. Tap one to open it right there; its header sticks to the top while you scroll through it and moves on when the next section comes. Tap the header again to fold it. No more going in and back out.',
+        'The selected tab in the bottom bar now has a coloured pill behind its icon and a bold label.'],
+    fr:['Les Réglages sur téléphone sont une seule page qui défile : chaque section est une rangée avec son contenu. Touchez-en une pour l’ouvrir sur place; son en-tête reste en haut pendant que vous la parcourez et laisse la place à la section suivante. Touchez l’en-tête à nouveau pour la replier. Fini les allers-retours.',
+        'L’onglet choisi dans la barre du bas a maintenant une pastille de couleur derrière son icône et un libellé en gras.'] },
   { v:'2.4.3', date:'2026-11-28',
     en:['The quick sheets (diaper, milk, meal, water, meds, feed) now go to the full Quick Log form: swipe up on the sheet, or tap ⌃ Time, notes & more. What you picked comes with you (e.g. Poop with Hard, or the meal type), with the start time set to now and the end time, notes and everything else ready to fill.'],
     fr:['Les panneaux rapides (couche, lait, repas, eau, médicaments, boire) mènent maintenant au formulaire complet : glissez le panneau vers le haut, ou touchez ⌃ Heure, notes et plus. Ce que vous avez choisi suit (p. ex. Caca avec Dur, ou le type de repas), avec l’heure de début à maintenant et l’heure de fin, les notes et le reste prêts à remplir.'] },
@@ -9717,6 +9731,7 @@ function syncFilterBtns(){
   pane.addEventListener('touchstart', e => {
     mode = null; scroller = null;
     // most pages are form fields, so a swipe may start on one; not on the field you're typing in, a slider or a text box
+    if ($('#mSettings')?.classList.contains('setacc')) { mode = 'no'; return; }   // V7: phones scroll one page of sections instead
     if (S.swipeNav === false || e.touches.length !== 1 || anim || e.target === document.activeElement || e.target.closest('input[type=range], textarea, [data-noswipe]')) { mode = 'no'; return; }
     const x = e.touches[0].clientX; if (x < 18 || x > innerWidth - 18) { mode = 'no'; return; }   // the phone's own back gesture
     let el = e.target;
@@ -10598,11 +10613,12 @@ function dvInfo(id){
 
 { const base = setView; setView = function(v, ...a){ if (v === 'timeline' && VIEW !== 'timeline') DV_SCROLLED = false; return base.call(this, v, ...a); }; }
 /* ════════════════════════════════════════════════════════════════════════════
-   V7 phase 4 (2.3) — Settings on phones: a list of pages first (icon, name, what's in it), then the page full
-   screen with ‹ Settings to go back. Back (phone / browser) goes to the list before closing. Swiping between
-   pages still works. Opening Settings on a given page (e.g. from the version pill) goes straight there.
+   V7 phase 4 (2.3, accordion since 2.5) — Settings on phones: one scrolling page of sections.
+   Each section is a row (icon, name, what's in it). Tap one to expand it in place; its header sticks to the top
+   while you scroll through it and scrolls away when its section ends. Tap the header again to fold it. Only one
+   section is open at a time. Opening Settings on a given page (e.g. from the version pill) opens that section.
    ════════════════════════════════════════════════════════════════════════════ */
-let SET_MENU = false;
+let SET_OPEN = false;
 const SET_INFO = {
   general:   ['⚙️', 'Who am I, language, theme, music, translation, private notes', 'Qui je suis, langue, thème, musique, traduction, notes privées'],
   profile:   ['👶', 'Name, birth date, family path, features on or off', 'Nom, date de naissance, parcours, fonctions activées'],
@@ -10622,31 +10638,44 @@ const SET_INFO = {
 };
 const setPhone = () => innerWidth <= 720;
 function decorateSetNav(){
-  $$('#setNav button').forEach(b => {
+  $$('#setNav button[data-p]').forEach(b => {
     const i = SET_INFO[b.dataset.p]; if (!i) return;
-    if (!b.querySelector('.sic')) { b.insertAdjacentHTML('afterbegin', `<i class="sic" aria-hidden="true" data-noi18n>${i[0]}</i>`); b.insertAdjacentHTML('beforeend', `<small class="sdesc" data-noi18n></small><span class="schev" aria-hidden="true" data-noi18n>›</span>`); }
+    if (!b.querySelector('.sic')) { b.insertAdjacentHTML('afterbegin', `<i class="sic" aria-hidden="true" data-noi18n>${i[0]}</i>`); b.insertAdjacentHTML('beforeend', `<small class="sdesc" data-noi18n></small><span class="schev" aria-hidden="true" data-noi18n>▾</span>`); }
     b.querySelector('.sdesc').textContent = L(i[1], i[2]);
+    b.setAttribute('aria-expanded', String(SET_OPEN && b.dataset.p === setPane));
   });
 }
-function setMenuState(){
-  const m = $('#mSettings'); if (!m) return;
-  const menu = setPhone() && SET_MENU;
-  m.classList.toggle('setmenu', menu); m.classList.toggle('setpage', setPhone() && !SET_MENU);
-  const back = $('#setBack'), title = $('#mSettings .mhead h3');
-  if (back) back.classList.toggle('hidden', !(setPhone() && !SET_MENU));
-  const lbl = b => b ? [...b.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim() : '';
-  if (title) title.textContent = setPhone() && !SET_MENU ? lbl($(`#setNav button[data-p="${setPane}"]`)) || L('Settings', 'Réglages') : L('Settings', 'Réglages');
-  if (setPhone()) decorateSetNav();
+/** Put the open section's page right under its row, both inside one wrapper (so the row sticks only while its section is on screen). */
+let SET_LAST = null;
+function placeSetPane(){
+  const m = $('#mSettings'), nav = $('#setNav'), pane = $('#setPane'); if (!m || !nav || !pane) return;
+  const acc = setPhone();
+  m.classList.toggle('setacc', acc); m.classList.toggle('secopen', acc && SET_OPEN);
+  let w = $('#setSec');
+  if (w) { const b = w.querySelector(':scope > button[data-p]'); if (b) w.before(b); }   // put the previous row back in the list
+  if (!acc || !SET_OPEN) { if (w) w.remove(); if (pane.parentElement !== nav.parentElement) nav.after(pane); SET_LAST = null; return; }
+  decorateSetNav();
+  if (!w) { w = document.createElement('div'); w.id = 'setSec'; w.className = 'setsec'; }
+  const b = nav.querySelector(`button[data-p="${setPane}"]`); if (!b) return;
+  b.before(w); w.append(b, pane);
+  if (SET_LAST !== setPane) {   // a section just opened: bring its row to the top
+    SET_LAST = setPane;
+    const sc = $('#mSettings .mbody');
+    requestAnimationFrame(() => { sc.scrollTop += w.getBoundingClientRect().top - sc.getBoundingClientRect().top; });
+  }
 }
 (() => {
-  const head = $('#mSettings .mhead'); if (!head) return;
-  head.insertAdjacentHTML('afterbegin', `<button type="button" class="btn icon ghost hidden" id="setBack" aria-label="Settings">‹</button>`);
-  $('#setBack').onclick = () => { SET_MENU = true; haptic(5); renderSettings(); $('#mSettings .mbody')?.scrollTo?.(0, 0); };
-  // the nav list opens a page (event-wiring sets the pane and renders)
-  $('#setNav').addEventListener('click', e => { if (e.target.closest('button')) { SET_MENU = false; haptic(5); } }, true);
+  // tap the open section's row again to fold it; any other row opens (event-wiring sets the pane and renders)
+  $('#setNav')?.addEventListener('click', e => {
+    const b = e.target.closest('button[data-p]'); if (!b || b.closest('#setPane') || !setPhone()) return;
+    haptic(5);
+    if (SET_OPEN && b.dataset.p === setPane) { e.stopPropagation(); SET_OPEN = false; placeSetPane(); decorateSetNav(); return; }
+    SET_OPEN = true;
+  }, true);
+  addEventListener('resize', debounce(() => { if ($('#mSettings')?.classList.contains('on')) { placeSetPane(); decorateSetNav(); } }, 200));
 })();
-{ const base = openSettings; openSettings = function(p){ SET_MENU = setPhone() && !p; base(p); }; }
-{ const base = renderSettings; renderSettings = function(){ base(); setMenuState(); }; }
+{ const base = openSettings; openSettings = function(p){ SET_OPEN = !!p; SET_LAST = null; base(p); }; }
+{ const base = renderSettings; renderSettings = function(){ base(); if (setPhone()) { decorateSetNav(); placeSetPane(); } }; }
 /* ════════════════════════════════════════════════════════════════════════════
    V7 phase 2 (2.4) — analysis sections on phones read as a list of takeaways.
    Each card folds to its title and a one-line takeaway (the card's own bold line when it has one, otherwise one
@@ -10965,7 +10994,7 @@ function wire(){
   $('#repClose').onclick = closeReport;
   $('#repPrint').onclick = () => { document.body.classList.add('printing'); window.print(); };
   // Settings modal
-  $('#setNav').onclick = e => { const b = e.target.closest('button'); if (!b) return; setPane = b.dataset.p; renderSettings(); };
+  $('#setNav').onclick = e => { const b = e.target.closest('button[data-p]'); if (!b || b.closest('#setPane')) return; setPane = b.dataset.p; renderSettings(); };   // V7: the open page can sit inside the list (phones)
   const pane = $('#setPane');
   pane.addEventListener('input', e => {
     const el = e.target;
@@ -11132,7 +11161,6 @@ function navPushView(v){ if (NAV_FROM_POP) return; if (history.state?.o) history
   const OV = [
     ['#tour',      el => el.classList.contains('on'),                          () => endTour()],
     ['#report',    el => el.classList.contains('on'),                          () => closeReport()],
-    ['#setBack',   () => $('#mSettings').classList.contains('on') && $('#mSettings').classList.contains('setpage'), () => $('#setBack').click()],   // V7: a Settings page → back to the list
     ...$$('.modal').map(m => ['#' + m.id, el => el.classList.contains('on'),    () => { const c = $('#' + m.id + ' [data-close]'); if (c) c.click(); else { m.classList.remove('on'); closeModals(); } }]),
     ['#m2sheet',   el => el.classList.contains('on'),                          () => closeMini()],   // V7 mini sheets
     ['#qlog',      el => el.classList.contains('on'),                          () => closeQuickLog()],

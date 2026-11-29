@@ -189,7 +189,7 @@ function wire(){
   $('#repClose').onclick = closeReport;
   $('#repPrint').onclick = () => { document.body.classList.add('printing'); window.print(); };
   // Settings modal
-  $('#setNav').onclick = e => { const b = e.target.closest('button'); if (!b) return; setPane = b.dataset.p; renderSettings(); };
+  $('#setNav').onclick = e => { const b = e.target.closest('button[data-p]'); if (!b || b.closest('#setPane')) return; setPane = b.dataset.p; renderSettings(); };   // V7: the open page can sit inside the list (phones)
   const pane = $('#setPane');
   pane.addEventListener('input', e => {
     const el = e.target;

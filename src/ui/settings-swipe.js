@@ -28,6 +28,7 @@
   pane.addEventListener('touchstart', e => {
     mode = null; scroller = null;
     // most pages are form fields, so a swipe may start on one; not on the field you're typing in, a slider or a text box
+    if ($('#mSettings')?.classList.contains('setacc')) { mode = 'no'; return; }   // V7: phones scroll one page of sections instead
     if (S.swipeNav === false || e.touches.length !== 1 || anim || e.target === document.activeElement || e.target.closest('input[type=range], textarea, [data-noswipe]')) { mode = 'no'; return; }
     const x = e.touches[0].clientX; if (x < 18 || x > innerWidth - 18) { mode = 'no'; return; }   // the phone's own back gesture
     let el = e.target;

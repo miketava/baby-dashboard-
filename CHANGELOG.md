@@ -8,6 +8,12 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v2.5.0 — 2026-11-28 · Baby Next · Apps Script v1.10
+
+- **Settings as one page of sections (phones)**, replacing the list → page → ‹ back flow of 2.3: the modal scrolls as one page; each section is a 68 px row (icon, name, what's in it, ▾). Tapping a row opens that section **in place** right under it and scrolls it to the top; its row becomes the section header, tinted, and **sticks to the top while you scroll through the section**, then scrolls away with it when the next sections come. Tapping the header folds it; one section open at a time. Opening Settings on a page (version pill → About & changes, *Setup guide →* links) opens that section. Sideways swiping between pages is off on phones (scrolling replaces it); computers and tablets keep the side menu.
+- **Bottom bar:** the selected tab has an accent pill behind its icon (springs in when you switch) and a bold label, not just a colour change.
+- Tests: Settings opens folded, every section's tap targets, section opens in place at the top with a sticky header that stays while scrolling, folds on a second tap, opens on a given page; the bottom-bar pill.
+
 ## v2.4.3 — 2026-11-28 · Baby Next · Apps Script v1.10
 
 - **Swipe up for the full form.** The one-tap sheets from the Home tiles had no way to set the time, an end time or notes. Now **swipe the sheet up** (anywhere on it, or from the handle; a hint under the handle says so and turns blue when releasing will open it), or tap **⌃ Time, notes & more** at the bottom. The full Quick Log form opens with the start time set to now and what was picked carried over: Diaper → *Wet*, *Poop* or *Wet + Poop* from the pills chosen, with their tags; Meal → the meal type; Milk, Water, Meds, Feed → that category. Replaces the separate *Other amount…*, *Add foods…* and *Log another medication…* links. Swipe down still closes.

@@ -121,6 +121,11 @@
   .bbar{padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
   .bbar button{min-height:58px;font-size:11.5px;border-radius:14px;transition:transform .12s var(--ease),color .15s}
   .bbar button .ti{font-size:24px}
+  /* the selected tab: an accent pill behind its icon, bold label (2.5) */
+  .bbar button:not(.bplus) .ti{position:relative;z-index:0;display:inline-flex;align-items:center;justify-content:center;width:60px;height:32px;border-radius:99px;transition:background .2s}
+  .bbar button.on:not(.bplus) .ti{background:var(--accent-soft);animation:m2pill .3s var(--spring)}
+  .bbar button.on:not(.bplus){color:var(--accent);font-weight:800}
+  @keyframes m2pill{from{transform:scaleX(.55);opacity:.3}to{transform:none;opacity:1}}
   .bbar .bplus i{width:60px;height:48px;border-radius:18px;transform:translateY(-10px);transition:transform .15s var(--spring)}
   .bbar .bplus.pressed i,.bbar .bplus:active i{transform:translateY(-10px) scale(.92)}
   /* Quick Log tiles: three across, bigger */
@@ -217,16 +222,20 @@
 /* ───────────── V7 phase 4 (2.3): Settings list, report flow on phones, wizard ───────────── */
 #setNav .sic,#setNav .sdesc,#setNav .schev,#repOptsBtn{display:none}
 @media (max-width:720px){
-  #mSettings .mhead{gap:4px} #mSettings .mhead .btn.icon{min-width:44px;min-height:44px;font-size:20px}
-  #mSettings.setmenu .mpane{display:none}
-  #mSettings.setmenu .mnav{display:flex;flex-direction:column;overflow:visible;border:0;width:100%;padding:4px 0}
-  #mSettings.setmenu .mnav button{display:grid;grid-template-columns:40px 1fr 20px;grid-template-rows:auto auto;column-gap:10px;align-items:center;text-align:left;min-height:68px;padding:10px 12px;border-radius:0;border:0;border-bottom:1px solid var(--border);background:transparent;color:var(--text);font-size:16px;font-weight:650;white-space:normal}
-  #mSettings.setmenu .mnav button.on{background:transparent;color:var(--text)}
-  #mSettings.setmenu .mnav button:active{background:var(--panel2)}
-  #mSettings.setmenu .sic{display:block;grid-row:1 / 3;font-style:normal;font-size:24px;text-align:center}
-  #mSettings.setmenu .sdesc{display:block;grid-column:2;font-size:13px;font-weight:400;color:var(--muted);line-height:1.35}
-  #mSettings.setmenu .schev{display:block;grid-column:3;grid-row:1 / 3;color:var(--faint);font-size:22px}
-  #mSettings.setpage .mnav{display:none}
+  #mSettings .mhead .btn.icon{min-width:44px;min-height:44px;font-size:20px}
+  #mSettings.setacc .mbody{display:block;overflow-y:auto}
+  #mSettings.setacc .mnav{display:block;overflow:visible;border:0;width:100%;padding:0}
+  #mSettings.setacc .mnav button[data-p]{display:grid;width:100%;grid-template-columns:40px 1fr 22px;grid-template-rows:auto auto;column-gap:10px;align-items:center;text-align:left;min-height:68px;padding:10px 14px;border-radius:0;border:0;border-bottom:1px solid var(--border);background:var(--panel);color:var(--text);font-size:16px;font-weight:650;white-space:normal}
+  #mSettings.setacc .mnav button[data-p]:active{background:var(--panel2)}
+  #mSettings.setacc .sic{display:block;grid-row:1 / 3;font-style:normal;font-size:24px;text-align:center}
+  #mSettings.setacc .sdesc{display:block;grid-column:2;font-size:13px;font-weight:400;color:var(--muted);line-height:1.35}
+  #mSettings.setacc .schev{display:block;grid-column:3;grid-row:1 / 3;color:var(--faint);font-size:15px;transition:transform .2s var(--ease)}
+  #mSettings.setacc #setPane{display:none;overflow:visible;padding:14px 14px 28px;border-bottom:1px solid var(--border);background:var(--bg)}
+  #mSettings.setacc.secopen #setSec #setPane{display:block;animation:m2unfold .25s var(--ease)}
+  #mSettings.setacc .setsec > button[data-p]{position:sticky;top:0;z-index:6;background:color-mix(in srgb,var(--accent) 13%,var(--panel));color:var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+  #mSettings.setacc .setsec > button[data-p] .sdesc{display:none}
+  #mSettings.setacc .setsec > button[data-p] .schev{transform:rotate(180deg);color:var(--accent)}
+  #setBack{display:none!important}
   .modal .mbody{font-size:15px}
   .modal .btn,.modal select,.modal input:not([type=checkbox]):not([type=radio]):not([type=range]){min-height:44px}
   .modal .btn{border-radius:12px}

@@ -1,6 +1,11 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.5.0', date:'2026-11-28',
+    en:['Settings on phones is one scrolling page: every section is a row with what it holds. Tap one to open it right there; its header sticks to the top while you scroll through it and moves on when the next section comes. Tap the header again to fold it. No more going in and back out.',
+        'The selected tab in the bottom bar now has a coloured pill behind its icon and a bold label.'],
+    fr:['Les Réglages sur téléphone sont une seule page qui défile : chaque section est une rangée avec son contenu. Touchez-en une pour l’ouvrir sur place; son en-tête reste en haut pendant que vous la parcourez et laisse la place à la section suivante. Touchez l’en-tête à nouveau pour la replier. Fini les allers-retours.',
+        'L’onglet choisi dans la barre du bas a maintenant une pastille de couleur derrière son icône et un libellé en gras.'] },
   { v:'2.4.3', date:'2026-11-28',
     en:['The quick sheets (diaper, milk, meal, water, meds, feed) now go to the full Quick Log form: swipe up on the sheet, or tap ⌃ Time, notes & more. What you picked comes with you (e.g. Poop with Hard, or the meal type), with the start time set to now and the end time, notes and everything else ready to fill.'],
     fr:['Les panneaux rapides (couche, lait, repas, eau, médicaments, boire) mènent maintenant au formulaire complet : glissez le panneau vers le haut, ou touchez ⌃ Heure, notes et plus. Ce que vous avez choisi suit (p. ex. Caca avec Dur, ou le type de repas), avec l’heure de début à maintenant et l’heure de fin, les notes et le reste prêts à remplir.'] },

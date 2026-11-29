@@ -1,9 +1,10 @@
 /* ════════════════════════════════════════════════════════════════════════════
-   V7 phase 4 (2.3) — Settings on phones: a list of pages first (icon, name, what's in it), then the page full
-   screen with ‹ Settings to go back. Back (phone / browser) goes to the list before closing. Swiping between
-   pages still works. Opening Settings on a given page (e.g. from the version pill) goes straight there.
+   V7 phase 4 (2.3, accordion since 2.5) — Settings on phones: one scrolling page of sections.
+   Each section is a row (icon, name, what's in it). Tap one to expand it in place; its header sticks to the top
+   while you scroll through it and scrolls away when its section ends. Tap the header again to fold it. Only one
+   section is open at a time. Opening Settings on a given page (e.g. from the version pill) opens that section.
    ════════════════════════════════════════════════════════════════════════════ */
-let SET_MENU = false;
+let SET_OPEN = false;
 const SET_INFO = {
   general:   ['⚙️', 'Who am I, language, theme, music, translation, private notes', 'Qui je suis, langue, thème, musique, traduction, notes privées'],
   profile:   ['👶', 'Name, birth date, family path, features on or off', 'Nom, date de naissance, parcours, fonctions activées'],
@@ -23,28 +24,41 @@ const SET_INFO = {
 };
 const setPhone = () => innerWidth <= 720;
 function decorateSetNav(){
-  $$('#setNav button').forEach(b => {
+  $$('#setNav button[data-p]').forEach(b => {
     const i = SET_INFO[b.dataset.p]; if (!i) return;
-    if (!b.querySelector('.sic')) { b.insertAdjacentHTML('afterbegin', `<i class="sic" aria-hidden="true" data-noi18n>${i[0]}</i>`); b.insertAdjacentHTML('beforeend', `<small class="sdesc" data-noi18n></small><span class="schev" aria-hidden="true" data-noi18n>›</span>`); }
+    if (!b.querySelector('.sic')) { b.insertAdjacentHTML('afterbegin', `<i class="sic" aria-hidden="true" data-noi18n>${i[0]}</i>`); b.insertAdjacentHTML('beforeend', `<small class="sdesc" data-noi18n></small><span class="schev" aria-hidden="true" data-noi18n>▾</span>`); }
     b.querySelector('.sdesc').textContent = L(i[1], i[2]);
+    b.setAttribute('aria-expanded', String(SET_OPEN && b.dataset.p === setPane));
   });
 }
-function setMenuState(){
-  const m = $('#mSettings'); if (!m) return;
-  const menu = setPhone() && SET_MENU;
-  m.classList.toggle('setmenu', menu); m.classList.toggle('setpage', setPhone() && !SET_MENU);
-  const back = $('#setBack'), title = $('#mSettings .mhead h3');
-  if (back) back.classList.toggle('hidden', !(setPhone() && !SET_MENU));
-  const lbl = b => b ? [...b.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim() : '';
-  if (title) title.textContent = setPhone() && !SET_MENU ? lbl($(`#setNav button[data-p="${setPane}"]`)) || L('Settings', 'Réglages') : L('Settings', 'Réglages');
-  if (setPhone()) decorateSetNav();
+/** Put the open section's page right under its row, both inside one wrapper (so the row sticks only while its section is on screen). */
+let SET_LAST = null;
+function placeSetPane(){
+  const m = $('#mSettings'), nav = $('#setNav'), pane = $('#setPane'); if (!m || !nav || !pane) return;
+  const acc = setPhone();
+  m.classList.toggle('setacc', acc); m.classList.toggle('secopen', acc && SET_OPEN);
+  let w = $('#setSec');
+  if (w) { const b = w.querySelector(':scope > button[data-p]'); if (b) w.before(b); }   // put the previous row back in the list
+  if (!acc || !SET_OPEN) { if (w) w.remove(); if (pane.parentElement !== nav.parentElement) nav.after(pane); SET_LAST = null; return; }
+  decorateSetNav();
+  if (!w) { w = document.createElement('div'); w.id = 'setSec'; w.className = 'setsec'; }
+  const b = nav.querySelector(`button[data-p="${setPane}"]`); if (!b) return;
+  b.before(w); w.append(b, pane);
+  if (SET_LAST !== setPane) {   // a section just opened: bring its row to the top
+    SET_LAST = setPane;
+    const sc = $('#mSettings .mbody');
+    requestAnimationFrame(() => { sc.scrollTop += w.getBoundingClientRect().top - sc.getBoundingClientRect().top; });
+  }
 }
 (() => {
-  const head = $('#mSettings .mhead'); if (!head) return;
-  head.insertAdjacentHTML('afterbegin', `<button type="button" class="btn icon ghost hidden" id="setBack" aria-label="Settings">‹</button>`);
-  $('#setBack').onclick = () => { SET_MENU = true; haptic(5); renderSettings(); $('#mSettings .mbody')?.scrollTo?.(0, 0); };
-  // the nav list opens a page (event-wiring sets the pane and renders)
-  $('#setNav').addEventListener('click', e => { if (e.target.closest('button')) { SET_MENU = false; haptic(5); } }, true);
+  // tap the open section's row again to fold it; any other row opens (event-wiring sets the pane and renders)
+  $('#setNav')?.addEventListener('click', e => {
+    const b = e.target.closest('button[data-p]'); if (!b || b.closest('#setPane') || !setPhone()) return;
+    haptic(5);
+    if (SET_OPEN && b.dataset.p === setPane) { e.stopPropagation(); SET_OPEN = false; placeSetPane(); decorateSetNav(); return; }
+    SET_OPEN = true;
+  }, true);
+  addEventListener('resize', debounce(() => { if ($('#mSettings')?.classList.contains('on')) { placeSetPane(); decorateSetNav(); } }, 200));
 })();
-{ const base = openSettings; openSettings = function(p){ SET_MENU = setPhone() && !p; base(p); }; }
-{ const base = renderSettings; renderSettings = function(){ base(); setMenuState(); }; }
+{ const base = openSettings; openSettings = function(p){ SET_OPEN = !!p; SET_LAST = null; base(p); }; }
+{ const base = renderSettings; renderSettings = function(){ base(); if (setPhone()) { decorateSetNav(); placeSetPane(); } }; }
