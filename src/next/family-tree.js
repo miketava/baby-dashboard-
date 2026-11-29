@@ -153,11 +153,23 @@ const ftFill = s => `color-mix(in srgb, var(--tc) ${FT_FILL[ftShade(s)]}%, var(-
 const ftLine = s => `color-mix(in srgb, var(--tc) ${FT_LINE[ftShade(s)]}%, var(--panel))`;
 function ftSplit(p){ const n = famName(p), m = n.match(/^(.*?)\s*\((.+)\)$/); return m ? [m[1], m[2]] : [n, '']; }
 const ftSym = p => p.sex === 'F' ? '<span class="sxi F">♀</span> ' : p.sex === 'M' ? '<span class="sxi M">♂</span> ' : '';
+/** Age from a birth month (or year only: shown with ≈). Babies under 2 in months; for someone who died, their age then. */
+function ftAge(p, now = new Date()){
+  const b = String(p.born || '').match(/^(\d{4})(?:-(\d{1,2}))?/); if (!b) return '';
+  const by = +b[1], bm = b[2] ? +b[2] : null, dead = String(p.died || '').trim(), dm = dead.match(/\d{4}/);
+  if (dead) return dm ? L(`✝ at ≈${+dm[0] - by}`, `✝ à ≈${+dm[0] - by} ans`) : '';
+  if (bm == null) { const y = now.getFullYear() - by; return y < 0 ? '' : L(`age ≈${y}`, `≈${y} ans`); }
+  const mo = (now.getFullYear() - by) * 12 + (now.getMonth() + 1 - bm); if (mo < 0) return '';
+  return mo < 24 ? L(`${mo} mo`, `${mo} mois`) : L(`age ${Math.floor(mo / 12)}`, `${Math.floor(mo / 12)} ans`);
+}
+const ftWhen = p => { const by = ftYear(p.born), dy = ftYear(p.died), dead = !!String(p.died || '').trim();
+  if (UI.famAge) return ftAge(p) || (dead ? '✝' : '');
+  return by ? (dead ? `${by}–${dy || '✝'}` : by) : dead && dy ? `✝ ${dy}` : ''; };
 const ftCut = (s, n) => s.length > n ? s.slice(0, n - 1) + '…' : s;
 const ftYear = v => (String(v || '').match(/\d{4}/) || [''])[0];
 function ftCard(n, anchor){
   const p = n.p, unk = famUnknown(p), [main, nick] = ftSplit(p), by = ftYear(p.born), dy = ftYear(p.died), dead = !!String(p.died || '').trim();
-  const sub = unk ? ftCut(p.note || '', 20) : [nick && `“${nick}”`, by ? (dead ? `${by}–${dy || '✝'}` : by) : dead && dy ? `✝ ${dy}` : ''].filter(Boolean).join(' · ');
+  const sub = unk ? ftCut(p.note || '', 20) : [nick && `“${nick}”`, ftWhen(p).replace(/^✝$/, '')].filter(Boolean).join(' · ');
   const kinds = famParents(p.id).filter(x => famInTree(famP(x.id), FT.tree) && x.kind !== 'bio' && x.kind !== 'step').map(x => x.kind);
   const badge = kinds[0] ? famKindName(kinds[0]) : '';
   const ini = unk ? '?' : main.split(/[\s-]+/).map(w => w[0]).join('').slice(0, 2);
@@ -205,8 +217,9 @@ function renderFamily(){
     </div>
     <div class="famtools">
       <div class="famtg" role="group"><button type="button" data-fmode="tree" class="${FT.mode === 'tree' ? 'on' : ''}">🌳 ${L('Tree', 'Arbre')}</button><button type="button" data-fmode="list" class="${FT.mode === 'list' ? 'on' : ''}">☰ ${L('List', 'Liste')}</button></div>
+      <button type="button" class="famage${UI.famAge ? ' on' : ''}" data-fact="age" aria-pressed="${!!UI.famAge}" title="${esc(L('Show ages instead of birth years', 'Afficher les âges au lieu des années de naissance'))}">🎂 ${L('Ages', 'Âges')}</button>
       <span class="grow"></span>
-      <button type="button" class="btn sm" data-fact="import">⤓ ${L('Import', 'Importer')}</button>
+      <button type="button" class="btn sm" data-fact="import">⤓<span class="lg"> ${L('Import', 'Importer')}</span></button>
       <button type="button" class="btn sm" data-fact="export" title="${esc(L('Download the trees as JSON', 'Télécharger les arbres en JSON'))}">⤒</button>
     </div>
     <div class="famstat" id="famStat"></div>
@@ -408,7 +421,7 @@ function ftList(anchor){
     <button type="button" class="famrow anc" data-pick="${esc(anchor)}"><b>${esc(famName(famP(anchor)))}</b><span>${L('At the centre of both trees', 'Au centre des deux arbres')}</span></button>
     ${order.filter(k => groups.has(k)).map(k => { const g = groups.get(k); g.rows.sort((a, b) => a.steps - b.steps || famName(a.p).localeCompare(famName(b.p)));
       return `<h3>${esc(g.t)} <small>${g.rows.length}</small></h3>${g.rows.map(({ p, steps }) => `<button type="button" class="famrow" data-pick="${esc(p.id)}" style="--sh:${FT_FILL[ftShade(steps)]}%">
-        <b>${ftSym(p)}${esc(famName(p))}${famUnknown(p) && p.note ? ` <i>${esc(p.note)}</i>` : ''}</b><span>${esc(famRelation(p.id, anchor))}${ftYear(p.born) ? ' · ' + ftYear(p.born) : ''}${String(p.died || '').trim() ? ' · ✝' : ''}</span></button>`).join('')}`; }).join('')}`;
+        <b>${ftSym(p)}${esc(famName(p))}${famUnknown(p) && p.note ? ` <i>${esc(p.note)}</i>` : ''}</b><span>${esc([famRelation(p.id, anchor), ftWhen(p)].filter(Boolean).join(' · '))}</span></button>`).join('')}`; }).join('')}`;
 }
 
 /* ── the selected person: a bottom panel with what they are to the child, and the edit actions ── */
@@ -416,7 +429,7 @@ function ftSheet(){
   const el = $('#famSheet'); if (!el) return; const p = FT.sel && famP(FT.sel);
   if (!p) { el.classList.remove('on'); el.innerHTML = ''; return; }
   const anchor = famAnchor(), [main, nick] = ftSplit(p), born = String(p.born || ''), died = String(p.died || '');
-  const facts = [famRelation(p.id, anchor), born && L(`born ${born}`, `né·e ${born}`), died && (died === '✝' ? L('deceased', 'décédé·e') : L(`died ${died}`, `décédé·e ${died}`)), p.side].filter(Boolean);
+  const facts = [famRelation(p.id, anchor), born && L(`born ${born}`, `né·e ${born}`) + (ftAge(p) && !died ? ` (${ftAge(p)})` : ''), died && (died === '✝' ? L('deceased', 'décédé·e') : L(`died ${died}`, `décédé·e ${died}`)), p.side].filter(Boolean);
   el.innerHTML = `<div class="fsh-h"><div><b>${ftSym(p)}${esc(famUnknown(p) ? '?' : main)}${nick ? ` <small>“${esc(nick)}”</small>` : ''}</b><span>${esc(facts.join(' · '))}</span>${p.note ? `<em>${esc(p.note)}</em>` : ''}</div>
       <button type="button" class="btn icon ghost" data-fact="unsel" aria-label="${esc(L('Close', 'Fermer'))}">✕</button></div>
     <div class="fsh-b">
@@ -569,6 +582,7 @@ document.addEventListener('click', e => {
   const a = act.dataset.fact;
   if (a === 'edit' && FT.sel) ftOpenEdit(FT.sel);
   else if (a === 'unsel') { FT.sel = null; ftSheet(); $$('#famSvg .ftn.sel').forEach(n => n.classList.remove('sel')); }
+  else if (a === 'age') { UI.famAge = !UI.famAge; saveUI(); haptic(8); renderFamily(); }
   else if (a === 'import') ftOpenImport();
   else if (a === 'export') { const blob = new Blob([famExport()], { type: 'application/json' }), u = URL.createObjectURL(blob), l = document.createElement('a'); l.href = u; l.download = 'family-trees.json'; l.click(); setTimeout(() => URL.revokeObjectURL(u), 2000); }
   else if (a === 'retry') { FAM_ERR = ''; famPush(); famStatusPaint(); }

@@ -8,6 +8,11 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v2.7.3 — 2026-11-28 · Baby Next · Apps Script v1.12
+
+- **Family tree — 🎂 Ages toggle** (remembered on the device, `UI.famAge`): cards and list rows show ages instead of birth years. From *YYYY-MM*, the age in whole years (to the month); from a year only, *≈* the year difference; under 2, in months; if deceased with a year, *✝ at ≈n*. The person panel shows *born 1958-03 (age 68)*. On narrow phones the Import button drops its label to make room.
+- Tests: age rules (month, year only, months under 2, age at death), the toggle on the cards and back (67 family checks).
+
 ## v2.7.2 — 2026-11-28 · Baby Next · Apps Script v1.12
 
 - **Fix — the family tree's edit / add / import form couldn't be closed.** It was created after start-up, so its ✕ and Cancel had no handler and the Back button didn't know about it. The form (`#mFam`) is now part of the page like the other dialogs; ✕, Cancel and Back close it and leave you on the tree.
