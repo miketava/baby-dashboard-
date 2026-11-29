@@ -564,6 +564,11 @@ async def family_tree(b):
       return { ben: x('ben') < 0, unk: x('unk') < 0, ana: x('ana') > 0, right: ['gma','gpa','gpa2','cla','dan','eve','hal','fay','gus','ivy','jo'].every(id => x(id) > 0),
         gpRow: row('gma') === -2 && row('gpa') === -2, cla: row('cla') === -1 && Math.abs(x('cla') - x('ana')) < 3 * (FT_CW + FT_G2), eve: row('eve') === 0 }; })()""")
     check(f'{lang}: one parent’s side on the left, the other’s on the right; grandparents above, aunt beside, cousin on the child’s row', all(sides.values()), sides)
+    rd = await pg.evaluate("(() => { famPutPerson({ id: 'cla2', tree: 'ours', name: 'Cleo', born: '1990' }); famPutLink({ a: 'gma', b: 'cla2', type: 'parent' }); famPutLink({ a: 'gpa', b: 'cla2', type: 'parent' });"
+      + " famPutPerson({ id: 'ben2', tree: 'ours', name: 'Bo', born: '1980' }); famPutPerson({ id: 'ben3', tree: 'ours', name: 'Bree', born: '1988' }); ['ben2','ben3'].forEach(x => famPutLink({ a: 'unk', b: x, type: 'parent' }));"
+      + " famPutLink({ a: 'unk', b: 'ben', type: 'parent' }); famSave(); ftDraw(); const N = FT.lay.nodeOf, lr = a => a.slice().sort((x, y) => N.get(x).cx - N.get(y).cx);"
+      + " const r = [lr(['ben2','ben3','ben']), lr(['ana','cla','cla2'])]; ['cla2','ben2','ben3'].forEach(famDropPerson); famSave(); ftDraw(); return r; })()")
+    check(f'{lang}: siblings read eldest → youngest left to right on both sides, the parent nearest the centre', rd == [['ben2', 'ben3', 'ben'], ['ana', 'cla2', 'cla']], rd)
     thru = await pg.evaluate("""(() => { const cards = FT.lay.nodes.map(n => [n.x, n.y, n.x + FT_CW, n.y + FT_CH]); let bad = [];
       document.querySelectorAll('#famSvg .ul').forEach(p => { const segs = [...p.getAttribute('d').matchAll(/M([-\\d.]+),([-\\d.]+) V([-\\d.]+)/g)];
         segs.forEach(m => { const x = +m[1], y0 = Math.min(+m[2], +m[3]), y1 = Math.max(+m[2], +m[3]);

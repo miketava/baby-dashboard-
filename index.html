@@ -1713,7 +1713,7 @@ const NEXT_IMPORT = ['settings.v1', 'me.v1', 'reports.v3', 'filter.v1', 'ui.v2',
    1. CONSTANTS & DEFAULTS
    ════════════════════════════════════════════════════════════════════════════ */
 /** Dashboard version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '2.7.5';   // redesign branch (test site): 2.x; main stays 1.x
+const APP_VERSION = '2.7.6';   // redesign branch (test site): 2.x; main stays 1.x
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -1723,6 +1723,9 @@ const REQUIRED_SCRIPT = '1.12';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.7.6', date:'2026-11-29',
+    en:['Family tree: brothers and sisters now always read from eldest to youngest, left to right, on both sides of the tree; the one in your child’s direct line sits at the end closest to the centre. Without birth dates, they keep the order they were entered in.'],
+    fr:['Arbre familial : les frères et sœurs se lisent maintenant toujours du plus vieux au plus jeune, de gauche à droite, des deux côtés de l’arbre; celui de la lignée directe de votre enfant est au bout le plus près du centre. Sans date de naissance, ils gardent l’ordre dans lequel ils ont été entrés.'] },
   { v:'2.7.5', date:'2026-11-29',
     en:['The Undo / Edit bar now appears at the top of the screen, so it no longer covers the bottom bar, the Quick Log sheet or the family tree’s buttons. Flick it up to dismiss it.'],
     fr:['La barre Annuler / Modifier apparaît maintenant en haut de l’écran : elle ne cache plus la barre du bas, la fenêtre de saisie rapide ni les boutons de l’arbre familial. Glissez-la vers le haut pour la fermer.'] },
@@ -11101,7 +11104,7 @@ const FT_FILL = [46, 34, 25, 18, 12, 8, 5], FT_LINE = [92, 72, 56, 44, 34, 26, 2
    next to them and their children (first cousins) on the child's row. Each further branch (great-aunts and
    uncles and their families) sits further out with a wider gap; a branch whose line has to reach back in
    (the inner grandparent's family) is lifted above what's already there, so its line runs over the top
-   instead of across. Siblings go eldest first, from the core outward. Everything is mirrored on the right. */
+   instead of across. Siblings read eldest → youngest from left to right on both sides; the person on the child's line sits at the end nearest the centre. Everything is mirrored on the right. */
 const FT_GC = 64, FT_HALF = (FT_CW + FT_G1) / 2;
 function ftLayout(tree, anchor){
   const ix = famIndex(), inT = id => famInTree(ix.byId.get(id), tree);
@@ -11109,7 +11112,10 @@ function ftLayout(tree, anchor){
   if (!ids.length || !anchor || !inT(anchor)) return { nodes: [], units: [], mates: [], nodeOf: new Map(), bounds: { x0: 0, y0: 0, x1: FT_CW, y1: FT_CH } };
   const P = id => ix.byId.get(id), sex = id => P(id)?.sex;
   const bk = id => { const p = P(id), o = p.order === '' || p.order == null ? 99 : Number(p.order) || 99; return (String(p.born || '').trim() || '9999') + '|' + String(o).padStart(3, '0'); };
-  const byBirth = (a, b) => bk(a) < bk(b) ? -1 : bk(a) > bk(b) ? 1 : 0;
+  const at = new Map(ids.map((id, i) => [id, i]));   // ties (no dates, no order) keep the order they were entered in
+  const byBirth = (a, b) => bk(a) < bk(b) ? -1 : bk(a) > bk(b) ? 1 : at.get(a) - at.get(b);
+  /** Brothers and sisters always read eldest → youngest from left to right; blocks are built outward, so on the left side that's youngest first. */
+  const ord = s => s < 0 ? (a, b) => byBirth(b, a) : byBirth;
   const parsOf = id => { const ps = famParents(id).filter(p => inT(p.id)), core = ps.filter(p => p.kind !== 'step'); return (core.length ? core : ps).map(p => p.id); };
   const matesOf = id => famMates(id).filter(m => inT(m.id)).map(m => m.id);
   const ukey = a => a.slice().sort().join('|');
@@ -11138,7 +11144,7 @@ function ftLayout(tree, anchor){
     return { cells: acc, heads };
   }
   /** A person with their partners side by side and everyone below them. */
-  function buildTree(id){
+  function buildTree(id, s){
     used.add(id); const cells = [{ id, u: 0, row: 0 }];
     // partners: one beside them; with two or more, the first (an ex, or the earliest) on the inner side and the next on the outer side
     const kindRank = k => /divorced|separated|widowed/.test(k) ? 0 : 1, start = m => String(famMates(id).find(x => x.id === m)?.l.start || '9999');
@@ -11147,9 +11153,9 @@ function ftLayout(tree, anchor){
     ms.forEach((m, i) => { used.add(m); cells.push({ id: m, u: slot(i), row: 0 }); });
     const groups = [[[id], 0], ...ms.map((m, i) => [[id, m], Math.abs(slot(i)) === D ? slot(i) / 2 : slot(i)])];
     let below = [];
-    groups.forEach(([members, want]) => { const k = ukey(members), kids = ids.filter(c => free(c) && ukOf.get(c) === k).sort(byBirth); if (!kids.length) return;
+    groups.forEach(([members, want]) => { const k = ukey(members), kids = ids.filter(c => free(c) && ukOf.get(c) === k).sort(ord(s)); if (!kids.length) return;
       if (FT.fold.has(k)) { hide(k, kids); return; }
-      const g = packRow(kids.map(buildTree), FT_G2), mid = (Math.min(...g.heads) + Math.max(...g.heads)) / 2;
+      const g = packRow(kids.map(c => buildTree(c, s)), FT_G2), mid = (Math.min(...g.heads) + Math.max(...g.heads)) / 2;
       let off = want - mid; if (below.length) { const o = need(prof(below), prof(shift(g.cells, 0, 1)), FT_G2); if (isFinite(o)) off = Math.max(off, o); }
       below = below.concat(shift(g.cells, off, 1)); });
     return { cells: cells.concat(below), pu: 0 };
@@ -11169,22 +11175,24 @@ function ftLayout(tree, anchor){
   if (Lp) place({ cells: [{ id: Lp, u: 0, row: 0 }] }, -1, -1, 0);
   if (Rp) place({ cells: [{ id: Rp, u: 0, row: 0 }] }, 1, -1, 0);
   const ak = ukOf.get(anchor);
-  if (ak) { const sibs = ids.filter(c => free(c) && ukOf.get(c) === ak).sort(byBirth);   // the child's brothers and sisters, either side of it
-    if (FT.fold.has(ak)) hide(ak, sibs); else sibs.forEach((c, i) => place(buildTree(c), i % 2 ? 1 : -1, 0, FT_G2)); }
+  if (ak) { const sibs = ids.filter(c => free(c) && ukOf.get(c) === ak);   // the child's brothers and sisters: older ones on the left, younger on the right
+    if (FT.fold.has(ak)) hide(ak, sibs);
+    else { const me = bk(anchor), older = sibs.filter(c => bk(c) < me).sort(ord(-1)), younger = sibs.filter(c => bk(c) >= me).sort(ord(1));
+      older.forEach(c => place(buildTree(c, -1), -1, 0, FT_G2)); younger.forEach(c => place(buildTree(c, 1), 1, 0, FT_G2)); } }
   [[Lp, -1], [Rp, 1]].forEach(([x, s]) => { if (!x) return;   // a parent's other partners and those children (the child's half-siblings)
     matesOf(x).filter(m => free(m)).forEach(m => { used.add(m); const mu = pos.get(x).u + FT_CW + FT_G1; place({ cells: [{ id: m, u: 0, row: 0 }] }, s, -1, FT_G1, { min: mu });
-      const k = ukey([x, m]), kids = ids.filter(c => free(c) && ukOf.get(c) === k).sort(byBirth);
-      if (kids.length) FT.fold.has(k) ? hide(k, kids) : place(packRow(kids.map(buildTree), FT_G2), s, 0, FT_G2, { min: pos.get(m).u - FT_CW }); });
-    const k = ukey([x]), solo = ids.filter(c => free(c) && ukOf.get(c) === k).sort(byBirth);
-    if (solo.length) FT.fold.has(k) ? hide(k, solo) : place(packRow(solo.map(buildTree), FT_G2), s, 0, FT_G2); });
+      const k = ukey([x, m]), kids = ids.filter(c => free(c) && ukOf.get(c) === k).sort(ord(s));
+      if (kids.length) FT.fold.has(k) ? hide(k, kids) : place(packRow(kids.map(c => buildTree(c, s)), FT_G2), s, 0, FT_G2, { min: pos.get(m).u - FT_CW }); });
+    const k = ukey([x]), solo = ids.filter(c => free(c) && ukOf.get(c) === k).sort(ord(s));
+    if (solo.length) FT.fold.has(k) ? hide(k, solo) : place(packRow(solo.map(c => buildTree(c, s)), FT_G2), s, 0, FT_G2); });
   /** x's brothers and sisters (with their families) beside x, then x's parents above, then up each parent's side. */
   function family(s, x, sibRow, lifted){
     const allP = parsOf(x), k0 = ukOf.get(x);
-    const full = ids.filter(c => c !== x && free(c) && k0 && ukOf.get(c) === k0).sort(byBirth);
-    const half = ids.filter(c => c !== x && free(c) && !full.includes(c) && parsOf(c).some(p => allP.includes(p))).sort(byBirth);
+    const full = ids.filter(c => c !== x && free(c) && k0 && ukOf.get(c) === k0).sort(ord(s));
+    const half = ids.filter(c => c !== x && free(c) && !full.includes(c) && parsOf(c).some(p => allP.includes(p))).sort(ord(s));
     let heads = [];
     if (k0 && FT.fold.has(k0)) hide(k0, [...full, ...half]);
-    else if (full.length || half.length) { const row = packRow([...full, ...half].map(buildTree), FT_G2);
+    else if (full.length || half.length) { const row = packRow([...full, ...half].map(c => buildTree(c, s)), FT_G2);
       const off = place(row, s, sibRow, x === Lp || x === Rp ? FT_G2 : FT_GC); heads = row.heads.map(h => h + off); }
     const ps = allP.filter(p => !pos.has(p) && !hid.has(p)).slice(0, 2); if (!ps.length) return;
     const father = ps.length === 2 ? (sex(ps[1]) === 'M' && sex(ps[0]) !== 'M' ? ps[1] : sex(ps[0]) === 'F' ? ps[1] : ps[0]) : ps[0];
@@ -11208,7 +11216,7 @@ function ftLayout(tree, anchor){
       const k = famKids(id).find(q => inT(q.id) && pos.has(q.id)); if (k) { pick = id; how = 'par'; nb = k.id; break; } }
     const np = nb && pos.get(nb), s = np?.s || 1, maxRow = Math.max(...[...pos.values()].map(v => v.row));
     const row = how === 'mate' ? np.row : how === 'kid' ? np.row + 1 : how === 'par' ? np.row - 1 : maxRow + 2;
-    place(buildTree(pick), s, row, how === 'mate' ? FT_G1 : FT_G2, { min: np?.u != null ? np.u : -Infinity });
+    place(buildTree(pick, s), s, row, how === 'mate' ? FT_G1 : FT_G2, { min: np?.u != null ? np.u : -Infinity });
   }
   // nodes, partner lines and parent units for drawing
   const walk = famWalk(anchor, tree), vis = ids.filter(id => pos.has(id)), visS = new Set(vis);

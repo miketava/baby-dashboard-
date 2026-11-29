@@ -8,6 +8,11 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v2.7.6 — 2026-11-29 · Baby Next · Apps Script v1.12
+
+- **Family tree — sibling order:** siblings (and children under a couple) read eldest → youngest left to right on both halves. Blocks are built outward from the centre, so on the left half they're laid youngest-first; the person on the child's line is still pulled to the end nearest the centre (e.g. *Suzanne · Louise · Jocelyne · Carole · Robert · Hélène* on the left, *Leon · Hartley · Murray · Marvin* on the right). The child's own siblings: older on the left, younger on the right. Ties (no birth date or order) keep the order they were entered in; unknown dates come after known ones.
+- Tests: reading order on both sides (79 family checks).
+
 ## v2.7.5 — 2026-11-29 · Baby Next · Apps Script v1.12
 
 - **The Undo / Edit snackbar moved to the top** (below the safe area on phones, 16 px from the top on wider screens), sliding down instead of up. It covered the bottom bar, the next Quick Log sheet and the family tree's person panel. A flick upward dismisses it (a pending “end” is saved, as when it times out).
