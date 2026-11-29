@@ -558,6 +558,15 @@ async def family_tree(b):
     over = await pg.evaluate("""(() => { const rs = [...document.querySelectorAll('#famSvg .ftn .card')].map(e => e.getBoundingClientRect()); let o = 0;
       rs.forEach((a, i) => rs.slice(i + 1).forEach(b => { if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) o++; })); return o; })()""")
     check(f'{lang}: no two cards overlap', over == 0, over)
+    sides = await pg.evaluate("""(() => { const N = FT.lay.nodeOf, x = id => N.get(id).cx, row = id => N.get(id).y / FT_ROW;
+      return { ben: x('ben') < 0, unk: x('unk') < 0, ana: x('ana') > 0, right: ['gma','gpa','gpa2','cla','dan','eve','hal','fay','gus','ivy','jo'].every(id => x(id) > 0),
+        gpRow: row('gma') === -2 && row('gpa') === -2, cla: row('cla') === -1 && Math.abs(x('cla') - x('ana')) < 3 * (FT_CW + FT_G2), eve: row('eve') === 0 }; })()""")
+    check(f'{lang}: one parent’s side on the left, the other’s on the right; grandparents above, aunt beside, cousin on the child’s row', all(sides.values()), sides)
+    thru = await pg.evaluate("""(() => { const cards = FT.lay.nodes.map(n => [n.x, n.y, n.x + FT_CW, n.y + FT_CH]); let bad = [];
+      document.querySelectorAll('#famSvg .ul').forEach(p => { const segs = [...p.getAttribute('d').matchAll(/M([-\\d.]+),([-\\d.]+) V([-\\d.]+)/g)];
+        segs.forEach(m => { const x = +m[1], y0 = Math.min(+m[2], +m[3]), y1 = Math.max(+m[2], +m[3]);
+          cards.forEach(c => { if (x > c[0] + 2 && x < c[2] - 2 && y0 < c[3] - 2 && y1 > c[1] + 2) bad.push(p.getAttribute('d')); }); }); }); return bad; })()""")
+    check(f'{lang}: no line runs through a card', not thru, thru[:2])
     rel = await pg.evaluate("['ana','gma','cla','eve','hal','gus','jo','gpa2','fay'].map(id => famRelation(id, 'kid'))")
     want = (['Mother (foster)', 'Grandmother', 'Aunt', 'Cousin', 'Uncle', 'Cousin', 'Cousin']) if lang == 'en' else None
     check(f'{lang}: relations to the child: foster mother, grandmother, aunt, cousin…', rel[0].startswith(('Mother', 'Mère')) and rel[1] in ('Grandmother', 'Grand-mère') and rel[2] in ('Aunt', 'Tante') and rel[3] in ('Cousin', 'Cousine'), rel)

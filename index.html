@@ -1699,7 +1699,7 @@ const NEXT_IMPORT = ['settings.v1', 'me.v1', 'reports.v3', 'filter.v1', 'ui.v2',
    1. CONSTANTS & DEFAULTS
    ════════════════════════════════════════════════════════════════════════════ */
 /** Dashboard version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '2.7.0';   // redesign branch (test site): 2.x; main stays 1.x
+const APP_VERSION = '2.7.1';   // redesign branch (test site): 2.x; main stays 1.x
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -1709,6 +1709,11 @@ const REQUIRED_SCRIPT = '1.12';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.7.1', date:'2026-11-28',
+    en:['Family tree: a new layout built around your child. One parent’s whole side is on the left and the other’s on the right; grandparents sit right above the parents, the parents’ brothers and sisters right beside them, and first cousins on your child’s row.',
+        'Further branches (great-aunts and uncles and their families) sit further out with more space, eldest first; a branch whose line has to reach back in is raised a row so its line passes over the top instead of through the tree. Someone with two partners sits between them, each family under its own couple.'],
+    fr:['Arbre familial : une nouvelle disposition autour de votre enfant. Tout le côté d’un parent est à gauche et celui de l’autre à droite; les grands-parents sont juste au-dessus des parents, les frères et sœurs des parents juste à côté, et les cousins germains sur la rangée de votre enfant.',
+        'Les branches plus éloignées (grands-oncles et grands-tantes et leurs familles) sont plus loin, avec plus d’espace, l’aîné en premier; une branche dont la ligne doit revenir vers le centre monte d’une rangée pour passer par-dessus au lieu de traverser l’arbre. Une personne avec deux conjoints est entre les deux, chaque famille sous son couple.'] },
   { v:'2.7.0', date:'2026-11-28', go:{ pane:'source', en:'Update the Apps Script (v1.12)', fr:'Mettre à jour l’Apps Script (v1.12)' },
     en:['New: Family tree 🌳. Two trees kept apart, Our family and Birth family, each in its own colours, with your child at the centre of both. Swipe or tap the big switch at the top: your child stays put while one tree slides out and the other slides in.',
         'Each tree is a big canvas: drag to move around, pinch to zoom (zoomed out, people become initials), double-tap to see it all. The mini-map in the corner shows where you are; ⌖ brings you back to your child. Colours fade the further someone is from your child.',
@@ -11060,102 +11065,142 @@ const FT = { tree: 'ours', mode: 'tree', sel: null, vt: {}, fold: new Set(), lay
 const FT_CW = 116, FT_CH = 58, FT_G1 = 14, FT_G2 = 30, FT_ROW = 138;
 const FT_FILL = [46, 34, 25, 18, 12, 8, 5], FT_LINE = [92, 72, 56, 44, 34, 26, 20];
 
-/* ── layout ───────────────────────────────────────────────────────── */
-/** Least-squares placement of blocks in order with minimum gaps (pool-adjacent-violators). */
-function ftPlace(want, widths, gap){
-  const n = want.length, off = []; let acc = 0;
-  for (let i = 0; i < n; i++) { off.push(acc); acc += widths[i] + gap; }
-  const pools = []; // {sum, cnt}
-  for (let i = 0; i < n; i++) { pools.push({ v: want[i] - off[i], c: 1 });
-    while (pools.length > 1 && pools[pools.length - 2].v > pools[pools.length - 1].v) { const b = pools.pop(), a = pools.pop(); pools.push({ v: (a.v * a.c + b.v * b.c) / (a.c + b.c), c: a.c + b.c }); } }
-  const out = []; pools.forEach(p => { for (let k = 0; k < p.c; k++) out.push(p.v + off[out.length]); });
-  return out;   // left x of each block
-}
+/* ── layout: the child at the centre, one parent's side to the left and the other's to the right ──
+   Close family hugs the centre: parents beside the child, grandparents right above them, the parents' siblings
+   next to them and their children (first cousins) on the child's row. Each further branch (great-aunts and
+   uncles and their families) sits further out with a wider gap; a branch whose line has to reach back in
+   (the inner grandparent's family) is lifted above what's already there, so its line runs over the top
+   instead of across. Siblings go eldest first, from the core outward. Everything is mirrored on the right. */
+const FT_GC = 64, FT_HALF = (FT_CW + FT_G1) / 2;
 function ftLayout(tree, anchor){
   const ix = famIndex(), inT = id => famInTree(ix.byId.get(id), tree);
   const ids = ix.people.filter(p => famInTree(p, tree)).map(p => p.id);
-  if (!ids.length) return { nodes: [], units: [], mates: [], bounds: { x0: 0, y0: 0, x1: FT_CW, y1: FT_CH } };
-  // generations: BFS from the child (parents above, partners level, children below); loose pieces after
-  const gen = new Map(), seen = []; const bfs = (start, g0) => { const q = [start]; gen.set(start, g0);
-    while (q.length) { const id = q.shift(), g = gen.get(id); seen.push(id);
-      const go = (to, dg) => { if (!inT(to) || gen.has(to)) return; gen.set(to, g + dg); q.push(to); };
-      famMates(id).forEach(m => go(m.id, 0)); famParents(id).forEach(p => go(p.id, -1)); famKids(id).forEach(k => go(k.id, 1)); } };
-  if (anchor && inT(anchor)) bfs(anchor, 0);
-  ids.forEach(id => { if (!gen.has(id)) bfs(id, 0); });
-  // the child's own line (ancestors) never folds away
-  const line = new Set([anchor]); { const st = [anchor]; while (st.length) famParents(st.pop()).forEach(p => { if (!line.has(p.id) && inT(p.id)) { line.add(p.id); st.push(p.id); } }); }
-  // parent units: the parents a child hangs from (two partners, or one); step-parents only if they're the partner of the parent
-  const unitOf = new Map(), units = new Map();
-  ids.forEach(c => { const ps = famParents(c).filter(p => inT(p.id));
-    let core = ps.filter(p => p.kind !== 'step').map(p => p.id), step = false;
-    if (core.length === 1) { const st = ps.find(p => p.kind === 'step' && famMates(core[0]).some(m => m.id === p.id)); if (st) { core.push(st.id); step = st.id; } }
-    if (!core.length && ps.length) core = ps.slice(0, 2).map(p => p.id);
-    if (!core.length) return; core = core.slice(0, 2).sort(); const key = core.join('|');
-    if (!units.has(key)) units.set(key, { key, members: core, kids: [] });
-    units.get(key).kids.push({ id: c, kind: (ps.find(p => p.id === core[0]) || ps[0]).kind, step }); unitOf.set(c, key); });
-  // folded branches: hide descendants of a folded unit (and their partners), except the child's own line
-  const hidden = new Set();
-  FT.fold.forEach(key => { const u = units.get(key); if (!u) return; const st = u.kids.map(k => k.id).filter(id => !line.has(id));
-    while (st.length) { const id = st.pop(); if (hidden.has(id) || line.has(id)) continue; hidden.add(id);
-      famKids(id).forEach(k => inT(k.id) && st.push(k.id)); famMates(id).forEach(m => { if (inT(m.id) && !famParents(m.id).some(p => inT(p.id) && !hidden.has(p.id))) st.push(m.id); }); } });
-  const vis = ids.filter(id => !hidden.has(id)), visS = new Set(vis);
-  // blocks: partners side by side on one generation row (someone with several partners sits in the middle)
-  const byGen = new Map(); vis.forEach(id => { const g = gen.get(id); if (!byGen.has(g)) byGen.set(g, []); byGen.get(g).push(id); });
-  const rank = new Map(seen.map((id, i) => [id, i])), blockOf = new Map(), blocks = [];
-  [...byGen.keys()].sort((a, b) => a - b).forEach(g => {
-    const row = byGen.get(g).sort((a, b) => rank.get(a) - rank.get(b)), done = new Set();
-    row.forEach(id => { if (done.has(id)) return;
-      const comp = [], st = [id]; while (st.length) { const x = st.pop(); if (done.has(x)) continue; done.add(x); comp.push(x); famMates(x).forEach(m => { if (visS.has(m.id) && gen.get(m.id) === g && !done.has(m.id)) st.push(m.id); }); }
-      const hub = comp.slice().sort((a, b) => famMates(b).length - famMates(a).length || rank.get(a) - rank.get(b))[0];
-      const arr = [hub], placed = new Set([hub]); let right = true;
-      const q = [hub]; while (q.length) { const x = q.shift();
-        famMates(x).map(m => m.id).filter(m => comp.includes(m) && !placed.has(m)).forEach(m => { placed.add(m); q.push(m);
-          const at = arr.indexOf(x); if (x === hub) { if (right) arr.push(m); else arr.unshift(m); right = !right; } else if (at === 0) arr.unshift(m); else arr.push(m); }); }
-      comp.forEach(m => { if (!placed.has(m)) arr.push(m); });
-      const b = { g, ids: arr, x: 0, w: arr.length * FT_CW + (arr.length - 1) * FT_G1 }; blocks.push(b); arr.forEach(m => blockOf.set(m, b)); }); });
-  const gens = [...new Set(blocks.map(b => b.g))].sort((a, b) => a - b), rows = gens.map(g => blocks.filter(b => b.g === g));
-  // order: barycentre sweeps on the parents above / children below
-  const pos = new Map(), renumber = () => rows.forEach(r => { let i = 0; r.forEach(b => b.ids.forEach(id => pos.set(id, i++))); });
-  const sortRow = (r, val) => { const v = new Map(r.map((b, i) => { const xs = b.ids.flatMap(val).filter(x => x != null); return [b, xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null]; }));
-    let last = 0; const keyed = r.map((b, i) => { let k = v.get(b); if (k == null) k = last; else last = k; return [b, k, i]; });
-    keyed.sort((a, b) => a[1] - b[1] || a[2] - b[2]); r.splice(0, r.length, ...keyed.map(k => k[0])); };
-  renumber();
-  for (let it = 0; it < 8; it++) {
-    for (let i = 1; i < rows.length; i++) { sortRow(rows[i], id => famParents(id).filter(p => visS.has(p.id) && gen.get(p.id) === gens[i - 1]).map(p => pos.get(p.id))); renumber(); }
-    for (let i = rows.length - 2; i >= 0; i--) { sortRow(rows[i], id => famKids(id).filter(k => visS.has(k.id) && gen.get(k.id) === gens[i + 1]).map(k => pos.get(k.id))); renumber(); }
+  if (!ids.length || !anchor || !inT(anchor)) return { nodes: [], units: [], mates: [], nodeOf: new Map(), bounds: { x0: 0, y0: 0, x1: FT_CW, y1: FT_CH } };
+  const P = id => ix.byId.get(id), sex = id => P(id)?.sex;
+  const bk = id => { const p = P(id), o = p.order === '' || p.order == null ? 99 : Number(p.order) || 99; return (String(p.born || '').trim() || '9999') + '|' + String(o).padStart(3, '0'); };
+  const byBirth = (a, b) => bk(a) < bk(b) ? -1 : bk(a) > bk(b) ? 1 : 0;
+  const parsOf = id => { const ps = famParents(id).filter(p => inT(p.id)), core = ps.filter(p => p.kind !== 'step'); return (core.length ? core : ps).map(p => p.id); };
+  const matesOf = id => famMates(id).filter(m => inT(m.id)).map(m => m.id);
+  const ukey = a => a.slice().sort().join('|');
+  /** The parents a child hangs from: its birth/adoptive/foster parents, or one of them plus that parent's partner when they're the step-parent. */
+  const unitKeyOf = c => { const ps = famParents(c).filter(p => inT(p.id)); let core = ps.filter(p => p.kind !== 'step').map(p => p.id);
+    if (core.length === 1) { const st = ps.find(p => p.kind === 'step' && famMates(core[0]).some(m => m.id === p.id)); if (st) core.push(st.id); }
+    if (!core.length) core = ps.slice(0, 2).map(p => p.id); return core.length ? ukey(core.slice(0, 2)) : ''; };
+  const ukOf = new Map(ids.map(c => [c, unitKeyOf(c)]));
+  const line = new Set([anchor]); { const st = [anchor]; while (st.length) parsOf(st.pop()).forEach(p => { if (!line.has(p)) { line.add(p); st.push(p); } }); }
+  const used = new Set(), pos = new Map(), hid = new Set(), hiddenKids = new Map();
+  const occ = { '-1': new Map(), '1': new Map() };
+  const free = id => !used.has(id) && !hid.has(id);
+  const hide = (key, kids) => { hiddenKids.set(key, (hiddenKids.get(key) || 0) + kids.length);
+    const st = [...kids]; while (st.length) { const id = st.pop(); if (line.has(id) || hid.has(id) || used.has(id)) continue; hid.add(id);
+      famKids(id).forEach(k => inT(k.id) && st.push(k.id)); matesOf(id).forEach(m => { if (!parsOf(m).some(p => !hid.has(p))) st.push(m); }); } };
+  // blocks: cells { id, u, row } in outward coordinates (u = card centre, growing away from the child)
+  const prof = cells => { const m = new Map(); cells.forEach(c => { const a = c.u - FT_CW / 2, b = c.u + FT_CW / 2, r = m.get(c.row); m.set(c.row, r ? [Math.min(r[0], a), Math.max(r[1], b)] : [a, b]); }); return m; };
+  const need = (A, B, gap) => { let o = -Infinity; B.forEach(([lo], r) => { const a = A.get(r); if (a) o = Math.max(o, a[1] + gap - lo); }); return o; };
+  const shift = (cells, du, dr = 0) => cells.map(c => ({ ...c, u: c.u + du, row: c.row + dr }));
+  function packRow(blocks, gap){
+    let acc = [], heads = [];
+    blocks.forEach(b => { let off = 0;
+      if (acc.length) { const A = prof(acc), B = prof(b.cells); off = need(A, B, gap);
+        if (!isFinite(off)) off = Math.max(...[...A.values()].map(v => v[1])) + gap - Math.min(...[...B.values()].map(v => v[0])); }
+      acc = acc.concat(shift(b.cells, off)); heads.push(b.pu + off); });
+    return { cells: acc, heads };
   }
-  // x: pack, then pull blocks under their parents / over their children, a few rounds
-  const X = new Map(), setX = b => b.ids.forEach((id, j) => X.set(id, b.x + j * (FT_CW + FT_G1) + FT_CW / 2));
-  rows.forEach(r => { let x = 0; r.forEach(b => { b.x = x; x += b.w + FT_G2; setX(b); }); });
-  const unitX = u => { const xs = u.members.filter(m => X.has(m)).map(m => X.get(m)); return xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null; };
-  const settle = (r, centreOf) => { const want = r.map(b => { const c = centreOf(b); return (c == null ? b.x + b.w / 2 : c) - b.w / 2; });
-    ftPlace(want, r.map(b => b.w), FT_G2).forEach((x, i) => { r[i].x = x; setX(r[i]); }); };
-  const fromAbove = b => { const cs = b.ids.map(id => unitOf.get(id)).filter(k => k && units.get(k).members.some(m => visS.has(m))).map(k => unitX(units.get(k))).filter(x => x != null);
-    if (!cs.length) return null; const own = b.ids.filter(id => unitOf.has(id)).map(id => X.get(id)), mine = own.reduce((s, x) => s + x, 0) / own.length, theirs = cs.reduce((s, x) => s + x, 0) / cs.length;
-    return b.x + b.w / 2 + (theirs - mine); };
-  const fromBelow = b => { const us = [...units.values()].filter(u => u.members.some(m => b.ids.includes(m))), xs = [];
-    us.forEach(u => { const k = u.kids.filter(c => visS.has(c.id)).map(c => X.get(c.id)); if (k.length) xs.push([(Math.min(...k) + Math.max(...k)) / 2, unitX(u)]); });
-    if (!xs.length) return null; const d = xs.reduce((s, [kc, ux]) => s + (kc - ux), 0) / xs.length; return b.x + b.w / 2 + d; };
-  for (let it = 0; it < 6; it++) {
-    for (let i = 1; i < rows.length; i++) settle(rows[i], fromAbove);
-    for (let i = rows.length - 2; i >= 0; i--) settle(rows[i], fromBelow);
+  /** A person with their partners side by side and everyone below them. */
+  function buildTree(id){
+    used.add(id); const cells = [{ id, u: 0, row: 0 }];
+    // partners: one beside them; with two or more, the first (an ex, or the earliest) on the inner side and the next on the outer side
+    const kindRank = k => /divorced|separated|widowed/.test(k) ? 0 : 1, start = m => String(famMates(id).find(x => x.id === m)?.l.start || '9999');
+    const ms = matesOf(id).filter(m => free(m)).sort((a, b) => kindRank(famMates(id).find(x => x.id === a).kind) - kindRank(famMates(id).find(x => x.id === b).kind) || (start(a) < start(b) ? -1 : 1));
+    const D = FT_CW + FT_G1, slot = i => ms.length === 1 ? D : i === 0 ? -D : i * D;
+    ms.forEach((m, i) => { used.add(m); cells.push({ id: m, u: slot(i), row: 0 }); });
+    const groups = [[[id], 0], ...ms.map((m, i) => [[id, m], Math.abs(slot(i)) === D ? slot(i) / 2 : slot(i)])];
+    let below = [];
+    groups.forEach(([members, want]) => { const k = ukey(members), kids = ids.filter(c => free(c) && ukOf.get(c) === k).sort(byBirth); if (!kids.length) return;
+      if (FT.fold.has(k)) { hide(k, kids); return; }
+      const g = packRow(kids.map(buildTree), FT_G2), mid = (Math.min(...g.heads) + Math.max(...g.heads)) / 2;
+      let off = want - mid; if (below.length) { const o = need(prof(below), prof(shift(g.cells, 0, 1)), FT_G2); if (isFinite(o)) off = Math.max(off, o); }
+      below = below.concat(shift(g.cells, off, 1)); });
+    return { cells: cells.concat(below), pu: 0 };
   }
-  for (let i = 1; i < rows.length; i++) settle(rows[i], fromAbove);
-  // nodes, units and partner lines
-  const g0 = gens[0], walk = famWalk(anchor, tree), Y = id => (gen.get(id) - g0) * FT_ROW;
-  const nodes = vis.map(id => ({ id, p: ix.byId.get(id), x: X.get(id) - FT_CW / 2, y: Y(id), cx: X.get(id), steps: walk.get(id)?.steps ?? 7 }));
+  /** Put a block on one side at a row: as close in as it fits (and no closer than `min`), or where it's wanted if that's further out. */
+  function place(block, s, row, gap, { want = -Infinity, min = -Infinity } = {}){
+    const o = occ[s]; let off = Math.max(want, min);
+    prof(block.cells).forEach(([lo], r) => { const R = row + r; off = Math.max(off, (o.has(R) ? o.get(R) + gap : -FT_CW / 2) - lo); });
+    block.cells.forEach(c => { const R = row + c.row, u = c.u + off; pos.set(c.id, { s, u, row: R }); used.add(c.id); o.set(R, Math.max(o.get(R) ?? -Infinity, u + FT_CW / 2)); });
+    return off;
+  }
+  // the child and its parents
+  pos.set(anchor, { cx: 0, row: 0 }); used.add(anchor); occ['-1'].set(0, -FT_G1 / 2); occ['1'].set(0, -FT_G1 / 2);
+  const pars = parsOf(anchor).slice(0, 2); let Lp = null, Rp = null;
+  if (pars.length === 2) [Lp, Rp] = sex(pars[0]) === 'F' || sex(pars[1]) === 'M' ? [pars[1], pars[0]] : pars;
+  else if (pars.length === 1) sex(pars[0]) === 'F' ? Rp = pars[0] : Lp = pars[0];
+  if (Lp) place({ cells: [{ id: Lp, u: 0, row: 0 }] }, -1, -1, 0);
+  if (Rp) place({ cells: [{ id: Rp, u: 0, row: 0 }] }, 1, -1, 0);
+  const ak = ukOf.get(anchor);
+  if (ak) { const sibs = ids.filter(c => free(c) && ukOf.get(c) === ak).sort(byBirth);   // the child's brothers and sisters, either side of it
+    if (FT.fold.has(ak)) hide(ak, sibs); else sibs.forEach((c, i) => place(buildTree(c), i % 2 ? 1 : -1, 0, FT_G2)); }
+  [[Lp, -1], [Rp, 1]].forEach(([x, s]) => { if (!x) return;   // a parent's other partners and those children (the child's half-siblings)
+    matesOf(x).filter(m => free(m)).forEach(m => { used.add(m); const mu = pos.get(x).u + FT_CW + FT_G1; place({ cells: [{ id: m, u: 0, row: 0 }] }, s, -1, FT_G1, { min: mu });
+      const k = ukey([x, m]), kids = ids.filter(c => free(c) && ukOf.get(c) === k).sort(byBirth);
+      if (kids.length) FT.fold.has(k) ? hide(k, kids) : place(packRow(kids.map(buildTree), FT_G2), s, 0, FT_G2, { min: pos.get(m).u - FT_CW }); });
+    const k = ukey([x]), solo = ids.filter(c => free(c) && ukOf.get(c) === k).sort(byBirth);
+    if (solo.length) FT.fold.has(k) ? hide(k, solo) : place(packRow(solo.map(buildTree), FT_G2), s, 0, FT_G2); });
+  /** x's brothers and sisters (with their families) beside x, then x's parents above, then up each parent's side. */
+  function family(s, x, sibRow, lifted){
+    const allP = parsOf(x), k0 = ukOf.get(x);
+    const full = ids.filter(c => c !== x && free(c) && k0 && ukOf.get(c) === k0).sort(byBirth);
+    const half = ids.filter(c => c !== x && free(c) && !full.includes(c) && parsOf(c).some(p => allP.includes(p))).sort(byBirth);
+    let heads = [];
+    if (k0 && FT.fold.has(k0)) hide(k0, [...full, ...half]);
+    else if (full.length || half.length) { const row = packRow([...full, ...half].map(buildTree), FT_G2);
+      const off = place(row, s, sibRow, x === Lp || x === Rp ? FT_G2 : FT_GC); heads = row.heads.map(h => h + off); }
+    const ps = allP.filter(p => !pos.has(p) && !hid.has(p)).slice(0, 2); if (!ps.length) return;
+    const father = ps.length === 2 ? (sex(ps[1]) === 'M' && sex(ps[0]) !== 'M' ? ps[1] : sex(ps[0]) === 'F' ? ps[1] : ps[0]) : ps[0];
+    const mother = ps.find(p => p !== father) || null, outer = mother && s > 0 ? mother : father, inner = outer === father ? mother : father;
+    const cells = inner ? [{ id: inner, u: 0, row: 0 }, { id: outer, u: FT_CW + FT_G1, row: 0 }] : [{ id: outer, u: 0, row: 0 }];
+    [outer, inner].filter(Boolean).forEach(q => matesOf(q).filter(m => free(m) && m !== inner && m !== outer).forEach(m => { used.add(m); cells.push({ id: m, u: cells[cells.length - 1].u + FT_CW + FT_G1, row: 0 }); }));
+    const xu = pos.get(x).u, span = lifted ? heads : [xu, ...heads], mid = inner ? (FT_CW + FT_G1) / 2 : 0;
+    const want = span.length ? (Math.min(...span) + Math.max(...span)) / 2 - mid : xu;
+    place({ cells }, s, sibRow - 1, FT_G2, { want, min: lifted && !heads.length ? xu : lifted ? -Infinity : xu });
+    family(s, outer, sibRow - 1, false);
+    if (inner) family(s, inner, Math.min(...occ[s].keys()), true);
+  }
+  if (Lp) family(-1, Lp, -1, false);
+  if (Rp) family(1, Rp, -1, false);
+  // anyone not reached that way (in-laws' families, loose people): next to whoever they're linked to
+  for (let guard = 0; guard < 400; guard++) {
+    const rest = ids.filter(id => free(id) && !pos.has(id)); if (!rest.length) break;
+    let pick = rest[0], how = 'loose', nb = null;
+    for (const id of rest) { const m = matesOf(id).find(q => pos.has(q)); if (m) { pick = id; how = 'mate'; nb = m; break; }
+      const p = famParents(id).find(q => inT(q.id) && pos.has(q.id)); if (p) { pick = id; how = 'kid'; nb = p.id; break; }
+      const k = famKids(id).find(q => inT(q.id) && pos.has(q.id)); if (k) { pick = id; how = 'par'; nb = k.id; break; } }
+    const np = nb && pos.get(nb), s = np?.s || 1, maxRow = Math.max(...[...pos.values()].map(v => v.row));
+    const row = how === 'mate' ? np.row : how === 'kid' ? np.row + 1 : how === 'par' ? np.row - 1 : maxRow + 2;
+    place(buildTree(pick), s, row, how === 'mate' ? FT_G1 : FT_G2, { min: np?.u != null ? np.u : -Infinity });
+  }
+  // nodes, partner lines and parent units for drawing
+  const walk = famWalk(anchor, tree), vis = ids.filter(id => pos.has(id)), visS = new Set(vis);
+  const nodes = vis.map(id => { const q = pos.get(id), cx = q.cx ?? q.s * (FT_HALF + q.u); return { id, p: P(id), cx, x: cx - FT_CW / 2, y: q.row * FT_ROW, steps: walk.get(id)?.steps ?? 7 }; });
   const nodeOf = new Map(nodes.map(n => [n.id, n]));
-  const mates = []; const seenM = new Set();
-  vis.forEach(id => famMates(id).forEach(m => { const k = [id, m.id].sort().join('|'); if (seenM.has(k) || !visS.has(m.id)) return; seenM.add(k);
-    const a = nodeOf.get(id), b = nodeOf.get(m.id); if (!a || !b) return; const [l, r] = a.cx < b.cx ? [a, b] : [b, a];
-    const adj = a.y === b.y && Math.abs(r.cx - l.cx) < FT_CW + FT_G1 + 2; mates.push({ l, r, kind: m.kind, adj, steps: Math.min(l.steps, r.steps) }); }));
-  const uList = [...units.values()].map(u => { const ms = u.members.map(m => nodeOf.get(m)).filter(Boolean); if (!ms.length) return null;
+  const mates = [], seenM = new Set();
+  vis.forEach(id => famMates(id).forEach(m => { const k = ukey([id, m.id]); if (seenM.has(k) || !visS.has(m.id)) return; seenM.add(k);
+    const a = nodeOf.get(id), b = nodeOf.get(m.id), [l, r] = a.cx < b.cx ? [a, b] : [b, a];
+    mates.push({ l, r, kind: m.kind, adj: a.y === b.y && Math.abs(r.cx - l.cx) < FT_CW + FT_G1 + 2, steps: Math.min(l.steps, r.steps) }); }));
+  const units = new Map();
+  vis.forEach(c => { const k = ukOf.get(c); if (!k) return; const ms = k.split('|'); if (!ms.every(m => visS.has(m))) return;
+    if (!units.has(k)) units.set(k, { key: k, members: ms, kids: [] });
+    const ps = famParents(c), st = ps.find(p => p.kind === 'step' && ms.includes(p.id));
+    units.get(k).kids.push({ id: c, kind: (ps.find(p => p.id === ms[0]) || ps[0])?.kind || 'bio', step: st ? st.id : false }); });
+  hiddenKids.forEach((n, k) => { const ms = k.split('|'); if (!units.has(k) && ms.every(m => visS.has(m))) units.set(k, { key: k, members: ms, kids: [] }); });
+  const uList = [...units.values()].map(u => { const ms = u.members.map(m => nodeOf.get(m));
     const kids = u.kids.map(k => ({ ...k, n: nodeOf.get(k.id) })).filter(k => k.n);
-    const folded = FT.fold.has(u.key), hiddenN = folded ? u.kids.filter(k => hidden.has(k.id)).length : 0;
-    const two = ms.length === 2 && ms[0].y === ms[1].y;
-    const sx = two ? (ms[0].cx + ms[1].cx) / 2 : ms[0].cx, sy = two ? ms[0].y + FT_CH / 2 : ms[0].y + FT_CH;
-    return { key: u.key, ms, kids, sx, sy, by: Math.max(...ms.map(m => m.y)) + FT_CH + (FT_ROW - FT_CH) / 2, folded, hiddenN, onLine: u.kids.some(k => line.has(k.id)),
-      steps: Math.min(...ms.map(m => m.steps)) }; }).filter(Boolean);
+    const two = ms.length === 2 && ms[0].y === ms[1].y, adj = two && Math.abs(ms[0].cx - ms[1].cx) < FT_CW + FT_G1 + 2;
+    let sx, sy;
+    if (adj) { sx = (ms[0].cx + ms[1].cx) / 2; sy = ms[0].y + FT_CH / 2; }
+    else { const src = ms.length === 2 ? ms.slice().sort((a, b) => famMates(a.id).length - famMates(b.id).length)[0] : ms[0]; sx = src.cx; sy = src.y + FT_CH; }
+    return { key: u.key, ms, kids, sx, sy, by: Math.max(...ms.map(m => m.y)) + FT_CH + (FT_ROW - FT_CH) / 2, folded: FT.fold.has(u.key), hiddenN: hiddenKids.get(u.key) || 0,
+      onLine: kids.length > 0 && kids.every(k => line.has(k.id)), steps: Math.min(...ms.map(m => m.steps)) }; });
   const xs = nodes.map(n => n.x), ys = nodes.map(n => n.y);
   return { nodes, units: uList, mates, nodeOf, bounds: { x0: Math.min(...xs) - 40, y0: Math.min(...ys) - 40, x1: Math.max(...xs) + FT_CW + 40, y1: Math.max(...ys) + FT_CH + 60 } };
 }

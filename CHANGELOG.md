@@ -8,6 +8,17 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v2.7.1 — 2026-11-28 · Baby Next · Apps Script v1.12
+
+- **Family tree layout rebuilt around the child** (replaces the generic layered layout, which crossed lines and scattered siblings):
+  - The child at the centre; one parent (father, or the first) on the left and the other on the right, each side laid out outward and mirrored. Everything on a parent's side stays on that half.
+  - Close family hugs the centre: grandparents directly above the parents (the inner grandparent never further in than the parent), the parents' siblings beside them (gap 30 px), their children — the first cousins — on the child's row; the child's own siblings either side of it; a parent's other partners and those children next to that parent.
+  - Each ancestor couple: the outer partner (father on the left, mother on the right) has their siblings right next to them and their own parents above; the inner partner's family is placed beyond everything already on that side, raised to the top row, so the line from their parents runs above the tree and drops straight down. Branches are separated by 64 px.
+  - Siblings eldest first from the core outward (birth date, then the *order among siblings* field). Someone with two partners sits between them (an ex or the earliest on the inner side), each couple's children under it; a third partner gets an arc.
+  - Blocks are packed by row contours, so the tree breathes without overlapping; anyone the structure doesn't reach (an in-law's relatives, loose people) is placed next to whoever they're linked to.
+- Fix: kid groups of a second partnership could overlap the first's.
+- Tests: sides (left/right), grandparents' row, aunt beside the parent, cousin on the child's row, no vertical line through a card (53 family checks).
+
 ## v2.7.0 — 2026-11-28 · Baby Next · Apps Script v1.12 (V8: family trees)
 
 - **Family tree 🌳** (new section, module `familyTree`, on by default; under Placement for the placement path, Just for fun otherwise). Spec: `docs/V8-spec-family-tree.md`.

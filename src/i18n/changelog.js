@@ -1,6 +1,11 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.7.1', date:'2026-11-28',
+    en:['Family tree: a new layout built around your child. One parent’s whole side is on the left and the other’s on the right; grandparents sit right above the parents, the parents’ brothers and sisters right beside them, and first cousins on your child’s row.',
+        'Further branches (great-aunts and uncles and their families) sit further out with more space, eldest first; a branch whose line has to reach back in is raised a row so its line passes over the top instead of through the tree. Someone with two partners sits between them, each family under its own couple.'],
+    fr:['Arbre familial : une nouvelle disposition autour de votre enfant. Tout le côté d’un parent est à gauche et celui de l’autre à droite; les grands-parents sont juste au-dessus des parents, les frères et sœurs des parents juste à côté, et les cousins germains sur la rangée de votre enfant.',
+        'Les branches plus éloignées (grands-oncles et grands-tantes et leurs familles) sont plus loin, avec plus d’espace, l’aîné en premier; une branche dont la ligne doit revenir vers le centre monte d’une rangée pour passer par-dessus au lieu de traverser l’arbre. Une personne avec deux conjoints est entre les deux, chaque famille sous son couple.'] },
   { v:'2.7.0', date:'2026-11-28', go:{ pane:'source', en:'Update the Apps Script (v1.12)', fr:'Mettre à jour l’Apps Script (v1.12)' },
     en:['New: Family tree 🌳. Two trees kept apart, Our family and Birth family, each in its own colours, with your child at the centre of both. Swipe or tap the big switch at the top: your child stays put while one tree slides out and the other slides in.',
         'Each tree is a big canvas: drag to move around, pinch to zoom (zoomed out, people become initials), double-tap to see it all. The mini-map in the corner shows where you are; ⌖ brings you back to your child. Colours fade the further someone is from your child.',
