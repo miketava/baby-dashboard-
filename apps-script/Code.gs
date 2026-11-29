@@ -364,7 +364,7 @@ function selfUpdate_(files) {
       UrlFetchApp.fetch('https://ntfy.sh/' + NTFY_TOPIC, { method: 'post', payload: 'The dashboard script was updated to v' + ver + '.', headers: { Title: 'Baby dashboard', Tags: 'gear' }, muteHttpExceptions: true });
     return { ok: true, version: ver, versionNumber: v.versionNumber };
   } catch (err) {
-    return { ok: false, error: String(err.message || err) + (/disabled|has not been used|SERVICE_DISABLED/i.test(String(err)) ? ' (switch on the Google Apps Script API at script.google.com/home/usersettings)'
+    return { ok: false, error: String(err.message || err) + (/has not been used in project|SERVICE_DISABLED/i.test(String(err)) ? ' (the API must also be enabled in this script’s Google Cloud project: open that link as the script’s owner and click Enable; if the project can’t be opened, update by hand)' : /disabled/i.test(String(err)) ? ' (switch on the Google Apps Script API at script.google.com/home/usersettings)'
       : /insufficient authentication scopes/i.test(String(err)) ? ' (the deployed version predates the manifest: deploy a new version by hand once, then one-tap updates work)' : '') };
   }
 }
@@ -395,7 +395,7 @@ function diagnose() {
         runs = 'script v' + (m ? m[1] : '?') + (man && /script\.projects/.test(man.source) ? ', manifest OK' : ', NO one-tap manifest in that version'); } catch (err) { runs = 'could not read: ' + err.message; } }
       log('  · ' + (web ? web.webApp.url : '(not a web app)') + ' → version ' + (n || 'HEAD') + ': ' + runs + (d.deploymentConfig && d.deploymentConfig.description ? ' (“' + d.deploymentConfig.description + '”)' : ''));
     });
-  } catch (err) { log('Apps Script API: ' + err.message + (/disabled|has not been used|SERVICE_DISABLED/i.test(String(err)) ? ' → switch it on at script.google.com/home/usersettings' : '')); }
+  } catch (err) { log('Apps Script API: ' + err.message + (/has not been used in project|SERVICE_DISABLED/i.test(String(err)) ? '\n  → The API must also be enabled in this script’s own Google Cloud project (the number above). Open the link in that message while signed in as the script’s owner and click Enable. If Google says you can’t open that project, one-tap updates aren’t available for this script: update by hand (Copy script → paste → Deploy → Manage deployments → ✏️ → New version).' : /disabled/i.test(String(err)) ? ' → switch it on at script.google.com/home/usersettings' : '')); }
   Logger.log(out.join('\n'));
   return out.join('\n');
 }

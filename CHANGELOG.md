@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v1.47.1 — 2026-11-28 · Apps Script v1.10 (message wording only)
+
+- **One-tap updates and "Apps Script API has not been used in project …":** the script and `diagnose` used to say "switch it on at script.google.com/home/usersettings", which doesn't help when that setting is already on. The API must *also* be enabled in the script's own (hidden, default) Google Cloud project. The messages now say so: open the link in Google's message while signed in as the script's owner and click **Enable**; if Google won't open that project, one-tap updates aren't available for that script and updates are done by hand. The Setup guide's one-tap section is marked *advanced, not available for every script*.
+
 ## v1.47.0 — 2026-11-28 · **Apps Script v1.10** (update it for translations)
 
 - **🌐 Notes in the app's language.** Notes are typed in one language; with the app in the other, they show translated, English ⇄ French, by Google Translate through the family's own Apps Script (`LanguageApp`, no key or account needed).

@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'1.47.1', date:'2026-11-28',
+    en:['One-tap script updates: when Google says the Apps Script API “has not been used in project …”, the messages (and diagnose) now explain the real cause: the API must also be enabled in the script’s own Cloud project, which often can’t be opened. In that case, keep updating by hand. The Setup guide says so.'],
+    fr:['Mises à jour du script en un geste : quand Google dit que l’API Apps Script « has not been used in project … », les messages (et diagnose) expliquent maintenant la vraie cause : l’API doit aussi être activée dans le projet Cloud propre au script, souvent inaccessible. Dans ce cas, continuez à mettre à jour à la main. Le guide le précise.'] },
   { v:'1.47.0', date:'2026-11-28',
     en:['🌐 Notes in the app’s language: with the app in English, notes typed in French show translated, and the other way round (Google Translate, through your own Apps Script). Each note is translated once and kept in the Sheet’s new Translations tab, so both phones show the same text. A 🌐 marks a translated note; hover or press and hold it for the original.',
         'Reports (Doctor visit and the period report) use the translated notes with a footnote saying so; Original notes switches back. In the Doctor visit summary, questions typed in the other language get a 🌐 Translate button (check the result before printing).',

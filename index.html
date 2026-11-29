@@ -1298,7 +1298,7 @@ main{overflow-x:clip}
    1. CONSTANTS & DEFAULTS
    ════════════════════════════════════════════════════════════════════════════ */
 /** Dashboard version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '1.47.0';
+const APP_VERSION = '1.47.1';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -1308,6 +1308,9 @@ const REQUIRED_SCRIPT = '1.10';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'1.47.1', date:'2026-11-28',
+    en:['One-tap script updates: when Google says the Apps Script API “has not been used in project …”, the messages (and diagnose) now explain the real cause: the API must also be enabled in the script’s own Cloud project, which often can’t be opened. In that case, keep updating by hand. The Setup guide says so.'],
+    fr:['Mises à jour du script en un geste : quand Google dit que l’API Apps Script « has not been used in project … », les messages (et diagnose) expliquent maintenant la vraie cause : l’API doit aussi être activée dans le projet Cloud propre au script, souvent inaccessible. Dans ce cas, continuez à mettre à jour à la main. Le guide le précise.'] },
   { v:'1.47.0', date:'2026-11-28',
     en:['🌐 Notes in the app’s language: with the app in English, notes typed in French show translated, and the other way round (Google Translate, through your own Apps Script). Each note is translated once and kept in the Sheet’s new Translations tab, so both phones show the same text. A 🌐 marks a translated note; hover or press and hold it for the original.',
         'Reports (Doctor visit and the period report) use the translated notes with a footnote saying so; Original notes switches back. In the Doctor visit summary, questions typed in the other language get a 🌐 Translate button (check the result before printing).',
@@ -2521,7 +2524,7 @@ function selfUpdate_(files) {
       UrlFetchApp.fetch('https://ntfy.sh/' + NTFY_TOPIC, { method: 'post', payload: 'The dashboard script was updated to v' + ver + '.', headers: { Title: 'Baby dashboard', Tags: 'gear' }, muteHttpExceptions: true });
     return { ok: true, version: ver, versionNumber: v.versionNumber };
   } catch (err) {
-    return { ok: false, error: String(err.message || err) + (/disabled|has not been used|SERVICE_DISABLED/i.test(String(err)) ? ' (switch on the Google Apps Script API at script.google.com/home/usersettings)'
+    return { ok: false, error: String(err.message || err) + (/has not been used in project|SERVICE_DISABLED/i.test(String(err)) ? ' (the API must also be enabled in this script’s Google Cloud project: open that link as the script’s owner and click Enable; if the project can’t be opened, update by hand)' : /disabled/i.test(String(err)) ? ' (switch on the Google Apps Script API at script.google.com/home/usersettings)'
       : /insufficient authentication scopes/i.test(String(err)) ? ' (the deployed version predates the manifest: deploy a new version by hand once, then one-tap updates work)' : '') };
   }
 }
@@ -2552,7 +2555,7 @@ function diagnose() {
         runs = 'script v' + (m ? m[1] : '?') + (man && /script\\.projects/.test(man.source) ? ', manifest OK' : ', NO one-tap manifest in that version'); } catch (err) { runs = 'could not read: ' + err.message; } }
       log('  · ' + (web ? web.webApp.url : '(not a web app)') + ' → version ' + (n || 'HEAD') + ': ' + runs + (d.deploymentConfig && d.deploymentConfig.description ? ' (“' + d.deploymentConfig.description + '”)' : ''));
     });
-  } catch (err) { log('Apps Script API: ' + err.message + (/disabled|has not been used|SERVICE_DISABLED/i.test(String(err)) ? ' → switch it on at script.google.com/home/usersettings' : '')); }
+  } catch (err) { log('Apps Script API: ' + err.message + (/has not been used in project|SERVICE_DISABLED/i.test(String(err)) ? '\\n  → The API must also be enabled in this script’s own Google Cloud project (the number above). Open the link in that message while signed in as the script’s owner and click Enable. If Google says you can’t open that project, one-tap updates aren’t available for this script: update by hand (Copy script → paste → Deploy → Manage deployments → ✏️ → New version).' : /disabled/i.test(String(err)) ? ' → switch it on at script.google.com/home/usersettings' : '')); }
   Logger.log(out.join('\\n'));
   return out.join('\\n');
 }
@@ -9562,7 +9565,7 @@ function renderSettings(){
     <pre class="code" id="scriptCode">${esc(APPS_SCRIPT)}</pre>
     <p class="hint"><b>doGet</b> reads the tab; <b>doPost</b> appends a row (or fills in End Time on the latest open row of that category, for “End Nap”). Both check the secret. “Anyone” means anyone <i>with the link and the secret</i>. If you add new columns later, the dashboard picks them up automatically.</p>
     <h4>${L('One-tap script updates (optional)', 'Mises à jour du script en un geste (facultatif)')}</h4>
-    <p class="hint" style="margin-top:0">${L('Lets <b>Update script</b> (Data source) install new script versions for you, so you don’t paste and redeploy. Done once, in Apps Script:', 'Permet à <b>Mettre le script à jour</b> (Source de données) d’installer les nouvelles versions pour vous, sans coller ni redéployer. À faire une fois, dans Apps Script :')}</p>
+    <p class="hint" style="margin-top:0">${L('<b>Advanced, and not available for every script:</b> Google also requires the Apps Script API to be enabled in the script’s own Cloud project, which you often can’t open. If <span class="mono">diagnose</span> says the API “has not been used in project …”, keep updating by hand. Lets <b>Update script</b> (Data source) install new script versions for you, so you don’t paste and redeploy. Done once, in Apps Script:', 'Permet à <b>Mettre le script à jour</b> (Source de données) d’installer les nouvelles versions pour vous, sans coller ni redéployer. À faire une fois, dans Apps Script :')}</p>
     <ol class="steps">
       <li>${L('Open <span class="mono">script.google.com/home/usersettings</span> and switch on <b>Google Apps Script API</b>.', 'Ouvrez <span class="mono">script.google.com/home/usersettings</span> et activez <b>Google Apps Script API</b>.')}</li>
       <li>${L('In the editor: ⚙ <b>Project Settings</b> → tick <b>Show “appsscript.json” manifest file</b>. Back in the editor, open <span class="mono">appsscript.json</span>, replace everything with the manifest below (your time zone is filled in), Save.', 'Dans l’éditeur : ⚙ <b>Paramètres du projet</b> → cochez <b>Afficher le fichier manifeste « appsscript.json »</b>. De retour dans l’éditeur, ouvrez <span class="mono">appsscript.json</span>, remplacez tout par le manifeste ci-dessous (votre fuseau horaire y est), Enregistrez.')}</li>

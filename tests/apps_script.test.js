@@ -128,7 +128,7 @@ t('self-update replaces the code, keeps reminder settings and redeploys the same
 t('self-update explains a switched-off Apps Script API', () => {
   const g = load({ props: { ALLOW_SELF_UPDATE: 'true' }, apiError: 'Apps Script API has not been used in project 123 before or it is disabled.' });
   const r = g.post({ action: 'selfUpdate', files: { Code: NEW_CODE } });
-  assert.strictEqual(r.ok, false); assert.ok(/usersettings/.test(r.error));
+  assert.strictEqual(r.ok, false); assert.ok(/Cloud project/.test(r.error));
 });
 t('private notes never reach a viewer key (v1.8)', () => {
   const g = load();
