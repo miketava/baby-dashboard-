@@ -56,9 +56,13 @@ Why this shape: two tables are trivially editable in a Sheet, and any coupling (
 ## 4. Browsing (the tree view)
 - **Layout:** rows by generation. Partners sit side by side, joined by a line: solid = together/married, dashed = divorced/separated. Children hang from the **couple's** connector, so kids of different partnerships hang from different connectors. A person with several partners has them on either side (or in sequence), each with its own branch.
 - **Two trees, one anchor:** a big segmented slider at the top, **Our family ⇄ Birth family**, which you can tap or swipe. Switching keeps the child fixed in the same spot on screen while one tree slides out and the other slides in, so the child is the pivot. During a horizontal drag the outgoing tree follows the finger (same feel as the section swipe and the bottom-bar square), snapping at the halfway point or on a fast flick. The child's card gets a distinct ring in both trees.
-- **Focus:** the tree opens centred on the child. Tapping someone re-centres on them with a short glide. A "Back to …" chip returns to the default.
-- **Range:** shows focus ± 2 generations, plus each visible person's partners and children. "Show more" expands a branch. This keeps big families readable on a phone.
-- **Gestures:** pan, pinch-zoom, double-tap to fit. Desktop: drag, wheel zoom.
+- **Never mixed:** the two families are never drawn on the same canvas. Each tree is wholly its own space with its **own colour scheme** (e.g. Our family in the app's purple, Birth family in a distinct teal/green family), so you always know which one you're in at a glance: card tints, connector lines, slider segment, header chip.
+- **Each tree is a big canvas** you pan in every direction (it won't fit a phone screen): older generations up, younger down, each side of the family spreading sideways.
+- **Focus:** each tree opens centred on the child. Tapping someone glides the canvas to centre on them. A "⌖ Back to [child]" button is always one tap away.
+- **Zoom levels:** zoomed out, people are dots or initials so you see the shape; zoomed in, names and years appear.
+- **Mini-map:** a small corner overview with the visible area boxed; tap or drag it to jump.
+- **Collapsible branches:** a big branch folds into "+6" until opened; the tree opens with focus ± 2 generations expanded.
+- **Gestures:** one-finger pan, pinch-zoom, double-tap to fit. Desktop: drag, wheel zoom.
 - **Cards:** name, years if known, a small badge for adoptive/step/foster, ✝ if deceased, `?` style for unknowns.
 - **List mode:** a plain grouped list ("Parents · Siblings · Partner · Children · Aunts & uncles · Cousins") for accessibility and for quick checks.
 
