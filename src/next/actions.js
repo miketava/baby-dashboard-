@@ -28,9 +28,10 @@ function snackFlush(){
   if (s.commit) s.commit();
 }
 function onSnack(e){
-  const b = e.target.closest('[data-sn]'); if (!b || !SNACK) return;
+  if (!SNACK) return; const b = e.target.closest('[data-sn]');
+  if (!b && !SNACK.edit) return;   // tapping the message itself opens Edit when there's something to edit
   const s = SNACK; SNACK = null; clearTimeout(s.timer); $('#snack').classList.remove('on');
-  if (b.dataset.sn === 'undo') { haptic(20); s.undo?.(); } else s.edit?.();
+  if (b?.dataset.sn === 'undo') { haptic(20); s.undo?.(); } else { haptic(8); s.edit?.(); }
 }
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') snackFlush(); });
 /* the snackbar sits at the top, clear of the bottom bar, sheets and the family tree panel; flick it up to dismiss */
@@ -52,7 +53,13 @@ async function quickAppend(row, what, { tile } = {}){
     undo: async () => { await pr; const still = q && QUEUE.find(x => x.id === q.id && x.op === 'append');
       if (still) return saveQuickOp('delete', {}, { localId: q.id });
       const ev = evOfRow(row, null); if (ev?.sheetRow != null) saveQuickOp('delete', {}, { rowNum: ev.sheetRow, match: ev.match }); else toast(L('Couldn’t find it to undo: fix it from Today’s entries', 'Introuvable pour annuler : corrigez-la dans les entrées du jour'), true); },
-    edit: async () => { await pr; const ev = evOfRow(row, q && QUEUE.some(x => x.id === q.id) ? q : null); if (ev) openEdit(ev); },
+    edit: async () => { await pr; const find = () => evOfRow(row, q && QUEUE.some(x => x.id === q.id) ? q : null);
+      let ev = find();
+      if (!ev && S.endpoint) {   // sent, but not reloaded from the Sheet yet: wait for the reload that's running, or start one
+        toast(L('Opening…', 'Ouverture…'));
+        for (let i = 0; i < 80 && syncing; i++) await new Promise(r => setTimeout(r, 120));
+        ev = find(); if (!ev) { await syncLive({ quiet: true, skipFlush: true }); ev = find(); } }
+      if (ev) openEdit(ev); else toast(L('Couldn’t open it yet: edit it from Today’s entries', 'Impossible de l’ouvrir pour l’instant : modifiez-la dans les entrées du jour'), true); },
   });
   await pr;
   if (S.endpoint && q && !QUEUE.some(x => x.id === q.id)) await syncLive({ quiet: true, skipFlush: true });

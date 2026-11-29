@@ -1739,7 +1739,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '2.8.0';
+const APP_VERSION = '2.8.1';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -1749,6 +1749,9 @@ const REQUIRED_SCRIPT = '1.12';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.8.1', date:'2026-11-29',
+    en:['Fix: Edit on the bar that appears after you log something did nothing when the entry had just reached your Sheet. It now waits a moment for it and opens it. Tapping the message itself opens Edit too.'],
+    fr:['Correctif : Modifier, sur la barre qui apparaît après une entrée, ne faisait rien quand l’entrée venait d’arriver dans votre feuille. Il attend maintenant un instant et l’ouvre. Toucher le message lui-même ouvre aussi Modifier.'] },
   { v:'2.8.0', date:'2026-11-29',
     en:['Meet CribSheets: the app has a name. It’s in the header, the browser tab, the Home Screen, the welcome screen and at the bottom of every report. A Dashboard title you set yourself is kept.',
         'The mobile-first redesign is now the app itself: one-tap logging, the Home screen, the day view, Insights, folded cards, the Settings accordion, the family trees and the rest. Your settings, offline entries and drafts carry over as they were; a family tree started on the test site comes along too.',
@@ -8185,8 +8188,8 @@ async function submitQuickLog0(form, fd){
 /** Why an entry can't be edited here, or '' when it can. */
 function editBlock(ev){
   if (viewOnly()) return L('This is a view-only connection — logging is done by the family', 'Accès en lecture seulement — la famille fait les entrées');
+  if (ev.local && ev.localId && QUEUE.some(q => q.id === ev.localId && q.op === 'append')) return '';   // your own entry that hasn't reached the Sheet yet
   if (DATA.source === 'demo') return L('Example data can’t be edited — connect your Sheet to edit your own entries', 'Les données d’exemple ne peuvent pas être modifiées — connectez votre feuille pour modifier vos entrées');
-  if (ev.local && ev.localId && QUEUE.some(q => q.id === ev.localId && q.op === 'append')) return '';
   if (DATA.source !== 'live' || !S.endpoint) return L('Entries from a CSV file can’t be edited here — fix them in the spreadsheet and re-import', 'Les entrées d’un fichier CSV ne peuvent pas être modifiées ici — corrigez-les dans le tableur et réimportez');
   if (ev.sheetRow == null) return L('Update the Apps Script (Settings → Data source) to edit entries from here', 'Mettez à jour l’Apps Script (Paramètres → Source de données) pour modifier les entrées d’ici');
   return '';
@@ -10457,9 +10460,10 @@ function snackFlush(){
   if (s.commit) s.commit();
 }
 function onSnack(e){
-  const b = e.target.closest('[data-sn]'); if (!b || !SNACK) return;
+  if (!SNACK) return; const b = e.target.closest('[data-sn]');
+  if (!b && !SNACK.edit) return;   // tapping the message itself opens Edit when there's something to edit
   const s = SNACK; SNACK = null; clearTimeout(s.timer); $('#snack').classList.remove('on');
-  if (b.dataset.sn === 'undo') { haptic(20); s.undo?.(); } else s.edit?.();
+  if (b?.dataset.sn === 'undo') { haptic(20); s.undo?.(); } else { haptic(8); s.edit?.(); }
 }
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') snackFlush(); });
 /* the snackbar sits at the top, clear of the bottom bar, sheets and the family tree panel; flick it up to dismiss */
@@ -10481,7 +10485,13 @@ async function quickAppend(row, what, { tile } = {}){
     undo: async () => { await pr; const still = q && QUEUE.find(x => x.id === q.id && x.op === 'append');
       if (still) return saveQuickOp('delete', {}, { localId: q.id });
       const ev = evOfRow(row, null); if (ev?.sheetRow != null) saveQuickOp('delete', {}, { rowNum: ev.sheetRow, match: ev.match }); else toast(L('Couldn’t find it to undo: fix it from Today’s entries', 'Introuvable pour annuler : corrigez-la dans les entrées du jour'), true); },
-    edit: async () => { await pr; const ev = evOfRow(row, q && QUEUE.some(x => x.id === q.id) ? q : null); if (ev) openEdit(ev); },
+    edit: async () => { await pr; const find = () => evOfRow(row, q && QUEUE.some(x => x.id === q.id) ? q : null);
+      let ev = find();
+      if (!ev && S.endpoint) {   // sent, but not reloaded from the Sheet yet: wait for the reload that's running, or start one
+        toast(L('Opening…', 'Ouverture…'));
+        for (let i = 0; i < 80 && syncing; i++) await new Promise(r => setTimeout(r, 120));
+        ev = find(); if (!ev) { await syncLive({ quiet: true, skipFlush: true }); ev = find(); } }
+      if (ev) openEdit(ev); else toast(L('Couldn’t open it yet: edit it from Today’s entries', 'Impossible de l’ouvrir pour l’instant : modifiez-la dans les entrées du jour'), true); },
   });
   await pr;
   if (S.endpoint && q && !QUEUE.some(x => x.id === q.id)) await syncLive({ quiet: true, skipFlush: true });

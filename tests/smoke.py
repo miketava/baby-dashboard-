@@ -707,10 +707,42 @@ async def branding(b):
   check('…and never again (later staging changes don’t overwrite it)', await pg.evaluate("FAM.people.length") == 1)
   await ctx.close()
 
+async def snack_edit_live(b):
+  print('Undo bar → Edit on a live Sheet, before it has reloaded (2.8.1)')
+  EP = 'https://script.google.com/macros/s/TESTEDIT/exec'
+  H = ['Date', 'Start Time', 'End Time', 'Duration (min)', 'Category', 'Milk (oz)', 'Notes', 'Logged At']
+  rows = []
+  async def fake(route):
+    req = route.request
+    if req.method == 'POST':
+      body = json.loads(req.post_data or '{}')
+      if body.get('action') == 'append': r0 = body.get('row') or {}; rows.append({**{h: r0.get(h, '') for h in H}, '_row': len(rows) + 2})
+      return await route.fulfill(body=json.dumps({'ok': True}), content_type='application/json', headers={'Access-Control-Allow-Origin': '*'})
+    await asyncio.sleep(1.2)   # a slow reload: Edit is tapped before the new row is back
+    r = {'ok': True, 'headers': H, 'rows': rows, 'scriptVersion': '1.12', 'config': {}, 'meds': None}
+    cb = re.search(r'[?&]callback=([^&]*)', req.url)
+    if cb: return await route.fulfill(body=f'{cb.group(1)}({json.dumps(r)})', content_type='application/javascript')
+    await route.fulfill(body=json.dumps(r), content_type='application/json', headers={'Access-Control-Allow-Origin': '*'})
+  ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True)
+  await pg.route('https://script.google.com/**', fake)
+  await pg.evaluate(f"S.endpoint={json.dumps(EP)}; S.token='tok-123456789012345'; saveSettings()")
+  await pg.evaluate("syncLive({quiet:true})"); await pg.wait_for_timeout(300)
+  check('live mode with an empty Sheet', await pg.evaluate("DATA.source") == 'live')
+  await pg.tap('.m2tile[data-tile=diaper]'); await pg.wait_for_timeout(350); await pg.tap('[data-mact=wet]'); await pg.wait_for_timeout(250)
+  await pg.tap('#snack .sn-t'); await pg.wait_for_timeout(3500)
+  r = await pg.evaluate("[$('#qlog').classList.contains('on'), QL && QL.op, QL && QL.ev && QL.ev.cat]")
+  check('tapping the bar opens the new entry for editing, even before the Sheet has reloaded', r == [True, 'update', 'Diaper - Wet'], r)
+  check('no page errors', not errs, errs[:3]); await ctx.close()
+  ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True)
+  await pg.tap('.m2tile[data-tile=diaper]'); await pg.wait_for_timeout(350); await pg.tap('[data-mact=wet]'); await pg.wait_for_timeout(250)
+  await pg.tap('#snack [data-sn=edit]'); await pg.wait_for_timeout(500)
+  check('with example data too, Edit opens the entry you just logged', await pg.evaluate("$('#qlog').classList.contains('on') && QL.ev?.local === true"))
+  check('no page errors', not errs, errs[:3]); await ctx.close()
+
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-    for t in (branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
+    for t in (snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
     await b.close()
   bad = [r for r in results if not r[1]]
   print(f'\n{len(results) - len(bad)} / {len(results)} checks passed' + (f' · FAILED: {", ".join(r[0] for r in bad)}' if bad else ''))

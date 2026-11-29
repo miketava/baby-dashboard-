@@ -8,6 +8,13 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v2.8.1 — 2026-11-29 · CribSheets · Apps Script v1.12
+
+- **Fix — Undo bar → Edit did nothing on a live Sheet.** Once the new row had been sent, the entry was looked up among loaded entries before the app had reloaded the Sheet, found nothing and stopped silently. Edit now shows *Opening…*, waits for the reload already running (or starts one) and opens the row, or says where to edit it if it still can't be found.
+- **Fix — with example data**, Edit was blocked by the “example data can't be edited” check before the “your own unsent entry is fine” check; the order is swapped.
+- **Tapping the bar's message** opens Edit when there's something to edit (Undo stays a button; a flick up still dismisses).
+- Tests: live Sheet with a slow reload (mock script), example data.
+
 ## v2.8.0 — 2026-11-29 · CribSheets · Apps Script v1.12
 
 **The app is now called CribSheets, and the mobile-first redesign (Baby Next, 2.0–2.7.8) is the app.** `main` moved forward to the `redesign` branch; work continues on `main`.

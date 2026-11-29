@@ -2,8 +2,8 @@
 /** Why an entry can't be edited here, or '' when it can. */
 function editBlock(ev){
   if (viewOnly()) return L('This is a view-only connection — logging is done by the family', 'Accès en lecture seulement — la famille fait les entrées');
+  if (ev.local && ev.localId && QUEUE.some(q => q.id === ev.localId && q.op === 'append')) return '';   // your own entry that hasn't reached the Sheet yet
   if (DATA.source === 'demo') return L('Example data can’t be edited — connect your Sheet to edit your own entries', 'Les données d’exemple ne peuvent pas être modifiées — connectez votre feuille pour modifier vos entrées');
-  if (ev.local && ev.localId && QUEUE.some(q => q.id === ev.localId && q.op === 'append')) return '';
   if (DATA.source !== 'live' || !S.endpoint) return L('Entries from a CSV file can’t be edited here — fix them in the spreadsheet and re-import', 'Les entrées d’un fichier CSV ne peuvent pas être modifiées ici — corrigez-les dans le tableur et réimportez');
   if (ev.sheetRow == null) return L('Update the Apps Script (Settings → Data source) to edit entries from here', 'Mettez à jour l’Apps Script (Paramètres → Source de données) pour modifier les entrées d’ici');
   return '';
