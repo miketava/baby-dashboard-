@@ -74,7 +74,7 @@ function homeTiles(){
   else out.push({ id: 'milk', ic: '🍼', n: L('Milk', 'Lait'), sub: ago(last(e => e.milk != null)) });
   if (mod('food')) out.push({ id: 'meal', ic: '🍽', n: L('Meal', 'Repas'), sub: ago(last(isMeal)) });
   if (mod('diapers')) out.push({ id: 'diaper', ic: '🧷', n: L('Diaper', 'Couche'), sub: ago(last(e => e.k === 'diaper')) });
-  if (mod('hydration')) out.push({ id: 'water', ic: '💧', n: L('Water', 'Eau'), sub: ago(last(e => e.water != null)) });
+  if (mod('hydration')) out.push({ id: 'water', ic: '🚰', n: L('Water', 'Eau'), sub: ago(last(e => e.water != null)) });
   { const ds = medDoses(todayIdx()), due = ds.filter(d => !d.given);
     if (ds.length || mod('health')) out.push({ id: 'meds', ic: '💊', n: L('Meds', 'Médic.'), sub: ds.length ? (due.length ? L(`${due.length} due`, `${due.length} à donner`) : L('all given ✓', 'tout donné ✓')) : '', warn: due.some(d => d.t != null && d.t < nowMin()) }); }
   out.push({ id: 'more', ic: '＋', n: L('More…', 'Plus…'), sub: L('everything else', 'tout le reste') });

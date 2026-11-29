@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.8.3', date:'2026-11-29',
+    en:['Water now has its own icon, 🚰, so it isn’t mixed up with 💧 wet diapers (Quick Log, Home tile, Today, timeline and the Hydration badge).'],
+    fr:['L’eau a maintenant sa propre icône, 🚰, pour ne plus la confondre avec 💧 les couches mouillées (saisie rapide, tuile Accueil, Aujourd’hui, chronologie et le badge Bien hydraté).'] },
   { v:'2.8.2', date:'2026-11-29',
     en:['Fix: tapping Edit on an entry’s info panel (from the day view or the day’s list) opened the edit form behind the panel. The panel now closes and the form is on top.'],
     fr:['Correctif : toucher Modifier dans le panneau d’information d’une entrée (vue Jour ou liste du jour) ouvrait le formulaire derrière le panneau. Le panneau se ferme maintenant et le formulaire est au premier plan.'] },

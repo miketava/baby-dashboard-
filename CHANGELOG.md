@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v2.8.3 — 2026-11-29 · CribSheets · Apps Script v1.12
+
+- **Water icon 💧 → 🚰** (category colour unchanged), so it no longer matches wet diapers: the `Water` category, the Quick Log button and amount sheet, the Home tile, Today's “Water so far” and the Hydration Station badge. Wet diapers keep 💧.
+
 ## v2.8.2 — 2026-11-29 · CribSheets · Apps Script v1.12
 
 - **Fix — Edit left the info panel on top of the form.** `openEdit()` now closes whatever the entry was opened from (the day view's info sheet `#m2sheet`, the day panel `#drawer`, any open dialog) before showing the form. The day view's info sheet also offers Edit on your own just-logged entries with example data (it uses `editBlock()` instead of a blanket demo check).

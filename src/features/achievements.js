@@ -84,7 +84,7 @@ const ACHIEVEMENTS = [
     tiers:[5, 25, 100], calc: evs => achCount(evs, e => isNap(e) && /car|auto/i.test(e.cat)) },
   { id:'milk', ic:'🍼', n:['Milk Run', 'Tournée du lait'], d:['All the milk and bottles logged, added up.', 'Tout le lait et les biberons notés, additionnés.'],
     tiers:[10, 50, 250, 1000], unit:'L', calc: evs => achProg(evs.filter(e => e.k === 'milk' && e.milk > 0).map(e => ({ at: e.s, x: e.milk * OZ_ML / 1000 }))) },
-  { id:'water', ic:'💧', n:['Hydration Station', 'Bien hydraté'], d:['All the water logged, added up.', 'Toute l’eau notée, additionnée.'],
+  { id:'water', ic:'🚰', n:['Hydration Station', 'Bien hydraté'], d:['All the water logged, added up.', 'Toute l’eau notée, additionnée.'],
     tiers:[1, 10, 50], unit:'L', show: () => mod('hydration'), calc: evs => achProg(evs.filter(e => e.water > 0).map(e => ({ at: e.s, x: e.water / 1000 }))) },
   { id:'nurse', ic:'🤱', n:['Left, Right, Repeat', 'Gauche, droite, encore'], d:['Breastfeeding sessions (switching sides is still one session).', 'Séances d’allaitement (changer de côté reste une seule séance).'],
     tiers:[50, 250, 1000], show: c => c.path !== 'placement' && mod('newborn'),

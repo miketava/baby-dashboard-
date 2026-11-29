@@ -107,7 +107,7 @@ function renderMini(){
   } else if (k === 'milk' || k === 'water') {
     const water = k === 'water', chips = water ? waterChips() : milkChips();
     title = water ? L('Water', 'Eau') : L('Milk', 'Lait');
-    body = `<div class="m2grid${chips.length > 4 ? '3' : '2'}">${chips.map(v => bigBtn(`${k}:${v}`, water ? '💧' : '🍼', `${v} ${water ? 'ml' : unit}`)).join('')}</div>
+    body = `<div class="m2grid${chips.length > 4 ? '3' : '2'}">${chips.map(v => bigBtn(`${k}:${v}`, water ? '🚰' : '🍼', `${v} ${water ? 'ml' : unit}`)).join('')}</div>
 `;
   } else if (k === 'meal') {
     title = L('Meal', 'Repas');
