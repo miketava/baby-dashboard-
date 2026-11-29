@@ -1,7 +1,7 @@
-// Baby Routine Dashboard — Apps Script v1.7 — private endpoint for your Google Sheet (read, quick-log, edits, timestamps)
+// Baby Routine Dashboard — Apps Script v1.11 — private endpoint for your Google Sheet (read, quick-log, edits, timestamps)
 // Nothing personal lives in this code. The secret and the viewer keys are kept in this project's Script Properties
 // (⚙ Project Settings → Script properties), set by the dashboard the first time it connects and by its Sharing screen.
-// To update the script: replace ALL of this file with the new version (or use “Update script” in the dashboard).
+// To update the script: replace ALL of this file with the new version, then Deploy → Manage deployments → ✏️ → New version.
 const props_ = () => PropertiesService.getScriptProperties();
 const secret_ = () => props_().getProperty('SECRET') || '';
 const viewers_ = () => { try { return JSON.parse(props_().getProperty('VIEWERS') || '{}') || {}; } catch (err) { return {}; } };
@@ -11,7 +11,7 @@ const SECRET_MIN = 16;
 // show a "Not included: …" line naming those categories. Each key: { label, exclude: [...], from, child, childName, blank }.
 const PRIVATE_COL = /^\s*priv(ate|é|e)/i;   // private columns, never sent to viewer keys (v1.8)
 const SHEET_NAME = 'Daily Log';                     // tab holding one row per event
-const SCRIPT_VERSION = '1.10';                       // the dashboard checks this to tell you when to redeploy
+const SCRIPT_VERSION = '1.11';                       // the dashboard checks this to tell you when to redeploy
 
 // Planned visits from your Google Calendar (optional). Timed events whose title matches VISIT_MATCH, from 60 days back
 // to 60 days ahead, let the dashboard pick the right day template before the visit is logged. Only the date, start and
@@ -199,7 +199,6 @@ function doGet(e) {
   // v1.10: saved translations; a viewer key only gets those of the notes it can see
   try { const tr = readTranslations_(), notes = {}; rows.forEach(r => { if (r.Notes) notes[String(r.Notes).trim()] = 1; });
     shared.translations = viewer ? tr.filter(t => notes[t[1]]) : tr; } catch (err) {}
-  if (!viewer) shared.selfUpdate = props_().getProperty('ALLOW_SELF_UPDATE') === 'true';
   return out_(Object.assign({ ok: true, headers: shown.map(i => headers[i]), rows: rows, viewer: scope, planned: planned, calError: calError, scriptVersion: SCRIPT_VERSION, generated: new Date().toISOString() }, shared), p.callback);
 }
 
@@ -224,7 +223,6 @@ function doPost(e) {
       if (!p.newSecret || String(p.newSecret).length < SECRET_MIN) return out_({ ok: false, error: 'The secret must be at least ' + SECRET_MIN + ' characters.' });
       props_().setProperty('SECRET', String(p.newSecret)); return out_({ ok: true });
     }
-    if (p.action === 'selfUpdate') return out_(selfUpdate_(p.files || {}));
     if (p.action === 'config') return out_({ ok: true, updated: writeConfig_(p.items || [], p.by) });
     if (p.action === 'meds') return out_({ ok: true, updated: writeMeds_(p.rows || [], p.by) });
     if (p.action === 'translate') { try { return out_(translate_(p.texts, p.to)); } catch (err) { return out_({ ok: false, error: 'Translation failed: ' + (err.message || err) }); } }
@@ -322,81 +320,24 @@ function markExistingRows() {
   r.setValues(v.map(x => [x[0] === '' ? 'before tracking' : x[0]]));
 }
 
-// ── One-tap updates (optional) ─────────────────────────────────────────────────────────────────
-// Lets the dashboard's “Update script” button replace this code with the version it carries. Off until you turn it on
-// here, in the editor (a secret alone can't turn it on). Needs, once: the Google Apps Script API switched on at
-// script.google.com/home/usersettings, and the project manifest (appsscript.json) from the dashboard's setup guide.
-function allowOneTapUpdates() { props_().setProperty('ALLOW_SELF_UPDATE', 'true'); Logger.log('One-tap updates are on. Turn them off with stopOneTapUpdates.'); }
-function stopOneTapUpdates() { props_().deleteProperty('ALLOW_SELF_UPDATE'); Logger.log('One-tap updates are off.'); }
+// ── Maintenance (▸ Run in the editor) ─────────────────────────────────────────────────────────────
 /** ▸ Run to disconnect every dashboard (the next one to connect sets a new secret). Viewer keys are kept. */
 function resetConnection() { props_().deleteProperty('SECRET'); Logger.log('Disconnected. Paste this script’s URL into the dashboard to connect again.'); }
 
-function selfUpdate_(files) {
-  if (props_().getProperty('ALLOW_SELF_UPDATE') !== 'true') return { ok: false, error: 'One-tap updates are off. In Apps Script, ▸ Run allowOneTapUpdates once (see the setup guide).' };
-  const code = files.Code;
-  if (!code || code.indexOf('function doGet(') < 0 || !/const SCRIPT_VERSION = '([\d.]+)'/.test(code)) return { ok: false, error: 'That doesn’t look like this script.' };
-  const ver = code.match(/const SCRIPT_VERSION = '([\d.]+)'/)[1];
-  const id = ScriptApp.getScriptId(), api = 'https://script.googleapis.com/v1/projects/' + id, auth = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() };
-  const call = (method, path, body) => {
-    const r = UrlFetchApp.fetch(api + path, { method: method, headers: auth, contentType: 'application/json', payload: body ? JSON.stringify(body) : undefined, muteHttpExceptions: true });
-    let j = {}; try { j = JSON.parse(r.getContentText() || '{}'); } catch (err) {}
-    if (r.getResponseCode() >= 300) throw new Error((j.error && j.error.message) || ('HTTP ' + r.getResponseCode()));
-    return j;
-  };
-  try {
-    const cur = call('get', '/content');
-    // keep each file's “YOUR SETTINGS” block (e.g. the reminders topic) when replacing it
-    const keep = (oldSrc, newSrc) => { const re = /(\/\/ +YOUR SETTINGS[^\n]*\n)([\s\S]*?)(\n\/\/ ═+)/; const o = String(oldSrc).match(re); return o ? String(newSrc).replace(re, (m, a, b, c) => a + o[2] + c) : newSrc; };
-    let touched = 0;
-    const next = cur.files.map(f => {
-      const src = String(f.source || '');
-      if (f.type === 'SERVER_JS' && src.indexOf('function doGet(') >= 0) { touched++; return { name: f.name, type: f.type, source: code }; }
-      if (f.type === 'SERVER_JS' && files.Reminders && src.indexOf('function sendReminders(') >= 0) { touched++; return { name: f.name, type: f.type, source: keep(src, files.Reminders) }; }
-      return { name: f.name, type: f.type, source: src };
-    });
-    if (!touched) return { ok: false, error: 'Couldn’t find the main script file.' };
-    call('put', '/content', { files: next });
-    const v = call('post', '/versions', { description: 'Dashboard update to v' + ver });
-    const dep = (ScriptApp.getService().getUrl() || '').match(/\/s\/([^/]+)\/(?:exec|dev)/);
-    if (!dep) return { ok: false, error: 'Code updated, but couldn’t find this deployment: use Deploy → Manage deployments → New version.' };
-    call('put', '/deployments/' + dep[1], { deploymentConfig: { scriptId: id, versionNumber: v.versionNumber, manifestFileName: 'appsscript', description: 'v' + ver } });
-    if (typeof NTFY_TOPIC !== 'undefined' && !/CHANGE-ME/.test(NTFY_TOPIC))   // a heads-up on your phones, so an update you didn't make stands out
-      UrlFetchApp.fetch('https://ntfy.sh/' + NTFY_TOPIC, { method: 'post', payload: 'The dashboard script was updated to v' + ver + '.', headers: { Title: 'Baby dashboard', Tags: 'gear' }, muteHttpExceptions: true });
-    return { ok: true, version: ver, versionNumber: v.versionNumber };
-  } catch (err) {
-    return { ok: false, error: String(err.message || err) + (/has not been used in project|SERVICE_DISABLED/i.test(String(err)) ? ' (the API must also be enabled in this script’s Google Cloud project: open that link as the script’s owner and click Enable; if the project can’t be opened, update by hand)' : /disabled/i.test(String(err)) ? ' (switch on the Google Apps Script API at script.google.com/home/usersettings)'
-      : /insufficient authentication scopes/i.test(String(err)) ? ' (the deployed version predates the manifest: deploy a new version by hand once, then one-tap updates work)' : '') };
-  }
-}
-
-/** ▸ Run in the editor to see what each web app deployment really runs, and what one-tap updates are missing.
-    Read-only: changes nothing. Copy the log (View → Logs / Execution log) and share it when asking for help. */
+/** ▸ Run in the editor to check this script: its version, the web app URL, the connection and the permissions approved.
+    Read-only: changes nothing. Copy the log (Execution log) and share it when asking for help. Remember that the web app
+    runs the version last deployed, not the code in the editor: after pasting an update, Deploy → Manage deployments → ✏️ → New version. */
 function diagnose() {
   const out = [], log = s => out.push(s);
   log('Code in the editor: v' + SCRIPT_VERSION + ' · script id ' + ScriptApp.getScriptId());
-  try { log('This web app URL: ' + (ScriptApp.getService().getUrl() || '(not deployed as a web app)')); } catch (err) { log('Web app URL: ' + err); }
-  const p = props_(); log('Connected (secret set): ' + (secret_() ? 'yes, ' + secret_().length + ' characters' : 'NO — paste the URL into the dashboard'));
-  log('Viewer keys: ' + Object.keys(viewers_()).length + ' · One-tap updates switched on: ' + (p.getProperty('ALLOW_SELF_UPDATE') === 'true' ? 'yes' : 'NO (▸ Run allowOneTapUpdates)'));
-  let scopes = [];
-  try { const r = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?access_token=' + ScriptApp.getOAuthToken(), { muteHttpExceptions: true }); scopes = String(JSON.parse(r.getContentText()).scope || '').split(' '); }
+  try { log('This web app URL: ' + (ScriptApp.getService().getUrl() || '(not deployed as a web app)') + ' (/dev here is normal when run from the editor)'); } catch (err) { log('Web app URL: ' + err); }
+  log('Connected (secret set): ' + (secret_() ? 'yes, ' + secret_().length + ' characters' : 'NO — paste the URL into the dashboard'));
+  log('Viewer keys: ' + Object.keys(viewers_()).length);
+  try { const r = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?access_token=' + ScriptApp.getOAuthToken(), { muteHttpExceptions: true });
+    log('Permissions approved: ' + String(JSON.parse(r.getContentText()).scope || '').split(' ').map(s => s.replace('https://www.googleapis.com/auth/', '')).join(', ')); }
   catch (err) { log('Could not read permissions: ' + err); }
-  const need = ['script.projects', 'script.deployments', 'script.external_request'];
-  log('Permissions approved for the editor code: ' + scopes.map(s => s.replace('https://www.googleapis.com/auth/', '')).join(', '));
-  need.forEach(n => { if (!scopes.some(s => s.endsWith('/' + n))) log('  MISSING ' + n + ': the appsscript.json manifest from the Setup guide isn’t saved, or ▸ Run allowOneTapUpdates again and approve'); });
-  const api = 'https://script.googleapis.com/v1/projects/' + ScriptApp.getScriptId(), auth = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() };
-  const get = path => { const r = UrlFetchApp.fetch(api + path, { headers: auth, muteHttpExceptions: true }); const j = JSON.parse(r.getContentText() || '{}'); if (r.getResponseCode() >= 300) throw new Error((j.error && j.error.message) || ('HTTP ' + r.getResponseCode())); return j; };
-  try {
-    const deps = get('/deployments').deployments || [];
-    log('Deployments: ' + deps.length);
-    deps.forEach(d => {
-      const web = (d.entryPoints || []).filter(e => e.entryPointType === 'WEB_APP')[0], n = d.deploymentConfig && d.deploymentConfig.versionNumber;
-      let runs = n ? '?' : 'latest code (test deployment)';
-      if (n) { try { const files = get('/content?versionNumber=' + n).files || [], code = files.map(f => String(f.source || '')).join('\n'), m = code.match(/const SCRIPT_VERSION = '([\d.]+)'/), man = files.filter(f => f.name === 'appsscript')[0];
-        runs = 'script v' + (m ? m[1] : '?') + (man && /script\.projects/.test(man.source) ? ', manifest OK' : ', NO one-tap manifest in that version'); } catch (err) { runs = 'could not read: ' + err.message; } }
-      log('  · ' + (web ? web.webApp.url : '(not a web app)') + ' → version ' + (n || 'HEAD') + ': ' + runs + (d.deploymentConfig && d.deploymentConfig.description ? ' (“' + d.deploymentConfig.description + '”)' : ''));
-    });
-  } catch (err) { log('Apps Script API: ' + err.message + (/has not been used in project|SERVICE_DISABLED/i.test(String(err)) ? '\n  → The API must also be enabled in this script’s own Google Cloud project (the number above). Open the link in that message while signed in as the script’s owner and click Enable. If Google says you can’t open that project, one-tap updates aren’t available for this script: update by hand (Copy script → paste → Deploy → Manage deployments → ✏️ → New version).' : /disabled/i.test(String(err)) ? ' → switch it on at script.google.com/home/usersettings' : '')); }
+  try { const sh = sheet_(); log('Tab "' + SHEET_NAME + '": ' + (sh ? (sh.getLastRow() - 1) + ' rows' : 'NOT FOUND')); } catch (err) { log('Sheet: ' + err); }
+  log('If the dashboard reports an older version than v' + SCRIPT_VERSION + ': Deploy → Manage deployments → ✏️ → Version: New version → Deploy.');
   Logger.log(out.join('\n'));
   return out.join('\n');
 }
-

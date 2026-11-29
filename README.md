@@ -1,6 +1,6 @@
 # 🌙 Baby Routine Dashboard
 
-**Version 1.45.5** · [Changelog](CHANGELOG.md) · English / Français
+**Version 1.48.0** · [Changelog](CHANGELOG.md) · English / Français
 
 A private, free dashboard for a baby's or toddler's sleep, feeding, development and daily routine. Your log lives in **your own Google Sheet**. The dashboard is a single web page you can host for free, install on your phone, and share with whoever helps care for your child.
 
@@ -86,7 +86,6 @@ Make a spreadsheet with the columns below, export it as CSV and drag it onto the
 5. **Optional: timestamps.** In the Apps Script toolbar choose `markExistingRows` and click ▸ **Run** once. From then on every row records when it was entered (*Logged At*) and when it was corrected (*Edited At*).
 6. **Connect.** Dashboard → ⚙️ *Settings → Data source*: paste the URL and tap **Save & sync**. Leave the secret blank: this phone creates one and stores it in the script (*Script properties*), never in the code.
 7. **Add the other caregivers' phones.** *Settings → Data source → Connect another phone* gives a link. Send it **privately** (it works like a password); opening it on their phone connects it. Shared settings then come from the Sheet (see below), so later changes reach everyone.
-8. **Optional: one-tap script updates.** *Settings → Setup guide*, last section: switch on the Apps Script API, paste the `appsscript.json` manifest, ▸ Run `allowOneTapUpdates`. Future script updates then install from *Settings → Data source → Update script*.
 
 ---
 
@@ -147,7 +146,6 @@ Every device applies changes made elsewhere on its next sync and pushes its own 
 | `index.html` | The whole dashboard. Contains **no personal data**; safe to publish. |
 | `manifest.webmanifest`, `sw.js`, `icon-*.png`, `apple-touch-icon.png` | Make it installable on phones and usable offline |
 | `apps-script/Code.gs` | Google Apps Script for your Sheet: read (sync), Quick Log writes, edits and deletes, timestamps, read-only viewer keys, planned visits from Google Calendar |
-| `apps-script/appsscript.json` | *Optional.* The Apps Script manifest with the permissions one-tap updates need (*Settings → Setup guide* copies it with your time zone). |
 | `apps-script/Reminders.gs` | *Optional.* Lock-screen phone reminders through ntfy.sh (v2): naps, meals, bedtime routines, visits and medication doses, following the same day template as the dashboard (calendar visits and appointments included) and reading templates and medications from the Sheet's Config and Medications tabs. Copy it from *Settings → Reminders* (topic filled in), add it as a second script file named `Reminders`, run `installReminderTrigger` once, subscribe in the ntfy app. Needs `Code.gs` v1.5. |
 | `README.md`, `CHANGELOG.md` | This file and the version history |
 
@@ -178,7 +176,7 @@ The files share one global scope and run top to bottom in `BUILD_ORDER`, so a ne
 **Releasing:** bump `APP_VERSION` and add an English + French entry at the top of `src/i18n/changelog.js`, mirror it in `CHANGELOG.md`, build, test, commit. Bump `SCRIPT_VERSION` (in `Code.gs`) and `REQUIRED_SCRIPT` (in `src/core/version.js`) only when the script changes.
 
 **Tests:**
-- `node tests/apps_script.test.js`: runs `Code.gs` against an in-memory Sheet (append, end, edit, delete, Config and Medications tabs, calendar appointments, claiming, viewer keys, one-tap updates against a fake Apps Script API).
+- `node tests/apps_script.test.js`: runs `Code.gs` against an in-memory Sheet (append, end, edit, delete, Config and Medications tabs, calendar appointments, claiming, viewer keys, translations).
 - `node tests/reminders.test.js`: runs `Reminders.gs` with `Code.gs` (which day template, routines on their nights, quiet while asleep, calendar visits and appointments, medication doses and nudges).
 - `python tests/badges.py`: badge rules, retroactive dates, catch-up toasts, the unlock pop-up, hiding, and that viewer keys get none.
 - `python tests/smoke.py`: opens the built page in Chromium (Playwright): every section in three family setups, English and French, phone and computer, without errors; Quick Log, score sliders, filter buttons, the whole tour, the day panel and phone swipes. Setup: `pip install playwright` then `python -m playwright install chromium`.
@@ -195,14 +193,14 @@ The files share one global scope and run top to bottom in `BUILD_ORDER`, so a ne
 ## Updating
 
 - **The dashboard:** replace `index.html` in your repo. Everyone gets the new version on their next open, with a short "What's new" note.
-- **The Apps Script** has its own version number and changes less often. When a release needs it, the dashboard shows a 🔧 notice. With one-tap updates on, tap *Update script* in *Settings → Data source*. Otherwise use **Copy script** in *Settings → Setup guide*, paste it over everything in `Code.gs`, then *Deploy → Manage deployments →* ✏️ *→ Version: New version → Deploy* (same URL). The secret and viewer keys aren't in the code, so nothing is lost. *Settings → About & changes* shows both versions.
+- **The Apps Script** has its own version number and changes less often. When a release needs it, the dashboard shows a 🔧 notice. Use **Copy script** in *Settings → Setup guide*, paste it over everything in `Code.gs`, Save, then *Deploy → Manage deployments →* ✏️ *→ Version: New version → Deploy* (same URL). The web app keeps running the last deployed version until you do, even if the editor has the new code. The secret and viewer keys aren't in the code, so nothing is lost. *Settings → Data source → Check connection* confirms which version the web app runs.
 
 ## Troubleshooting
 
 - **"Did not return JSON":** the deployment isn't set to *Anyone*, or you pasted the editor URL instead of the `/exec` one.
 - **"Unauthorized: token mismatch":** this phone's secret doesn't match the script's. Open a *Connect another phone* link from a phone that works.
 - **"Already connected to another phone":** someone connected first. Use their *Connect another phone* link. To start over: ▸ Run `resetConnection` in Apps Script.
-- **Update script says the API is off:** switch on *Google Apps Script API* at script.google.com/home/usersettings.
+- **Still told to update after pasting the new script:** you need to deploy a **new version** (*Manage deployments → ✏️ → Version: New version*); saving the code alone doesn't change what the web app runs. In Apps Script, ▸ Run `diagnose` to see the version in the editor.
 - **Quick Log says "saved on this device":** no Sheet is connected or you're offline; entries are sent on the next sync.
 - **"That row has changed in the Sheet":** someone edited the same entry since your last sync. Refresh and try again.
 - **No notifications:** they need the page served over `https://` (GitHub Pages works). On iPhone, add it to the Home Screen first.

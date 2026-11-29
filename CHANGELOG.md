@@ -8,6 +8,14 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v1.48.0 — 2026-11-28 · **Apps Script v1.11** (update it by hand)
+
+- **One-tap script updates removed.** Besides the Apps Script API in the user's settings, Google requires it to be enabled in each script's own Cloud project, a hidden project Google manages that families usually can't open ("You need additional access to the project"). So *Update script* rarely worked. Gone: the *Update script* button, the Setup guide's one-tap section, the `appsscript.json` manifest (file deleted from the repo) and the `selfUpdate` flag in *Check connection*. When the script is older than the dashboard needs, *Data source* gives the steps to update by hand, then *Check connection* to confirm.
+- **Apps Script v1.11:** removes `selfUpdate_`, the `selfUpdate` action, `allowOneTapUpdates` / `stopOneTapUpdates`, so the script can no longer rewrite or redeploy itself. `diagnose` now logs the code version, the web app URL, the connection, viewer keys, the permissions approved and the Daily Log row count, and reminds you to deploy a new version; it no longer calls the Apps Script API.
+- **Clean-up (optional) for scripts that had one-tap updates set up:** open `appsscript.json` (⚙ Project Settings → Show manifest) and delete the whole `"oauthScopes"` list, so Google asks for exactly what the script uses (a fixed list would block a permission a future version needs). The `ALLOW_SELF_UPDATE` script property can be deleted; it does nothing now.
+- **To update:** *Setup guide → Copy script* → paste over everything in `Code.gs` → Save → *Deploy → Manage deployments → ✏️ → Version: New version → Deploy*.
+- Tests: `tests/apps_script.test.js` (19 checks, incl. that the `selfUpdate` action is refused and `diagnose` never calls the API), `tests/smoke.py` (no Update script button or one-tap text).
+
 ## v1.47.1 — 2026-11-28 · Apps Script v1.10 (message wording only)
 
 - **One-tap updates and "Apps Script API has not been used in project …":** the script and `diagnose` used to say "switch it on at script.google.com/home/usersettings", which doesn't help when that setting is already on. The API must *also* be enabled in the script's own (hidden, default) Google Cloud project. The messages now say so: open the link in Google's message while signed in as the script's owner and click **Enable**; if Google won't open that project, one-tap updates aren't available for that script and updates are done by hand. The Setup guide's one-tap section is marked *advanced, not available for every script*.

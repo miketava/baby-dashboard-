@@ -1298,16 +1298,21 @@ main{overflow-x:clip}
    1. CONSTANTS & DEFAULTS
    ════════════════════════════════════════════════════════════════════════════ */
 /** Dashboard version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '1.47.1';
+const APP_VERSION = '1.48.0';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
 /** Apps Script version this dashboard expects (doGet reports its own SCRIPT_VERSION). */
-const REQUIRED_SCRIPT = '1.10';
+const REQUIRED_SCRIPT = '1.11';
 /** Newest first. Each entry: version, date, and what changed (English / French). */
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'1.48.0', date:'2026-11-28',
+    en:['One-tap script updates are gone. Google also requires the Apps Script API to be enabled in each script’s hidden Cloud project, which families usually can’t open, so it rarely worked. Script updates are done by hand: Setup guide → Copy script, paste over Code.gs, then Deploy → Manage deployments → ✏️ → New version. Check connection (Data source) confirms the new version.',
+        'Apps Script v1.11: the self-update code is removed (the script can no longer rewrite itself) and diagnose is simpler. If you pasted the appsscript.json manifest for one-tap updates, open it and delete the whole "oauthScopes" list, so Google asks for exactly the permissions the script uses. The ALLOW_SELF_UPDATE script property can be deleted too (it does nothing now).'],
+    fr:['Les mises à jour du script en un geste sont retirées. Google exige aussi que l’API Apps Script soit activée dans le projet Cloud caché de chaque script, que les familles ne peuvent généralement pas ouvrir : cela marchait rarement. Les mises à jour se font à la main : Guide → Copier le script, coller sur Code.gs, puis Déployer → Gérer les déploiements → ✏️ → Nouvelle version. Vérifier la connexion (Source de données) confirme la nouvelle version.',
+        'Apps Script v1.11 : le code de mise à jour automatique est retiré (le script ne peut plus se réécrire) et diagnose est plus simple. Si vous aviez collé le manifeste appsscript.json pour les mises à jour en un geste, ouvrez-le et supprimez toute la liste "oauthScopes", pour que Google demande exactement les autorisations utilisées. La propriété ALLOW_SELF_UPDATE peut aussi être supprimée (elle ne sert plus).'] },
   { v:'1.47.1', date:'2026-11-28',
     en:['One-tap script updates: when Google says the Apps Script API “has not been used in project …”, the messages (and diagnose) now explain the real cause: the API must also be enabled in the script’s own Cloud project, which often can’t be opened. In that case, keep updating by hand. The Setup guide says so.'],
     fr:['Mises à jour du script en un geste : quand Google dit que l’API Apps Script « has not been used in project … », les messages (et diagnose) expliquent maintenant la vraie cause : l’API doit aussi être activée dans le projet Cloud propre au script, souvent inaccessible. Dans ce cas, continuez à mettre à jour à la main. Le guide le précise.'] },
@@ -2158,10 +2163,10 @@ const ALLERGENS = [
 /* ════════════════════════════════════════════════════════════════════════════
    APPS SCRIPT — read (doGet) + Quick Log append (doPost). Shown in Settings → Setup guide.
    ════════════════════════════════════════════════════════════════════════════ */
-const APPS_SCRIPT = `// Baby Routine Dashboard — Apps Script v1.7 — private endpoint for your Google Sheet (read, quick-log, edits, timestamps)
+const APPS_SCRIPT = `// Baby Routine Dashboard — Apps Script v1.11 — private endpoint for your Google Sheet (read, quick-log, edits, timestamps)
 // Nothing personal lives in this code. The secret and the viewer keys are kept in this project's Script Properties
 // (⚙ Project Settings → Script properties), set by the dashboard the first time it connects and by its Sharing screen.
-// To update the script: replace ALL of this file with the new version (or use “Update script” in the dashboard).
+// To update the script: replace ALL of this file with the new version, then Deploy → Manage deployments → ✏️ → New version.
 const props_ = () => PropertiesService.getScriptProperties();
 const secret_ = () => props_().getProperty('SECRET') || '';
 const viewers_ = () => { try { return JSON.parse(props_().getProperty('VIEWERS') || '{}') || {}; } catch (err) { return {}; } };
@@ -2171,7 +2176,7 @@ const SECRET_MIN = 16;
 // show a "Not included: …" line naming those categories. Each key: { label, exclude: [...], from, child, childName, blank }.
 const PRIVATE_COL = /^\\s*priv(ate|é|e)/i;   // private columns, never sent to viewer keys (v1.8)
 const SHEET_NAME = 'Daily Log';                     // tab holding one row per event
-const SCRIPT_VERSION = '1.10';                       // the dashboard checks this to tell you when to redeploy
+const SCRIPT_VERSION = '1.11';                       // the dashboard checks this to tell you when to redeploy
 
 // Planned visits from your Google Calendar (optional). Timed events whose title matches VISIT_MATCH, from 60 days back
 // to 60 days ahead, let the dashboard pick the right day template before the visit is logged. Only the date, start and
@@ -2359,7 +2364,6 @@ function doGet(e) {
   // v1.10: saved translations; a viewer key only gets those of the notes it can see
   try { const tr = readTranslations_(), notes = {}; rows.forEach(r => { if (r.Notes) notes[String(r.Notes).trim()] = 1; });
     shared.translations = viewer ? tr.filter(t => notes[t[1]]) : tr; } catch (err) {}
-  if (!viewer) shared.selfUpdate = props_().getProperty('ALLOW_SELF_UPDATE') === 'true';
   return out_(Object.assign({ ok: true, headers: shown.map(i => headers[i]), rows: rows, viewer: scope, planned: planned, calError: calError, scriptVersion: SCRIPT_VERSION, generated: new Date().toISOString() }, shared), p.callback);
 }
 
@@ -2384,7 +2388,6 @@ function doPost(e) {
       if (!p.newSecret || String(p.newSecret).length < SECRET_MIN) return out_({ ok: false, error: 'The secret must be at least ' + SECRET_MIN + ' characters.' });
       props_().setProperty('SECRET', String(p.newSecret)); return out_({ ok: true });
     }
-    if (p.action === 'selfUpdate') return out_(selfUpdate_(p.files || {}));
     if (p.action === 'config') return out_({ ok: true, updated: writeConfig_(p.items || [], p.by) });
     if (p.action === 'meds') return out_({ ok: true, updated: writeMeds_(p.rows || [], p.by) });
     if (p.action === 'translate') { try { return out_(translate_(p.texts, p.to)); } catch (err) { return out_({ ok: false, error: 'Translation failed: ' + (err.message || err) }); } }
@@ -2482,98 +2485,26 @@ function markExistingRows() {
   r.setValues(v.map(x => [x[0] === '' ? 'before tracking' : x[0]]));
 }
 
-// ── One-tap updates (optional) ─────────────────────────────────────────────────────────────────
-// Lets the dashboard's “Update script” button replace this code with the version it carries. Off until you turn it on
-// here, in the editor (a secret alone can't turn it on). Needs, once: the Google Apps Script API switched on at
-// script.google.com/home/usersettings, and the project manifest (appsscript.json) from the dashboard's setup guide.
-function allowOneTapUpdates() { props_().setProperty('ALLOW_SELF_UPDATE', 'true'); Logger.log('One-tap updates are on. Turn them off with stopOneTapUpdates.'); }
-function stopOneTapUpdates() { props_().deleteProperty('ALLOW_SELF_UPDATE'); Logger.log('One-tap updates are off.'); }
+// ── Maintenance (▸ Run in the editor) ─────────────────────────────────────────────────────────────
 /** ▸ Run to disconnect every dashboard (the next one to connect sets a new secret). Viewer keys are kept. */
 function resetConnection() { props_().deleteProperty('SECRET'); Logger.log('Disconnected. Paste this script’s URL into the dashboard to connect again.'); }
 
-function selfUpdate_(files) {
-  if (props_().getProperty('ALLOW_SELF_UPDATE') !== 'true') return { ok: false, error: 'One-tap updates are off. In Apps Script, ▸ Run allowOneTapUpdates once (see the setup guide).' };
-  const code = files.Code;
-  if (!code || code.indexOf('function doGet(') < 0 || !/const SCRIPT_VERSION = '([\\d.]+)'/.test(code)) return { ok: false, error: 'That doesn’t look like this script.' };
-  const ver = code.match(/const SCRIPT_VERSION = '([\\d.]+)'/)[1];
-  const id = ScriptApp.getScriptId(), api = 'https://script.googleapis.com/v1/projects/' + id, auth = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() };
-  const call = (method, path, body) => {
-    const r = UrlFetchApp.fetch(api + path, { method: method, headers: auth, contentType: 'application/json', payload: body ? JSON.stringify(body) : undefined, muteHttpExceptions: true });
-    let j = {}; try { j = JSON.parse(r.getContentText() || '{}'); } catch (err) {}
-    if (r.getResponseCode() >= 300) throw new Error((j.error && j.error.message) || ('HTTP ' + r.getResponseCode()));
-    return j;
-  };
-  try {
-    const cur = call('get', '/content');
-    // keep each file's “YOUR SETTINGS” block (e.g. the reminders topic) when replacing it
-    const keep = (oldSrc, newSrc) => { const re = /(\\/\\/ +YOUR SETTINGS[^\\n]*\\n)([\\s\\S]*?)(\\n\\/\\/ ═+)/; const o = String(oldSrc).match(re); return o ? String(newSrc).replace(re, (m, a, b, c) => a + o[2] + c) : newSrc; };
-    let touched = 0;
-    const next = cur.files.map(f => {
-      const src = String(f.source || '');
-      if (f.type === 'SERVER_JS' && src.indexOf('function doGet(') >= 0) { touched++; return { name: f.name, type: f.type, source: code }; }
-      if (f.type === 'SERVER_JS' && files.Reminders && src.indexOf('function sendReminders(') >= 0) { touched++; return { name: f.name, type: f.type, source: keep(src, files.Reminders) }; }
-      return { name: f.name, type: f.type, source: src };
-    });
-    if (!touched) return { ok: false, error: 'Couldn’t find the main script file.' };
-    call('put', '/content', { files: next });
-    const v = call('post', '/versions', { description: 'Dashboard update to v' + ver });
-    const dep = (ScriptApp.getService().getUrl() || '').match(/\\/s\\/([^/]+)\\/(?:exec|dev)/);
-    if (!dep) return { ok: false, error: 'Code updated, but couldn’t find this deployment: use Deploy → Manage deployments → New version.' };
-    call('put', '/deployments/' + dep[1], { deploymentConfig: { scriptId: id, versionNumber: v.versionNumber, manifestFileName: 'appsscript', description: 'v' + ver } });
-    if (typeof NTFY_TOPIC !== 'undefined' && !/CHANGE-ME/.test(NTFY_TOPIC))   // a heads-up on your phones, so an update you didn't make stands out
-      UrlFetchApp.fetch('https://ntfy.sh/' + NTFY_TOPIC, { method: 'post', payload: 'The dashboard script was updated to v' + ver + '.', headers: { Title: 'Baby dashboard', Tags: 'gear' }, muteHttpExceptions: true });
-    return { ok: true, version: ver, versionNumber: v.versionNumber };
-  } catch (err) {
-    return { ok: false, error: String(err.message || err) + (/has not been used in project|SERVICE_DISABLED/i.test(String(err)) ? ' (the API must also be enabled in this script’s Google Cloud project: open that link as the script’s owner and click Enable; if the project can’t be opened, update by hand)' : /disabled/i.test(String(err)) ? ' (switch on the Google Apps Script API at script.google.com/home/usersettings)'
-      : /insufficient authentication scopes/i.test(String(err)) ? ' (the deployed version predates the manifest: deploy a new version by hand once, then one-tap updates work)' : '') };
-  }
-}
-
-/** ▸ Run in the editor to see what each web app deployment really runs, and what one-tap updates are missing.
-    Read-only: changes nothing. Copy the log (View → Logs / Execution log) and share it when asking for help. */
+/** ▸ Run in the editor to check this script: its version, the web app URL, the connection and the permissions approved.
+    Read-only: changes nothing. Copy the log (Execution log) and share it when asking for help. Remember that the web app
+    runs the version last deployed, not the code in the editor: after pasting an update, Deploy → Manage deployments → ✏️ → New version. */
 function diagnose() {
   const out = [], log = s => out.push(s);
   log('Code in the editor: v' + SCRIPT_VERSION + ' · script id ' + ScriptApp.getScriptId());
-  try { log('This web app URL: ' + (ScriptApp.getService().getUrl() || '(not deployed as a web app)')); } catch (err) { log('Web app URL: ' + err); }
-  const p = props_(); log('Connected (secret set): ' + (secret_() ? 'yes, ' + secret_().length + ' characters' : 'NO — paste the URL into the dashboard'));
-  log('Viewer keys: ' + Object.keys(viewers_()).length + ' · One-tap updates switched on: ' + (p.getProperty('ALLOW_SELF_UPDATE') === 'true' ? 'yes' : 'NO (▸ Run allowOneTapUpdates)'));
-  let scopes = [];
-  try { const r = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?access_token=' + ScriptApp.getOAuthToken(), { muteHttpExceptions: true }); scopes = String(JSON.parse(r.getContentText()).scope || '').split(' '); }
+  try { log('This web app URL: ' + (ScriptApp.getService().getUrl() || '(not deployed as a web app)') + ' (/dev here is normal when run from the editor)'); } catch (err) { log('Web app URL: ' + err); }
+  log('Connected (secret set): ' + (secret_() ? 'yes, ' + secret_().length + ' characters' : 'NO — paste the URL into the dashboard'));
+  log('Viewer keys: ' + Object.keys(viewers_()).length);
+  try { const r = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?access_token=' + ScriptApp.getOAuthToken(), { muteHttpExceptions: true });
+    log('Permissions approved: ' + String(JSON.parse(r.getContentText()).scope || '').split(' ').map(s => s.replace('https://www.googleapis.com/auth/', '')).join(', ')); }
   catch (err) { log('Could not read permissions: ' + err); }
-  const need = ['script.projects', 'script.deployments', 'script.external_request'];
-  log('Permissions approved for the editor code: ' + scopes.map(s => s.replace('https://www.googleapis.com/auth/', '')).join(', '));
-  need.forEach(n => { if (!scopes.some(s => s.endsWith('/' + n))) log('  MISSING ' + n + ': the appsscript.json manifest from the Setup guide isn’t saved, or ▸ Run allowOneTapUpdates again and approve'); });
-  const api = 'https://script.googleapis.com/v1/projects/' + ScriptApp.getScriptId(), auth = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() };
-  const get = path => { const r = UrlFetchApp.fetch(api + path, { headers: auth, muteHttpExceptions: true }); const j = JSON.parse(r.getContentText() || '{}'); if (r.getResponseCode() >= 300) throw new Error((j.error && j.error.message) || ('HTTP ' + r.getResponseCode())); return j; };
-  try {
-    const deps = get('/deployments').deployments || [];
-    log('Deployments: ' + deps.length);
-    deps.forEach(d => {
-      const web = (d.entryPoints || []).filter(e => e.entryPointType === 'WEB_APP')[0], n = d.deploymentConfig && d.deploymentConfig.versionNumber;
-      let runs = n ? '?' : 'latest code (test deployment)';
-      if (n) { try { const files = get('/content?versionNumber=' + n).files || [], code = files.map(f => String(f.source || '')).join('\\n'), m = code.match(/const SCRIPT_VERSION = '([\\d.]+)'/), man = files.filter(f => f.name === 'appsscript')[0];
-        runs = 'script v' + (m ? m[1] : '?') + (man && /script\\.projects/.test(man.source) ? ', manifest OK' : ', NO one-tap manifest in that version'); } catch (err) { runs = 'could not read: ' + err.message; } }
-      log('  · ' + (web ? web.webApp.url : '(not a web app)') + ' → version ' + (n || 'HEAD') + ': ' + runs + (d.deploymentConfig && d.deploymentConfig.description ? ' (“' + d.deploymentConfig.description + '”)' : ''));
-    });
-  } catch (err) { log('Apps Script API: ' + err.message + (/has not been used in project|SERVICE_DISABLED/i.test(String(err)) ? '\\n  → The API must also be enabled in this script’s own Google Cloud project (the number above). Open the link in that message while signed in as the script’s owner and click Enable. If Google says you can’t open that project, one-tap updates aren’t available for this script: update by hand (Copy script → paste → Deploy → Manage deployments → ✏️ → New version).' : /disabled/i.test(String(err)) ? ' → switch it on at script.google.com/home/usersettings' : '')); }
+  try { const sh = sheet_(); log('Tab "' + SHEET_NAME + '": ' + (sh ? (sh.getLastRow() - 1) + ' rows' : 'NOT FOUND')); } catch (err) { log('Sheet: ' + err); }
+  log('If the dashboard reports an older version than v' + SCRIPT_VERSION + ': Deploy → Manage deployments → ✏️ → Version: New version → Deploy.');
   Logger.log(out.join('\\n'));
   return out.join('\\n');
-}
-
-`;
-const APPS_MANIFEST = `{
-  "timeZone": "America/Toronto",
-  "exceptionLogging": "STACKDRIVER",
-  "runtimeVersion": "V8",
-  "webapp": { "executeAs": "USER_DEPLOYING", "access": "ANYONE_ANONYMOUS" },
-  "oauthScopes": [
-    "https://www.googleapis.com/auth/spreadsheets.currentonly",
-    "https://www.googleapis.com/auth/calendar.readonly",
-    "https://www.googleapis.com/auth/script.external_request",
-    "https://www.googleapis.com/auth/script.scriptapp",
-    "https://www.googleapis.com/auth/script.projects",
-    "https://www.googleapis.com/auth/script.deployments"
-  ]
 }
 `;
 const REMINDERS_GS = `// ══════════════════════════════════════════════════════════════════════════════════════════════
@@ -3731,7 +3662,7 @@ async function syncLive({ quiet=false, skipFlush=false } = {}){
     if (!Array.isArray(records)) throw new Error('Unexpected response shape');
     if (data.calError) toast(L('Calendar: ', 'Agenda : ') + data.calError, true);
     ingest({ headers: headers || Object.keys(records[0] || {}), records, planned: Array.isArray(data.planned) ? data.planned : null, appts: Array.isArray(data.appts) ? data.appts : null }, 'live', data.viewer ? 'Live · view only' : 'Live · Google Sheet', { viewer: data.viewer || null });
-    SCRIPT_SEEN = data.scriptVersion || '0'; SCRIPT_CAN_UPDATE = !!data.selfUpdate; renderNotice();
+    SCRIPT_SEEN = data.scriptVersion || '0'; renderNotice();
     if (Array.isArray(data.translations)) { loadTr(data.translations); saveTr(); }   // v1.47: notes in the app's language
     setTimeout(() => ensureTranslations(), 1500); if (typeof renderVerPill === 'function') renderVerPill();
     if (typeof cfgOnSync === 'function') cfgOnSync(data).catch(e => console.warn('config sync', e));
@@ -8636,9 +8567,8 @@ function cfgStatusHTML(){
    The secret and the viewer keys live in the script's Script Properties, not in its code. The first dashboard to reach
    a freshly deployed script “claims” it: it sends a secret (this device's, or a new random one) and the viewer keys.
    Other phones join with a “connect” link. The Sharing screen keeps the viewer keys on the script up to date.
-   One-tap updates: if the family switched them on in the Apps Script editor, “Update script” sends the code this
-   dashboard carries (APPS_SCRIPT, REMINDERS_GS) and the script replaces itself and redeploys the same URL. */
-let SCRIPT_CAN_UPDATE = false;
+   Script updates are done by hand (one-tap updates were removed in v1.48: Google requires the Apps Script API in the
+   script's hidden Cloud project, which families usually can't open). */
 /** Private notes (v1.38): a second notes field for the family only. Off by default; needs script v1.8 when a Sheet is
     connected, because older scripts would send the column to viewer keys. */
 const privReady = () => DATA.source !== 'live' || scriptAtLeast('1.8');
@@ -8702,26 +8632,6 @@ async function shareConnectLink(){
   toast(await copyText(url) ? L('Link copied: send it privately', 'Lien copié : envoyez-le en privé') : L('Copy failed', 'Échec de la copie'), !navigator.clipboard);
 }
 
-/* One-tap script updates (only if switched on in the Apps Script editor: ▸ Run allowOneTapUpdates). */
-const manifestText = () => APPS_MANIFEST.replace(/"timeZone": "[^"]*"/, `"timeZone": "${Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Toronto'}"`);
-async function updateScript(){
-  if (!confirm(L(`Update your Apps Script to v${REQUIRED_SCRIPT} now? It replaces the script's code with the version this dashboard carries and redeploys the same URL. Your settings (secret, viewer keys, reminder topic) are kept.`,
-    `Mettre l’Apps Script à jour (v${REQUIRED_SCRIPT}) maintenant ? Le code du script est remplacé par la version de ce tableau de bord et redéployé à la même adresse. Vos réglages (secret, clés lecteur, sujet des rappels) sont conservés.`))) return;
-  toast(L('Updating the script…', 'Mise à jour du script…'));
-  try {
-    const j = await scriptPost({ action: 'selfUpdate', token: S.token, files: { Code: APPS_SCRIPT, Reminders: REMINDERS_GS } });
-    if (!j.ok) throw new Error(j.error || 'Update failed');
-    toast(L(`Script updated to v${j.version}`, `Script mis à jour : v${j.version}`));
-    setTimeout(() => syncLive({ quiet: true }), 1500);
-  } catch (err) {
-    // the running deployment was made before the manifest (appsscript.json) gave it permission to edit itself
-    if (/insufficient authentication scopes|PERMISSION_DENIED.*scope/i.test(err.message)) {
-      toast(L('Not yet: the version your script is running was deployed before the manifest. Do this update by hand once (Setup guide → Copy script, paste over Code.gs, Deploy → Manage deployments → ✏️ → New version). After that, Update script works.',
-        'Pas encore : la version que votre script exécute a été déployée avant le manifeste. Faites cette mise à jour à la main une fois (Guide → Copier le script, coller sur Code.gs, Déployer → Gérer les déploiements → ✏️ → Nouvelle version). Ensuite, Mettre le script à jour fonctionnera.'), true);
-      if ($('#mSettings')?.classList.contains('on')) { setPane = 'guide'; renderSettings(); }
-    } else toast(L('Script update failed: ', 'Échec de la mise à jour : ') + err.message, true);
-  }
-}
 /** Data source pane: connection status, “connect another phone”, script version and update. */
 function connectPasteHTML(){
   return `<details class="connect-paste" style="margin-top:8px" ${S.endpoint ? '' : 'open'}><summary class="faint">${L('Got a connect link? (iPhone: paste it here)', 'Vous avez un lien de connexion ? (iPhone : collez-le ici)')}</summary>
@@ -8730,27 +8640,25 @@ function connectPasteHTML(){
 function connectPaneHTML(){
   if (viewOnly()) return '';
   if (!S.endpoint) return `<h4>${L('Joining a family that’s already set up?', 'Vous rejoignez une famille déjà configurée ?')}</h4>${connectPasteHTML()}`;
-  const live = DATA.source === 'live', v17 = scriptAtLeast('1.7');
+  const live = DATA.source === 'live';
   return `<h4>${L('Other phones', 'Autres téléphones')}</h4>
     <p class="hint" style="margin-top:0">${L('Send this link to the other caregiver; opening it on their phone connects it to the same Sheet. It works like a password, so send it privately (a text, not a group chat).', 'Envoyez ce lien à l’autre parent ; en l’ouvrant sur son téléphone, celui-ci se relie à la même feuille. C’est comme un mot de passe : envoyez-le en privé (un texto, pas un groupe).')}</p>
     <div class="row wrap"><button class="btn" data-act="connectLink" ${S.token ? '' : 'disabled'}>🔗 ${L('Connect another phone', 'Relier un autre téléphone')}</button></div>
     <h4>🩺 ${L('Troubleshooting', 'Dépannage')}</h4>
     <div class="row wrap"><button class="btn" data-act="connCheck">${L('Check connection', 'Vérifier la connexion')}</button><button class="btn" data-act="connCopy">${L('Copy result', 'Copier le résultat')}</button></div>
     <pre class="code" id="connCheck" hidden style="white-space:pre-wrap"></pre>
-    <p class="hint">${L('Shows exactly what your script URL answers (its version, whether one-tap updates are on). For the script side, in Apps Script choose <span class="mono">diagnose</span> and ▸ Run: the log lists every deployment, the script version it really runs and any missing permission.', 'Montre exactement ce que répond l’adresse de votre script (sa version, si les mises à jour en un geste sont activées). Côté script, dans Apps Script, choisissez <span class="mono">diagnose</span> et ▸ Exécuter : le journal liste chaque déploiement, la version qu’il exécute vraiment et toute autorisation manquante.')}</p>
+    <p class="hint">${L('Shows exactly what your script URL answers (its version, rows, any error). For the script side, in Apps Script choose <span class="mono">diagnose</span> and ▸ Run: the log shows the code version, the connection and the permissions approved.', 'Montre exactement ce que répond l’adresse de votre script (sa version, les lignes, toute erreur). Côté script, dans Apps Script, choisissez <span class="mono">diagnose</span> et ▸ Exécuter : le journal montre la version du code, la connexion et les autorisations approuvées.')}</p>
     ${connectPasteHTML()}
     ${live ? `<h4>${L('Apps Script', 'Apps Script')}</h4>
     <p style="margin-top:0">v${esc(SCRIPT_SEEN === '0' ? '<1.0' : SCRIPT_SEEN)}${scriptOutdated() ? ` · <b>${L(`v${REQUIRED_SCRIPT} available`, `v${REQUIRED_SCRIPT} disponible`)}</b>` : ` · ${L('up to date', 'à jour')}`}</p>
-    ${scriptOutdated() && SCRIPT_CAN_UPDATE ? `<div class="row wrap"><button class="btn primary" data-act="updateScript">🔧 ${L('Update script', 'Mettre le script à jour')}</button></div>` : ''}
-    ${scriptOutdated() && !SCRIPT_CAN_UPDATE ? `<p class="hint">${L('To update: Setup guide → Copy script, paste it over everything in Code.gs, then Deploy → Manage deployments → ✏️ → Version: New version → Deploy. Or switch on one-tap updates (Setup guide, last section) and do it from here next time.', 'Pour mettre à jour : Guide → Copier le script, collez-le à la place de tout le contenu de Code.gs, puis Déployer → Gérer les déploiements → ✏️ → Version : Nouvelle version → Déployer. Ou activez les mises à jour en un geste (Guide, dernière section) pour le faire d’ici la prochaine fois.')}</p>` : ''}
-    ${v17 && !scriptOutdated() ? `<p class="hint">${SCRIPT_CAN_UPDATE ? L('One-tap updates are on: future script updates install from here.', 'Mises à jour en un geste activées : les prochaines mises à jour du script s’installent d’ici.') : L('One-tap updates are off (optional: Setup guide, last section).', 'Mises à jour en un geste désactivées (facultatif : Guide, dernière section).')}</p>` : ''}` : ''}`;
+    ${scriptOutdated() ? `<p class="hint">${L('To update: Setup guide → Copy script, paste it over everything in Code.gs, Save, then Deploy → Manage deployments → ✏️ → Version: <b>New version</b> → Deploy (same URL). Then tap Check connection above: it should report the new version.', 'Pour mettre à jour : Guide → Copier le script, collez-le à la place de tout le contenu de Code.gs, Enregistrez, puis Déployer → Gérer les déploiements → ✏️ → Version : <b>Nouvelle version</b> → Déployer (même URL). Touchez ensuite Vérifier la connexion ci-dessus : la nouvelle version doit s’afficher.')}</p>` : ''}` : ''}`;
 }
 
 /* v1.45.5: “Check connection”: asks the script URL directly and shows exactly what came back, ready to copy. */
 async function connectionCheck(){
   const box = $('#connCheck'); if (!box) return;
   box.hidden = false; box.textContent = L('Checking…', 'Vérification…');
-  const lines = [`Dashboard v${APP_VERSION} · needs script v${REQUIRED_SCRIPT} · data source: ${DATA.source} · script last seen: v${SCRIPT_SEEN || '?'} · one-tap seen: ${SCRIPT_CAN_UPDATE}`];
+  const lines = [`Dashboard v${APP_VERSION} · needs script v${REQUIRED_SCRIPT} · data source: ${DATA.source} · script last seen: v${SCRIPT_SEEN || '?'}`];
   const ep = String(S.endpoint || '').trim(), id = (ep.match(/\/s\/([^/]+)\//) || [])[1] || '';
   lines.push(`URL: ${ep ? ep.replace(id, id.slice(0, 6) + '…' + id.slice(-6)) : '(none)'} · secret on this phone: ${S.token ? S.token.length + ' chars' : 'none'}`);
   try {
@@ -8759,7 +8667,7 @@ async function connectionCheck(){
     lines.push(`HTTP ${r.status} in ${Date.now() - t0} ms · answered from ${new URL(r.url).hostname}`);
     let j = null; try { j = JSON.parse(txt); } catch {}
     if (!j) lines.push('Not JSON (first 200 chars): ' + txt.slice(0, 200).replace(/\s+/g, ' '));
-    else lines.push(`ok: ${j.ok} · scriptVersion: ${j.scriptVersion || '(none)'} · selfUpdate: ${j.selfUpdate} · unclaimed: ${!!j.unclaimed} · rows: ${(j.rows || []).length} · generated: ${j.generated || '-'}${j.error ? ' · error: ' + j.error : ''}`);
+    else lines.push(`ok: ${j.ok} · scriptVersion: ${j.scriptVersion || '(none)'} · unclaimed: ${!!j.unclaimed} · rows: ${(j.rows || []).length} · generated: ${j.generated || '-'}${j.error ? ' · error: ' + j.error : ''}`);
   } catch (err) { lines.push('Request failed: ' + err.message); }
   box.textContent = lines.join('\n');
 }
@@ -9564,16 +9472,6 @@ function renderSettings(){
     <div class="row sp"><b>Apps Script (Code.gs)</b><button class="btn sm" data-act="copyScript">${L('Copy script', 'Copier le script')}</button></div>
     <pre class="code" id="scriptCode">${esc(APPS_SCRIPT)}</pre>
     <p class="hint"><b>doGet</b> reads the tab; <b>doPost</b> appends a row (or fills in End Time on the latest open row of that category, for “End Nap”). Both check the secret. “Anyone” means anyone <i>with the link and the secret</i>. If you add new columns later, the dashboard picks them up automatically.</p>
-    <h4>${L('One-tap script updates (optional)', 'Mises à jour du script en un geste (facultatif)')}</h4>
-    <p class="hint" style="margin-top:0">${L('<b>Advanced, and not available for every script:</b> Google also requires the Apps Script API to be enabled in the script’s own Cloud project, which you often can’t open. If <span class="mono">diagnose</span> says the API “has not been used in project …”, keep updating by hand. Lets <b>Update script</b> (Data source) install new script versions for you, so you don’t paste and redeploy. Done once, in Apps Script:', 'Permet à <b>Mettre le script à jour</b> (Source de données) d’installer les nouvelles versions pour vous, sans coller ni redéployer. À faire une fois, dans Apps Script :')}</p>
-    <ol class="steps">
-      <li>${L('Open <span class="mono">script.google.com/home/usersettings</span> and switch on <b>Google Apps Script API</b>.', 'Ouvrez <span class="mono">script.google.com/home/usersettings</span> et activez <b>Google Apps Script API</b>.')}</li>
-      <li>${L('In the editor: ⚙ <b>Project Settings</b> → tick <b>Show “appsscript.json” manifest file</b>. Back in the editor, open <span class="mono">appsscript.json</span>, replace everything with the manifest below (your time zone is filled in), Save.', 'Dans l’éditeur : ⚙ <b>Paramètres du projet</b> → cochez <b>Afficher le fichier manifeste « appsscript.json »</b>. De retour dans l’éditeur, ouvrez <span class="mono">appsscript.json</span>, remplacez tout par le manifeste ci-dessous (votre fuseau horaire y est), Enregistrez.')}</li>
-      <li>${L('Choose <span class="mono">allowOneTapUpdates</span> in the toolbar, ▸ <b>Run</b>, and approve the new permissions (managing this script’s code and deployments). <b>Then deploy a new version once by hand</b> (Deploy → Manage deployments → ✏️ → New version): the running version needs the manifest before it can update itself.', 'Choisissez <span class="mono">allowOneTapUpdates</span> dans la barre, ▸ <b>Exécuter</b>, et approuvez les nouvelles autorisations (gérer le code et les déploiements de ce script). Puis déployez une nouvelle version une fois, comme pour une mise à jour.')}</li>
-    </ol>
-    <p class="hint">${L('Only someone with your secret can trigger an update, it can only install the code this dashboard carries, and every update sends a note to your ntfy phones if reminders are set up. To switch it off: ▸ Run <span class="mono">stopOneTapUpdates</span>.', 'Seule une personne qui a votre secret peut lancer une mise à jour, elle ne peut installer que le code de ce tableau de bord, et chaque mise à jour envoie une note à vos téléphones ntfy si les rappels sont configurés. Pour désactiver : ▸ Exécuter <span class="mono">stopOneTapUpdates</span>.')}</p>
-    <div class="row sp"><b>appsscript.json</b><button class="btn sm" data-act="copyManifest">${L('Copy manifest', 'Copier le manifeste')}</button></div>
-    <pre class="code">${esc(manifestText())}</pre>
     <p class="hint">Want phone reminders even when the dashboard is closed? See <a href="#" data-pane="notify">Reminders → Phone push</a>.</p>`;
   else if (setPane === 'notify') {
     const perm = !('Notification' in window) ? 'not supported in this browser' : Notification.permission;
@@ -9967,12 +9865,10 @@ function wire(){
       case 'csv': $('#csvInput').click(); break;
       case 'demo': loadDemo(); lsSet(LS_CACHE, null); renderSettings(); toast('Demo data loaded'); break;
       case 'copyScript': toast(await copyText(APPS_SCRIPT) ? L('Script copied. In Apps Script, select everything in Code.gs and paste over it.', 'Script copié. Dans Apps Script, sélectionnez tout le contenu de Code.gs et collez par-dessus.') : L('Copy failed — select it manually', 'Échec de la copie — sélectionnez-le à la main')); break;
-      case 'copyManifest': toast(await copyText(manifestText()) ? L('Manifest copied: paste it over everything in appsscript.json', 'Manifeste copié : collez-le à la place de tout le contenu d’appsscript.json') : L('Copy failed — select it manually', 'Échec de la copie — sélectionnez-le à la main')); break;
       case 'connectLink': await shareConnectLink(); break;
       case 'connCheck': await connectionCheck(); break;
       case 'connCopy': toast(await copyText($('#connCheck')?.textContent || '') ? L('Copied', 'Copié') : L('Copy failed', 'Échec de la copie')); break;
       case 'connectPaste': pasteConnectLink($('#connectPaste')?.value); break;
-      case 'updateScript': await updateScript(); break;
       case 'copyNtfy': toast(!(await copyText(ntfySnippet())) ? L('Copy failed — select it manually', 'Échec de la copie — sélectionnez-le à la main') : S.ntfyTopic ? L('Reminders add-on copied with your topic. Paste it as a second script file named Reminders.', 'Module copié avec votre sujet. Collez-le dans un deuxième fichier de script nommé Reminders.') : L('Copied. Pick a topic first, or change NTFY_TOPIC at the top before saving.', 'Copié. Choisissez d’abord un sujet, ou changez NTFY_TOPIC en haut avant d’enregistrer.')); break;
       case 'genTopic': S.ntfyTopic = 'baby-' + [...crypto.getRandomValues(new Uint8Array(9))].map(x => x.toString(36).padStart(2,'0')).join('').slice(0, 16); saveSettings(); renderSettings(); break;
       case 'testRem': chime(); if ('Notification' in window && Notification.permission === 'default') await Notification.requestPermission(); if ('Notification' in window && Notification.permission === 'granted') new Notification('Test reminder', { body:'Reminders are working 👍' }); else toast('🔔 Test reminder — notifications unavailable here, showing in-page'); renderSettings(); break;
