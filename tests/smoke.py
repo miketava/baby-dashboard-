@@ -374,7 +374,7 @@ async def redesign_sections(b):
     small = await pg.evaluate(TAP_AUDIT, f'#drawer :is({TAPPABLE})')
     check(f'{prof} · day panel: tap targets ≥ 44 px', not small, small[:4])
     check(f'{prof}: no page errors', not errs, errs[:3]); await ctx.close()
-  ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True)
+  ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True, at='2026-11-29T15:00:00-05:00')   # a fixed afternoon: a run across midnight moved “today”
   await hold(pg, '.m2tile[data-tile=diaper]'); await pg.wait_for_timeout(350); await pg.tap('[data-mact=wet]'); await pg.wait_for_timeout(300)
   await pg.evaluate("snackFlush()")
   mineN = "[...document.querySelectorAll('#todayEv li[data-ev]')].filter(li => { const e = evById(li.dataset.ev); return e && e.local && e.cat === 'Diaper - Wet'; }).length"
@@ -825,6 +825,9 @@ async def day_summaries(b):
     z.writestr('Takeout/Keep/t.json', json.dumps({'title': 'November 20, 2026', 'textContent': 'in the bin', 'isTrashed': True}))
     z.close(); zp = Path(tempfile.mkdtemp()) / 'takeout.zip'; zp.write_bytes(zb.getvalue())
     await pg.evaluate("openDaySumImport()"); await pg.wait_for_timeout(300); await pg.set_input_files('#dsFiles', str(zp))
+    await pg.wait_for_timeout(150)
+    pk = [await pg.inner_text('#dsPicked'), await pg.inner_text('#dsBody [data-ds=parse]')]
+    check(f'{lang}: choosing files shows how many, which and how big, and Next says so', ('1 file chosen' in pk[0] or '1 fichier choisi' in pk[0]) and 'takeout.zip' in pk[0] and '(1 ' in pk[1], pk)
     await pg.fill('#dsPaste', "Nov 24, 2026 — Daily Log Summary\nquiet\n\n24 novembre 2026\nlonger version of the same day wins here\n\nSunday, November 23, 2026\nVisit day.")
     await pg.tap('[data-ds=parse]'); await pg.wait_for_timeout(600)
     it = await pg.evaluate("DSV.items.map(x => [x.D != null ? isoOf(x.D) : null, x.on])")

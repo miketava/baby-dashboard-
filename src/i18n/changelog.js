@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.9.2', date:'2026-11-29',
+    en:['Day summary import: after choosing files you now see how many, their names and size, and Next shows the count; while they’re read, “Reading 3 of 26…”. Nothing is sent anywhere until you tap Import.'],
+    fr:['Importation des résumés : après le choix des fichiers, vous voyez combien, leurs noms et leur taille, et Suivant affiche le nombre; pendant la lecture, « Lecture 3 sur 26… ». Rien n’est envoyé avant de toucher Importer.'] },
   { v:'2.9.1', date:'2026-11-29',
     en:['Day summary import: dates without a year (“Day 1 - November 4th”, “Nov 4”, “4 novembre”) are now recognised, in the note’s title or its first line. Notes no longer land on the day they were last edited; when a note has no date at all, the day it was created is suggested instead.',
         'Pasted text only starts a new day at a date heading (“Day 2 - November 5th”, “Thursday November 6th”), not at a date mentioned mid-sentence.'],

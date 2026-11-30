@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v2.9.2 — 2026-11-29 · CribSheets · Apps Script v1.13
+
+- **Import feedback:** choosing files shows *✓ 26 files chosen (184 KB): Day 1 - November 4th.json, …, and 23 more* with a note that they're only read on the device; Next becomes *Next (26 files)* and is disabled while reading, with *Reading n of 26…* progress.
+
 ## v2.9.1 — 2026-11-29 · CribSheets · Apps Script v1.13
 
 - **Fix — Keep imports dated by last edit.** Headings without a year (“November 4th - Day 1”, a Keep title “Day 1 - November 4th”) weren't recognised, so the importer fell back to the note's *last edited* time (26 notes collapsed onto the 4 days of the Gemini clean-up). Now: dates without a year are read (“November 4th”, “Nov 4”, “4 novembre”, ordinals), the year being the most recent one not after when the note was written (Keep's created time, or today); the first *two* lines are checked (Keep title, then the heading inside); every candidate in a line is tried (“Day 2 - November 5th” no longer stops at “Day 2”); the fallback for undated notes is the created time, not last edited.

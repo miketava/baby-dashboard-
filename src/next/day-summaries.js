@@ -169,6 +169,7 @@ function dsImportHTML(){
   const it = DSV.items;
   if (!it) return `<p class="hint" style="margin-top:0">${L('From <b>Google Keep</b>: get your notes with Google Takeout (choose Keep) and pick the .zip, or the .json / .html files inside it. Or paste many summaries at once: each one starts with its date line.', 'Depuis <b>Google Keep</b> : récupérez vos notes avec Google Takeout (choisissez Keep) et sélectionnez le .zip, ou les fichiers .json / .html qu’il contient. Ou collez plusieurs résumés d’un coup : chacun commence par sa ligne de date.')}</p>
     <label class="btn" style="display:inline-flex">📂 ${L('Choose files', 'Choisir des fichiers')}<input type="file" id="dsFiles" multiple accept=".zip,.json,.html,.htm,.txt,.md,application/zip,application/json,text/html,text/plain" hidden></label>
+    <div id="dsPicked" class="dspicked" aria-live="polite"></div>
     <textarea id="dsPaste" class="dstext" rows="8" placeholder="November 27, 2026 — Daily Log Summary&#10;…&#10;&#10;November 28, 2026 — Daily Log Summary&#10;…"></textarea>
     <div class="row ds-act"><span class="grow"></span><button type="button" class="btn" data-close>${L('Cancel', 'Annuler')}</button><button type="button" class="btn primary" data-ds="parse">${L('Next', 'Suivant')}</button></div>`;
   const ok = it.filter(x => x.D != null), take = ok.filter(x => x.on);
@@ -221,6 +222,15 @@ async function dsUnzip(buf){
   }
   return out;
 }
+const dsSize = b => b > 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB';
+function dsPickedMsg(html){ const el = $('#dsPicked'); if (el) el.innerHTML = html; }
+/** Right after choosing: how many files, which ones, how big. Nothing is sent anywhere yet. */
+function dsShowPicked(){
+  const fs = [...($('#dsFiles')?.files || [])]; if (!fs.length) return dsPickedMsg('');
+  const size = fs.reduce((a, f) => a + f.size, 0), names = fs.slice(0, 3).map(f => esc(f.name)).join(', ') + (fs.length > 3 ? L(`, and ${fs.length - 3} more`, `, et ${fs.length - 3} de plus`) : '');
+  dsPickedMsg(`✓ <b>${L(`${fs.length} file${fs.length === 1 ? '' : 's'} chosen`, `${fs.length} fichier${fs.length === 1 ? '' : 's'} choisi${fs.length === 1 ? '' : 's'}`)}</b> (${dsSize(size)}): ${names}<br><small>${L('Read on this device only. Tap Next to see the days found; nothing is saved until you import.', 'Lus sur cet appareil seulement. Touchez Suivant pour voir les jours trouvés; rien n’est enregistré avant l’importation.')}</small>`);
+  const nx = $('#dsBody [data-ds=parse]'); if (nx) nx.textContent = L(`Next (${fs.length} file${fs.length === 1 ? '' : 's'})`, `Suivant (${fs.length} fichier${fs.length === 1 ? '' : 's'})`);
+}
 async function dsParseInputs(){
   const files = [...($('#dsFiles')?.files || [])], items = [], paste = $('#dsPaste')?.value || '';
   const add = (name, text) => {
@@ -228,7 +238,9 @@ async function dsParseInputs(){
     else if (/\.html?$/i.test(name)) { const it = dsKeepHTML(text); if (it) items.push(it); }
     else dsSplit(text).forEach(t => items.push(dsItem(t)));
   };
+  let n = 0;
   for (const f of files) {
+    dsPickedMsg(`⏳ ${L(`Reading ${++n} of ${files.length}…`, `Lecture ${n} sur ${files.length}…`)}`);
     if (/\.zip$/i.test(f.name)) { const es = await dsUnzip(await f.arrayBuffer()), json = new Set(es.filter(e => /\.json$/i.test(e.name)).map(e => e.name.replace(/\.json$/i, '')));
       es.forEach(e => { if (/\.html?$/i.test(e.name) && json.has(e.name.replace(/\.html?$/i, ''))) return; add(e.name, e.text); }); }   // Takeout has both: the .json is enough
     else add(f.name, await f.text());
@@ -272,10 +284,11 @@ document.addEventListener('click', async e => {
   else if (a === 'del') { if (!confirm(L(`Delete the summary for ${fmtDay(DSV.D)}?`, `Supprimer le résumé du ${fmtDay(DSV.D)} ?`))) return;
     try { await dsDel(DSV.D); closeModals(); DSV = null; dsRefreshDay(); toast(L('Summary deleted', 'Résumé supprimé')); } catch (err) { toast(err.message || String(err), true); } }
   else if (a === 'import') { DSV = { D: DSV.D, mode: 'import', busy: false, items: null }; dsRender(); }
-  else if (a === 'parse') { try { DSV.items = await dsParseInputs(); if (!DSV.items.length) return toast(L('No summaries found', 'Aucun résumé trouvé'), true); dsRender(); } catch (err) { toast(err.message || String(err), true); } }
+  else if (a === 'parse') { b.disabled = true; try { DSV.items = await dsParseInputs(); if (!DSV.items.length) { b.disabled = false; dsShowPicked(); return toast(L('No summaries found', 'Aucun résumé trouvé'), true); } dsRender(); } catch (err) { b.disabled = false; dsPickedMsg(''); toast(err.message || String(err), true); } }
   else if (a === 'back') { DSV.items = null; dsRender(); }
   else if (a === 'importgo') dsImportGo();
 });
+document.addEventListener('change', e => { if (e.target.id === 'dsFiles') dsShowPicked(); });
 document.addEventListener('change', e => { const c = e.target.closest?.('[data-dsi]'); if (!c || !DSV?.items) return; DSV.items[+c.dataset.dsi].on = c.checked; const n = DSV.items.filter(x => x.on && x.D != null).length;
   const go = $('#dsBody [data-ds=importgo]'); if (go) { go.disabled = !n; go.textContent = L(`Import ${n}`, `Importer ${n}`); } });
 document.addEventListener('input', e => { if (e.target.id === 'dsText') { DSV && (DSV.draft = e.target.value); dsCheckHeader(); } });
