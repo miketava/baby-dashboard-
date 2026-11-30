@@ -26,9 +26,16 @@
   const up = () => $$('.pressed').forEach(b => b.classList.remove('pressed'));
   document.addEventListener('pointerup', up, { passive: true }); document.addEventListener('pointercancel', up, { passive: true });
   // Long-press ＋ in the bottom bar: Quick Log opens straight to the last thing logged on this device (V7 spec §2)
-  let lp = null;
-  $('#bbar')?.addEventListener('pointerdown', e => { if (!e.target.closest('[data-ql]')) return; lp = setTimeout(() => { lp = 'fired'; repeatLast(); }, 550); });
-  $('#bbar')?.addEventListener('pointerup', () => { if (lp && lp !== 'fired') clearTimeout(lp); });
+  // 3.0.2: fires before the phone's own long-press (text selection / copy menu, ~500 ms), which is also blocked here;
+  // the button fills while held, and moving the finger or the system taking over cancels it
+  let lp = null, lpAt = null;
+  const lpStop = () => { if (lp && lp !== 'fired') clearTimeout(lp); if (lp !== 'fired') lp = null; $('#bbar [data-ql]')?.classList.remove('holding'); };
+  $('#bbar')?.addEventListener('pointerdown', e => { const b = e.target.closest('[data-ql]'); if (!b) return; lpAt = [e.clientX, e.clientY]; b.classList.add('holding');
+    lp = setTimeout(() => { lp = 'fired'; b.classList.remove('holding'); repeatLast(); }, 420); });
+  $('#bbar')?.addEventListener('pointerup', lpStop); $('#bbar')?.addEventListener('pointercancel', lpStop); $('#bbar')?.addEventListener('pointerleave', lpStop);
+  $('#bbar')?.addEventListener('pointermove', e => { if (lp && lp !== 'fired' && lpAt && Math.hypot(e.clientX - lpAt[0], e.clientY - lpAt[1]) > 12) lpStop(); });
+  $('#bbar')?.addEventListener('contextmenu', e => { if (e.target.closest('[data-ql]')) e.preventDefault(); });
+  $('#bbar')?.addEventListener('selectstart', e => e.preventDefault());
   $('#bbar')?.addEventListener('click', e => { if (lp === 'fired' && e.target.closest('[data-ql]')) { e.stopImmediatePropagation(); lp = null; } }, true);
 })();
 /** The last entry this device logged, again, as a form ready to save. */

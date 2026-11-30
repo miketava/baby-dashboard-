@@ -511,4 +511,9 @@
   body.print-claim .noprint, body.print-claim header.app, body.print-claim #tabs, body.print-claim .bbar, body.print-claim #fab, body.print-claim .fab{display:none!important}
   body.print-claim .view:not(#v-money){display:none!important} body.print-claim{padding:0!important;background:#fff!important}
   body.print-claim #claimDoc{border:0;box-shadow:none;color:#000;background:#fff} body.print-claim #claimDoc *{color:#000!important} }
+/* 3.0.2: hold ＋ Log without the phone's text selection / copy menu getting in the way */
+.bbar, .bbar button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.bbar .bplus i{position:relative;overflow:hidden}
+.bbar .bplus i::after{content:'';position:absolute;inset:0;background:rgba(255,255,255,.32);transform:scaleY(0);transform-origin:bottom;pointer-events:none}
+.bbar .bplus.holding i::after{transform:scaleY(1);transition:transform .42s linear}
 </style>

@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.0.2 — 2026-11-30 · CribSheets · Apps Script v1.14
+
+- **Hold ＋ Log on phones.** The bottom bar now blocks text selection, the touch callout and `contextmenu` on ＋, so Android's long-press menu no longer wins; the hold fires at 420 ms (before the system's ~500 ms), fills the ＋ while held, and cancels on pointer cancel / leave / a 12 px move.
+
 ## v3.0.1 — 2026-11-30 · CribSheets · Apps Script v1.14
 
 - **Measurements sheet units.** Value fields were `inputmode="decimal"` (number pad, no letters on Android); now the full keyboard plus kg / lb and cm / in toggles per measure (`S.measUnits`, per device). A bare number is saved with the picked unit (`measWithUnit`), a typed unit wins.

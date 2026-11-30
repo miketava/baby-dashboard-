@@ -73,6 +73,16 @@ async def quick_log(b):
   await pg.evaluate("openQuickLog()"); await pg.locator('.preset', has_text=re.compile('Meal')).click(); await pg.wait_for_timeout(150)
   await pg.locator('.mealchips .chip').first.click(); await pg.wait_for_timeout(200)
   check('meal picker switches to Breakfast', await pg.input_value('#qlForm [name=Category]') == 'Breakfast')
+  # 3.0.2: hold ＋ Log in the bottom bar: the last thing logged again, without the phone's copy / select menu
+  await pg.evaluate("closeQuickLog?.()"); await pg.wait_for_timeout(150)
+  t = await pg.evaluate("""(() => { const b = $('#bbar [data-ql]'), cs = getComputedStyle(b), ev = new MouseEvent('contextmenu', { bubbles: true, cancelable: true }); b.dispatchEvent(ev);
+    return [cs.userSelect || cs.webkitUserSelect, cs.webkitTouchCallout || 'none', ev.defaultPrevented]; })()""")
+  check('hold ＋ Log: no text selection or copy menu', t == ['none', 'none', True], t)
+  await pg.evaluate("(() => { const b = $('#bbar [data-ql]'), r = b.getBoundingClientRect(); b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: r.x + 20, clientY: r.y + 20 })); })()")
+  check('…it fills while held', await pg.evaluate("$('#bbar [data-ql]').classList.contains('holding')"))
+  await pg.wait_for_timeout(600)
+  check('…and opens the last thing logged here, ready to save', await pg.evaluate("$('#qlog').classList.contains('on') && !!$('#qlForm') && $('#qlForm [name=Category]').value === 'Breakfast' || $('#qlForm [name=Category]').value === 'Milk'"), await pg.evaluate("$('#qlForm [name=Category]')?.value"))
+  await pg.evaluate("$('#bbar [data-ql]').dispatchEvent(new PointerEvent('pointerup', { bubbles: true }))")
   # 2.9.8: one Measurements button: tick weight / length / head, one field each, one entry each
   await pg.evaluate("closeQuickLog?.(); openQuickLog()"); await pg.wait_for_timeout(150)
   check('one 📏 Measurements button (no separate Weight / Length)', await pg.evaluate("[...$$('#qlog .qlgrp[data-g=health] .preset')].map(b => b.textContent).filter(t => /Measurements|Weight|Length/.test(t)).length") == 1)

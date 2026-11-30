@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.0.2', date:'2026-11-30',
+    en:['Holding ＋ Log in the bottom bar works on phones again: the ＋ fills as you hold, then the last thing you logged on this phone opens ready to save. The phone’s own text selection and copy menu no longer get in the way.'],
+    fr:['Maintenir ＋ Noter dans la barre du bas fonctionne de nouveau sur téléphone : le ＋ se remplit pendant que vous maintenez, puis la dernière entrée notée sur ce téléphone s’ouvre, prête à enregistrer. La sélection de texte et le menu Copier du téléphone ne s’en mêlent plus.'] },
   { v:'3.0.1', date:'2026-11-30',
     en:['Measurements: the fields now use the full keyboard on phones, so units can be typed, and each one has unit buttons (kg / lb, cm / in). A number on its own takes the unit picked, and your choice is remembered on this phone.'],
     fr:['Mesures : les champs utilisent maintenant le clavier complet sur téléphone, pour pouvoir écrire l’unité, et chacun a des boutons d’unité (kg / lb, cm / po). Un nombre seul prend l’unité choisie, et votre choix est mémorisé sur ce téléphone.'] },

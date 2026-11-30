@@ -1391,6 +1391,11 @@ main{overflow-x:clip}
   body.print-claim .noprint, body.print-claim header.app, body.print-claim #tabs, body.print-claim .bbar, body.print-claim #fab, body.print-claim .fab{display:none!important}
   body.print-claim .view:not(#v-money){display:none!important} body.print-claim{padding:0!important;background:#fff!important}
   body.print-claim #claimDoc{border:0;box-shadow:none;color:#000;background:#fff} body.print-claim #claimDoc *{color:#000!important} }
+/* 3.0.2: hold ＋ Log without the phone's text selection / copy menu getting in the way */
+.bbar, .bbar button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.bbar .bplus i{position:relative;overflow:hidden}
+.bbar .bplus i::after{content:'';position:absolute;inset:0;background:rgba(255,255,255,.32);transform:scaleY(0);transform-origin:bottom;pointer-events:none}
+.bbar .bplus.holding i::after{transform:scaleY(1);transition:transform .42s linear}
 </style>
 
 <!-- ═════════════════════════════ Header ═════════════════════════════ -->
@@ -1906,7 +1911,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.0.1';
+const APP_VERSION = '3.0.2';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -1916,6 +1921,9 @@ const REQUIRED_SCRIPT = '1.14';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.0.2', date:'2026-11-30',
+    en:['Holding ＋ Log in the bottom bar works on phones again: the ＋ fills as you hold, then the last thing you logged on this phone opens ready to save. The phone’s own text selection and copy menu no longer get in the way.'],
+    fr:['Maintenir ＋ Noter dans la barre du bas fonctionne de nouveau sur téléphone : le ＋ se remplit pendant que vous maintenez, puis la dernière entrée notée sur ce téléphone s’ouvre, prête à enregistrer. La sélection de texte et le menu Copier du téléphone ne s’en mêlent plus.'] },
   { v:'3.0.1', date:'2026-11-30',
     en:['Measurements: the fields now use the full keyboard on phones, so units can be typed, and each one has unit buttons (kg / lb, cm / in). A number on its own takes the unit picked, and your choice is remembered on this phone.'],
     fr:['Mesures : les champs utilisent maintenant le clavier complet sur téléphone, pour pouvoir écrire l’unité, et chacun a des boutons d’unité (kg / lb, cm / po). Un nombre seul prend l’unité choisie, et votre choix est mémorisé sur ce téléphone.'] },
@@ -13480,9 +13488,16 @@ addEventListener('resize', () => { if (VIEW === 'family') { ftThumb(false); ftSi
   const up = () => $$('.pressed').forEach(b => b.classList.remove('pressed'));
   document.addEventListener('pointerup', up, { passive: true }); document.addEventListener('pointercancel', up, { passive: true });
   // Long-press ＋ in the bottom bar: Quick Log opens straight to the last thing logged on this device (V7 spec §2)
-  let lp = null;
-  $('#bbar')?.addEventListener('pointerdown', e => { if (!e.target.closest('[data-ql]')) return; lp = setTimeout(() => { lp = 'fired'; repeatLast(); }, 550); });
-  $('#bbar')?.addEventListener('pointerup', () => { if (lp && lp !== 'fired') clearTimeout(lp); });
+  // 3.0.2: fires before the phone's own long-press (text selection / copy menu, ~500 ms), which is also blocked here;
+  // the button fills while held, and moving the finger or the system taking over cancels it
+  let lp = null, lpAt = null;
+  const lpStop = () => { if (lp && lp !== 'fired') clearTimeout(lp); if (lp !== 'fired') lp = null; $('#bbar [data-ql]')?.classList.remove('holding'); };
+  $('#bbar')?.addEventListener('pointerdown', e => { const b = e.target.closest('[data-ql]'); if (!b) return; lpAt = [e.clientX, e.clientY]; b.classList.add('holding');
+    lp = setTimeout(() => { lp = 'fired'; b.classList.remove('holding'); repeatLast(); }, 420); });
+  $('#bbar')?.addEventListener('pointerup', lpStop); $('#bbar')?.addEventListener('pointercancel', lpStop); $('#bbar')?.addEventListener('pointerleave', lpStop);
+  $('#bbar')?.addEventListener('pointermove', e => { if (lp && lp !== 'fired' && lpAt && Math.hypot(e.clientX - lpAt[0], e.clientY - lpAt[1]) > 12) lpStop(); });
+  $('#bbar')?.addEventListener('contextmenu', e => { if (e.target.closest('[data-ql]')) e.preventDefault(); });
+  $('#bbar')?.addEventListener('selectstart', e => e.preventDefault());
   $('#bbar')?.addEventListener('click', e => { if (lp === 'fired' && e.target.closest('[data-ql]')) { e.stopImmediatePropagation(); lp = null; } }, true);
 })();
 /** The last entry this device logged, again, as a form ready to save. */
