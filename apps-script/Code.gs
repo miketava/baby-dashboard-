@@ -11,7 +11,7 @@ const SECRET_MIN = 16;
 // show a "Not included: …" line naming those categories. Each key: { label, exclude: [...], from, child, childName, blank }.
 const PRIVATE_COL = /^\s*priv(ate|é|e)/i;   // private columns, never sent to viewer keys (v1.8)
 const SHEET_NAME = 'Daily Log';                     // tab holding one row per event
-const SCRIPT_VERSION = '1.13';                       // the dashboard checks this to tell you when to redeploy
+const SCRIPT_VERSION = '1.14';                       // the dashboard checks this to tell you when to redeploy
 
 // Planned visits from your Google Calendar (optional). Timed events whose title matches VISIT_MATCH, from 60 days back
 // to 60 days ahead, let the dashboard pick the right day template before the visit is logged. Only the date, start and
@@ -102,6 +102,34 @@ function famWrite_(name, cols, keys, incoming, links) {
 function writeFamily_(people, links) {
   famWrite_(FAM_P, FAM_PC, FAM_PK, people, false); famWrite_(FAM_L, FAM_LC, FAM_LK, links, true);
   return readFamily_();
+}
+
+// v1.14: Money: expenses ($5/day for the child, parking, meals…), trips for mileage, stipend and QPIP deposits, other
+// income. One row per record, merged by ID like the family tabs (newer Updated At wins, deletions stay as tombstones).
+// Never sent to viewer keys.
+const MONEY_SHEET = 'Money';
+const MONEY_C = ['ID', 'Kind', 'Date', 'Amount', 'Type', 'Who', 'For', 'From', 'To', 'Km', 'Way', 'Note', 'Child', 'Claim', 'Claimed', 'Updated At', 'By', 'Deleted'];
+const MONEY_K = { ID:'id', Kind:'kind', Date:'date', Amount:'amount', Type:'type', Who:'who', For:'for', From:'from', To:'to', Km:'km', Way:'way', Note:'note', Child:'child', Claim:'claim', Claimed:'claimed', 'Updated At':'at', By:'by', Deleted:'del' };
+function readMoney_() { return famRead_(MONEY_SHEET, MONEY_C, MONEY_K); }
+function writeMoney_(rows) {
+  const cur = readMoney_(), map = {}, order = [];
+  cur.forEach(r => { if (!(r.id in map)) order.push(r.id); map[r.id] = r; });
+  (rows || []).forEach(r => { if (!r || !r.id) return; if (!(r.id in map)) { order.push(r.id); map[r.id] = r; } else if ((Number(r.at) || 0) > (map[r.id].at || 0)) map[r.id] = r; });
+  const sh = tab_(MONEY_SHEET, MONEY_C), vals = order.map(k => MONEY_C.map(c => { const v = map[k][MONEY_K[c]]; return c === 'Deleted' ? (v ? '1' : '') : v == null ? '' : String(v); }));
+  if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).clearContent();
+  if (vals.length) sh.getRange(2, 1, vals.length, MONEY_C.length).setNumberFormat('@').setValues(vals);
+  return readMoney_();
+}
+// Driving distance (one way, km) between two addresses, from Google Maps. Cached for a month.
+function distance_(from, to) {
+  from = String(from || '').trim(); to = String(to || '').trim(); if (!from || !to) throw new Error('Two addresses are needed');
+  const key = 'km:' + hash_(from.toLowerCase() + '|' + to.toLowerCase()), cache = CacheService.getScriptCache(), hit = cache.get(key);
+  if (hit) return JSON.parse(hit);
+  const d = Maps.newDirectionFinder().setOrigin(from).setDestination(to).setMode(Maps.DirectionFinder.Mode.DRIVING).getDirections();
+  const leg = d && d.routes && d.routes[0] && d.routes[0].legs && d.routes[0].legs[0];
+  if (!leg) throw new Error('Google Maps found no route between those addresses');
+  const out = { km: Math.round(leg.distance.value / 100) / 10, from: leg.start_address || from, to: leg.end_address || to, min: Math.round((leg.duration && leg.duration.value || 0) / 60) };
+  cache.put(key, JSON.stringify(out), 21600); return out;
 }
 
 // v1.13: Day Summaries: one long caregiver write-up per day (e.g. a Keep note cleaned up by Gemini), kept in English with
@@ -272,6 +300,7 @@ function doGet(e) {
   const shared = viewer ? {} : { config: readConfig_(), meds: readMeds_(), appts: appts };
   if (!viewer) try { shared.family = readFamily_(); } catch (err) {}   // v1.12: never to viewer keys
   if (!viewer) try { shared.daySums = dsIndex_(); } catch (err) {}     // v1.13: the dates only, never to viewer keys
+  if (!viewer) try { shared.money = readMoney_(); } catch (err) {}      // v1.14: never to viewer keys
   // v1.10: saved translations; a viewer key only gets those of the notes it can see
   try { const tr = readTranslations_(), notes = {}; rows.forEach(r => { if (r.Notes) notes[String(r.Notes).trim()] = 1; });
     shared.translations = viewer ? tr.filter(t => notes[t[1]]) : tr; } catch (err) {}
@@ -309,6 +338,8 @@ function doPost(e) {
       if (p.op === 'delete') return out_({ ok: true, deleted: dsDelete_(p.date) });
       return out_({ ok: false, error: 'Unknown day summary op' });
     }
+    if (p.action === 'money') return out_({ ok: true, money: writeMoney_(p.rows || []) });
+    if (p.action === 'distance') { try { return out_(Object.assign({ ok: true }, distance_(p.from, p.to))); } catch (err) { return out_({ ok: false, error: String(err.message || err) }); } }
     if (p.action === 'translate') { try { return out_(translate_(p.texts, p.to)); } catch (err) { return out_({ ok: false, error: 'Translation failed: ' + (err.message || err) }); } }
     const sh = sheet_(), row = p.row || {};
     loggedCol_(sh);

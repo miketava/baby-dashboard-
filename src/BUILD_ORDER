@@ -57,6 +57,8 @@ features/settling.js
 views/data.js
 features/translate.js
 features/tags-i18n.js
+features/money-data.js
+features/money.js
 features/reports.js
 features/reports-doctor.js
 quicklog/quicklog.js

@@ -8,6 +8,20 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.0.0 — 2026-11-30 · CribSheets · Apps Script v1.14
+
+**💰 Money** (spec: *V9 spec — money* in the project). New files `src/features/money-data.js` (records, sync, sums) and `src/features/money.js` (section, sheets, week grid, claim report); view `money`, nav group Money; modules `money` (all paths) and `placementMoney` (placement path by default). Never to viewer keys or reports.
+
+- **Records** in a new **Money** Sheet tab (`ID, Kind, Date, Amount, Type, Who, For, From, To, Km, Way, Note, Child, Claim, Claimed, Updated At, By, Deleted`), merged by ID (newer `Updated At` wins, tombstones), pushed 0.9 s after a change; kept on the device until the script is v1.14. Kinds: expense, trip, stipend, qpip, income.
+- **Settings** in `S.money` (Config-synced): per-day amount, placement date, rate per km, places (+ home), cached distances, stipend schedule, parents with leave weeks.
+- **$5 a day**: `enrichMonth` (target = per-day × counted days, pace to date, left per day incl. today, by type, 6-month history).
+- **Mileage**: place tiles or another address; `action:'distance'` → `Maps.newDirectionFinder()` driving km (cached 6 h in the script, remembered per pair in settings); one way / round trip; purpose chips from that day's planned visits, appointments and log.
+- **Claim report**: period, unclaimed only, optional $5-a-day list; print (print-only CSS), copy text, CSV (UTF-8 BOM); mark as claimed (with Undo).
+- **Stipend**: schedule with from-dates; a deposit can set the new baseline from its month.
+- **QPIP**: Sunday weeks per parent on a grid or by range; deposits matched to the oldest unpaid week (more if history says so); paid / waiting / coming; net per week from actual deposits; optional weekly estimate (or from salary × %).
+- **Trends**: monthly in / out / net chart; alerts (behind on $5 a day, last month short, stipend missing or short except the placement's first month, QPIP week unpaid after 2 weeks).
+- **Apps Script v1.14**: GET `money` (not to viewers), POST `money` (merge) and `distance`. `REQUIRED_SCRIPT` 1.14.
+
 ## v2.9.8 — 2026-11-30 · CribSheets · Apps Script v1.13
 
 - **📏 Measurements sheet** (`openMeasure`, mini sheet kind `measure`). Replaces the Weight / Length presets (Head Circumference had none): toggle tiles for Weight / Height / Head Circumference (last picks in `S.lastMeasures`), a value field per pick, date (max today), notes; Save appends one all-day row per measure with a single snackbar Undo. `＋ Past measurement` opens it with the Growth tab's measure.

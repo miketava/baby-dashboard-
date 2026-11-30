@@ -1,0 +1,404 @@
+/* ═══════════════════════════════════════════════════════════════════
+   V9 · 💰 MONEY — the section: month overview, $5/day, mileage, stipend, QPIP, other income,
+   bottom-sheet forms with big tiles, the leave-week grid, the claim report.
+   ═══════════════════════════════════════════════════════════════════ */
+let UIM = { m: null, claim: null };   // m: the month shown (set on first draw)
+let MF = null;   // the open form: { kind, r (record being edited), ... }
+
+/* ── the section ── */
+function renderMoney(){
+  const root = $('#moneyRoot'); if (!root) return;
+  if (!moneyOn()) { root.innerHTML = ''; return; }
+  if (!UIM.m) UIM.m = monthOf(isoOf(todayIdx()));
+  if (UIM.claim) return renderClaim(root);
+  const m = UIM.m, M = MS(), cur = monthOf(isoOf(todayIdx())), o = moneyMonth(m), place = placeMoneyOn();
+  const live = DATA?.source === 'live' && S.endpoint;
+  const warn = live && !moneyCanSync() ? `<div class="callout warn">${L('Update your Sheet’s Apps Script to v1.14 (Settings → Data source) to keep these in the Sheet, shared with the other phone, and to look up distances. Until then they stay on this device.', 'Mettez à jour l’Apps Script de votre feuille à la v1.14 (Paramètres → Source de données) pour les garder dans la feuille, partagés avec l’autre téléphone, et pour calculer les distances. D’ici là, elles restent sur cet appareil.')}</div>`
+    : MONEY_ERR ? `<div class="callout warn">${L('Not saved to the Sheet yet: ', 'Pas encore dans la feuille : ')}${esc(MONEY_ERR)}</div>` : '';
+  root.innerHTML = `<div class="mn-bar">
+      <button type="button" class="btn sm ghost" data-mn="prev" aria-label="${esc(L('Previous month', 'Mois précédent'))}">‹</button>
+      <b class="mn-month">${esc(monthName(m))}</b>
+      <button type="button" class="btn sm ghost" data-mn="next" aria-label="${esc(L('Next month', 'Mois suivant'))}"${m >= cur ? ' disabled' : ''}>›</button>
+      ${m !== cur ? `<button type="button" class="btn sm ghost" data-mn="now">${L('This month', 'Ce mois-ci')}</button>` : ''}
+      <span class="mn-sp"></span>
+      ${place ? `<button type="button" class="btn sm" data-mn="claim">📄 ${L('Claim report', 'Réclamation')}</button>` : ''}
+      <button type="button" class="btn sm ghost" data-mn="settings" aria-label="${esc(L('Money settings', 'Réglages argent'))}">⚙</button>
+      <button type="button" class="btn sm primary" data-mn="add">＋ ${L('Add', 'Ajouter')}</button></div>
+    ${warn}
+    <div class="mn-tiles">
+      <div class="mn-tile in"><small>${L('Money in', 'Entrées')}</small><b>${fmt$(o.inc)}</b></div>
+      <div class="mn-tile out"><small>${L('Spent', 'Dépenses')}</small><b>${fmt$(o.out)}</b></div>
+      ${place ? `<div class="mn-tile km"><small>${L('Mileage', 'Kilométrage')}</small><b>${fmtKm(o.km)}</b>${o.kmMoney != null ? `<small>${fmt$(o.kmMoney)}</small>` : ''}</div>` : ''}
+    </div>
+    ${m === cur ? alertsHTML() : ''}
+    ${place ? enrichCardHTML(m) + tripCardHTML(m) + stipCardHTML(m) : ''}
+    ${qpipCardHTML(m)}${incomeCardHTML(m)}${!place ? spendCardHTML(m) : ''}${trendCardHTML(m)}`;
+  requestAnimationFrame(() => { drawMoneyChart(m); setTimeout(() => { try { CH.chMoney?.resize(); } catch {} }, 300); });   // resize once the section has its final width
+}
+function alertsHTML(){ const a = moneyAlerts(); return a.length ? `<div class="mn-alerts">${a.map(([ic, t]) => `<div class="mn-alert"><span>${ic}</span>${esc(t)}</div>`).join('')}</div>` : ''; }
+function trendCardHTML(m){
+  const s = moneySeries(m); if (s.length < 1 || !s.some(x => x.inc || x.out)) return '';
+  const tin = s.reduce((a, x) => a + x.inc, 0), tout = s.reduce((a, x) => a + x.out, 0);
+  return `<div class="card mn-card"><div class="card-head"><div><h2>📈 ${L('In and out', 'Entrées et sorties')}</h2><div class="sub">${L(`Last ${s.length} month${s.length > 1 ? 's' : ''}: ${fmt$(tin, false)} in, ${fmt$(tout, false)} out (expenses), ${fmt$(tin - tout, false)} net`, `${s.length} dernier${s.length > 1 ? 's' : ''} mois : ${fmt$(tin, false)} d’entrées, ${fmt$(tout, false)} de dépenses, ${fmt$(tin - tout, false)} net`)}</div></div></div>
+    <div class="chartbox" style="height:230px;position:relative;width:100%"><canvas id="chMoney"></canvas></div></div>`;
+}
+function drawMoneyChart(m){
+  if (!$('#chMoney')) return; const s = moneySeries(m), lab = s.map(x => monthName(x.m, { month: 'short' }).replace('.', ''));
+  mkChart('chMoney', { type: 'bar', data: { labels: lab, datasets: [
+    { label: L('In', 'Entrées'), data: s.map(x => +x.inc.toFixed(2)), backgroundColor: 'rgba(16,185,129,.75)', borderRadius: 5, stack: 's' },
+    { label: L('Out', 'Sorties'), data: s.map(x => -x.out.toFixed(2)), backgroundColor: 'rgba(244,63,94,.7)', borderRadius: 5, stack: 's' },
+    { type: 'line', label: L('Net', 'Net'), data: s.map(x => +x.net.toFixed(2)), borderColor: cssVar('--accent'), backgroundColor: cssVar('--accent'), tension: .3, pointRadius: 3, stack: 'net' } ] },
+    options: { scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, ticks: { callback: v => fmt$(v, false) } } },
+      plugins: { tooltip: { callbacks: { label: c => `${c.dataset.label}: ${fmt$(Math.abs(c.raw))}` } } } } });
+}
+const mnRow = (r, left, right, sub = '') => `<button type="button" class="mn-row" data-mnedit="${r.id}"><span class="mn-rl">${left}${sub ? `<small>${sub}</small>` : ''}</span><span class="mn-rr">${right}</span></button>`;
+const dayShort = iso => { const D = parseDate(iso); return D == null ? '' : fmtDay(D, { month: 'short', day: 'numeric' }); };
+
+function enrichCardHTML(m){
+  const e = enrichMonth(m), M = MS(), kid = kidName(kidIdx()), pct = x => e.target ? Math.min(100, x / e.target * 100) : 0;
+  const diff = e.spent - e.toDate;
+  const status = e.future ? '' : e.current
+    ? (diff >= 0 ? `<span class="mn-ok">✓ ${L(`On track (${fmt$(diff, false)} ahead of pace)`, `Dans les temps (${fmt$(diff, false)} d’avance)`)}</span>` : `<span class="mn-behind">${L(`${fmt$(-diff, false)} behind pace`, `${fmt$(-diff, false)} de retard`)}</span>`)
+      + ` · ${e.left > 0 ? L(`${fmt$(e.left, false)} left: about ${fmt$(e.daysLeft ? e.left / e.daysLeft : e.left)}/day for the ${e.daysLeft} day${e.daysLeft === 1 ? '' : 's'} left`, `${fmt$(e.left, false)} à dépenser : environ ${fmt$(e.daysLeft ? e.left / e.daysLeft : e.left)}/jour pour les ${e.daysLeft} jour${e.daysLeft === 1 ? '' : 's'} restants`) : L('target reached', 'objectif atteint')}`
+    : (e.spent >= e.target ? `<span class="mn-ok">✓ ${L('Target reached', 'Objectif atteint')}</span>` : `<span class="mn-behind">${L(`${fmt$(e.target - e.spent, false)} short`, `${fmt$(e.target - e.spent, false)} de moins`)}</span>`);
+  const hist = [5, 4, 3, 2, 1, 0].map(k => enrichMonth(monthAdd(m, -k))).filter(x => !x.future && x.counted > 0 && (x.spent || x.m >= (M.since ? monthOf(M.since) : x.m)));
+  const hmax = Math.max(1, ...hist.map(x => Math.max(x.spent, x.target)));
+  return `<div class="card mn-card"><div class="card-head"><div><h2>💝 ${L(`$${num$(M.perDay) || 5} a day for ${kid}`, `${num$(M.perDay) || 5} $ par jour pour ${kid}`)}</h2>
+      <div class="sub">${L('Toys, clothes, books, activities, outings: things for her well-being', 'Jouets, vêtements, livres, activités, sorties : pour son bien-être')}</div></div></div>
+    <div class="mn-gauge"><div class="mn-fill${e.spent >= e.target ? ' done' : ''}" style="width:${pct(e.spent)}%"></div>${e.current ? `<div class="mn-pace" style="left:${pct(e.toDate)}%" title="${esc(L('Where you’d be at $5 a day', 'Où vous seriez à 5 $ par jour'))}"></div>` : ''}</div>
+    <div class="mn-gl"><b>${fmt$(e.spent)}</b><span class="faint"> / ${fmt$(e.target, false)}${e.counted < monthDays(m) ? L(` (from ${dayShort(M.since)})`, ` (depuis le ${dayShort(M.since)})`) : ''}</span></div>
+    <p class="mn-status">${status}</p>
+    ${Object.keys(e.by).length ? `<div class="chips mn-by">${Object.entries(e.by).sort((a, b) => b[1] - a[1]).map(([t, v]) => `<span class="chip">${expType(t).ic} ${esc(expType(t).n())} ${fmt$(v, false)}</span>`).join('')}</div>` : ''}
+    <div class="mn-list">${e.rows.sort((a, b) => a.date < b.date ? 1 : -1).map(r => mnRow(r, `${expType(r.type).ic} ${esc(r.note || expType(r.type).n())}`, fmt$(amt(r)), dayShort(r.date))).join('') || `<p class="faint mn-none">${L('Nothing yet this month.', 'Rien encore ce mois-ci.')}</p>`}</div>
+    ${hist.length > 1 ? `<div class="mn-hist" aria-label="${esc(L('Last months', 'Derniers mois'))}">${hist.map(x => `<div class="mn-hb${x.m === m ? ' on' : ''}" title="${esc(monthName(x.m))}: ${fmt$(x.spent, false)} / ${fmt$(x.target, false)}"><div class="mn-hbar"><i style="height:${x.target / hmax * 100}%" class="t"></i><i style="height:${x.spent / hmax * 100}%" class="s${x.spent >= x.target ? ' ok' : ''}"></i></div><small>${esc(monthName(x.m, { month: 'short' }).replace('.', ''))}</small></div>`).join('')}</div>` : ''}
+    <div class="mn-actions"><button type="button" class="btn primary" data-mnadd="expense">＋ ${L('Expense', 'Dépense')}</button></div></div>`;
+}
+function tripCardHTML(m){
+  const rows = moneyRows().filter(r => monthOf(r.date) === m && (r.kind === 'trip' || (r.kind === 'expense' && claimable(r)))).sort((a, b) => a.date < b.date ? 1 : -1);
+  const o = moneyMonth(m), rt = rate();
+  return `<div class="card mn-card"><div class="card-head"><div><h2>🚗 ${L('Mileage & claims', 'Kilométrage et réclamations')}</h2><div class="sub">${o.trips.length} ${L(o.trips.length === 1 ? 'trip' : 'trips', o.trips.length === 1 ? 'trajet' : 'trajets')} · ${fmtKm(o.km)}${o.kmMoney != null ? ' · ' + fmt$(o.kmMoney) : ''}${o.unclaimed ? ` · <b>${L(`${fmt$(o.unclaimed)} not claimed yet`, `${fmt$(o.unclaimed)} pas encore réclamés`)}</b>` : ''}</div></div></div>
+    ${rt == null ? `<div class="callout info">${L('Set your rate per km in ⚙ to see the reimbursement.', 'Indiquez votre taux par km dans ⚙ pour voir le remboursement.')}</div>` : ''}
+    <div class="mn-list">${rows.map(r => r.kind === 'trip'
+      ? mnRow(r, `${esc(placeName(r.from))} → ${esc(placeName(r.to))}${String(r.way) === '2' ? ' ⇄' : ''}`, `${fmtKm(tripKm(r))}${tripMoney(r) != null ? `<small>${fmt$(tripMoney(r))}</small>` : ''}`, `${dayShort(r.date)}${r.note ? ' · ' + esc(r.note) : ''}${r.claimed ? ' · ✓ ' + L('claimed', 'réclamé') : ''}`)
+      : mnRow(r, `${expType(r.type).ic} ${esc(r.note || expType(r.type).n())}`, fmt$(amt(r)), `${dayShort(r.date)}${r.claimed ? ' · ✓ ' + L('claimed', 'réclamé') : ''}`)).join('') || `<p class="faint mn-none">${L('No trips this month.', 'Aucun trajet ce mois-ci.')}</p>`}</div>
+    <div class="mn-actions"><button type="button" class="btn primary" data-mnadd="trip">＋ ${L('Trip', 'Trajet')}</button><button type="button" class="btn" data-mnadd="expense" data-mntype="parking">🅿️ ${L('Parking', 'Stationnement')}</button><button type="button" class="btn" data-mnadd="expense" data-mntype="meal">🍽️ ${L('Meal', 'Repas')}</button></div></div>`;
+}
+function stipCardHTML(m){
+  const s = stipMonth(m), base = stipExpected(monthOf(isoOf(todayIdx()))), sched = stipSched();
+  const hist = [5, 4, 3, 2, 1, 0].map(k => stipMonth(monthAdd(m, -k))).filter(x => x.expected != null || x.got);
+  const mark = x => x.expected == null ? '' : x.got >= x.expected - 0.005 ? '✓' : x.got ? '⚠' : monthAdd(x.m, 1) <= monthOf(isoOf(todayIdx())) ? '⏳' : '';
+  return `<div class="card mn-card"><div class="card-head"><div><h2>🏛️ ${L('Monthly stipend', 'Allocation mensuelle')}</h2><div class="sub">${base != null ? L(`Now ${fmt$(base)} a month`, `Actuellement ${fmt$(base)} par mois`) : L('Set the amount in ⚙ or with your first deposit', 'Indiquez le montant dans ⚙ ou au premier dépôt')}</div></div></div>
+    <p class="mn-status">${monthName(m)} : ${s.got ? `<b>${fmt$(s.got)}</b> ${L('received', 'reçu')}` : L('not received yet', 'pas encore reçu')}${s.expected != null ? ` · ${L('expected', 'prévu')} ${fmt$(s.expected)}` : ''}${s.expected != null && s.got && Math.abs(s.got - s.expected) > 0.005 ? ` · <span class="mn-behind">${L('different', 'différent')}</span>` : ''}</p>
+    ${hist.length > 1 ? `<table class="mn-tbl"><tbody>${hist.map(x => `<tr${x.m === m ? ' class="on"' : ''}><td>${esc(monthName(x.m, { month: 'short', year: 'numeric' }))}</td><td>${x.got ? fmt$(x.got) : '—'}</td><td class="faint">${x.expected != null ? fmt$(x.expected) : ''}</td><td>${mark(x)}</td></tr>`).join('')}</tbody></table>` : ''}
+    ${sched.length > 1 ? `<p class="faint mn-sched">${L('Amounts', 'Montants')}: ${sched.map(x => `${fmt$(num$(x.amount), false)} ${L('from', 'dès')} ${esc(dayShort(x.from))}`).join(' → ')}</p>` : ''}
+    <div class="mn-list">${s.rows.map(r => mnRow(r, `🏛️ ${L('Deposit', 'Dépôt')}${r.note ? ' · ' + esc(r.note) : ''}`, fmt$(amt(r)), dayShort(r.date))).join('')}</div>
+    <div class="mn-actions"><button type="button" class="btn primary" data-mnadd="stipend">＋ ${L('Deposit', 'Dépôt')}</button><button type="button" class="btn" data-mn="stipchange">${L('Amount changed', 'Nouveau montant')}</button></div></div>`;
+}
+function qpipCardHTML(m){
+  const ps = parents();
+  if (!ps.length) return `<div class="card mn-card"><div class="card-head"><div><h2>👶 ${L('QPIP parental leave', 'Congé parental RQAP')}</h2><div class="sub">${L('Each parent’s leave weeks and the deposits that pay them', 'Les semaines de congé de chaque parent et les dépôts qui les paient')}</div></div></div>
+    <div class="mn-actions"><button type="button" class="btn primary" data-mn="addparent">＋ ${L('Set up leave', 'Configurer le congé')}</button></div></div>`;
+  return `<div class="card mn-card"><div class="card-head"><div><h2>👶 ${L('QPIP parental leave', 'Congé parental RQAP')}</h2><div class="sub">${L('Weeks run Sunday to Saturday. Tap a parent’s weeks to change them.', 'Les semaines vont du dimanche au samedi. Touchez les semaines d’un parent pour les modifier.')}</div></div></div>
+    ${ps.map(p => { const q = qpipStatus(p), mdeps = q.deps.filter(r => monthOf(r.date) === m);
+      return `<div class="mn-par"><div class="mn-ph"><b>${esc(p.name || '?')}</b><span class="faint">${L(`${q.nPaid} of ${q.list.length} weeks paid`, `${q.nPaid} semaines payées sur ${q.list.length}`)}${q.due.length ? ` · <span class="mn-behind">${L(`${q.due.length} waiting`, `${q.due.length} en attente`)}</span>` : ''}${q.later.length ? ' · ' + L(`${q.later.length} to come`, `${q.later.length} à venir`) : ''}</span></div>
+        <button type="button" class="mn-strip" data-mnweeks="${p.id}" aria-label="${esc(L('Edit leave weeks', 'Modifier les semaines'))}">${q.list.map(x => `<i class="${x.s}" title="${esc(L('Week of ', 'Semaine du ') + fmtDay(x.D, { month: 'short', day: 'numeric' }))}"></i>`).join('') || `<span class="faint">${L('No weeks picked yet: tap to pick them', 'Aucune semaine choisie : touchez pour les choisir')}</span>`}</button>
+        <p class="faint mn-qs">${L('Received', 'Reçu')} ${fmt$(q.got)}${q.netWeek ? ` · ${L('about', 'environ')} ${fmt$(q.netWeek)} ${L('net / week', 'net / semaine')}` : q.gross ? ` · ${fmt$(q.gross)} ${L('gross / week', 'brut / semaine')}` : ''}${q.list.length - q.nPaid > 0 && (q.netWeek || q.gross) ? ` · ${L('still to come about', 'encore environ')} ${fmt$(q.expectedLeft, false)}` : ''}</p>
+        <div class="mn-list">${mdeps.map(r => mnRow(r, `💵 ${L('Deposit', 'Dépôt')}`, fmt$(amt(r)), `${dayShort(r.date)} · ${String(r.for || '').split(',').filter(Boolean).map(dayShort).join(', ') || L('weeks not set', 'semaines non indiquées')}`)).join('')}</div></div>`; }).join('')}
+    <div class="mn-actions"><button type="button" class="btn primary" data-mnadd="qpip">＋ ${L('Deposit', 'Dépôt')}</button></div></div>`;
+}
+function incomeCardHTML(m){
+  const rows = moneyRows().filter(r => r.kind === 'income' && monthOf(r.date) === m);
+  return `<div class="card mn-card"><div class="card-head"><div><h2>💵 ${L('Other income', 'Autres revenus')}</h2><div class="sub">${L('e.g. family allowance', 'p. ex. allocation famille')}</div></div></div>
+    <div class="mn-list">${rows.map(r => mnRow(r, `💵 ${esc(r.type || r.note || L('Income', 'Revenu'))}`, fmt$(amt(r)), dayShort(r.date))).join('') || `<p class="faint mn-none">${L('None this month.', 'Aucun ce mois-ci.')}</p>`}</div>
+    <div class="mn-actions"><button type="button" class="btn" data-mnadd="income">＋ ${L('Income', 'Revenu')}</button></div></div>`;
+}
+/** Birth path: plain expense list (no $5 a day). */
+function spendCardHTML(m){
+  const rows = moneyRows().filter(r => r.kind === 'expense' && monthOf(r.date) === m && forKid(r)).sort((a, b) => a.date < b.date ? 1 : -1);
+  return `<div class="card mn-card"><div class="card-head"><div><h2>🧾 ${L('Expenses', 'Dépenses')}</h2></div></div>
+    <div class="mn-list">${rows.map(r => mnRow(r, `${expType(r.type).ic} ${esc(r.note || expType(r.type).n())}`, fmt$(amt(r)), dayShort(r.date))).join('') || `<p class="faint mn-none">${L('Nothing yet this month.', 'Rien encore ce mois-ci.')}</p>`}</div>
+    <div class="mn-actions"><button type="button" class="btn primary" data-mnadd="expense">＋ ${L('Expense', 'Dépense')}</button></div></div>`;
+}
+
+/* ── forms (bottom sheet) ── */
+const today = () => isoOf(todayIdx());
+function mfOpen(kind, r = null, extra = {}){
+  if (!moneyOn() || !canLog()) return;
+  const M = MS(), base = { date: today(), child: moneyKid() };
+  if (kind === 'trip' && !r) { const lt = M.lastTrip || {}; base.from = lt.from || M.home || M.places[0]?.id || ''; base.to = lt.to || M.places.find(p => p.id !== base.from)?.id || ''; base.way = '2'; }
+  if (kind === 'stipend' && !r) { base.for = monthOf(today()); const ex = stipExpected(base.for); if (ex != null) base.amount = String(ex); }
+  if (kind === 'qpip' && !r) base.who = parents()[0]?.id || '';
+  if (kind === 'expense' && !r) base.type = extra.type || '';
+  MF = { kind, r: r ? { ...r } : { kind, ...base, ...(extra.type ? { type: extra.type, claim: expType(extra.type).claim ? '1' : '' } : {}) }, edit: !!r, ...extra };
+  if (kind === 'qpip' && !r && MF.r.who) MF.r.for = '';
+  openSheet(mfTitle(), ''); mfPaint();
+  setTimeout(() => $('#m2sheetBody [data-mfv=amount]')?.focus(), 250);
+}
+function mfTitle(){ const k = MF.kind, e = MF.edit;
+  return { expense: e ? L('Expense', 'Dépense') : L('New expense', 'Nouvelle dépense'), trip: e ? L('Trip', 'Trajet') : L('New trip', 'Nouveau trajet'), stipend: L('Stipend deposit', 'Dépôt d’allocation'),
+    qpip: L('QPIP deposit', 'Dépôt RQAP'), income: L('Income', 'Revenu'), add: L('Add', 'Ajouter'), settings: L('Money settings', 'Réglages argent'), weeks: L('Leave weeks', 'Semaines de congé'), stipchange: L('New monthly amount', 'Nouveau montant mensuel') }[k] || ''; }
+const mfIn = (k, label, type = 'text', extra = '') => `<label class="m2field">${label}<input type="${type}" data-mfv="${k}" value="${esc(MF.r[k] ?? '')}" ${extra}></label>`;
+const mfAmt = (label = L('Amount', 'Montant')) => `<label class="m2field mn-amt">${label}<span class="mn-amtw"><input type="text" inputmode="decimal" data-mfv="amount" value="${esc(MF.r.amount ?? '')}" placeholder="0.00" autocomplete="off"><i>$</i></span></label>`;
+const mfTiles = (key, opts, cols = 4) => `<div class="mn-tiles${cols}">${opts.map(([v, ic, n, sub]) => `<button type="button" class="m2big m2tog${String(MF.r[key] ?? '') === String(v) ? ' on' : ''}" data-mfset="${key}" data-v="${esc(v)}"><span class="e">${ic}</span><b>${esc(n)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</button>`).join('')}</div>`;
+const mfSave = (label = L('Save', 'Enregistrer')) => `<div class="mn-fa">${MF.edit ? `<button type="button" class="btn danger" data-mfdo="delete">🗑 ${L('Delete', 'Supprimer')}</button>` : ''}<button type="button" class="m2big m2save" data-mfdo="save"><b>✓ ${label}</b></button></div>`;
+function mfPaint(){
+  const box = $('#m2sheetBody'); if (!box || !MF) return; const r = MF.r, M = MS(); let h = '';
+  $('#m2sheetTitle').textContent = mfTitle(); $('#m2pullhint').textContent = '';
+  if (MF.kind === 'add') {
+    const t = [['expense', '🧾', L('Expense', 'Dépense')], ...(placeMoneyOn() ? [['trip', '🚗', L('Trip', 'Trajet')], ['stipend', '🏛️', L('Stipend', 'Allocation')]] : []), ['qpip', '👶', L('QPIP', 'RQAP')], ['income', '💵', L('Other income', 'Autre revenu')]];
+    h = `<div class="mn-tiles3">${t.map(([k, ic, n]) => `<button type="button" class="m2big" data-mfgo="${k}"><span class="e">${ic}</span><b>${esc(n)}</b></button>`).join('')}</div>`;
+  } else if (MF.kind === 'expense') {
+    const t = expType(r.type);
+    h = mfAmt() + `<div class="m2lbl">${L('What for', 'Pour quoi')}</div>` + mfTiles('type', EXP_TYPES.map(x => [x.id, x.ic, x.n()]))
+      + (r.type ? `<p class="m2hint faint">${placeMoneyOn() && t.enrich ? '💝 ' + L('Counts toward the $5 a day', 'Compte dans les 5 $ par jour') : t.claim ? '🚗 ' + L('Claimable with your mileage', 'Réclamable avec votre kilométrage') : ''}</p>` : '')
+      + (placeMoneyOn() ? `<label class="mn-chk"><input type="checkbox" data-mfchk="claim"${r.claim === '1' || r.claim === true ? ' checked' : ''}> ${L('Claimable (reimbursed with mileage)', 'Réclamable (remboursé avec le kilométrage)')}</label>` : '')
+      + mfIn('note', L('What was it? (optional)', 'Quoi? (facultatif)'), 'text', `placeholder="${esc(L('e.g. winter boots', 'p. ex. bottes d’hiver'))}"`) + mfIn('date', L('Date', 'Date'), 'date', `max="${today()}"`) + mfSave();
+  } else if (MF.kind === 'trip') {
+    const pl = M.places, tiles = key => `<div class="mn-tiles3">${pl.map(p => `<button type="button" class="m2big m2tog sm${r[key] === p.id ? ' on' : ''}" data-mfset="${key}" data-v="${p.id}"><span class="e">${esc(p.ic || '📍')}</span><b>${esc(p.name)}</b></button>`).join('')}<button type="button" class="m2big m2tog sm${r[key] && !placeOf(r[key]) ? ' on' : ''}" data-mfother="${key}"><span class="e">✏️</span><b>${L('Other address', 'Autre adresse')}</b></button></div>
+      ${r[key] && !placeOf(r[key]) || MF['other_' + key] ? `<label class="m2field"><input type="text" data-mfv="${key}" value="${esc(placeOf(r[key]) ? '' : r[key] || '')}" placeholder="${esc(L('Street address or place name', 'Adresse ou nom de l’endroit'))}"></label>` : ''}`;
+    const km = num$(r.km), total = km == null ? null : km * (String(r.way) === '2' ? 2 : 1), purposes = tripPurposes(parseDate(r.date));
+    h = (pl.length ? '' : `<div class="callout info">${L('Save your usual places (home, youth centre, hospital) in ⚙ to pick them with one tap.', 'Enregistrez vos endroits habituels (maison, centre jeunesse, hôpital) dans ⚙ pour les choisir d’un geste.')} <button type="button" class="linkbtn" data-mfgo="settings">⚙</button></div>`)
+      + `<div class="m2lbl">${L('From', 'Départ')}</div>${tiles('from')}<div class="m2lbl">${L('To', 'Arrivée')}</div>${tiles('to')}
+      <div class="m2pills mn-way">${[['1', L('One way', 'Aller simple')], ['2', L('Round trip', 'Aller-retour')]].map(([v, n]) => `<button type="button" class="m2pill${String(r.way || '1') === v ? ' on' : ''}" data-mfset="way" data-v="${v}">${n}</button>`).join('')}</div>
+      <div class="mn-kmrow"><label class="m2field">${L('Distance one way (km)', 'Distance aller (km)')}<input type="text" inputmode="decimal" data-mfv="km" value="${esc(r.km ?? '')}" placeholder="—"></label><button type="button" class="btn mn-kmb" data-mfdo="km"${MF.busy ? ' disabled' : ''} title="${esc(L('Driving distance from Google Maps', 'Distance en auto selon Google Maps'))}">${MF.busy ? '…' : '📍 ' + L('Look up', 'Calculer')}</button></div>
+      ${total != null ? `<p class="mn-prev"><b>${fmtKm(total)}</b>${rate() != null ? ` × ${fmt$(rate())}/km = <b>${fmt$(total * rate())}</b>` : ''}</p>` : ''}
+      ${mfIn('date', L('Date', 'Date'), 'date', `max="${today()}"`)}
+      ${purposes.length ? `<div class="m2lbl">${L('Purpose', 'Motif')}</div><div class="m2pills">${purposes.map(p => `<button type="button" class="m2pill${r.note === p ? ' on' : ''}" data-mfset="note" data-v="${esc(p)}">${esc(p)}</button>`).join('')}</div>` : ''}
+      ${mfIn('note', L('Purpose / note', 'Motif / note'), 'text', `placeholder="${esc(L('e.g. Supervised visit', 'p. ex. Visite supervisée'))}"`)}${mfSave()}`;
+  } else if (MF.kind === 'stipend') {
+    const ex = stipExpected(r.for || monthOf(r.date)), a = num$(r.amount), diff = ex != null && a != null && Math.abs(a - ex) > 0.005;
+    h = mfAmt() + mfIn('date', L('Deposited on', 'Déposé le'), 'date', `max="${today()}"`)
+      + `<div class="m2lbl">${L('For the month of', 'Pour le mois de')}</div><div class="m2pills">${[-1, 0, 1].map(k => monthAdd(monthOf(r.date || today()), k)).map(mm => `<button type="button" class="m2pill${(r.for || monthOf(r.date)) === mm ? ' on' : ''}" data-mfset="for" data-v="${mm}">${esc(monthName(mm, { month: 'long' }))}</button>`).join('')}</div>`
+      + (ex != null ? `<p class="m2hint faint">${L('Expected', 'Prévu')} ${fmt$(ex)}</p>` : '')
+      + (ex == null || diff ? `<label class="mn-chk"><input type="checkbox" data-mfchk="newbase"${MF.newbase ? ' checked' : ''}> ${ex == null ? L('Use this as the monthly amount from now on', 'Utiliser ce montant comme montant mensuel à partir de maintenant') : L(`It changed: make ${a != null ? fmt$(a) : 'this'} the monthly amount from ${monthName(r.for || monthOf(r.date), { month: 'long' })}`, `Il a changé : ${a != null ? fmt$(a) : 'ce montant'} devient le montant mensuel dès ${monthName(r.for || monthOf(r.date), { month: 'long' })}`)}</label>` : '')
+      + mfIn('note', L('Note (optional)', 'Note (facultatif)')) + mfSave();
+  } else if (MF.kind === 'qpip') {
+    const p = parentOf(r.who), q = p ? qpipStatus(p) : null, sel = new Set(String(r.for || '').split(',').filter(Boolean));
+    const weeks = q ? q.list.filter(x => x.s !== 'paid' || sel.has(x.w)).filter(x => x.D <= (parseDate(r.date) ?? todayIdx()) + 7) : [];
+    h = (parents().length > 1 ? `<div class="m2lbl">${L('Whose leave', 'Le congé de')}</div>` + mfTiles('who', parents().map(x => [x.id, '👤', x.name || '?']), 2) : '')
+      + mfAmt(L('Amount deposited', 'Montant déposé')) + mfIn('date', L('Deposited on', 'Déposé le'), 'date', `max="${today()}"`)
+      + (p ? `<div class="m2lbl">${L('Weeks it pays (tap to change)', 'Semaines payées (touchez pour changer)')}</div><div class="m2pills mn-wk">${weeks.map(x => `<button type="button" class="m2pill${sel.has(x.w) ? ' on' : ''}" data-mfweek="${x.w}">${esc(fmtDay(x.D, { month: 'short', day: 'numeric' }))}${x.s === 'due' && !sel.has(x.w) ? ' ⏳' : ''}</button>`).join('') || `<span class="faint">${L('No unpaid weeks before this date: pick the leave weeks first.', 'Aucune semaine impayée avant cette date : choisissez d’abord les semaines de congé.')}</span>`}</div>
+        <p class="m2hint faint">${sel.size ? L(`${sel.size} week${sel.size > 1 ? 's' : ''}`, `${sel.size} semaine${sel.size > 1 ? 's' : ''}`) + (num$(r.amount) ? ` · ${fmt$(num$(r.amount) / sel.size)} ${L('per week', 'par semaine')}` : '') : ''}</p>`
+        : `<div class="callout info">${L('Add the parent and their leave weeks first.', 'Ajoutez d’abord le parent et ses semaines de congé.')} <button type="button" class="linkbtn" data-mfgo="settings">⚙</button></div>`) + mfSave();
+  } else if (MF.kind === 'income') {
+    h = mfAmt() + mfIn('type', L('What', 'Quoi'), 'text', `placeholder="${esc(L('e.g. Family allowance', 'p. ex. Allocation famille'))}" list="mnIncList"`) + `<datalist id="mnIncList">${[...new Set(moneyRows().filter(x => x.kind === 'income' && x.type).map(x => x.type))].map(x => `<option value="${esc(x)}">`).join('')}</datalist>`
+      + mfIn('date', L('Date', 'Date'), 'date', `max="${today()}"`) + mfIn('note', L('Note (optional)', 'Note (facultatif)')) + mfSave();
+  } else if (MF.kind === 'stipchange') {
+    h = mfAmt(L('New monthly amount', 'Nouveau montant mensuel')) + `<div class="m2lbl">${L('From the month of', 'À partir du mois de')}</div><div class="m2pills">${[0, 1, 2].map(k => monthAdd(monthOf(today()), k)).map(mm => `<button type="button" class="m2pill${MF.r.for === mm ? ' on' : ''}" data-mfset="for" data-v="${mm}">${esc(monthName(mm, { month: 'long' }))}</button>`).join('')}</div>` + mfSave();
+  } else if (MF.kind === 'settings') h = settingsHTML();
+  else if (MF.kind === 'weeks') h = weeksHTML();
+  box.innerHTML = h;
+}
+/** Purposes for a trip on a day: that day's visits and appointments (calendar and log). */
+function tripPurposes(D){
+  if (D == null) return []; const out = [];
+  if ((DATA.base?.planned || []).some(v => parseDate(v.date) === D) || DATA.events.some(e => e.d === D && e.k === 'handover')) out.push(L('Supervised visit', 'Visite supervisée'));
+  (typeof apptList === 'function' ? apptList() : []).filter(a => a.D === D).forEach(a => out.push(String(a.title || '').split(/\s+[-–—]\s+/)[0].slice(0, 40)));
+  DATA.events.filter(e => e.d === D && e.k === 'medical').forEach(() => out.push(L('Medical appointment', 'Rendez-vous médical')));
+  return [...new Set(out)].slice(0, 4);
+}
+function mfValidate(){
+  const r = MF.r, a = num$(r.amount);
+  if (['expense', 'stipend', 'qpip', 'income', 'stipchange'].includes(MF.kind) && (a == null || a <= 0)) return L('Enter the amount', 'Indiquez le montant');
+  if (MF.kind === 'expense' && !r.type) return L('Pick what it was for', 'Choisissez pour quoi');
+  if (MF.kind === 'trip') { if (!r.from || !r.to) return L('Pick where from and where to', 'Choisissez le départ et l’arrivée');
+    if (num$(r.km) == null) return L('Enter the distance, or tap Look up', 'Indiquez la distance, ou touchez Calculer'); }
+  if (MF.kind === 'qpip' && !r.who) return L('Set up the parent first', 'Configurez d’abord le parent');
+  if (MF.kind !== 'stipchange' && !r.date) return L('Pick a date', 'Choisissez une date');
+  return '';
+}
+function mfDoSave(){
+  const bad = mfValidate(); if (bad) return toast(bad, true);
+  const r = { ...MF.r }, M = MS();
+  if (MF.kind === 'stipchange') { M.stipend = [...(M.stipend || []).filter(x => monthOf(x.from) !== r.for), { from: r.for + '-01', amount: String(num$(r.amount)) }]; saveSettings(); closeMini(); MF = null; renderMoney(); return toast(L('New monthly amount saved', 'Nouveau montant mensuel enregistré')); }
+  if (r.amount != null) r.amount = String(num$(r.amount) ?? '');
+  if (r.km != null && r.km !== '') r.km = String(num$(r.km));
+  if (MF.kind === 'trip') { r.claim = '1'; M.lastTrip = { from: r.from, to: r.to }; if (num$(r.km) != null && !knownKm(r.from, r.to)) M.dist = { ...(M.dist || {}), [distKey(r.from, r.to)]: num$(r.km) }; saveSettings(); }
+  if (MF.kind === 'stipend') { r.for = r.for || monthOf(r.date);
+    if (MF.newbase) { M.stipend = [...(M.stipend || []).filter(x => monthOf(x.from) !== r.for), { from: r.for + '-01', amount: r.amount }]; saveSettings(); } }
+  if (r.claim === true) r.claim = '1'; if (r.claim === false) r.claim = '';
+  const before = MF.edit ? MONEY.rows.find(x => x.id === r.id) : null, prev = before ? { ...before } : null;
+  const saved = moneyPut(r); closeMini(); MF = null;
+  if (VIEW !== 'money') setView('money'); else renderMoney(); haptic(10);
+  snack(`✓ ${saved.kind === 'trip' ? `${placeName(saved.from)} → ${placeName(saved.to)} · ${fmtKm(tripKm(saved))}` : fmt$(amt(saved))}`, { undo: () => { if (prev) moneyPut(prev); else moneyDrop(saved.id); renderMoney(); } });
+}
+/* ── settings: $5 a day, places & rate, stipend amounts, parents ── */
+function settingsHTML(){
+  const M = MS();
+  return `<div class="mn-set">
+    ${placeMoneyOn() ? `<h4>💝 ${L('For the child’s well-being', 'Pour le bien-être de l’enfant')}</h4>
+      <div class="mn-2"><label class="m2field">${L('Per day', 'Par jour')}<input type="text" inputmode="decimal" data-mss="perDay" value="${esc(M.perDay ?? 5)}"></label><label class="m2field">${L('Counting from', 'À partir du')}<input type="date" data-mss="since" value="${esc(M.since || '')}"></label></div>
+      <p class="m2hint faint">${L('The month’s target is this × the days in the month (about $150). Set the placement date so the first month counts from there.', 'L’objectif du mois est ce montant × les jours du mois (environ 150 $). Indiquez la date du placement pour que le premier mois compte à partir de là.')}</p>
+      <h4>🚗 ${L('Mileage', 'Kilométrage')}</h4>
+      <label class="m2field">${L('Reimbursed per km ($)', 'Remboursé par km ($)')}<input type="text" inputmode="decimal" data-mss="rate" value="${esc(M.rate ?? '')}" placeholder="0.50"></label>
+      <div class="m2lbl">${L('Places', 'Endroits')}</div>
+      ${M.places.map(p => `<div class="mn-place"><input type="text" class="mn-pic" data-msp="${p.id}" data-k="ic" value="${esc(p.ic || '📍')}" maxlength="4" aria-label="icon"><input type="text" data-msp="${p.id}" data-k="name" value="${esc(p.name)}" placeholder="${esc(L('Name', 'Nom'))}"><input type="text" class="mn-addr" data-msp="${p.id}" data-k="addr" value="${esc(p.addr || '')}" placeholder="${esc(L('Address', 'Adresse'))}"><label class="mn-home" title="${esc(L('Home: where trips start', 'Maison : où les trajets commencent'))}"><input type="radio" name="mnhome" data-mshome="${p.id}"${M.home === p.id ? ' checked' : ''}>🏠</label><button type="button" class="btn sm ghost" data-msdel="${p.id}" aria-label="${esc(L('Remove', 'Retirer'))}">✕</button></div>`).join('')}
+      <div class="mn-actions">${M.places.length ? '' : `<button type="button" class="btn" data-msdo="starter">${L('Start with Home, Youth centre, Hospital', 'Commencer avec Maison, Centre jeunesse, Hôpital')}</button>`}<button type="button" class="btn" data-msdo="place">＋ ${L('Place', 'Endroit')}</button></div>
+      <h4>🏛️ ${L('Monthly stipend', 'Allocation mensuelle')}</h4>
+      ${stipSched().map((x, i) => `<div class="mn-place"><input type="date" data-mst="${i}" data-k="from" value="${esc(x.from)}"><input type="text" inputmode="decimal" data-mst="${i}" data-k="amount" value="${esc(x.amount)}" placeholder="2400"><button type="button" class="btn sm ghost" data-mstdel="${i}">✕</button></div>`).join('')}
+      <div class="mn-actions"><button type="button" class="btn" data-msdo="stip">＋ ${L('Amount from a date', 'Montant à partir d’une date')}</button></div>` : ''}
+    <h4>👶 ${L('QPIP parental leave', 'Congé parental RQAP')}</h4>
+    ${parents().map(p => `<div class="mn-parset"><div class="mn-place"><input type="text" data-mspar="${p.id}" data-k="name" value="${esc(p.name || '')}" placeholder="${esc(L('Parent', 'Parent'))}"><label class="mn-wkly"><input type="text" inputmode="decimal" data-mspar="${p.id}" data-k="weekly" value="${esc(p.weekly || '')}" placeholder="${esc(L('$ / week (optional)', '$ / sem. (facultatif)'))}"></label><button type="button" class="btn sm ghost" data-mspardel="${p.id}">✕</button></div>
+      <div class="mn-actions"><button type="button" class="btn sm" data-mnweeks="${p.id}">📅 ${L(`Leave weeks (${(p.weeks || []).length})`, `Semaines de congé (${(p.weeks || []).length})`)}</button>
+      <label class="mn-sal">${L('From salary', 'À partir du salaire')} <input type="text" inputmode="decimal" data-mssal="${p.id}" placeholder="${esc(L('$ / year', '$ / an'))}"> × <input type="text" inputmode="decimal" data-mspct="${p.id}" value="75" class="mn-pct">%</label></div></div>`).join('')}
+    <p class="m2hint faint">${L('Optional: a rough weekly benefit, only for the “still to come” estimate. Log what actually lands in your account; after a few deposits the estimate uses those instead.', 'Facultatif : une prestation hebdomadaire approximative, seulement pour l’estimation « encore à venir ». Notez ce qui arrive vraiment dans votre compte; après quelques dépôts, l’estimation utilise ceux-ci.')}</p>
+    <div class="mn-actions"><button type="button" class="btn" data-msdo="parent">＋ ${L('Parent', 'Parent')}</button></div>
+    <div class="mn-fa"><button type="button" class="m2big m2save" data-msdo="done"><b>✓ ${L('Done', 'Terminé')}</b></button></div></div>`;
+}
+/* ── leave weeks: tap weeks on a grid, or fill a range ── */
+function weeksHTML(){
+  const p = parentOf(MF.pid); if (!p) return '';
+  const q = qpipStatus(p), on = new Set(p.weeks || []), st = new Map(q.list.map(x => [x.w, x.s])), T0 = todayIdx();
+  const first = Math.min(weekOf(T0) - 7 * 26, ...q.list.map(x => x.D)), last = Math.max(weekOf(T0) + 7 * 60, ...q.list.map(x => x.D + 7 * 8));
+  const months = new Map(); for (let D = weekOf(first); D <= last; D += 7) { const m = monthOf(isoOf(D)); if (!months.has(m)) months.set(m, []); months.get(m).push(D); }
+  return `<p class="m2hint faint" style="margin-top:0">${L(`${esc(p.name)}: ${on.size} week${on.size === 1 ? '' : 's'} picked. Tap a week (Sunday’s date) to add or remove it.`, `${esc(p.name)} : ${on.size} semaine${on.size === 1 ? '' : 's'} choisie${on.size === 1 ? '' : 's'}. Touchez une semaine (date du dimanche) pour l’ajouter ou la retirer.`)}</p>
+    <div class="mn-legend"><span><i class="sel"></i>${L('On leave', 'En congé')}</span><span><i class="paid"></i>${L('Paid', 'Payée')}</span><span><i class="due"></i>${L('Waiting for payment', 'En attente')}</span></div>
+    <div class="mn-weeks">${[...months].map(([m, ds]) => `<div class="mn-wm"><b>${esc(monthName(m, { month: 'short', year: '2-digit' }))}</b>${ds.map(D => { const w = isoOf(D), s = st.get(w);
+      return `<button type="button" class="mn-w${on.has(w) ? ' sel' : ''}${s === 'paid' ? ' paid' : s === 'due' ? ' due' : ''}${D <= T0 && T0 < D + 7 ? ' now' : ''}" data-mfwk="${w}" aria-pressed="${on.has(w)}">${+w.slice(8)}</button>`; }).join('')}</div>`).join('')}</div>
+    <div class="m2lbl">${L('Or a range', 'Ou une période')}</div>
+    <div class="mn-2"><label class="m2field">${L('From', 'Du')}<input type="date" data-mfr="a"></label><label class="m2field">${L('To', 'Au')}<input type="date" data-mfr="b"></label></div>
+    <div class="mn-actions"><button type="button" class="btn" data-mfrng="add">＋ ${L('Add these weeks', 'Ajouter ces semaines')}</button><button type="button" class="btn ghost" data-mfrng="del">− ${L('Remove them', 'Les retirer')}</button></div>
+    <div class="mn-fa"><button type="button" class="m2big m2save" data-msdo="weeksdone"><b>✓ ${L('Done', 'Terminé')}</b></button></div>`;
+}
+function setParent(id, f){ const M = MS(); M.parents = parents().map(p => p.id === id ? f({ ...p }) : p); saveSettings(); }
+
+/* ── claim report: trips + claimable expenses (+ optional $5/day list), print / copy / CSV, mark as claimed ── */
+function claimRows(c){
+  const inRange = r => r.date >= c.from && r.date <= c.to && (!c.open || !r.claimed);
+  const trips = moneyRows().filter(r => r.kind === 'trip' && inRange(r)).sort((a, b) => a.date < b.date ? -1 : 1);
+  const exps = moneyRows().filter(r => r.kind === 'expense' && claimable(r) && inRange(r)).sort((a, b) => a.date < b.date ? -1 : 1);
+  const enr = c.enrich ? moneyRows().filter(r => isEnrich(r) && r.date >= c.from && r.date <= c.to && forKid(r)).sort((a, b) => a.date < b.date ? -1 : 1) : [];
+  const km = trips.reduce((s, r) => s + tripKm(r), 0), kmM = rate() == null ? null : km * rate(), ex = exps.reduce((s, r) => s + amt(r), 0);
+  return { trips, exps, enr, km, kmM, ex, total: (kmM || 0) + ex, enrTotal: enr.reduce((s, r) => s + amt(r), 0) };
+}
+function renderClaim(root){
+  const c = UIM.claim, x = claimRows(c), kid = kidName(kidIdx()), rt = rate();
+  const d = iso => fmtDay(parseDate(iso), { year: 'numeric', month: 'short', day: 'numeric' });
+  root.innerHTML = `<div class="mn-bar noprint"><button type="button" class="btn sm ghost" data-mn="claimclose">← ${L('Money', 'Argent')}</button><span class="mn-sp"></span>
+      <button type="button" class="btn sm" data-mn="print">🖨 ${L('Print / PDF', 'Imprimer / PDF')}</button><button type="button" class="btn sm" data-mn="copy">📋 ${L('Copy', 'Copier')}</button><button type="button" class="btn sm" data-mn="csv">⬇ CSV</button></div>
+    <div class="card noprint mn-copts"><div class="mn-2"><label class="m2field">${L('From', 'Du')}<input type="date" data-mnc="from" value="${c.from}"></label><label class="m2field">${L('To', 'Au')}<input type="date" data-mnc="to" value="${c.to}"></label></div>
+      <div class="m2pills">${[[0, L('This month', 'Ce mois-ci')], [-1, L('Last month', 'Mois dernier')]].map(([k, n]) => `<button type="button" class="m2pill" data-mncm="${k}">${n}</button>`).join('')}</div>
+      <label class="mn-chk"><input type="checkbox" data-mncc="open"${c.open ? ' checked' : ''}> ${L('Only what hasn’t been claimed yet', 'Seulement ce qui n’a pas encore été réclamé')}</label>
+      <label class="mn-chk"><input type="checkbox" data-mncc="enrich"${c.enrich ? ' checked' : ''}> ${L('Add the list of spending for the child’s well-being', 'Ajouter la liste des dépenses pour le bien-être de l’enfant')}</label></div>
+    <div class="card mn-doc" id="claimDoc">
+      <h2>${L('Mileage and expense claim', 'Réclamation de kilométrage et de dépenses')}</h2>
+      <p class="mn-dmeta">${esc(kid)} · ${d(c.from)} – ${d(c.to)}${ME.name ? ` · ${L('Prepared by', 'Préparé par')} ${esc(ME.name)}` : ''} · ${new Date().toLocaleDateString(FRL() ? 'fr-CA' : 'en-CA')}</p>
+      <h3>🚗 ${L('Trips', 'Déplacements')}</h3>
+      ${x.trips.length ? `<div class="mn-tw"><table class="mn-dt"><thead><tr><th>${L('Date', 'Date')}</th><th>${L('From', 'Départ')}</th><th>${L('To', 'Arrivée')}</th><th>${L('Purpose', 'Motif')}</th><th></th><th class="n">km</th>${rt != null ? `<th class="n">$</th>` : ''}</tr></thead><tbody>
+        ${x.trips.map(r => `<tr><td>${d(r.date)}</td><td>${esc(placeName(r.from))}<small>${esc(placeOf(r.from) ? placeAddr(r.from) : '')}</small></td><td>${esc(placeName(r.to))}<small>${esc(placeOf(r.to) ? placeAddr(r.to) : '')}</small></td><td>${esc(r.note || '')}</td><td>${String(r.way) === '2' ? L('round trip', 'aller-retour') : L('one way', 'aller')}</td><td class="n">${(Math.round(tripKm(r) * 10) / 10).toLocaleString(FRL() ? 'fr-CA' : 'en-CA')}</td>${rt != null ? `<td class="n">${fmt$(tripMoney(r))}</td>` : ''}</tr>`).join('')}
+        <tr class="tot"><td colspan="5">${L('Total', 'Total')}${rt != null ? ` (${fmt$(rt)}/km)` : ''}</td><td class="n">${fmtKm(x.km)}</td>${rt != null ? `<td class="n">${fmt$(x.kmM)}</td>` : ''}</tr></tbody></table></div>` : `<p class="faint">${L('No trips in this period.', 'Aucun déplacement dans cette période.')}</p>`}
+      <h3>🧾 ${L('Expenses', 'Dépenses')}</h3>
+      ${x.exps.length ? `<div class="mn-tw"><table class="mn-dt"><thead><tr><th>${L('Date', 'Date')}</th><th>${L('Type', 'Type')}</th><th>${L('Details', 'Détails')}</th><th class="n">$</th></tr></thead><tbody>
+        ${x.exps.map(r => `<tr><td>${d(r.date)}</td><td>${esc(expType(r.type).n())}</td><td>${esc(r.note || '')}</td><td class="n">${fmt$(amt(r))}</td></tr>`).join('')}
+        <tr class="tot"><td colspan="3">${L('Total', 'Total')}</td><td class="n">${fmt$(x.ex)}</td></tr></tbody></table></div>` : `<p class="faint">${L('No claimable expenses in this period.', 'Aucune dépense réclamable dans cette période.')}</p>`}
+      <p class="mn-grand">${L('Amount claimed', 'Montant réclamé')} : <b>${fmt$(x.total)}</b>${rt == null && x.trips.length ? ` <span class="faint">(${L('+ mileage: set a rate per km', '+ kilométrage : indiquez un taux par km')})</span>` : ''}</p>
+      ${c.enrich ? `<h3>💝 ${L('Spending for the child’s well-being', 'Dépenses pour le bien-être de l’enfant')}</h3>
+        ${x.enr.length ? `<div class="mn-tw"><table class="mn-dt"><thead><tr><th>${L('Date', 'Date')}</th><th>${L('Type', 'Type')}</th><th>${L('Details', 'Détails')}</th><th class="n">$</th></tr></thead><tbody>${x.enr.map(r => `<tr><td>${d(r.date)}</td><td>${esc(expType(r.type).n())}</td><td>${esc(r.note || '')}</td><td class="n">${fmt$(amt(r))}</td></tr>`).join('')}<tr class="tot"><td colspan="3">${L('Total', 'Total')}</td><td class="n">${fmt$(x.enrTotal)}</td></tr></tbody></table></div>` : `<p class="faint">${L('None in this period.', 'Aucune dans cette période.')}</p>`}` : ''}
+    </div>
+    ${x.trips.length + x.exps.length ? `<div class="mn-actions noprint"><button type="button" class="btn primary" data-mn="markclaimed">✓ ${L('Mark these as claimed', 'Marquer comme réclamés')}</button></div>` : ''}`;
+}
+function claimText(){
+  const c = UIM.claim, x = claimRows(c), rt = rate(), lines = [L('Mileage and expense claim', 'Réclamation de kilométrage et de dépenses') + ` · ${kidName(kidIdx())} · ${c.from} – ${c.to}`, ''];
+  x.trips.forEach(r => lines.push(`${r.date}  ${placeName(r.from)} → ${placeName(r.to)}${String(r.way) === '2' ? ' ⇄' : ''}  ${r.note || ''}  ${fmtKm(tripKm(r))}${rt != null ? '  ' + fmt$(tripMoney(r)) : ''}`));
+  if (x.trips.length) lines.push(`${L('Total', 'Total')}: ${fmtKm(x.km)}${x.kmM != null ? ' = ' + fmt$(x.kmM) : ''}`, '');
+  x.exps.forEach(r => lines.push(`${r.date}  ${expType(r.type).n()}  ${r.note || ''}  ${fmt$(amt(r))}`));
+  if (x.exps.length) lines.push(`${L('Total', 'Total')}: ${fmt$(x.ex)}`, '');
+  lines.push(`${L('Amount claimed', 'Montant réclamé')}: ${fmt$(x.total)}`); return lines.join('\n');
+}
+function claimCSV(){
+  const c = UIM.claim, x = claimRows(c), q = v => `"${String(v ?? '').replace(/"/g, '""')}"`, rt = rate();
+  const rows = [['Date', 'Kind', 'From', 'To', 'Purpose / details', 'Way', 'Km', 'Amount']];
+  x.trips.forEach(r => rows.push([r.date, 'trip', placeName(r.from), placeName(r.to), r.note || '', String(r.way) === '2' ? 'round trip' : 'one way', Math.round(tripKm(r) * 10) / 10, rt != null ? (tripMoney(r)).toFixed(2) : '']));
+  x.exps.forEach(r => rows.push([r.date, r.type, '', '', r.note || '', '', '', amt(r).toFixed(2)]));
+  if (c.enrich) x.enr.forEach(r => rows.push([r.date, 'well-being: ' + r.type, '', '', r.note || '', '', '', amt(r).toFixed(2)]));
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + rows.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv' }));
+  a.download = `claim-${c.from}-${c.to}.csv`; document.body.appendChild(a); a.click(); a.remove();
+}
+
+/* ── events ── */
+function wireMoney(){
+  const root = $('#moneyRoot'); if (!root) return;
+  root.addEventListener('click', async e => {
+    const b = e.target.closest('[data-mn]'), add = e.target.closest('[data-mnadd]'), ed = e.target.closest('[data-mnedit]'), wk = e.target.closest('[data-mnweeks]'), cm = e.target.closest('[data-mncm]');
+    if (add) return mfOpen(add.dataset.mnadd, null, add.dataset.mntype ? { type: add.dataset.mntype } : {});
+    if (ed) { const r = MONEY.rows.find(x => x.id === ed.dataset.mnedit); if (r) mfOpen(r.kind, r); return; }
+    if (wk) { MF = { kind: 'weeks', pid: wk.dataset.mnweeks, r: {} }; openSheet(mfTitle(), ''); return mfPaint(); }
+    if (cm) { const mm = monthAdd(monthOf(today()), +cm.dataset.mncm); UIM.claim.from = mm + '-01'; UIM.claim.to = `${mm}-${String(monthDays(mm)).padStart(2, '0')}`; return renderMoney(); }
+    if (!b) return; const a = b.dataset.mn;
+    if (a === 'prev' || a === 'next') { UIM.m = monthAdd(UIM.m, a === 'prev' ? -1 : 1); return renderMoney(); }
+    if (a === 'now') { UIM.m = monthOf(today()); return renderMoney(); }
+    if (a === 'add') { MF = { kind: 'add', r: {} }; openSheet(mfTitle(), ''); return mfPaint(); }
+    if (a === 'settings') { MF = { kind: 'settings', r: {} }; openSheet(mfTitle(), ''); return mfPaint(); }
+    if (a === 'addparent') { const M = MS(); M.parents = [...parents(), { id: moneyNewId(), name: ME.name || '', weekly: '', weeks: [] }]; saveSettings(); MF = { kind: 'settings', r: {} }; openSheet(mfTitle(), ''); return mfPaint(); }
+    if (a === 'stipchange') { MF = { kind: 'stipchange', r: { for: monthOf(today()), amount: '' } }; openSheet(mfTitle(), ''); return mfPaint(); }
+    if (a === 'claim') { const m = UIM.m; UIM.claim = { from: m + '-01', to: `${m}-${String(monthDays(m)).padStart(2, '0')}`, open: true, enrich: false }; return renderMoney(); }
+    if (a === 'claimclose') { UIM.claim = null; return renderMoney(); }
+    if (a === 'print') { document.body.classList.add('print-claim'); setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove('print-claim'), 400); }, 50); return; }
+    if (a === 'copy') { if (await copyText(claimText())) toast(L('Copied', 'Copié')); return; }
+    if (a === 'csv') return claimCSV();
+    if (a === 'markclaimed') { const x = claimRows(UIM.claim), when = today(), list = [...x.trips, ...x.exps];
+      list.forEach(r => moneyPut({ ...r, claimed: when })); renderMoney(); snack(L(`✓ ${list.length} marked as claimed`, `✓ ${list.length} marqués comme réclamés`), { undo: () => { list.forEach(r => moneyPut({ ...r, claimed: '' })); renderMoney(); } }); }
+  });
+  root.addEventListener('change', e => { const t = e.target;
+    if (t.dataset.mnc) { UIM.claim[t.dataset.mnc] = t.value; renderMoney(); }
+    if (t.dataset.mncc) { UIM.claim[t.dataset.mncc] = t.checked; renderMoney(); } });
+  // the sheet
+  const sb = $('#m2sheetBody');
+  sb?.addEventListener('click', async e => {
+    if (!MF) return; const t = e.target;
+    const set = t.closest('[data-mfset]'), go = t.closest('[data-mfgo]'), oth = t.closest('[data-mfother]'), doo = t.closest('[data-mfdo]'), wk = t.closest('[data-mfweek]'), gw = t.closest('[data-mfwk]'), rng = t.closest('[data-mfrng]'), ms = t.closest('[data-msdo]'), del = t.closest('[data-msdel]'), sdel = t.closest('[data-mstdel]'), pdel = t.closest('[data-mspardel]'), pw = t.closest('[data-mnweeks]');
+    if (go) { const k = go.dataset.mfgo; if (k === 'settings') { MF = { kind: 'settings', r: {} }; return mfPaint(); } return mfOpen(k); }
+    if (set) { const k = set.dataset.mfset, v = set.dataset.v; MF.r[k] = k === 'note' && MF.r.note === v ? '' : v; MF['other_' + k] = false;
+      if (k === 'type' && placeMoneyOn()) MF.r.claim = expType(v).claim ? '1' : '';
+      if (k === 'who' && MF.kind === 'qpip') MF.r.for = '';
+      if ((k === 'from' || k === 'to') && MF.kind === 'trip') { const km = knownKm(MF.r.from, MF.r.to); if (km != null) MF.r.km = String(km); else if (MF.r.from && MF.r.to && placeAddr(MF.r.from) && placeAddr(MF.r.to) && moneyCanSync()) setTimeout(() => mfKm(), 0); }
+      haptic(5); return mfPaint(); }
+    if (oth) { const k = oth.dataset.mfother; MF['other_' + k] = true; if (placeOf(MF.r[k])) MF.r[k] = ''; mfPaint(); setTimeout(() => $(`#m2sheetBody [data-mfv="${k}"]`)?.focus(), 30); return; }
+    if (wk) { const sel = new Set(String(MF.r.for || '').split(',').filter(Boolean)); sel.has(wk.dataset.mfweek) ? sel.delete(wk.dataset.mfweek) : sel.add(wk.dataset.mfweek); MF.r.for = [...sel].sort().join(','); MF.touchedWeeks = true; haptic(5); return mfPaint(); }
+    if (gw) { setParent(MF.pid, p => { const s = new Set(p.weeks || []); s.has(gw.dataset.mfwk) ? s.delete(gw.dataset.mfwk) : s.add(gw.dataset.mfwk); p.weeks = [...s].sort(); return p; }); haptic(5); mfPaint(); return renderMoney(); }
+    if (rng) { const a = parseDate($('#m2sheetBody [data-mfr=a]')?.value), b = parseDate($('#m2sheetBody [data-mfr=b]')?.value); if (a == null || b == null || b < a) return toast(L('Pick both dates', 'Choisissez les deux dates'), true);
+      setParent(MF.pid, p => { const s = new Set(p.weeks || []); for (let D = weekOf(a); D <= b; D += 7) rng.dataset.mfrng === 'add' ? s.add(isoOf(D)) : s.delete(isoOf(D)); p.weeks = [...s].sort(); return p; }); mfPaint(); return renderMoney(); }
+    if (pw) { MF = { kind: 'weeks', pid: pw.dataset.mnweeks, r: {} }; return mfPaint(); }
+    if (del) { const M = MS(); M.places = M.places.filter(p => p.id !== del.dataset.msdel); if (M.home === del.dataset.msdel) M.home = ''; saveSettings(); return mfPaint(); }
+    if (sdel) { const M = MS(), keep = stipSched(); keep.splice(+sdel.dataset.mstdel, 1); M.stipend = keep; saveSettings(); mfPaint(); return renderMoney(); }
+    if (pdel) { const p = parentOf(pdel.dataset.mspardel); if (p && (p.weeks || []).length && !confirm(L(`Remove ${p.name || 'this parent'} and their leave weeks? Deposits stay.`, `Retirer ${p.name || 'ce parent'} et ses semaines de congé? Les dépôts restent.`))) return;
+      MS().parents = parents().filter(x => x.id !== pdel.dataset.mspardel); saveSettings(); mfPaint(); return renderMoney(); }
+    if (ms) { const a = ms.dataset.msdo, M = MS();
+      if (a === 'place') { M.places = [...M.places, { id: moneyNewId(), ic: '📍', name: '', addr: '' }]; saveSettings(); mfPaint(); return setTimeout(() => [...$$('#m2sheetBody [data-k=name]')].at(-1)?.focus(), 30); }
+      if (a === 'starter') { M.places = [['🏠', L('Home', 'Maison')], ['🏢', L('Youth centre', 'Centre jeunesse')], ['🏥', L('Hospital', 'Hôpital')]].map(([ic, name]) => ({ id: moneyNewId(), ic, name, addr: '' })); M.home = M.places[0].id; saveSettings(); return mfPaint(); }
+      if (a === 'stip') { M.stipend = [...stipSched(), { from: today(), amount: '' }]; saveSettings(); return mfPaint(); }
+      if (a === 'parent') { M.parents = [...parents(), { id: moneyNewId(), name: '', weekly: '', weeks: [] }]; saveSettings(); return mfPaint(); }
+      if (a === 'weeksdone') { closeMini(); MF = null; return renderMoney(); }
+      if (a === 'done') { M.stipend = stipSched(); saveSettings(); closeMini(); MF = null; return renderMoney(); } }
+    if (doo) { const a = doo.dataset.mfdo;
+      if (a === 'save') return mfDoSave();
+      if (a === 'km') return mfKm();
+      if (a === 'delete') { const r = MONEY.rows.find(x => x.id === MF.r.id); if (!r) return; const prev = { ...r }; moneyDrop(r.id); closeMini(); MF = null; renderMoney(); snack(L('Deleted', 'Supprimé'), { undo: () => { moneyPut(prev); renderMoney(); } }); } }
+  });
+  sb?.addEventListener('input', e => { if (!MF) return; const t = e.target;
+    if (t.dataset.mfv) { MF.r[t.dataset.mfv] = t.value;
+      if (MF.kind === 'qpip' && t.dataset.mfv === 'amount' && !MF.touchedWeeks) { const p = parentOf(MF.r.who); if (p) MF.r.for = qpipGuess(p, num$(t.value), MF.r.date).join(','); clearTimeout(MF.pt); MF.pt = setTimeout(() => { const pos = t.selectionStart; mfPaint(); const i = $('#m2sheetBody [data-mfv=amount]'); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch {} } }, 500); }
+      if (MF.kind === 'trip' && t.dataset.mfv === 'km') { const p = $('#m2sheetBody .mn-prev'); const km = num$(t.value); if (p && km != null) { const tot = km * (String(MF.r.way) === '2' ? 2 : 1); p.innerHTML = `<b>${fmtKm(tot)}</b>${rate() != null ? ` × ${fmt$(rate())}/km = <b>${fmt$(tot * rate())}</b>` : ''}`; } }
+      if (MF.kind === 'stipend' && t.dataset.mfv === 'amount') { clearTimeout(MF.pt); MF.pt = setTimeout(() => { const pos = t.selectionStart; mfPaint(); const i = $('#m2sheetBody [data-mfv=amount]'); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch {} } }, 600); }
+      return; }
+    const M = MS();
+    if (t.dataset.mss) { M[t.dataset.mss] = t.value; saveSettings(); renderMoney(); }
+    if (t.dataset.msp) { M.places = M.places.map(p => p.id === t.dataset.msp ? { ...p, [t.dataset.k]: t.value } : p); saveSettings(); }
+    if (t.dataset.mst != null && t.dataset.k) { const l = [...(M.stipend || [])].sort((a, b) => a.from < b.from ? -1 : 1); if (l[+t.dataset.mst]) l[+t.dataset.mst] = { ...l[+t.dataset.mst], [t.dataset.k]: t.value }; M.stipend = l; saveSettings(); }
+    if (t.dataset.mspar) { setParent(t.dataset.mspar, p => ({ ...p, [t.dataset.k]: t.value })); }
+    if (t.dataset.mssal || t.dataset.mspct) { const id = t.dataset.mssal || t.dataset.mspct, sal = num$($(`#m2sheetBody [data-mssal="${id}"]`)?.value), pct = num$($(`#m2sheetBody [data-mspct="${id}"]`)?.value) ?? 75;
+      if (sal) { const w = (sal / 52 * pct / 100).toFixed(2); setParent(id, p => ({ ...p, weekly: w })); const i = $(`#m2sheetBody [data-mspar="${id}"][data-k=weekly]`); if (i) i.value = w; } }
+  });
+  sb?.addEventListener('change', e => { if (!MF) return; const t = e.target;
+    if (t.dataset.mfchk) { if (t.dataset.mfchk === 'newbase') MF.newbase = t.checked; else MF.r[t.dataset.mfchk] = t.checked ? '1' : ''; }
+    if (t.dataset.mshome) { MS().home = t.dataset.mshome; saveSettings(); }
+    if (t.dataset.mfv === 'date' && (MF.kind === 'trip' || MF.kind === 'qpip' || MF.kind === 'stipend')) mfPaint(); });
+}
+async function mfKm(){
+  if (!MF || MF.kind !== 'trip' || MF.busy) return; const r = MF.r;
+  if (!r.from || !r.to) return toast(L('Pick where from and where to', 'Choisissez le départ et l’arrivée'), true);
+  MF.busy = true; mfPaint();
+  try { const j = await lookupKm(r.from, r.to); if (MF?.kind === 'trip') { MF.r.km = String(j.km); toast(L(`${j.km} km by car${j.min ? `, about ${j.min} min` : ''}`, `${j.km} km en auto${j.min ? `, environ ${j.min} min` : ''}`)); } }
+  catch (e) { toast(String(e.message || e), true); }
+  if (MF) { MF.busy = false; mfPaint(); }
+}

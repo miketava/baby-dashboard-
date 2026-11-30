@@ -1,0 +1,160 @@
+/* ═══════════════════════════════════════════════════════════════════
+   V9 · 💰 MONEY — data: records, sync with the Sheet's Money tab (script v1.14+), settings, the sums
+   Records: expense · trip · stipend · qpip · income (see the V9 spec). Settings live in S.money (Config tab).
+   Never sent to viewer keys, never in caseworker or doctor reports.
+   ═══════════════════════════════════════════════════════════════════ */
+const LS_MONEY = 'bld.money.v1';
+let MONEY = (() => { const m = lsGet(LS_MONEY, null) || {}; return { rows: m.rows || [], dirty: m.dirty || {} }; })();
+const moneyRows = () => MONEY.rows.filter(r => !r.del);
+const MONEY_DEF = { perDay: 5, rate: '', since: '', places: [], home: '', dist: {}, stipend: [], parents: [], lastTrip: null };
+/** The money settings, with defaults filled in place (the same object every time, so changes made through it stick). */
+const MS = () => { if (!S.money || typeof S.money !== 'object') S.money = {}; for (const k in MONEY_DEF) if (S.money[k] === undefined) S.money[k] = JSON.parse(JSON.stringify(MONEY_DEF[k])); return S.money; };
+const moneyOn = () => mod('money') && !viewOnly();
+const placeMoneyOn = () => mod('placementMoney') && !viewOnly();
+
+/* ── amounts ── */
+const num$ = v => { const s = String(v ?? '').replace(/[\s$]/g, '').replace(/,(\d{1,2})$/, '.$1').replace(/,/g, ''); const n = parseFloat(s); return Number.isFinite(n) ? n : null; };
+const fmt$ = (n, cents = true) => n == null ? '—' : new Intl.NumberFormat(FRL() ? 'fr-CA' : 'en-CA', { style: 'currency', currency: 'CAD', minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 }).format(n);
+const fmtKm = n => `${(Math.round(n * 10) / 10).toLocaleString(FRL() ? 'fr-CA' : 'en-CA')} km`;
+const amt = r => num$(r.amount) || 0;
+
+/* ── types of expenses: icon, name, counts toward the $5/day, claimable by default ── */
+const EXP_TYPES = [
+  ['toys', '🧸', 'Toys', 'Jouets', 1, 0], ['clothes', '👕', 'Clothes', 'Vêtements', 1, 0], ['books', '📚', 'Books', 'Livres', 1, 0],
+  ['activities', '🎨', 'Activities', 'Activités', 1, 0], ['outings', '🎟️', 'Outings', 'Sorties', 1, 0], ['gear', '🛏️', 'Gear', 'Équipement', 1, 0],
+  ['care', '🧴', 'Care & supplies', 'Soins et fournitures', 0, 0], ['health', '💊', 'Health', 'Santé', 0, 0],
+  ['parking', '🅿️', 'Parking', 'Stationnement', 0, 1], ['meal', '🍽️', 'Meal', 'Repas', 0, 1], ['other', '➕', 'Other', 'Autre', 1, 0],
+].map(([id, ic, en, fr, enrich, claim]) => ({ id, ic, n: () => L(en, fr), enrich: !!enrich, claim: !!claim }));
+const expType = id => EXP_TYPES.find(t => t.id === id) || EXP_TYPES.at(-1);
+const isEnrich = r => r.kind === 'expense' && (r.enrich === '0' || r.enrich === false ? false : expType(r.type).enrich);
+
+/* ── dates ── */
+const monthOf = iso => String(iso || '').slice(0, 7);
+const monthDays = m => { const [y, mo] = m.split('-').map(Number); return new Date(y, mo, 0).getDate(); };
+const monthFirst = m => parseDate(m + '-01');
+const monthAdd = (m, n) => { const [y, mo] = m.split('-').map(Number), d = new Date(y, mo - 1 + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+const monthName = (m, o = { month: 'long', year: 'numeric' }) => { const [y, mo] = m.split('-').map(Number); return new Date(y, mo - 1, 15).toLocaleDateString(FRL() ? 'fr-CA' : 'en-CA', o); };
+/** QPIP weeks run Sunday to Saturday: the Sunday that starts D's week. */
+const weekOf = D => D - dsJS(D).getDay();
+const weekIso = D => isoOf(weekOf(D));
+
+/* ── child: expenses and stipend are per child when there are several ── */
+const moneyKid = () => multiKid() ? kidName(kidIdx()) : '';
+const forKid = r => !multiKid() || !r.child || r.child === kidName(kidIdx());
+
+/* ── changes and sync (newer “at” wins, deletions kept as tombstones) ── */
+function moneyNewId(){ return 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function moneyPut(r){
+  r = { ...r, at: Date.now(), by: ME.name || '' }; if (!r.id) r.id = moneyNewId();
+  const i = MONEY.rows.findIndex(x => x.id === r.id); if (i >= 0) MONEY.rows[i] = { ...MONEY.rows[i], ...r, del: false }; else MONEY.rows.push({ ...r, del: false });
+  MONEY.dirty[r.id] = 1; moneySave(); return r;
+}
+function moneyDrop(id){ const r = MONEY.rows.find(x => x.id === id); if (!r) return; r.del = true; r.at = Date.now(); MONEY.dirty[id] = 1; moneySave(); }
+function moneySave(){ lsSet(LS_MONEY, MONEY); moneyPushSoon(); }
+const moneyCanSync = () => DATA?.source === 'live' && S.endpoint && !viewOnly() && SCRIPT_SEEN && cmpVer(SCRIPT_SEEN, '1.14') >= 0;
+let MONEY_T = null, MONEY_BUSY = false, MONEY_ERR = '';
+function moneyPushSoon(){ clearTimeout(MONEY_T); if (moneyCanSync()) MONEY_T = setTimeout(moneyPush, 900); }
+async function moneyPush(){
+  if (!moneyCanSync() || MONEY_BUSY) return; const ids = Object.keys(MONEY.dirty); if (!ids.length) return;
+  MONEY_BUSY = true;
+  try { const rows = MONEY.rows.filter(r => ids.includes(r.id)), j = await cfgPost({ action: 'money', rows });
+    ids.forEach(id => delete MONEY.dirty[id]); moneyMerge(j.money); MONEY_ERR = ''; }
+  catch (e) { MONEY_ERR = String(e.message || e); }
+  MONEY_BUSY = false; lsSet(LS_MONEY, MONEY); if (VIEW === 'money') renderMoney();
+}
+function moneyMerge(list){
+  if (!Array.isArray(list)) return false; let ch = false; const m = new Map(MONEY.rows.map(r => [r.id, r]));
+  list.forEach(x => { const r = { ...x, at: Number(x.at) || 0, del: x.del === true || x.del === '1' || x.del === 'TRUE' }; const cur = m.get(r.id);
+    if (!cur) { MONEY.rows.push(r); m.set(r.id, r); ch = true; } else if (r.at > (cur.at || 0) && !MONEY.dirty[r.id]) { Object.assign(cur, r); ch = true; } });
+  if (ch) lsSet(LS_MONEY, MONEY); return ch;
+}
+/** Every load from the Sheet. */
+function moneyFromServer(list){ const ch = moneyMerge(list); if (Object.keys(MONEY.dirty).length) moneyPushSoon(); return ch; }
+
+/* ── $5 a day ── */
+/** Spending toward the child's well-being in a month: target, target so far (pace), spent, by type. */
+function enrichMonth(m){
+  const M = MS(), per = num$(M.perDay) || 0, first = monthFirst(m), days = monthDays(m), last = first + days - 1, T0 = todayIdx();
+  const since = M.since ? parseDate(M.since) : null, from = since != null && since > first ? since : first;
+  const counted = Math.max(0, last - from + 1), soFar = T0 < from ? 0 : Math.max(0, Math.min(T0, last) - from + 1);
+  const rows = moneyRows().filter(r => isEnrich(r) && monthOf(r.date) === m && forKid(r));
+  const spent = rows.reduce((s, r) => s + amt(r), 0), by = {};
+  rows.forEach(r => by[r.type || 'other'] = (by[r.type || 'other'] || 0) + amt(r));
+  const left = Math.max(0, per * counted - spent), daysLeft = Math.max(0, last - Math.max(T0, from) + 1);   // today counts
+  return { m, target: per * counted, toDate: per * soFar, spent, rows, by, left, daysLeft, current: T0 >= first && T0 <= last, future: T0 < first, counted };
+}
+
+/* ── mileage ── */
+const placeOf = id => MS().places.find(p => p.id === id);
+const placeName = v => placeOf(v)?.name || v || '?';
+const placeAddr = v => placeOf(v)?.addr || v || '';
+const tripKm = r => (num$(r.km) || 0) * (String(r.way) === '2' ? 2 : 1);
+const rate = () => num$(MS().rate);
+const tripMoney = r => rate() == null ? null : tripKm(r) * rate();
+const claimable = r => r.kind === 'trip' || (r.kind === 'expense' && (r.claim === true || r.claim === '1' || r.claim === 'true'));
+const distKey = (a, b) => [placeAddr(a).trim().toLowerCase(), placeAddr(b).trim().toLowerCase()].join('|');
+function knownKm(a, b){ const d = MS().dist || {}; return d[distKey(a, b)] ?? d[distKey(b, a)] ?? null; }
+async function lookupKm(a, b){
+  const from = placeAddr(a), to = placeAddr(b); if (!from || !to) throw new Error(L('Both places need an address', 'Les deux endroits doivent avoir une adresse'));
+  if (!moneyCanSync()) throw new Error(L('Distances come from your Sheet’s script (v1.14 or later)', 'Les distances viennent du script de votre feuille (v1.14 ou plus)'));
+  const j = await cfgPost({ action: 'distance', from, to }); if (!j.ok) throw new Error(j.error || 'distance');
+  const M = MS(); M.dist = { ...(M.dist || {}), [distKey(a, b)]: j.km }; saveSettings(); return j;
+}
+
+/* ── stipend: a schedule of monthly amounts with “from” dates; the latest one that has started is the baseline ── */
+const stipSched = () => [...(MS().stipend || [])].filter(x => x.from && num$(x.amount) != null).sort((a, b) => a.from < b.from ? -1 : 1);
+function stipExpected(m){ let v = null; stipSched().forEach(x => { if (monthOf(x.from) <= m) v = num$(x.amount); }); return v; }
+function stipMonth(m){ const rows = moneyRows().filter(r => r.kind === 'stipend' && (r.for || monthOf(r.date)) === m && forKid(r));
+  return { m, expected: stipExpected(m), got: rows.reduce((s, r) => s + amt(r), 0), rows }; }
+
+/* ── QPIP: leave weeks per parent, deposits matched to the weeks they pay ── */
+const parents = () => MS().parents || [];
+const parentOf = id => parents().find(p => p.id === id);
+function qpipStatus(p){
+  const weeks = [...new Set(p.weeks || [])].sort(), deps = moneyRows().filter(r => r.kind === 'qpip' && r.who === p.id).sort((a, b) => a.date < b.date ? -1 : 1);
+  const paid = new Set(deps.flatMap(r => String(r.for || '').split(',').map(s => s.trim()).filter(Boolean)));
+  const T0 = todayIdx(), st = w => { const D = parseDate(w); return paid.has(w) ? 'paid' : D + 6 < T0 ? 'due' : D <= T0 ? 'now' : 'later'; };
+  const list = weeks.map(w => ({ w, D: parseDate(w), s: st(w) })), got = deps.reduce((s, r) => s + amt(r), 0), nPaid = list.filter(x => x.s === 'paid').length;
+  const netWeek = nPaid ? got / nPaid : null, gross = num$(p.weekly);
+  return { p, list, deps, got, nPaid, due: list.filter(x => x.s === 'due'), later: list.filter(x => x.s === 'later' || x.s === 'now'), netWeek, gross,
+    expectedLeft: (list.length - nPaid) * (netWeek ?? gross ?? 0) };
+}
+/** For a new deposit: the unpaid weeks it most likely pays (oldest first), by its amount. */
+function qpipGuess(p, amount, dateIso){
+  const q = qpipStatus(p), D = parseDate(dateIso) ?? todayIdx(), open = q.list.filter(x => x.s !== 'paid' && x.D + 6 < D + 7).map(x => x.w);
+  const per = q.netWeek || (q.gross ? q.gross * 0.82 : null);   // net of tax withheld, about
+  const n = per && amount && q.nPaid >= 2 ? Math.max(1, Math.min(open.length, Math.round(amount / per))) : Math.min(1, open.length);   // deposits are usually weekly: one week unless history says otherwise
+  return open.slice(0, n);
+}
+
+/* ── things to watch: behind on $5 a day, a stipend late or short, QPIP weeks waiting ── */
+function moneyAlerts(){
+  const out = [], cur = monthOf(isoOf(todayIdx())), T0 = todayIdx();
+  if (placeMoneyOn()) {
+    const e = enrichMonth(cur), gap = e.toDate - e.spent;
+    if (e.toDate > 0 && gap > Math.max(15, e.toDate * 0.25)) out.push(['💝', L(`${fmt$(gap, false)} behind on the $${num$(MS().perDay) || 5} a day this month: ${fmt$(e.left, false)} to spend in ${e.daysLeft} days`, `${fmt$(gap, false)} de retard sur les ${num$(MS().perDay) || 5} $ par jour ce mois-ci : ${fmt$(e.left, false)} à dépenser en ${e.daysLeft} jours`)]);
+    const pm = monthAdd(cur, -1), p = enrichMonth(pm);
+    if (p.target > 0 && p.spent < p.target - 0.5 && p.rows.length + moneyRows().length > 0) out.push(['💝', L(`${monthName(pm, { month: 'long' })} ended ${fmt$(p.target - p.spent, false)} short of the $${num$(MS().perDay) || 5} a day`, `${monthName(pm, { month: 'long' })} s’est terminé ${fmt$(p.target - p.spent, false)} sous les ${num$(MS().perDay) || 5} $ par jour`)]);
+    [monthAdd(cur, -2), monthAdd(cur, -1)].forEach(m => { const s = stipMonth(m); if (s.expected == null || stipSched()[0]?.from.slice(0, 7) > m || (MS().since && monthOf(MS().since) >= m)) return;   // the placement's first (partial) month isn't flagged
+      if (!s.got) out.push(['🏛️', L(`No stipend logged for ${monthName(m, { month: 'long' })} (${fmt$(s.expected)} expected)`, `Aucune allocation notée pour ${monthName(m, { month: 'long' })} (${fmt$(s.expected)} prévus)`)]);
+      else if (s.got < s.expected - 0.5) out.push(['🏛️', L(`${monthName(m, { month: 'long' })} stipend ${fmt$(s.expected - s.got)} short`, `Allocation de ${monthName(m, { month: 'long' })} : ${fmt$(s.expected - s.got)} de moins`)]); });
+  }
+  parents().forEach(p => { const q = qpipStatus(p), late = q.due.filter(x => x.D + 6 < T0 - 14);
+    if (late.length) out.push(['👶', L(`${p.name || '?'}: ${late.length} leave week${late.length > 1 ? 's' : ''} not paid after 2 weeks (oldest from ${fmtDay(late[0].D, { month: 'short', day: 'numeric' })})`, `${p.name || '?'} : ${late.length} semaine${late.length > 1 ? 's' : ''} de congé non payée${late.length > 1 ? 's' : ''} après 2 semaines (la plus ancienne du ${fmtDay(late[0].D, { month: 'short', day: 'numeric' })})`)]); });
+  return out;
+}
+/** Money in and out per month, for the chart. */
+function moneySeries(toMonth, n = 12){
+  const ms = []; for (let k = n - 1; k >= 0; k--) ms.push(monthAdd(toMonth, -k));
+  const rows = moneyRows(), first = rows.map(r => monthOf(r.date)).filter(Boolean).sort()[0] || toMonth;
+  return ms.filter(m => m >= first).map(m => { const o = moneyMonth(m); return { m, inc: o.inc, out: o.out, net: o.inc - o.out }; });
+}
+
+/* ── month overview ── */
+function moneyMonth(m){
+  const rows = moneyRows().filter(r => monthOf(r.date) === m);
+  const inc = rows.filter(r => ['stipend', 'qpip', 'income'].includes(r.kind)), out = rows.filter(r => r.kind === 'expense');
+  const trips = rows.filter(r => r.kind === 'trip'), km = trips.reduce((s, r) => s + tripKm(r), 0);
+  return { inc: inc.reduce((s, r) => s + amt(r), 0), out: out.reduce((s, r) => s + amt(r), 0), trips, km, kmMoney: rate() == null ? null : km * rate(),
+    unclaimed: moneyRows().filter(r => claimable(r) && !r.claimed).reduce((s, r) => s + (r.kind === 'trip' ? tripMoney(r) || 0 : amt(r)), 0) };
+}

@@ -2,7 +2,7 @@
    22. EVENT WIRING
    ════════════════════════════════════════════════════════════════════════════ */
 function wire(){
-  wireStory();
+  wireStory(); wireMoney();
   // Header
   $('#btnRefresh').onclick = () => { if (typeof achFiddle === 'function') achFiddle(); syncLive(); };
   $('#btnCsv').onclick = () => $('#csvInput').click();

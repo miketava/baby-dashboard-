@@ -1131,10 +1131,109 @@ async def story_book(b):
   check('…a search loads every summary once (English, no translation spent)', gets and all(c['lang'] == 'en' for c in gets) and len({d for c in gets for d in c['dates']}) <= 26, [(c['lang'], len(c['dates'])) for c in gets])
   check('no page errors', not errs, errs[:3]); await ctx.close()
 
+async def money(b):
+  print('V9: 💰 money')
+  ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True, at='2026-11-20T12:00:00-05:00')
+  check('placement path: a Money section', await pg.evaluate("NAV().some(t => t.v === 'money') && mod('placementMoney')"))
+  r = await pg.evaluate("""(() => { S.money = { perDay: 5, rate: '0.50', since: '', places: [{ id: 'h', ic: '🏠', name: 'Home', addr: '1 A St' }, { id: 'y', ic: '🏢', name: 'Youth centre', addr: '2 B St' }], home: 'h', dist: { '1 a st|2 b st': 14.2 }, stipend: [], parents: [] }; saveSettings();
+    const a = enrichMonth('2026-11'); S.money.since = '2026-11-11'; const b = enrichMonth('2026-11'); S.money.since = ''; return [a.target, a.toDate, a.daysLeft, b.target, b.toDate, num$('24,99'), num$('$1,240.50')]; })()""")
+  check('$5 a day: Nov target $150, $100 by the 20th, 11 days left (today counts); from a mid-month placement date only those days count; amounts read “24,99” and “$1,240.50”', r == [150, 100, 11, 100, 50, 24.99, 1240.5], r)
+  await pg.evaluate("setView('money')"); await pg.wait_for_timeout(300)
+  # expense
+  await pg.click('[data-mnadd=expense]'); await pg.wait_for_timeout(300)
+  await pg.fill('#m2sheetBody [data-mfv=amount]', '32,50'); await pg.click('#m2sheetBody [data-mfset=type][data-v=books]'); await pg.fill('#m2sheetBody [data-mfv=note]', 'Board books')
+  await pg.click('#m2sheetBody [data-mfdo=save]'); await pg.wait_for_timeout(300)
+  r = await pg.evaluate("[moneyRows().map(r => [r.kind, r.type, r.amount, r.date, r.note]), enrichMonth('2026-11').spent, /Board books/.test($('#moneyRoot').textContent), /\\$67\\.50 behind pace|\\$68 behind pace/.test($('#moneyRoot').textContent)]")
+  check('＋ Expense: amount, a big type tile, note → one record that counts toward the $5 a day, with how far behind pace', r[0] == [['expense', 'books', '32.5', '2026-11-20', 'Board books']] and r[1] == 32.5 and r[2] and r[3], r)
+  await pg.click('[data-mnadd=expense][data-mntype=parking]'); await pg.wait_for_timeout(300)
+  await pg.fill('#m2sheetBody [data-mfv=amount]', '6'); await pg.click('#m2sheetBody [data-mfdo=save]'); await pg.wait_for_timeout(300)
+  check('…🅿️ Parking is claimable and not part of the $5 a day', await pg.evaluate("[claimable(moneyRows().at(-1)), enrichMonth('2026-11').spent]") == [True, 32.5])
+  # trip
+  await pg.click('[data-mnadd=trip]'); await pg.wait_for_timeout(300)
+  r = await pg.evaluate("[MF.r.from, MF.r.to, String(MF.r.way)]")
+  check('＋ Trip starts from home to the other usual place, round trip', r == ['h', 'y', '2'], r)
+  await pg.click('#m2sheetBody [data-mfset=to][data-v=y]'); await pg.wait_for_timeout(200)
+  check('…the known distance fills in, with the reimbursement preview', await pg.evaluate("MF.r.km === '14.2' && /28\\.4 km.*\\$14\\.20/.test($('#m2sheetBody .mn-prev').textContent)"))
+  await pg.evaluate("$('#m2sheetBody [data-mfv=note]').value = 'Supervised visit'; $('#m2sheetBody [data-mfv=note]').dispatchEvent(new Event('input', { bubbles: true }))")
+  await pg.click('#m2sheetBody [data-mfdo=save]'); await pg.wait_for_timeout(300)
+  r = await pg.evaluate("[moneyMonth('2026-11').km, moneyMonth('2026-11').unclaimed]")
+  check('…saved: 28.4 km this month, $20.20 not claimed yet (trip + parking)', r == [28.4, 20.2], r)
+  # claim report
+  await pg.click('[data-mn=claim]'); await pg.wait_for_timeout(300)
+  t = await pg.inner_text('#claimDoc')
+  check('claim report: the trip with addresses and purpose, parking, the total', all(x in t for x in ['Home', '1 A St', 'Youth centre', 'Supervised visit', 'round trip', '28.4', '$14.20', 'Parking', '$6.00', '$20.20']), t[:400])
+  check('…Copy gives the same as text', 'Amount claimed: $20.20' in await pg.evaluate("claimText()"))
+  await pg.click('[data-mn=markclaimed]'); await pg.wait_for_timeout(300)
+  check('…“Mark as claimed” clears what’s owed', await pg.evaluate("moneyMonth('2026-11').unclaimed === 0 && moneyRows().filter(claimable).every(r => r.claimed === '2026-11-20')"))
+  await pg.evaluate("UIM.claim = null; renderMoney()")
+  # stipend: schedule, a new amount becomes the baseline
+  await pg.evaluate("S.money.stipend = [{ from: '2026-09-01', amount: '2400' }]; saveSettings(); renderMoney()")
+  await pg.click('[data-mnadd=stipend]'); await pg.wait_for_timeout(300)
+  check('＋ Stipend deposit is filled with the expected amount', await pg.input_value('#m2sheetBody [data-mfv=amount]') == '2400')
+  await pg.fill('#m2sheetBody [data-mfv=amount]', '2310'); await pg.wait_for_timeout(800)
+  await pg.click('#m2sheetBody [data-mfchk=newbase]'); await pg.click('#m2sheetBody [data-mfdo=save]'); await pg.wait_for_timeout(300)
+  r = await pg.evaluate("[stipExpected('2026-10'), stipExpected('2026-11'), stipExpected('2026-12'), stipMonth('2026-11').got]")
+  check('…a different amount can become the new monthly amount from that month on', r == [2400, 2310, 2310, 2310], r)
+  check('…October with no deposit is flagged', await pg.evaluate("moneyAlerts().some(a => /No stipend logged for October/.test(a[1]))"))
+  # QPIP
+  await pg.evaluate("""S.money.parents = [{ id: 'p1', name: 'Tracey', weekly: '', weeks: ['2026-10-25', '2026-11-01', '2026-11-08', '2026-11-15', '2026-11-22'] }]; saveSettings(); renderMoney()""")
+  check('QPIP: weeks run Sunday to Saturday', await pg.evaluate("weekIso(parseDate('2026-11-20'))") == '2026-11-15')
+  await pg.click('[data-mnadd=qpip]'); await pg.wait_for_timeout(300)
+  await pg.fill('#m2sheetBody [data-mfv=amount]', '812.40'); await pg.wait_for_timeout(800)
+  check('＋ QPIP deposit: the oldest unpaid week is picked (deposits are weekly)', await pg.evaluate("MF.r.for") == '2026-10-25')
+  await pg.click('#m2sheetBody [data-mfweek="2026-11-01"]'); await pg.wait_for_timeout(150)
+  check('…tap to add another week it pays', await pg.evaluate("MF.r.for") == '2026-10-25,2026-11-01')
+  await pg.click('#m2sheetBody [data-mfdo=save]'); await pg.wait_for_timeout(300)
+  r = await pg.evaluate("(q => [q.nPaid, q.due.map(x => x.w), q.later.map(x => x.w), Math.round(q.netWeek * 100) / 100])(qpipStatus(parents()[0]))")
+  check('…paid, waiting and coming weeks; net per week from what actually landed', r == [2, ['2026-11-08'], ['2026-11-15', '2026-11-22'], 406.2], r)
+  await pg.click('[data-mnweeks=p1]'); await pg.wait_for_timeout(300)
+  await pg.click('#m2sheetBody [data-mfwk="2026-11-29"]'); await pg.wait_for_timeout(150)
+  check('leave-week grid: tap a week to add it', '2026-11-29' in await pg.evaluate("parents()[0].weeks"))
+  await pg.fill('#m2sheetBody [data-mfr=a]', '2026-12-01'); await pg.fill('#m2sheetBody [data-mfr=b]', '2026-12-31'); await pg.click('#m2sheetBody [data-mfrng=add]'); await pg.wait_for_timeout(150)
+  check('…or add a range (Tracey’s 33 weeks in one go)', await pg.evaluate("parents()[0].weeks.filter(w => w.startsWith('2026-12')).join()") == '2026-12-06,2026-12-13,2026-12-20,2026-12-27')
+  await pg.evaluate("closeMini()")
+  await pg.evaluate("renderMoney()"); await pg.wait_for_timeout(300)
+  check('In and out chart is drawn', await pg.evaluate("!!CH.chMoney && CH.chMoney.data.datasets.length === 3"))
+  # viewer keys and the birth path
+  await pg.evaluate("DATA.viewer = { label: 'TS' }; renderNav()")
+  check('viewer keys: no Money section', not await pg.evaluate("NAV().some(t => t.v === 'money') || moneyOn()"))
+  await pg.evaluate("DATA.viewer = null; S.profile.path = 'birth'; delete S.profile.modules.placementMoney; renderNav(); renderMoney()")
+  t = await pg.inner_text('#moneyRoot')
+  check('birth path: QPIP and expenses, no $5 a day, stipend or mileage', 'QPIP' in t and 'Expenses' in t and 'a day for' not in t and 'stipend' not in t.lower() and 'Mileage' not in t, t[:200])
+  check('no page errors', not errs, errs[:3]); await ctx.close()
+  # live: records go to the Sheet's Money tab, distances from Google Maps through the script
+  calls = []
+  async def fake(route):
+    req = route.request
+    if req.method == 'POST':
+      body = json.loads(req.post_data or '{}'); calls.append(body)
+      if body.get('action') == 'money': return await route.fulfill(body=json.dumps({'ok': True, 'money': body['rows'] + [{'id': 'other', 'kind': 'expense', 'date': '2026-11-02', 'amount': '20', 'type': 'toys', 'at': 5}]}), content_type='application/json', headers={'Access-Control-Allow-Origin': '*'})
+      if body.get('action') == 'distance': return await route.fulfill(body=json.dumps({'ok': True, 'km': 15.1, 'min': 19, 'from': body['from'], 'to': body['to']}), content_type='application/json', headers={'Access-Control-Allow-Origin': '*'})
+      return await route.fulfill(body=json.dumps({'ok': True}), content_type='application/json', headers={'Access-Control-Allow-Origin': '*'})
+    r = {'ok': True, 'headers': ['Date', 'Start Time', 'End Time', 'Category', 'Notes'], 'rows': [{'Date': '2026-11-19', 'Start Time': '09:00', 'End Time': '', 'Category': 'Diaper - Wet', 'Notes': '', '_row': 2}], 'scriptVersion': '1.14', 'config': {}, 'meds': None,
+         'money': [{'id': 'srv1', 'kind': 'income', 'date': '2026-11-20', 'amount': '210.50', 'type': 'Family allowance', 'at': 3}]}
+    cb = re.search(r'[?&]callback=([^&]*)', req.url)
+    if cb: return await route.fulfill(body=f'{cb.group(1)}({json.dumps(r)})', content_type='application/javascript')
+    await route.fulfill(body=json.dumps(r), content_type='application/json', headers={'Access-Control-Allow-Origin': '*'})
+  ctx, pg, errs = await open_page(b, 'placement', 'en', DESKTOP, at='2026-11-20T12:00:00-05:00')
+  await pg.route('https://script.google.com/**', fake)
+  await pg.evaluate("S.endpoint = 'https://script.google.com/macros/s/TESTMN/exec'; S.token = 'tok-123456789012345'; S.money = { perDay: 5, rate: '0.5', places: [{ id: 'h', name: 'Home', addr: '1 A St' }, { id: 'hp', name: 'Hospital', addr: '3 C St' }], home: 'h', dist: {} }; saveSettings()")
+  await pg.evaluate("syncLive({ quiet: true })"); await pg.wait_for_timeout(900)
+  check('live: records from the Sheet come in', await pg.evaluate("moneyRows().some(r => r.id === 'srv1')"))
+  await pg.evaluate("setView('money')"); await pg.wait_for_timeout(300)
+  await pg.click('[data-mnadd=trip]'); await pg.wait_for_timeout(300)
+  await pg.click('#m2sheetBody [data-mfset=to][data-v=hp]'); await pg.wait_for_timeout(1000)
+  check('…picking two places with addresses asks Google Maps (through the script) for the distance', await pg.evaluate("MF?.r.km") == '15.1' and any(c.get('action') == 'distance' and c['from'] == '1 A St' and c['to'] == '3 C St' for c in calls))
+  await pg.click('#m2sheetBody [data-mfdo=save]'); await pg.wait_for_timeout(1600)
+  mc = [c for c in calls if c.get('action') == 'money']
+  check('…the trip is sent to the Money tab and the Sheet’s other records merge back', mc and mc[-1]['rows'][0]['kind'] == 'trip' and mc[-1]['rows'][0]['km'] == '15.1' and await pg.evaluate("moneyRows().some(r => r.id === 'other') && !Object.keys(MONEY.dirty).length"), [c['rows'] for c in mc])
+  check('…and the distance is remembered for next time', await pg.evaluate("knownKm('h', 'hp')") == 15.1)
+  check('no page errors', not errs, errs[:3]); await ctx.close()
+
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-    for t in (story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
+    for t in (money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
     await b.close()
   bad = [r for r in results if not r[1]]
   print(f'\n{len(results) - len(bad)} / {len(results)} checks passed' + (f' · FAILED: {", ".join(r[0] for r in bad)}' if bad else ''))

@@ -25,6 +25,8 @@ const MODULES = [
   ['reminders',    'Reminders',                'Browser and phone reminders before naps, meals and feeds'],
   ['quicklog',     'Quick Log',                'One-tap logging that writes to the Sheet'],
   ['familyTree',   'Family trees',             'Your family and the birth family as two browsable trees (first names only), backed up to the Sheet and never shared'],
+  ['money',        'Money',                    'Expenses, income and QPIP parental leave weeks and deposits'],
+  ['placementMoney','Placement money',         'The $5 a day for the child’s well-being, the monthly stipend, mileage and the claim report'],
   ['badges',       'Badges & achievements',                   'Tiered badges for logging, diapers, sleep, foods and more, with a little celebration when one unlocks'],
 ];
 const ALL_ON = Object.fromEntries(MODULES.map(([k]) => [k, true]));
@@ -32,14 +34,15 @@ const ALL_ON = Object.fromEntries(MODULES.map(([k]) => [k, true]));
 const MOD_GROUPS = [
   ['Sleep & routine', 'Sommeil et routine', ['schedule', 'reminders', 'quicklog', 'badges']],
   ['Feeding & health', 'Alimentation et santé', ['newborn', 'food', 'hydration', 'diapers', 'growth', 'teeth', 'health', 'milestones']],
-  ['Placement & caseworker', 'Placement et intervenant', ['visits', 'workerReports', 'checkins', 'familyContact', 'cocooning', 'familyTree']],
+  ['Placement & caseworker', 'Placement et intervenant', ['visits', 'workerReports', 'checkins', 'familyContact', 'cocooning', 'familyTree', 'placementMoney']],
+  ['Money', 'Argent', ['money']],
 ];
 const PATHS = {
   birth:     { label:'Birth / newborn', icon:'👶', blurb:'Feeding, diapers, growth and sleep for a new baby. No fixed schedule needed.', demo:'newborn',
-               modules:{ ...ALL_ON, schedule:false, visits:false, workerReports:false, food:false, hydration:false, cocooning:false, familyContact:false, checkins:false } },
+               modules:{ ...ALL_ON, schedule:false, visits:false, workerReports:false, food:false, hydration:false, cocooning:false, familyContact:false, checkins:false, placementMoney:false } },
   placement: { label:'Adoption / placement / foster', icon:'🏡', blurb:'Everything, plus visits and handovers, contact with the birth family, a daily check-in and reports for caseworkers.', demo:'placement', modules:{ ...ALL_ON, newborn:false } },
   routine:   { label:'Routine tracking (6 months +)', icon:'🗓️', blurb:'Schedules, naps, meals and outings for an older baby or toddler.', demo:'routine',
-               modules:{ ...ALL_ON, visits:false, workerReports:false, newborn:false, cocooning:false, familyContact:false, checkins:false } },
+               modules:{ ...ALL_ON, visits:false, workerReports:false, newborn:false, cocooning:false, familyContact:false, checkins:false, placementMoney:false } },
 };
 /**
  * Suggested targets by age (typical ranges — always editable; check with your pediatrician).

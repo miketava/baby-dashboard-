@@ -50,7 +50,7 @@ t('appointments: matched, titled, visits kept apart', () => {
   assert.deepStrictEqual(g2.planned.map(v => v.start), ['12:00'], 'only the parents’ visit is a visit (not “Visite médicale”)');
   assert.deepStrictEqual(g2.appts.map(a => a.title), ['Dentiste Ava', 'Doctor appointment', 'Visite médicale CLSC'], 'cancelled and all-day ones are left out');
   assert.ok(g2.appts.every(a => a.id && a.calendar && /^\d\d:\d\d$/.test(a.start)));
-  assert.strictEqual(g2.scriptVersion, '1.13');
+  assert.strictEqual(g2.scriptVersion, '1.14');
 });
 t('the part before a dash decides: home visit, family visit, appointment', () => {
   const day = (h, d) => { const x = new Date(Date.now() + d * 864e5); x.setUTCHours(h, 0, 0, 0); return x; };
@@ -69,7 +69,7 @@ t('viewer keys get no appointments or settings', () => {
 t('a fresh script is unclaimed until a dashboard claims it', () => {
   const g = load({ claim: false });
   const r = JSON.parse(g.api.doGet({ parameter: { token: '' } }));
-  assert.strictEqual(r.ok, false); assert.strictEqual(r.unclaimed, true); assert.strictEqual(r.scriptVersion, '1.13');
+  assert.strictEqual(r.ok, false); assert.strictEqual(r.unclaimed, true); assert.strictEqual(r.scriptVersion, '1.14');
   assert.strictEqual(g.raw({ action: 'append', token: 'x', row: { Category: 'Meds' } }).unclaimed, true, 'no writes before claim');
   assert.strictEqual(g.raw({ action: 'claim', secret: 'too-short' }).ok, false);
   assert.ok(g.raw({ action: 'claim', secret: 'a-long-enough-secret-123', viewers: { 'view-abc': { label: 'TS', exclude: ['Guest'] } } }).ok);
@@ -103,7 +103,7 @@ t('one-tap updates are gone (v1.11): no selfUpdate flag, the action is refused, 
   const r = g.post({ action: 'selfUpdate', files: { Code: "const SCRIPT_VERSION = '9.0';\nfunction doGet(e) {}" } });
   assert.notStrictEqual(r.version, '9.0');
   const out = g.api.diagnose();
-  assert.ok(/v1\.13/.test(out) && /secret set\): yes/.test(out) && /New version/.test(out), out);
+  assert.ok(/v1\.14/.test(out) && /secret set\): yes/.test(out) && /New version/.test(out), out);
   assert.strictEqual(g.apiCalls.length, 0);
 });
 t('private notes never reach a viewer key (v1.8)', () => {
@@ -174,5 +174,28 @@ t('day summaries: dates in GET, text on request, French once, bulk without trans
   assert.strictEqual(g.get().daySums.length, 1);
   g.post({ action: 'viewers', viewers: { 'view-9': { label: 'TS' } } });
   assert.strictEqual(g.get({ token: 'view-9' }).daySums, undefined);
+});
+t('money: merged by ID, newer wins, tombstones, text kept as typed, never to viewers (v1.14)', () => {
+  const g = load();
+  assert.deepStrictEqual(g.get().money, []);
+  let r = g.post({ action: 'money', rows: [{ id: 'm1', kind: 'expense', date: '2026-11-20', amount: '24.99', type: 'books', at: 10 }, { id: 'm2', kind: 'trip', date: '2026-11-30', from: 'home', to: 'Hôpital Ste-Justine', km: '12.3', way: '2', claim: true, at: 10 }] });
+  assert.ok(r.ok); assert.strictEqual(r.money.length, 2); assert.strictEqual(r.money[0].amount, '24.99'); assert.strictEqual(r.money[1].way, '2');
+  assert.strictEqual(g.tabs['Money'].getRange(1, 1, 1, 18).getValues()[0][0], 'ID');
+  r = g.post({ action: 'money', rows: [{ id: 'm1', kind: 'expense', amount: '20', at: 5 }] });
+  assert.strictEqual(r.money.find(x => x.id === 'm1').amount, '24.99', 'an older edit loses');
+  r = g.post({ action: 'money', rows: [{ id: 'm1', kind: 'expense', amount: '24.99', del: true, at: 20 }, { id: 'm3', kind: 'qpip', who: 'p2', for: '2026-11-15,2026-11-22', amount: '1480.20', at: 20 }] });
+  assert.strictEqual(r.money.find(x => x.id === 'm1').del, true, 'tombstone kept'); assert.strictEqual(r.money.find(x => x.id === 'm3').for, '2026-11-15,2026-11-22');
+  g.post({ action: 'viewers', viewers: { 'view-m': { label: 'TS' } } });
+  assert.strictEqual(g.get({ token: 'view-m' }).money, undefined);
+  assert.strictEqual(g.post({ action: 'money', rows: [] }).money.length, 3);
+});
+t('distance: driving km from Google Maps, cached; no route is an error (v1.14)', () => {
+  const g = load();
+  let r = g.post({ action: 'distance', from: '123 Rue A, Montréal', to: 'CHU Sainte-Justine' });
+  assert.ok(r.ok); assert.strictEqual(r.km, 12.3); assert.strictEqual(r.min, 15); assert.strictEqual(r.to, 'CHU Sainte-Justine, QC');
+  g.post({ action: 'distance', from: '123 Rue A, Montréal', to: 'chu sainte-justine' });
+  assert.strictEqual(g.mapsCalls.length, 1, 'same trip (any case) comes from the cache');
+  r = g.post({ action: 'distance', from: 'Home', to: 'Nowhere at all' }); assert.strictEqual(r.ok, false); assert.ok(/no route/.test(r.error));
+  assert.strictEqual(g.post({ action: 'distance', from: '', to: 'x' }).ok, false);
 });
 console.log(`apps_script: ${n} checks passed`);

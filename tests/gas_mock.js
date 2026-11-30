@@ -38,11 +38,13 @@ function load({ secret = 'test-secret-0123456789', dailyLog, calendars = [], rem
     if (m[2].startsWith('/deployments/')) return res(200, { deploymentId: m[2].split('/')[2] });
     return res(404, { error: { message: 'not found' } });
   };
-  const tabs = {}, trCalls = [];
+  const tabs = {}, trCalls = [], mapsCalls = [];
   tabs['Daily Log'] = mkSheet('Daily Log', dailyLog || [['Date', 'Start Time', 'End Time', 'Duration (min)', 'Category', 'Milk (oz)', 'Notes', 'Water (ml)', 'Tags', 'Outcome / Rating', 'Value']]);
   const g = {
     SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: n => tabs[n] || null, insertSheet: n => (tabs[n] = mkSheet(n, [])) }) },
     ContentService: { MimeType: { JSON: 'json', JAVASCRIPT: 'js' }, createTextOutput: t => ({ setMimeType: () => t }) },
+    Maps: { DirectionFinder: { Mode: { DRIVING: 'driving' } }, newDirectionFinder: () => { const q = {}; const f = { setOrigin: v => (q.o = v, f), setDestination: v => (q.d = v, f), setMode: () => f,
+      getDirections: () => { mapsCalls.push(q.o + '>' + q.d); return /nowhere/i.test(q.d) ? { routes: [] } : { routes: [{ legs: [{ distance: { value: 12345 }, duration: { value: 900 }, start_address: q.o + ', QC', end_address: q.d + ', QC' }] }] }; } }; return f; } },
     LanguageApp: { translate: (t, from, to) => { trCalls.push(t); return `[${to}] ${t}`; } },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     // calendars: [{ name, events: [{ title, start: Date, end: Date, allDay? }] }]
@@ -63,7 +65,7 @@ function load({ secret = 'test-secret-0123456789', dailyLog, calendars = [], rem
   const raw = body => JSON.parse(api.doPost({ postData: { contents: JSON.stringify(body) } }));
   if (claim) { const r = raw({ action: 'claim', secret }); if (!r.ok) throw new Error('claim failed: ' + r.error); }
   return {
-    tabs, secret, sent, logs, api, store, apiCalls, project: proj, raw, trCalls,
+    tabs, secret, sent, logs, api, store, apiCalls, project: proj, raw, trCalls, mapsCalls,
     get: (params = {}) => JSON.parse(api.doGet({ parameter: { token: secret, ...params } })),
     post: body => JSON.parse(api.doPost({ postData: { contents: JSON.stringify({ token: secret, ...body }) } })),
   };
