@@ -120,7 +120,8 @@ function writeMoney_(rows) {
   if (vals.length) sh.getRange(2, 1, vals.length, MONEY_C.length).setNumberFormat('@').setValues(vals);
   return readMoney_();
 }
-// Driving distance (one way, km) between two addresses, from Google Maps. Cached for a month.
+// Driving distance (one way, km) between two addresses, from Google Maps (no API key needed). Cached for 6 hours here;
+// the dashboard remembers each pair of places, so the same trip isn't looked up again.
 function distance_(from, to) {
   from = String(from || '').trim(); to = String(to || '').trim(); if (!from || !to) throw new Error('Two addresses are needed');
   const key = 'km:' + hash_(from.toLowerCase() + '|' + to.toLowerCase()), cache = CacheService.getScriptCache(), hit = cache.get(key);
