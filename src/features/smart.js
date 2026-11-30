@@ -103,9 +103,26 @@ function renderTomorrowCard(){
 }
 
 /* ── #5 Trend alerts: last 3 complete days vs the 14 before ── */
+/* 2.9.4: “New routine since”: days before it don't count as “usually” (e.g. long naps before the routine firmed up).
+   Per child, shared between caregivers. The baseline then needs 5 days after it instead of 7. */
+const trendKidKey = () => multiKid() ? String(S.kids[kidIdx()]?.id ?? kidIdx()) : '_';
+const trendFrom = () => { const v = (S.trendFrom || {})[trendKidKey()]; return v ? parseDate(v) : null; };
+function setTrendFrom(iso){
+  S.trendFrom = { ...(S.trendFrom || {}) };
+  if (iso) S.trendFrom[trendKidKey()] = iso; else delete S.trendFrom[trendKidKey()];
+  saveSettings(); renderAll();
+}
+function trendBaseNeed(){ const f = trendFrom(), D = todayIdx(); if (f == null) return null;
+  const have = daysBack(14, D - 4).filter(m => m.D >= f).length; return have >= 5 ? null : 5 - have; }
+function openTrendFrom(){
+  const f = trendFrom(), def = f != null ? isoOf(f) : isoOf(todayIdx() - 7);
+  openSheet(L('Routine changed?', 'La routine a changé?'), `<p class="hint" style="margin-top:0">${L('Trends compare the last 3 days with the 2 weeks before. If her routine changed (firmer nap times, a new bedtime), pick the day it started: earlier days won’t count as “usually”. Trends wait until 5 days are logged after it.', 'Les tendances comparent les 3 derniers jours aux 2 semaines d’avant. Si sa routine a changé (siestes plus encadrées, nouveau coucher), choisissez le jour du changement : les jours d’avant ne compteront plus comme « d’habitude ». Les tendances attendent 5 jours notés après cette date.')}</p>
+    <label class="field">${L('New routine since', 'Nouvelle routine depuis')}<input type="date" id="trendFromIn" value="${esc(def)}" max="${esc(isoOf(todayIdx()))}"></label>
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button type="button" class="btn primary" data-act="trendFromSave">${L('Save', 'Enregistrer')}</button>${f != null ? `<button type="button" class="btn ghost" data-act="trendFromClear">${L('Use all days again', 'Reprendre tous les jours')}</button>` : ''}</div>`);
+}
 function trendAlerts(){
-  const D = todayIdx(), recent = [1, 2, 3].map(k => DAYS.get(D - k)).filter(Boolean), base = daysBack(14, D - 4);
-  if (recent.length < 3 || base.length < 7) return [];
+  const D = todayIdx(), recent = [1, 2, 3].map(k => DAYS.get(D - k)).filter(Boolean), f = trendFrom(), base = daysBack(14, D - 4).filter(m => f == null || m.D >= f);
+  if (recent.length < 3 || base.length < (f == null ? 7 : 5)) return [];
   const out = [], all3 = (f) => recent.every(f), bm = k => medianOf(base.map(m => m[k]));
   const avg3 = k => recent.reduce((a, m) => a + m[k], 0) / 3;
   // key + v (the recent level) let a trend be acknowledged and come back only if it gets worse (v1.31)
@@ -120,7 +137,7 @@ function trendAlerts(){
   const ref = recent.flatMap(m => m.evs.filter(e => isMeal(e) && e.outcome === 'Refused')).length;
   if (ref >= 3) out.push({ key:'refused', dir:1, v:ref, tol:1, icon:'🍽', text:L(`${ref} meals refused in the last three days.`, `${ref} repas refusés dans les trois derniers jours.`) });
   // nap transition: fewer naps than the plan on most of the last 7 days
-  const wk = daysBack(7, D - 1), planN = tplItems(tplById('baseline'), 'nap').filter(i => !i.optional).length, age = ageDays();
+  const wk = daysBack(7, D - 1).filter(m => f == null || m.D >= f), planN = tplItems(tplById('baseline'), 'nap').filter(i => !i.optional).length, age = ageDays();
   if (wk.length >= 6 && planN >= 2) { const short = wk.filter(m => m.napCount != null && m.napCount < planN).length;
     if (short >= 4) out.push({ key:'fewerNaps', dir:1, v:short, tol:1, icon:'🔀', text:L(`Fewer naps than planned on ${short} of the last ${wk.length} days${age != null && age > 330 && age < 600 ? '. Around 13–18 months many children move from two naps to one; the age-band review in Settings → Targets can suggest a one-nap day' : ''}.`,
       `Moins de siestes que prévu ${short} jours sur ${wk.length}${age != null && age > 330 && age < 600 ? '. Vers 13 à 18 mois, beaucoup d’enfants passent de deux siestes à une; la révision selon l’âge (Paramètres → Cibles) peut proposer une journée à une sieste' : ''}.`) }); }
@@ -150,10 +167,13 @@ function renderTrends(){
   const box = $('#trendBox'); if (!box) return;
   const all = trendAlerts(), a = all.filter(x => !x.acked), done = all.filter(x => x.acked), ro = viewOnly();
   const ackBtn = x => ro ? '' : ` <button class="btn sm ghost" data-act="trendAck" data-k="${x.key}">✓ ${L('Got it', 'Compris')}</button>`;
+  const f = trendFrom(), need = trendBaseNeed();
+  const fromHTML = (f != null ? `<p class="faint" style="margin:6px 0 0">${L(`“Usually” counts days since ${esc(fmtDayShort(f))} (new routine)`, `« D’habitude » compte les jours depuis le ${esc(fmtDayShort(f))} (nouvelle routine)`)}${need ? L(` · trends start after ${need} more day${need > 1 ? 's' : ''}`, ` · les tendances reprennent dans ${need} jour${need > 1 ? 's' : ''}`) : ''}.${ro ? '' : ` <button type="button" class="btn sm ghost" data-act="trendFrom">${L('Change', 'Modifier')}</button>`}</p>`
+    : ro ? '' : `<p class="faint" style="margin:6px 0 0"><button type="button" class="btn sm ghost" data-act="trendFrom">${L('Routine changed? Compare from a date →', 'La routine a changé? Comparer à partir d’une date →')}</button></p>`);
   const doneHTML = done.length ? `<details class="trend-done" style="margin-top:6px"><summary class="faint">${L(`Acknowledged (${done.length})`, `Pris en compte (${done.length})`)}</summary><ul class="find" style="opacity:.7">${done.map(x => `<li>${x.icon} ${esc(x.text)} <span class="faint">· ${L(`acknowledged ${relDay(parseDate(x.acked.at))}`, `pris en compte ${relDay(parseDate(x.acked.at))}`)}${x.acked.by ? ' · ' + esc(x.acked.by) : ''}</span>${ro ? '' : ` <button class="btn sm ghost" data-act="trendUndo" data-k="${x.key}">${L('Undo', 'Annuler')}</button>`}</li>`).join('')}</ul></details>` : '';
-  if (!a.length && done.length) { box.innerHTML = `<p class="muted" style="margin:2px 0">${L('Nothing new to watch.', 'Rien de nouveau à surveiller.')}</p>${doneHTML}`; return; }
-  box.innerHTML = a.length ? `<ul class="find">${a.map(x => `<li>${x.icon} ${esc(x.text)}${ackBtn(x)}</li>`).join('')}</ul>${doneHTML}`
-    : `<p class="muted" style="margin:2px 0">${L('Nothing unusual in the last three days compared with the two weeks before.', 'Rien d’inhabituel dans les trois derniers jours par rapport aux deux semaines précédentes.')}</p>`;
+  if (!a.length && done.length) { box.innerHTML = `<p class="muted" style="margin:2px 0">${L('Nothing new to watch.', 'Rien de nouveau à surveiller.')}</p>${doneHTML}${fromHTML}`; return; }
+  box.innerHTML = a.length ? `<ul class="find">${a.map(x => `<li>${x.icon} ${esc(x.text)}${ackBtn(x)}</li>`).join('')}</ul>${doneHTML}${fromHTML}`
+    : `<p class="muted" style="margin:2px 0">${L('Nothing unusual in the last three days compared with the two weeks before.', 'Rien d’inhabituel dans les trois derniers jours par rapport aux deux semaines précédentes.')}</p>${fromHTML}`;
 }
 
 /* ── Immunization schedule (Québec PIQ or Ontario's routine schedule), from the date of birth + the Vaccine rows ── */

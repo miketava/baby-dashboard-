@@ -8,6 +8,11 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v2.9.4 — 2026-11-30 · CribSheets · Apps Script v1.13
+
+- **Trend baseline: “New routine since”.** A per-child date (Config-synced `trendFrom`) set from *Routine changed?* on the Today trend banner or the Routine tab. Baseline days before it are dropped (also from the fewer-naps check); with a date set the baseline needs 5 days instead of 7, and the Routine tab shows how many more are needed. *Use all days again* clears it.
+- **Music button timing.** Window is 45 min before a planned nap/bedtime until she's down, up to 2 h late (was ±30 min). When nap and bedtime windows overlap, the closer one wins; a nap logged late closes its window.
+
 ## v2.9.3 — 2026-11-30 · CribSheets · Apps Script v1.13
 
 - **Language switch moved to More.** EN | FR is pinned to the bottom of the More (“All sections”) sheet on all screen sizes, like a website footer; the header switch is gone. Settings keeps its picker; both stay in step.

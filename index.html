@@ -1771,7 +1771,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '2.9.3';
+const APP_VERSION = '2.9.4';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -1781,6 +1781,11 @@ const REQUIRED_SCRIPT = '1.13';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.9.4', date:'2026-11-30',
+    en:['Trends: if her routine changed (firmer nap times, a new bedtime), tap “Routine changed?” on the trend or on the Routine tab and pick the day it started. Earlier days no longer count as “usually”; trends wait until 5 days are logged after it. Shared with the other caregiver.',
+        'The 🎵 nap / bedtime music button now shows 45 minutes ahead and stays while she’s running late, until she’s down (up to 2 hours past the plan).'],
+    fr:['Tendances : si sa routine a changé (siestes plus encadrées, nouveau coucher), touchez « Routine changée? » sur la tendance ou dans l’onglet Routine et choisissez le jour du changement. Les jours d’avant ne comptent plus comme « d’habitude »; les tendances attendent 5 jours notés après. Partagé avec l’autre parent.',
+        'Le bouton 🎵 de musique (sieste / coucher) apparaît maintenant 45 minutes d’avance et reste si elle est en retard, jusqu’à ce qu’elle s’endorme (jusqu’à 2 heures après l’horaire).'] },
   { v:'2.9.3', date:'2026-11-30',
     en:['The English | Français switch now sits at the bottom of More (“All sections”), pinned there like a website footer, on phones and computers. It’s no longer in the top bar; Settings still has it too.',
         'Day summaries imported while your Sheet’s Apps Script was older than v1.13 were kept on that device only. The import screen now says so up front, and once the script is updated they’re sent to the Sheet automatically (a day the Sheet already has keeps the Sheet’s version).'],
@@ -4970,7 +4975,7 @@ function todayState(){
   if (D === todayIdx()) doubleCallouts().forEach(c => S0.callouts.push(c));
   nudgeCallouts(m, D).forEach(c => S0.callouts.push(c));
   vaxCallouts().forEach(c => S0.callouts.push(c));
-  { const tr = D === todayIdx() && !viewOnly() ? trendAlerts().filter(x => !x.acked) : []; if (tr.length) S0.callouts.push({ cls:'info', html:`📈 ${L(`${tr.length} trend${tr.length > 1 ? 's' : ''} to watch`, `${plural(tr.length, '', '', 'tendance à surveiller', 'tendances à surveiller')}`)}: ${esc(tr[0].text)} <button class="btn sm" data-act="trendAck" data-k="${tr[0].key}" style="margin-left:6px">✓ ${L('Got it', 'Compris')}</button><button class="btn sm" data-goview="patterns" style="margin-left:6px">${L('See', 'Voir')}</button>` }); }
+  { const tr = D === todayIdx() && !viewOnly() ? trendAlerts().filter(x => !x.acked) : []; if (tr.length) S0.callouts.push({ cls:'info', html:`📈 ${L(`${tr.length} trend${tr.length > 1 ? 's' : ''} to watch`, `${plural(tr.length, '', '', 'tendance à surveiller', 'tendances à surveiller')}`)}: ${esc(tr[0].text)} <button class="btn sm" data-act="trendAck" data-k="${tr[0].key}" style="margin-left:6px">✓ ${L('Got it', 'Compris')}</button><button class="btn sm" data-goview="patterns" style="margin-left:6px">${L('See', 'Voir')}</button><button class="btn sm ghost" data-act="trendFrom" style="margin-left:6px">${L('Routine changed?', 'Routine changée?')}</button>` }); }
   if (ciDue()) S0.callouts.push({ cls:'info', html:`📝 ${L('Time for today’s check-in', 'C’est l’heure du bilan du jour')} <button class="btn sm primary" data-ciopen style="margin-left:6px">${L('Start', 'Commencer')}</button>` });
   if (!S0.peek) S0.peek = S0.lines[0]?.html.replace(/<[^>]+>/g,'') || '';
   return S0;
@@ -6349,7 +6354,7 @@ async function mergeSplitNights(which){
 /* ── Sleep music (v1.45) ──
    A playlist link (Spotify, YouTube Music, Apple Music… any https link) kept in Settings → General, shared with the
    other caregiver. Around nap and bedtime the Today box offers one tap to open it in the music app. No link, no button. */
-const MUSIC_BEFORE = 30, MUSIC_AFTER = 30;
+const MUSIC_BEFORE = 45, MUSIC_AFTER = 30, MUSIC_LATE = 120;   // 2.9.4: earlier, and kept while she's running late (until she's down, up to 2 h past the plan)
 const musicHost = u => { try { const h = new URL(u).hostname.replace(/^www\./, ''); return /spotify/.test(h) ? 'Spotify' : /music\.youtube/.test(h) ? 'YouTube Music' : /youtu/.test(h) ? 'YouTube' : /music\.apple/.test(h) ? 'Apple Music' : /deezer/.test(h) ? 'Deezer' : h; } catch { return ''; } };
 const musicOk = u => /^https:\/\/\S+$/i.test(String(u || '').trim());
 /** 'nap' | 'bed' when a nap or bedtime is within the window (or a sleep just started); else null. */
@@ -6359,12 +6364,14 @@ function sleepWindow(m, now){
   if (going) return isNight(going) ? 'bed' : 'nap';
   if (DATA.events.some(e => isSleep(e) && e.ongoing)) return null;                             // asleep: nothing to start
   const items = m.tpl ? [...tplItems(m.tpl, 'nap').filter(i => !i.optional), ...tplItems(m.tpl, 'bedtime')] : [];
+  let best = null;
   for (const i of items) { const t = parseTime(i.start); if (t == null) continue;
-    if (now >= t - MUSIC_BEFORE && now <= t + MUSIC_AFTER) {
-      // a nap already logged today at about this time means it's done
-      if (i.kind !== 'bedtime' && DATA.events.some(e => isNap(e) && e.d === D && e.st != null && Math.abs(e.st - t) <= 90 && !e.ongoing)) continue;
-      return i.kind === 'bedtime' ? 'bed' : 'nap';
-    } }
+    if (now < t - MUSIC_BEFORE || now > t + MUSIC_LATE) continue;
+    // a nap already logged today around this one (on time or late) means it's done
+    if (i.kind !== 'bedtime' && DATA.events.some(e => isNap(e) && e.d === D && e.st != null && e.st >= t - 90 && e.st <= t + MUSIC_LATE + 30 && !e.ongoing)) continue;
+    if (!best || Math.abs(now - t) < Math.abs(now - best.t)) best = { t, k: i.kind === 'bedtime' ? 'bed' : 'nap' };   // two windows overlap: the closer one
+  }
+  if (best) return best.k;
   return null;
 }
 /** {url, kind} when there's a playlist for the current nap / bedtime window; else null. */
@@ -6394,7 +6401,7 @@ function sleepMusicSettingsHTML(){
   return `<h4>🎵 ${L('Sleep music', 'Musique pour dormir')}</h4>
     <div class="fgrid">${f('nap', L('Playlist for naps (and bedtime)', 'Liste pour les siestes (et le coucher)'), 'https://open.spotify.com/playlist/…')}${f('bed', L('Bedtime playlist (optional, if different)', 'Liste du coucher (facultatif, si différente)'), 'https://music.youtube.com/playlist?list=…')}</div>
     <div class="row wrap">${test('nap')}${test('bed')}</div>
-    <p class="hint">${L('In the music app, open the playlist → Share → Copy link, and paste it here. From 30 minutes before a nap or bedtime until 30 minutes after (or just after she goes down), the Today box shows a 🎵 button that opens it in the app in one tap. No link, no button. Shared with the other caregiver’s phone.', 'Dans l’app de musique, ouvrez la liste → Partager → Copier le lien, et collez-le ici. De 30 minutes avant une sieste ou le coucher jusqu’à 30 minutes après (ou juste après qu’elle s’endort), l’encadré Aujourd’hui affiche un bouton 🎵 qui l’ouvre dans l’app en un geste. Sans lien, pas de bouton. Partagé avec le téléphone de l’autre parent.')}</p>`;
+    <p class="hint">${L('In the music app, open the playlist → Share → Copy link, and paste it here. From 45 minutes before a nap or bedtime until she goes down (up to 2 hours late if she’s off schedule), the Today box shows a 🎵 button that opens it in the app in one tap. No link, no button. Shared with the other caregiver’s phone.', 'Dans l’app de musique, ouvrez la liste → Partager → Copier le lien, et collez-le ici. De 45 minutes avant une sieste ou le coucher jusqu’à ce qu’elle s’endorme (jusqu’à 2 heures de retard si l’horaire glisse), l’encadré Aujourd’hui affiche un bouton 🎵 qui l’ouvre dans l’app en un geste. Sans lien, pas de bouton. Partagé avec le téléphone de l’autre parent.')}</p>`;
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
@@ -8442,9 +8449,26 @@ function renderTomorrowCard(){
 }
 
 /* ── #5 Trend alerts: last 3 complete days vs the 14 before ── */
+/* 2.9.4: “New routine since”: days before it don't count as “usually” (e.g. long naps before the routine firmed up).
+   Per child, shared between caregivers. The baseline then needs 5 days after it instead of 7. */
+const trendKidKey = () => multiKid() ? String(S.kids[kidIdx()]?.id ?? kidIdx()) : '_';
+const trendFrom = () => { const v = (S.trendFrom || {})[trendKidKey()]; return v ? parseDate(v) : null; };
+function setTrendFrom(iso){
+  S.trendFrom = { ...(S.trendFrom || {}) };
+  if (iso) S.trendFrom[trendKidKey()] = iso; else delete S.trendFrom[trendKidKey()];
+  saveSettings(); renderAll();
+}
+function trendBaseNeed(){ const f = trendFrom(), D = todayIdx(); if (f == null) return null;
+  const have = daysBack(14, D - 4).filter(m => m.D >= f).length; return have >= 5 ? null : 5 - have; }
+function openTrendFrom(){
+  const f = trendFrom(), def = f != null ? isoOf(f) : isoOf(todayIdx() - 7);
+  openSheet(L('Routine changed?', 'La routine a changé?'), `<p class="hint" style="margin-top:0">${L('Trends compare the last 3 days with the 2 weeks before. If her routine changed (firmer nap times, a new bedtime), pick the day it started: earlier days won’t count as “usually”. Trends wait until 5 days are logged after it.', 'Les tendances comparent les 3 derniers jours aux 2 semaines d’avant. Si sa routine a changé (siestes plus encadrées, nouveau coucher), choisissez le jour du changement : les jours d’avant ne compteront plus comme « d’habitude ». Les tendances attendent 5 jours notés après cette date.')}</p>
+    <label class="field">${L('New routine since', 'Nouvelle routine depuis')}<input type="date" id="trendFromIn" value="${esc(def)}" max="${esc(isoOf(todayIdx()))}"></label>
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button type="button" class="btn primary" data-act="trendFromSave">${L('Save', 'Enregistrer')}</button>${f != null ? `<button type="button" class="btn ghost" data-act="trendFromClear">${L('Use all days again', 'Reprendre tous les jours')}</button>` : ''}</div>`);
+}
 function trendAlerts(){
-  const D = todayIdx(), recent = [1, 2, 3].map(k => DAYS.get(D - k)).filter(Boolean), base = daysBack(14, D - 4);
-  if (recent.length < 3 || base.length < 7) return [];
+  const D = todayIdx(), recent = [1, 2, 3].map(k => DAYS.get(D - k)).filter(Boolean), f = trendFrom(), base = daysBack(14, D - 4).filter(m => f == null || m.D >= f);
+  if (recent.length < 3 || base.length < (f == null ? 7 : 5)) return [];
   const out = [], all3 = (f) => recent.every(f), bm = k => medianOf(base.map(m => m[k]));
   const avg3 = k => recent.reduce((a, m) => a + m[k], 0) / 3;
   // key + v (the recent level) let a trend be acknowledged and come back only if it gets worse (v1.31)
@@ -8459,7 +8483,7 @@ function trendAlerts(){
   const ref = recent.flatMap(m => m.evs.filter(e => isMeal(e) && e.outcome === 'Refused')).length;
   if (ref >= 3) out.push({ key:'refused', dir:1, v:ref, tol:1, icon:'🍽', text:L(`${ref} meals refused in the last three days.`, `${ref} repas refusés dans les trois derniers jours.`) });
   // nap transition: fewer naps than the plan on most of the last 7 days
-  const wk = daysBack(7, D - 1), planN = tplItems(tplById('baseline'), 'nap').filter(i => !i.optional).length, age = ageDays();
+  const wk = daysBack(7, D - 1).filter(m => f == null || m.D >= f), planN = tplItems(tplById('baseline'), 'nap').filter(i => !i.optional).length, age = ageDays();
   if (wk.length >= 6 && planN >= 2) { const short = wk.filter(m => m.napCount != null && m.napCount < planN).length;
     if (short >= 4) out.push({ key:'fewerNaps', dir:1, v:short, tol:1, icon:'🔀', text:L(`Fewer naps than planned on ${short} of the last ${wk.length} days${age != null && age > 330 && age < 600 ? '. Around 13–18 months many children move from two naps to one; the age-band review in Settings → Targets can suggest a one-nap day' : ''}.`,
       `Moins de siestes que prévu ${short} jours sur ${wk.length}${age != null && age > 330 && age < 600 ? '. Vers 13 à 18 mois, beaucoup d’enfants passent de deux siestes à une; la révision selon l’âge (Paramètres → Cibles) peut proposer une journée à une sieste' : ''}.`) }); }
@@ -8489,10 +8513,13 @@ function renderTrends(){
   const box = $('#trendBox'); if (!box) return;
   const all = trendAlerts(), a = all.filter(x => !x.acked), done = all.filter(x => x.acked), ro = viewOnly();
   const ackBtn = x => ro ? '' : ` <button class="btn sm ghost" data-act="trendAck" data-k="${x.key}">✓ ${L('Got it', 'Compris')}</button>`;
+  const f = trendFrom(), need = trendBaseNeed();
+  const fromHTML = (f != null ? `<p class="faint" style="margin:6px 0 0">${L(`“Usually” counts days since ${esc(fmtDayShort(f))} (new routine)`, `« D’habitude » compte les jours depuis le ${esc(fmtDayShort(f))} (nouvelle routine)`)}${need ? L(` · trends start after ${need} more day${need > 1 ? 's' : ''}`, ` · les tendances reprennent dans ${need} jour${need > 1 ? 's' : ''}`) : ''}.${ro ? '' : ` <button type="button" class="btn sm ghost" data-act="trendFrom">${L('Change', 'Modifier')}</button>`}</p>`
+    : ro ? '' : `<p class="faint" style="margin:6px 0 0"><button type="button" class="btn sm ghost" data-act="trendFrom">${L('Routine changed? Compare from a date →', 'La routine a changé? Comparer à partir d’une date →')}</button></p>`);
   const doneHTML = done.length ? `<details class="trend-done" style="margin-top:6px"><summary class="faint">${L(`Acknowledged (${done.length})`, `Pris en compte (${done.length})`)}</summary><ul class="find" style="opacity:.7">${done.map(x => `<li>${x.icon} ${esc(x.text)} <span class="faint">· ${L(`acknowledged ${relDay(parseDate(x.acked.at))}`, `pris en compte ${relDay(parseDate(x.acked.at))}`)}${x.acked.by ? ' · ' + esc(x.acked.by) : ''}</span>${ro ? '' : ` <button class="btn sm ghost" data-act="trendUndo" data-k="${x.key}">${L('Undo', 'Annuler')}</button>`}</li>`).join('')}</ul></details>` : '';
-  if (!a.length && done.length) { box.innerHTML = `<p class="muted" style="margin:2px 0">${L('Nothing new to watch.', 'Rien de nouveau à surveiller.')}</p>${doneHTML}`; return; }
-  box.innerHTML = a.length ? `<ul class="find">${a.map(x => `<li>${x.icon} ${esc(x.text)}${ackBtn(x)}</li>`).join('')}</ul>${doneHTML}`
-    : `<p class="muted" style="margin:2px 0">${L('Nothing unusual in the last three days compared with the two weeks before.', 'Rien d’inhabituel dans les trois derniers jours par rapport aux deux semaines précédentes.')}</p>`;
+  if (!a.length && done.length) { box.innerHTML = `<p class="muted" style="margin:2px 0">${L('Nothing new to watch.', 'Rien de nouveau à surveiller.')}</p>${doneHTML}${fromHTML}`; return; }
+  box.innerHTML = a.length ? `<ul class="find">${a.map(x => `<li>${x.icon} ${esc(x.text)}${ackBtn(x)}</li>`).join('')}</ul>${doneHTML}${fromHTML}`
+    : `<p class="muted" style="margin:2px 0">${L('Nothing unusual in the last three days compared with the two weeks before.', 'Rien d’inhabituel dans les trois derniers jours par rapport aux deux semaines précédentes.')}</p>${fromHTML}`;
 }
 
 /* ── Immunization schedule (Québec PIQ or Ontario's routine schedule), from the date of birth + the Vaccine rows ── */
@@ -9377,7 +9404,7 @@ function achDetail(id){
    ════════════════════════════════════════════════════════════════════════════ */
 const LS_CFGSYNC = 'bld.cfgsync.v1';
 const CFG_CHILD_KEYS = KID_KEYS.filter(k => k !== 'meds');
-const CFG_GLOBAL_KEYS = ['kids', 'blankKid', 'title', 'dayBoundary', 'foodWords', 'presets', 'catColors', 'checkinAt', 'contactRules', 'vaxSchedule', 'todayTpl', 'apptFor', 'apptIgnoreCals', 'libSeen', 'share', 'trendAck', 'dupKeep', 'badges', 'privateNotes', 'music', 'musicTipOff', 'musicTipLater'];   // share: viewer keys, so “Copy script” has them on every device
+const CFG_GLOBAL_KEYS = ['kids', 'blankKid', 'title', 'dayBoundary', 'foodWords', 'presets', 'catColors', 'checkinAt', 'contactRules', 'vaxSchedule', 'todayTpl', 'apptFor', 'apptIgnoreCals', 'libSeen', 'share', 'trendAck', 'trendFrom', 'dupKeep', 'badges', 'privateNotes', 'music', 'musicTipOff', 'musicTipLater'];   // share: viewer keys, so “Copy script” has them on every device
 const MED_SHEET_COLS = ['Child', 'Name', 'Dose', 'Times', 'From', 'Until', 'Note'];
 let CFGS = lsGet(LS_CFGSYNC, null) || { hash: {}, at: null };
 let cfgApplying = false, cfgPushTimer = null, cfgReady = false;
@@ -12372,7 +12399,11 @@ function wire(){
   $('#btnPastMeasure').onclick = () => logPastMeasurement();
   $('#vaxBox').onclick = e => { const b = e.target.closest('[data-vaxlog]'); if (b) logVaccineFromSchedule(b.dataset.vaxlog); };
   document.addEventListener('click', e => { const g = e.target.closest?.('[data-goview]'); if (g) setView(g.dataset.goview); });
-  document.addEventListener('click', e => { const g = e.target.closest?.('[data-act=trendAck],[data-act=trendUndo]'); if (g) ackTrend(g.dataset.k, g.dataset.act === 'trendUndo'); });   // v1.31: acknowledge a trend
+  document.addEventListener('click', e => { const g = e.target.closest?.('[data-act=trendAck],[data-act=trendUndo]'); if (g) ackTrend(g.dataset.k, g.dataset.act === 'trendUndo'); });
+  document.addEventListener('click', e => { const g = e.target.closest?.('[data-act=trendFrom],[data-act=trendFromSave],[data-act=trendFromClear]'); if (!g) return;   // 2.9.4: “New routine since”
+    if (g.dataset.act === 'trendFrom') return openTrendFrom();
+    const v = g.dataset.act === 'trendFromSave' ? $('#trendFromIn')?.value : ''; if (g.dataset.act === 'trendFromSave' && !v) return;
+    closeMini?.(); setTrendFrom(v); toast(v ? L(`Trends now compare with days since ${fmtDayShort(parseDate(v))}`, `Les tendances comparent maintenant avec les jours depuis le ${fmtDayShort(parseDate(v))}`) : L('Trends use all days again', 'Les tendances reprennent tous les jours')); });   // v1.31: acknowledge a trend
   $('#btnTodayDay').onclick = () => { if (DAYS.has(todayIdx())) openDrawer(todayIdx()); };
   // Timeline toolbar
   $('#orientSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.orientation = b.dataset.o; saveSettings(); renderTimeline(); };

@@ -908,10 +908,34 @@ async def day_summaries(b):
   check('…no warning anymore', await pg.evaluate("dsWhereWarn() === ''"))
   check('no page errors', not errs, errs[:3]); await ctx.close()
 
+async def music_and_trend_baseline(b):
+  print('2.9.4: music timing, trend baseline')
+  ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True, at='2026-11-29T06:00:00-05:00')
+  r = await pg.evaluate("""(() => { const D = todayIdx(), m = DAYS.get(D);
+    const nap = tplItems(m.tpl, 'nap').filter(i => !i.optional).map(i => parseTime(i.start))[0], bed = tplItems(m.tpl, 'bedtime').map(i => parseTime(i.start))[0];
+    const saved = DATA.events; DATA.events = DATA.events.filter(e => e.d < D && !e.ongoing);   // awake, nothing logged today yet
+    const out = [sleepWindow(m, nap - 60), sleepWindow(m, nap - 40), sleepWindow(m, nap + 75), sleepWindow(m, nap + 130), sleepWindow(m, bed - 40), sleepWindow(m, bed + 100)];
+    const n0 = saved.find(e => isNap(e) && e.st != null); DATA.events.push({ ...n0, d: D, st: nap + 70, s: D * DAY + nap + 70, t: D * DAY + nap + 140, ongoing: false });
+    out.push(sleepWindow(m, nap + 100));
+    DATA.events = saved; return out; })()""")
+  check('music: shows 45 min early (not 60), stays while she runs late (75 min), gone 2 h+ late; bedtime the same; gone once the late nap is logged', r == [None, 'nap', 'nap', None, 'bed', 'bed', None], r)
+  t = await pg.evaluate("trendAlerts().length")
+  await pg.evaluate("setTrendFrom(isoOf(todayIdx() - 6))")
+  t2 = await pg.evaluate("[trendAlerts().length, trendBaseNeed(), !!(S.trendFrom || {})[trendKidKey()]]")
+  check('trends: a “new routine since” date leaves out the days before it; trends wait for 5 days after it', t2[0] == 0 and t2[1] == 2 and t2[2], [t, t2])
+  await pg.evaluate("setView('patterns')"); await pg.wait_for_timeout(300)
+  check('…the Routine tab says what “usually” counts from, with Change', await pg.evaluate("/new routine/.test($('#trendBox').textContent) && !!$('#trendBox [data-act=trendFrom]')"))
+  await pg.evaluate("$('#trendBox [data-act=trendFrom]').click()"); await pg.wait_for_timeout(300)
+  check('…Change opens the date picker with “Use all days again”', await pg.is_visible('#trendFromIn') and await pg.is_visible('[data-act=trendFromClear]'))
+  await pg.tap('[data-act=trendFromClear]'); await pg.wait_for_timeout(600)
+  r2 = await pg.evaluate("[trendFrom(), trendAlerts().length, $('#m2sheet').classList.contains('on')]")
+  check('…which clears it and closes the sheet', r2 == [None, t, False], r2)
+  check('no page errors', not errs, errs[:3]); await ctx.close()
+
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-    for t in (day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
+    for t in (music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
     await b.close()
   bad = [r for r in results if not r[1]]
   print(f'\n{len(results) - len(bad)} / {len(results)} checks passed' + (f' · FAILED: {", ".join(r[0] for r in bad)}' if bad else ''))

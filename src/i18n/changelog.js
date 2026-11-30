@@ -1,6 +1,11 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.9.4', date:'2026-11-30',
+    en:['Trends: if her routine changed (firmer nap times, a new bedtime), tap “Routine changed?” on the trend or on the Routine tab and pick the day it started. Earlier days no longer count as “usually”; trends wait until 5 days are logged after it. Shared with the other caregiver.',
+        'The 🎵 nap / bedtime music button now shows 45 minutes ahead and stays while she’s running late, until she’s down (up to 2 hours past the plan).'],
+    fr:['Tendances : si sa routine a changé (siestes plus encadrées, nouveau coucher), touchez « Routine changée? » sur la tendance ou dans l’onglet Routine et choisissez le jour du changement. Les jours d’avant ne comptent plus comme « d’habitude »; les tendances attendent 5 jours notés après. Partagé avec l’autre parent.',
+        'Le bouton 🎵 de musique (sieste / coucher) apparaît maintenant 45 minutes d’avance et reste si elle est en retard, jusqu’à ce qu’elle s’endorme (jusqu’à 2 heures après l’horaire).'] },
   { v:'2.9.3', date:'2026-11-30',
     en:['The English | Français switch now sits at the bottom of More (“All sections”), pinned there like a website footer, on phones and computers. It’s no longer in the top bar; Settings still has it too.',
         'Day summaries imported while your Sheet’s Apps Script was older than v1.13 were kept on that device only. The import screen now says so up front, and once the script is updated they’re sent to the Sheet automatically (a day the Sheet already has keeps the Sheet’s version).'],

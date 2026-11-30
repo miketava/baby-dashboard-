@@ -67,7 +67,11 @@ function wire(){
   $('#btnPastMeasure').onclick = () => logPastMeasurement();
   $('#vaxBox').onclick = e => { const b = e.target.closest('[data-vaxlog]'); if (b) logVaccineFromSchedule(b.dataset.vaxlog); };
   document.addEventListener('click', e => { const g = e.target.closest?.('[data-goview]'); if (g) setView(g.dataset.goview); });
-  document.addEventListener('click', e => { const g = e.target.closest?.('[data-act=trendAck],[data-act=trendUndo]'); if (g) ackTrend(g.dataset.k, g.dataset.act === 'trendUndo'); });   // v1.31: acknowledge a trend
+  document.addEventListener('click', e => { const g = e.target.closest?.('[data-act=trendAck],[data-act=trendUndo]'); if (g) ackTrend(g.dataset.k, g.dataset.act === 'trendUndo'); });
+  document.addEventListener('click', e => { const g = e.target.closest?.('[data-act=trendFrom],[data-act=trendFromSave],[data-act=trendFromClear]'); if (!g) return;   // 2.9.4: “New routine since”
+    if (g.dataset.act === 'trendFrom') return openTrendFrom();
+    const v = g.dataset.act === 'trendFromSave' ? $('#trendFromIn')?.value : ''; if (g.dataset.act === 'trendFromSave' && !v) return;
+    closeMini?.(); setTrendFrom(v); toast(v ? L(`Trends now compare with days since ${fmtDayShort(parseDate(v))}`, `Les tendances comparent maintenant avec les jours depuis le ${fmtDayShort(parseDate(v))}`) : L('Trends use all days again', 'Les tendances reprennent tous les jours')); });   // v1.31: acknowledge a trend
   $('#btnTodayDay').onclick = () => { if (DAYS.has(todayIdx())) openDrawer(todayIdx()); };
   // Timeline toolbar
   $('#orientSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.orientation = b.dataset.o; saveSettings(); renderTimeline(); };
