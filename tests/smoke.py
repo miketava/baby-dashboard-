@@ -564,14 +564,21 @@ FAKE_FAMILY = {'people': [
 
 async def family_tree(b):
   print('V8: family trees')
-  ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True)
-  t = await pg.evaluate("[$('#btnLang .on').textContent, getComputedStyle($('#btnLang')).display !== 'none', $('#btnLang').nextElementSibling.id]")
-  check('EN | FR toggle sits next to the settings cog, the current language highlighted', t == ['EN', True, 'btnSettings'], t)
-  await pg.tap('#btnLang'); await pg.wait_for_timeout(250)
-  check('…tapping it switches the app to French', await pg.evaluate("S.lang === 'fr' && $('#btnLang .on').textContent === 'FR'"))
-  await pg.evaluate("setLang('en')")
-  check('…the Settings language picker keeps it in step, and More no longer lists it', await pg.evaluate("$('#btnLang .on').textContent === 'EN' && !document.querySelector('#moreList [data-act=lang], [data-act=lang]')"))
-  await ctx.close()
+  for name, vp, touch in (('phones', PHONE, True), ('computer', DESKTOP, False)):
+    ctx, pg, errs = await open_page(b, 'placement', 'en', vp, touch=touch)
+    check(f'{name}: no language switch in the header', await pg.evaluate("getComputedStyle($('#btnLang')).display") == 'none')
+    await pg.evaluate("openMore()"); await pg.wait_for_timeout(400)
+    t = await pg.evaluate("""(() => { const f = $('#moreFoot'), s = $('#moreSheet').getBoundingClientRect(), r = f.getBoundingClientRect();
+      return [!!f.offsetParent, Math.abs(r.bottom - s.bottom) < 2, $('#moreFoot .on')?.dataset.lang, !$('#moreList [data-act=lang]')]; })()""")
+    check(f'{name}: EN | FR pinned to the bottom of More, EN highlighted, no tile in the grid', t == [True, True, 'en', True], t)
+    await pg.evaluate("$('#moreList').scrollTop = 9999"); await pg.wait_for_timeout(100)
+    check(f'{name}: …still pinned after scrolling the list', await pg.evaluate("Math.abs($('#moreFoot').getBoundingClientRect().bottom - $('#moreSheet').getBoundingClientRect().bottom) < 2"))
+    await pg.click('#moreFoot [data-lang=fr]'); await pg.wait_for_timeout(300)
+    check(f'{name}: …tapping FR switches to French; More stays open in French with FR highlighted', await pg.evaluate("S.lang === 'fr' && $('#moreFoot .on').dataset.lang === 'fr' && $('#moreFootLbl').textContent === 'Langue' && /Paramètres/.test($('#moreList').textContent) && !!$('#moreList').offsetParent"))
+    await pg.evaluate("setLang('en')")
+    check(f'{name}: …the Settings language picker keeps it in step', await pg.evaluate("$('#moreFoot .on').dataset.lang === 'en' && $('#moreFootLbl').textContent === 'Language'"))
+    check(f'{name}: no console errors', not errs, errs)
+    await ctx.close()
   for lang in ('en', 'fr'):
     ctx, pg, errs = await open_page(b, 'placement', lang, PHONE, touch=True)
     await pg.evaluate("setView('family')"); await pg.wait_for_timeout(300)
@@ -870,6 +877,35 @@ async def day_summaries(b):
   check('…saving sends it to the Sheet', put and put[-1]['date'] == '2026-11-26' and put[-1]['text'] == 'Une journée', put[-1:] if put else calls[-2:])
   await pg.evaluate("closeModals(); DATA.viewer = { label: 'TS' }; applyModules(); UI.tlMode = 'day'; setView('timeline')"); await pg.wait_for_timeout(300)
   check('viewer keys never see day summaries', await pg.evaluate("!$('#dayView .dsbar')"))
+  check('no page errors', not errs, errs[:3]); await ctx.close()
+  # safety net: imported while the script is older than v1.13 → kept on the phone with a warning, sent once the script is updated
+  st = {'ver': '1.12'}; calls2 = []
+  async def fake2(route):
+    req = route.request
+    if req.method == 'POST':
+      body = json.loads(req.post_data or '{}'); calls2.append(body)
+      if body.get('op') == 'putMany':
+        return await route.fulfill(body=json.dumps({'ok': True, 'saved': [{'date': x['date'], 'at': 300, 'words': 2, 'fr': False} for x in body['items']]}), content_type='application/json', headers={'Access-Control-Allow-Origin': '*'})
+      return await route.fulfill(body=json.dumps({'ok': True}), content_type='application/json', headers={'Access-Control-Allow-Origin': '*'})
+    r = {'ok': True, 'headers': ['Date', 'Start Time', 'End Time', 'Category', 'Notes'], 'rows': [{'Date': '2026-11-27', 'Start Time': '09:00', 'End Time': '', 'Category': 'Diaper - Wet', 'Notes': '', '_row': 2}], 'scriptVersion': st['ver'], 'config': {}, 'meds': None}
+    if st['ver'] == '1.13': r['daySums'] = [{'date': '2026-11-20', 'words': 3, 'at': 50, 'fr': False}]
+    cb = re.search(r'[?&]callback=([^&]*)', req.url)
+    if cb: return await route.fulfill(body=f'{cb.group(1)}({json.dumps(r)})', content_type='application/javascript')
+    await route.fulfill(body=json.dumps(r), content_type='application/json', headers={'Access-Control-Allow-Origin': '*'})
+  ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True, at='2026-11-29T21:00:00-05:00')
+  await pg.route('https://script.google.com/**', fake2)
+  await pg.evaluate("S.endpoint = 'https://script.google.com/macros/s/TESTDS2/exec'; S.token = 'tok-123456789012345'; saveSettings()")
+  await pg.evaluate("syncLive({ quiet: true })"); await pg.wait_for_timeout(600)
+  check('script v1.12: the import screen warns summaries stay on this device until the update', await pg.evaluate("/v1\\.12/.test(dsWhereWarn()) && /this device only/.test(dsWhereWarn())"))
+  await pg.evaluate("""['2026-11-20', '2026-11-21', '2026-11-22'].forEach(k => { DS.txt[k] = { text: k + ' Local note', fr: '', at: 0, seen: Date.now(), local: true }; }); dsSaveLocal()""")
+  check('…nothing is sent while the script is old', not any(c.get('action') == 'daysum' for c in calls2))
+  st['ver'] = '1.13'
+  await pg.evaluate("syncLive({ quiet: true })"); await pg.wait_for_timeout(900)
+  pm = [c for c in calls2 if c.get('op') == 'putMany']
+  sent = sorted(x['date'] for c in pm for x in c['items'])
+  check('after the update: local summaries go to the Sheet in one putMany, skipping a day the Sheet already has', sent == ['2026-11-21', '2026-11-22'], sent)
+  check('…and are then marked as on the Sheet', await pg.evaluate("!DS.txt['2026-11-21'].local && DS.idx['2026-11-22'] && !DS.txt['2026-11-20']"))
+  check('…no warning anymore', await pg.evaluate("dsWhereWarn() === ''"))
   check('no page errors', not errs, errs[:3]); await ctx.close()
 
 async def main():

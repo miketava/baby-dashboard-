@@ -10,7 +10,7 @@ const dsLive = () => DATA?.source === 'live' && S.endpoint && !viewOnly() && SCR
 const dsOn = () => !viewOnly();
 function dsSaveLocal(){
   const keys = Object.keys(DS.txt).sort((a, b) => (DS.txt[b].seen || 0) - (DS.txt[a].seen || 0));
-  keys.slice(DS_KEEP).forEach(k => { if (dsLive()) delete DS.txt[k]; });   // without a Sheet the device is the only copy: keep everything
+  keys.slice(DS_KEEP).forEach(k => { if (dsLive() && !DS.txt[k].local) delete DS.txt[k]; });   // a text only on this device (not in the Sheet yet) is never dropped
   try { lsSet(LS_DS, DS); } catch { toast(L('This device is out of room for day summaries', 'Plus de place sur cet appareil pour les résumés'), true); }
 }
 /** From each Sheet load: which days have a summary (no text). */
@@ -19,6 +19,26 @@ function dsFromServer(list){
   list.forEach(r => { idx[r.date] = { words: r.words, at: r.at, fr: r.fr }; const t = DS.txt[r.date]; if (t && (t.at || 0) < (r.at || 0)) delete DS.txt[r.date]; });
   Object.keys(DS.txt).forEach(k => { if (!idx[k] && DS.txt[k].at) delete DS.txt[k]; });   // deleted on another phone
   DS.idx = idx; dsSaveLocal();
+  setTimeout(dsSendLocal, 0);   // anything saved only on this device goes to the Sheet now that it can
+}
+/** Summaries kept only on this device (saved before the Sheet had the v1.13 script, or offline) are sent to the Sheet
+    once it can take them. A day the Sheet already has (e.g. from another phone) keeps the Sheet's version. */
+let DS_SENDING = false;
+async function dsSendLocal(){
+  if (DS_SENDING || !dsLive()) return;
+  const pend = Object.keys(DS.txt).filter(k => DS.txt[k].local && DS.txt[k].text).sort(); if (!pend.length) return;
+  const send = pend.filter(k => !DS.idx[k]), keep = pend.filter(k => DS.idx[k]);
+  DS_SENDING = true; let done = 0;
+  try {
+    for (let i = 0; i < send.length; i += 12) {
+      const part = send.slice(i, i + 12), j = await cfgPost({ action: 'daysum', op: 'putMany', items: part.map(k => ({ date: k, text: DS.txt[k].text })), by: ME.name || '' });
+      (j.saved || []).forEach(sv => { DS.idx[sv.date] = { words: sv.words, at: sv.at, fr: sv.fr }; if (DS.txt[sv.date]) { DS.txt[sv.date].local = false; DS.txt[sv.date].at = sv.at; } done++; });
+      dsSaveLocal();
+    }
+    keep.forEach(k => { delete DS.txt[k]; }); dsSaveLocal();
+    if (done) { toast(L(`✓ ${done} day summar${done === 1 ? 'y' : 'ies'} from this device sent to your Sheet`, `✓ ${done} résumé${done === 1 ? '' : 's'} de cet appareil envoyé${done === 1 ? '' : 's'} à votre feuille`)); dsRefreshDay(); }
+  } catch (err) { toast(L('Couldn’t send day summaries to the Sheet yet: ', 'Impossible d’envoyer les résumés à la feuille pour l’instant : ') + (err.message || err), true); }
+  DS_SENDING = false;
 }
 const dsHas = D => !!(DS.idx[isoOf(D)] || DS.txt[isoOf(D)]?.text);
 const dsJS = D => { const [y, m, d] = isoOf(D).split('-').map(Number); return new Date(y, m - 1, d, 12); };
@@ -165,9 +185,16 @@ async function copyDaySum(D){
 }
 
 /* ── bulk import: Google Keep (Takeout .zip, or its .json / .html files), text files, or pasted text split at each date heading ── */
+/** Shown before importing when the summaries can't go to the Sheet yet. */
+function dsWhereWarn(){
+  if (dsLive()) return '';
+  if (S.endpoint && DATA?.source === 'live') return `<div class="callout warn" style="margin-top:0">${L(`Your Sheet’s Apps Script is <b>v${esc(SCRIPT_SEEN || '?')}</b>. Day summaries need <b>v1.13</b>: until you update it they’re kept <b>on this device only</b> (they’re sent to the Sheet automatically after the update).`, `L’Apps Script de votre feuille est en <b>v${esc(SCRIPT_SEEN || '?')}</b>. Les résumés demandent la <b>v1.13</b> : d’ici la mise à jour, ils sont gardés <b>sur cet appareil seulement</b> (ils seront envoyés à la feuille automatiquement ensuite).`)} <button type="button" class="linkbtn" data-gopane="source">${L('Update →', 'Mettre à jour →')}</button></div>`;
+  return `<div class="callout" style="margin-top:0">${L('No Sheet connected: day summaries are kept on this device only.', 'Aucune feuille connectée : les résumés sont gardés sur cet appareil seulement.')}</div>`;
+}
 function dsImportHTML(){
   const it = DSV.items;
-  if (!it) return `<p class="hint" style="margin-top:0">${L('From <b>Google Keep</b>: get your notes with Google Takeout (choose Keep) and pick the .zip, or the .json / .html files inside it. Or paste many summaries at once: each one starts with its date line.', 'Depuis <b>Google Keep</b> : récupérez vos notes avec Google Takeout (choisissez Keep) et sélectionnez le .zip, ou les fichiers .json / .html qu’il contient. Ou collez plusieurs résumés d’un coup : chacun commence par sa ligne de date.')}</p>
+  const warn = dsWhereWarn();
+  if (!it) return warn + `<p class="hint" style="margin-top:0">${L('From <b>Google Keep</b>: get your notes with Google Takeout (choose Keep) and pick the .zip, or the .json / .html files inside it. Or paste many summaries at once: each one starts with its date line.', 'Depuis <b>Google Keep</b> : récupérez vos notes avec Google Takeout (choisissez Keep) et sélectionnez le .zip, ou les fichiers .json / .html qu’il contient. Ou collez plusieurs résumés d’un coup : chacun commence par sa ligne de date.')}</p>
     <label class="btn" style="display:inline-flex">📂 ${L('Choose files', 'Choisir des fichiers')}<input type="file" id="dsFiles" multiple accept=".zip,.json,.html,.htm,.txt,.md,application/zip,application/json,text/html,text/plain" hidden></label>
     <div id="dsPicked" class="dspicked" aria-live="polite"></div>
     <textarea id="dsPaste" class="dstext" rows="8" placeholder="November 27, 2026 — Daily Log Summary&#10;…&#10;&#10;November 28, 2026 — Daily Log Summary&#10;…"></textarea>
@@ -262,7 +289,8 @@ async function dsImportGo(){
       }
     } else take.forEach(x => { DS.txt[isoOf(x.D)] = { text: x.text, fr: '', at: 0, seen: Date.now(), local: true }; done++; });
     dsSaveLocal(); closeModals(); DSV = null; dsRefreshDay();
-    toast(L(`✓ ${done} day summar${done === 1 ? 'y' : 'ies'} imported`, `✓ ${done} résumé${done === 1 ? '' : 's'} importé${done === 1 ? '' : 's'}`));
+    toast(dsLive() ? L(`✓ ${done} day summar${done === 1 ? 'y' : 'ies'} imported to your Sheet`, `✓ ${done} résumé${done === 1 ? '' : 's'} importé${done === 1 ? '' : 's'} dans votre feuille`)
+      : L(`✓ ${done} imported on this device only (the Sheet needs Apps Script v1.13)`, `✓ ${done} importé${done === 1 ? '' : 's'} sur cet appareil seulement (la feuille demande l’Apps Script v1.13)`), !dsLive());
   } catch (err) { DSV.busy = false; dsRender(); toast(L(`Stopped after ${done}: `, `Arrêté après ${done} : `) + (err.message || err), true); }
 }
 function openDaySumImport(){ if (!dsOn()) return; DSV = { D: todayIdx(), mode: 'import', busy: false, items: null }; dsRender(); openModal('mDaySum'); }

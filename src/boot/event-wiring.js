@@ -52,9 +52,11 @@ function wire(){
   // Tabs
   $('#tabs').onclick = e => { const b = e.target.closest('.tab'); if (!b) return; if (b.dataset.more != null) openMore(); else setView(b.dataset.v); };
   $('#bbar').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.ql != null) openQuickLog(); else if (b.dataset.more != null) openMore(); else if (b.dataset.v) setView(b.dataset.v); };
-  $('#moreList').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.v) return setView(b.dataset.v); closeMore();
+  $('#moreList').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.v) return setView(b.dataset.v);
+    closeMore();
     const a = b.dataset.act; if (a === 'report') $('#btnReport').click(); else if (a === 'settings') $('#btnSettings').click(); else if (a === 'tour') $('#btnHelp').click(); else if (a === 'lang') $('#btnLang').click(); else if (a === 'theme') { $('#btnTheme').click(); renderNav(); } else if (a === 'csv') $('#btnCsv').click(); };
   $('#moreClose').onclick = closeMore;
+  $('#moreFoot').onclick = e => { const b = e.target.closest('[data-lang]'); if (!b || b.dataset.lang === S.lang) return; setLang(b.dataset.lang); renderNav(); haptic(8); };   // stays open, now in the other language
   $('#verPill').onclick = () => openSettings('about');
   renderVerPill();
   $('#planList').onclick = e => { if (e.target.closest('#planPast')) { UI.planPast = !UI.planPast; saveUI(); renderTodayPlan(); } };
@@ -303,8 +305,11 @@ function wire(){
   addEventListener('online', () => { if (S.endpoint && QUEUE.some(q => q.status === 'pending')) syncLive({ quiet:true }); });
 }
 /** The EN | FR toggle next to the settings cog: the highlighted half is the language in use. */
-function paintLang(){ const b = $('#btnLang'); if (!b) return; const fr = S.lang === 'fr';
-  b.querySelectorAll('[data-l]').forEach(x => x.classList.toggle('on', (x.dataset.l === 'fr') === fr)); b.setAttribute('aria-pressed', String(fr)); }
+function paintLang(){ const fr = S.lang === 'fr', b = $('#btnLang');
+  if (b) { b.querySelectorAll('[data-l]').forEach(x => x.classList.toggle('on', (x.dataset.l === 'fr') === fr)); b.setAttribute('aria-pressed', String(fr)); }
+  // 2.9.3: the language bar pinned to the bottom of More (“All sections”), like a website footer
+  $$('#moreFoot [data-lang]').forEach(x => { const on = x.dataset.lang === S.lang; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
+  const lb = $('#moreFootLbl'); if (lb) lb.textContent = fr ? 'Langue' : 'Language'; }
 function setLang(l){
   S.lang = l; saveSettings(); translateStatic(); paintLang();
   applyModules(); renderAll(); renderVerPill();

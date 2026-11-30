@@ -1,6 +1,11 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.9.3', date:'2026-11-30',
+    en:['The English | Français switch now sits at the bottom of More (“All sections”), pinned there like a website footer, on phones and computers. It’s no longer in the top bar; Settings still has it too.',
+        'Day summaries imported while your Sheet’s Apps Script was older than v1.13 were kept on that device only. The import screen now says so up front, and once the script is updated they’re sent to the Sheet automatically (a day the Sheet already has keeps the Sheet’s version).'],
+    fr:['Le sélecteur English | Français est maintenant au bas de Plus (« Toutes les sections »), fixé comme le pied d’un site Web, sur téléphone et ordinateur. Il n’est plus dans la barre du haut; il reste aussi dans les Paramètres.',
+        'Les résumés importés quand l’Apps Script de la feuille était plus ancien que la v1.13 restaient sur cet appareil seulement. L’écran d’importation le dit maintenant d’emblée, et après la mise à jour du script ils sont envoyés à la feuille automatiquement (un jour que la feuille a déjà garde la version de la feuille).'] },
   { v:'2.9.2', date:'2026-11-29',
     en:['Day summary import: after choosing files you now see how many, their names and size, and Next shows the count; while they’re read, “Reading 3 of 26…”. Nothing is sent anywhere until you tap Import.'],
     fr:['Importation des résumés : après le choix des fichiers, vous voyez combien, leurs noms et leur taille, et Suivant affiche le nombre; pendant la lecture, « Lecture 3 sur 26… ». Rien n’est envoyé avant de toucher Importer.'] },

@@ -8,6 +8,11 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v2.9.3 — 2026-11-30 · CribSheets · Apps Script v1.13
+
+- **Language switch moved to More.** EN | FR is pinned to the bottom of the More (“All sections”) sheet on all screen sizes, like a website footer; the header switch is gone. Settings keeps its picker; both stay in step.
+- **Day summaries safety net.** Summaries saved while the script was older than v1.13 stay on the device (never pruned), the import screen warns about it, and after the script update they're sent in batches with `putMany`, skipping days the Sheet already has. The import toast says whether they went to the Sheet or stayed on the device.
+
 ## v2.9.2 — 2026-11-29 · CribSheets · Apps Script v1.13
 
 - **Import feedback:** choosing files shows *✓ 26 files chosen (184 KB): Day 1 - November 4th.json, …, and 23 more* with a note that they're only read on the device; Next becomes *Next (26 files)* and is disabled while reading, with *Reading n of 26…* progress.
