@@ -1,4 +1,4 @@
-// CribSheets — Apps Script v1.12 — private endpoint for your Google Sheet (read, quick-log, edits, timestamps)
+// CribSheets — Apps Script v1.14 — private endpoint for your Google Sheet (read, quick-log, edits, timestamps)
 // Nothing personal lives in this code. The secret and the viewer keys are kept in this project's Script Properties
 // (⚙ Project Settings → Script properties), set by the dashboard the first time it connects and by its Sharing screen.
 // To update the script: replace ALL of this file with the new version, then Deploy → Manage deployments → ✏️ → New version.
