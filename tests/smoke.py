@@ -946,6 +946,12 @@ async def music_and_trend_baseline(b):
 
 async def report_sidebar_questions(b):
   print('2.9.5: report beside the sidebar, icon sidebar, doctor checklist, past-note translation')
+  ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True, at='2026-11-30T11:00:00-05:00')
+  t = await pg.evaluate("[getComputedStyle($('#scorePill')).display, /Today \\d+/.test($('#scorePill').textContent)]")
+  check('phones: today’s score is in the header again', t == ['flex', True], t)
+  await pg.tap('#scorePill'); await pg.wait_for_timeout(400)
+  check('…tapping it opens the day’s breakdown', await pg.evaluate("$('#drawer').classList.contains('on')"))
+  await ctx.close()
   ctx, pg, errs = await open_page(b, 'placement', 'en', DESKTOP)
   await pg.evaluate("openReport('doctor')"); await pg.wait_for_timeout(500)
   t = await pg.evaluate("[Math.round($('#report').getBoundingClientRect().left), !!$('#tabs .tablang').offsetParent, $('#tabs').getBoundingClientRect().right]")

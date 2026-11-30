@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.9.6', date:'2026-11-30',
+    en:['Today’s routine score is back in the top bar on phones (“Today 91 so far”), next to the other status pills. Tap it for what’s helping and what isn’t.'],
+    fr:['Le score de routine du jour est de retour dans la barre du haut sur téléphone (« Aujourd’hui 91 jusqu’ici »), à côté des autres pastilles. Touchez-le pour voir ce qui aide et ce qui nuit.'] },
   { v:'2.9.5', date:'2026-11-30',
     en:['CribSheets is now always the name in the top bar and the browser tab. A title you set (like “Maya’s Routine”) becomes a small subtitle next to it on a computer and follows the name in the tab (“CribSheets · Maya’s Routine”); it still heads reports. Change or clear it in Settings → General → Subtitle.',
         'On a computer, the English | Français switch is pinned to the bottom of the left sidebar. On phones and narrower windows it stays at the bottom of More.',

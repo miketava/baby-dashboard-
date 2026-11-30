@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v2.9.6 — 2026-11-30 · CribSheets · Apps Script v1.13
+
+- **Score pill back on phones.** `#scorePill` was hidden ≤ 720 px since v2.1 (moved to a Home chip); it now shows in the phone header's status row again. `#syncInfo` stays hidden there.
+
 ## v2.9.5 — 2026-11-30 · CribSheets · Apps Script v1.13
 
 - **Branding.** The header and tab always show `APP_NAME`. A custom `S.title` is shown as `#appSub` (muted, after a divider, hidden ≤ 720 px) and appended to the tab title (`CribSheets · <title>`); reports still use it. The setup wizard and the child-name field no longer auto-set “<Name>'s Routine”. Settings label renamed to *Subtitle (optional)*.
