@@ -57,12 +57,13 @@ function actLabel(p){
   if (p.cat === 'Sleep - Night') return { ic: '🌙', t: L('Bedtime', 'Coucher'), s: '' };
   return { ic: p.e, t: p.label, s: p.sub || '' };
 }
-/** Hold (the button fills) for the full form with time and notes instead of logging now. */
-function holdDetail(btn){
-  if (!canLog()) return; haptic(25);
+/** A tap opens the full form with time and notes (2.8.5: tap = full form, hold = quick). */
+function fullForm(btn){
+  if (!canLog()) return; haptic(10);
   const tile = btn.dataset.tile, act = btn.dataset.m2act;
   if (tile) { if (tile === 'more') return openQuickLog(); M2S = { kind: tile, sel: { meal: mealByTime(nowMin()) } }; return miniDetail(); }
   const p = window.__m2p?.[+act]; if (!p) return;
+  if (p.instant) return runAction(+act);   // breastfeeding side switch / end: nothing to fill in
   if (p.op === 'end' && p.target) { openEdit(p.target); setTimeout(() => { const f = $('#qlForm [name="End Time"]'); if (f && !f.value) { f.value = fmtTime(nowMin()); f.dispatchEvent(new Event('input', { bubbles: true })); } }, 60); return; }
   openQuickLogWith({ 'Category': p.cat, 'Start Time': fmtTime(nowMin()) });
 }
@@ -70,11 +71,17 @@ function holdDetail(btn){
   const HOLD = '.m2tile, .m2primary, .m2second', cancel = () => { if (hold) { clearTimeout(hold.t); hold.b.classList.remove('holding'); if (!hold.fired) hold = null; } };
   document.addEventListener('pointerdown', e => { const b = e.target.closest?.(HOLD); if (!b || !b.closest('#v-today')) return; cancel();
     hold = { b, x: e.clientX, y: e.clientY, fired: false }; b.classList.add('holding');
-    hold.t = setTimeout(() => { if (!hold) return; hold.fired = true; b.classList.remove('holding'); holdDetail(b); }, 520); }, { passive: true });
+    hold.t = setTimeout(() => { if (!hold) return; hold.fired = true; b.classList.remove('holding'); quickNow(b); }, 520); }, { passive: true });
   document.addEventListener('pointermove', e => { if (hold && !hold.fired && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 10) cancel(); }, { passive: true });
   document.addEventListener('pointerup', cancel, { passive: true }); document.addEventListener('pointercancel', cancel, { passive: true });
   document.addEventListener('click', e => { if (hold?.fired && e.target.closest?.(HOLD)) { e.stopImmediatePropagation(); e.preventDefault(); hold = null; } }, true);
   document.addEventListener('contextmenu', e => { if (e.target.closest?.(HOLD)) e.preventDefault(); });
+}
+/** Hold (the button fills): the quick way. Big buttons log now; a tile opens its quick sheet (pick, and it's logged). */
+function quickNow(btn){
+  haptic(25); const tile = btn.dataset.tile, act = btn.dataset.m2act;
+  if (tile) return tile === 'more' ? (canLog() && openQuickLog()) : openMini(tile);
+  if (act != null) return runAction(+act);
 }
 async function runAction(i){
   const p = window.__m2p?.[i]; if (!p || !canLog()) return;
@@ -152,8 +159,8 @@ function dismissCard(card){
   card.classList.add('gone'); setTimeout(renderHome, 220);
 }
 function onHome(e){
-  const a = e.target.closest('[data-m2act]'); if (a) { e.stopPropagation(); return runAction(+a.dataset.m2act); }
-  const t = e.target.closest('[data-tile]'); if (t) { const id = t.dataset.tile; if (id === 'more') { if (canLog()) openQuickLog(); return; } return openMini(id); }
+  const a = e.target.closest('[data-m2act]'); if (a) { e.stopPropagation(); return fullForm(a); }
+  const t = e.target.closest('[data-tile]'); if (t) return fullForm(t);
   const x = e.target.closest('[data-m2dismiss]'); if (x) return dismissCard(x.closest('.m2card'));
   if (e.target.closest('[data-m2details]')) { UI.m2details = !UI.m2details; saveUI(); haptic(5); renderHome(); }
 }

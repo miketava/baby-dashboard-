@@ -1,6 +1,11 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.8.5', date:'2026-11-29',
+    en:['Tap and hold are swapped on the Home tiles and big buttons: tap opens the full form (time, notes and more), press and hold (it fills up) is the quick way. A big button logs right away; a tile opens its quick sheet with the When row.',
+        'The guided tour explains tap vs hold, and points to the EN | FR switch at the top.'],
+    fr:['Toucher et maintenir sont inversés sur les tuiles et les gros boutons de l’Accueil : toucher ouvre le formulaire complet (heure, notes et plus), maintenir (il se remplit) est la voie rapide. Un gros bouton note tout de suite; une tuile ouvre sa petite fenêtre avec la rangée Quand.',
+        'La visite guidée explique toucher ou maintenir, et montre le sélecteur EN | FR en haut.'] },
   { v:'2.8.4', date:'2026-11-29',
     en:['Catching up is quicker: every quick sheet (diaper, milk, meal, water, meds, feed) starts with a When row: Now, −5m, −15m, −30m, −1h or a time you pick. The entry is logged at that time, and “Time, notes & more” carries it over.',
         'Hold a Home tile or one of the big buttons (it fills as you hold) to go straight to the full form with time and notes instead of logging now. Holding Woke up / Up for the day opens the open sleep with its end time ready to adjust.',

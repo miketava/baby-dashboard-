@@ -8,6 +8,12 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v2.8.5 — 2026-11-29 · CribSheets · Apps Script v1.12
+
+- **Tap = full form, hold = quick** (swapped from 2.8.4, as asked). A tap on a Home tile or big action button calls `fullForm()`: the tile's category or the action in the full Quick Log form with time and notes (ending a sleep opens that sleep's own row with End Time filled in; breastfeeding side switch / end stays immediate). Holding ~0.5 s (fill shows progress, moving cancels) calls `quickNow()`: big buttons log now as before; tiles open their quick sheet (When row, big choices).
+- **Tour:** a *Tap or hold* step on phones; the language step points at the EN | FR switch in the header (it was still describing More).
+- Tests: tile and big-button taps open the full form; holds use a `hold()` helper (356 checks).
+
 ## v2.8.4 — 2026-11-29 · CribSheets · Apps Script v1.12
 
 - **When row on the quick sheets** (`m2When`): Now · −5m · −15m · −30m · −1h · a time input. Sets the entry's Date and Start Time (a picked time later than now means yesterday; before midnight wraps to the previous date). Carried into the full form by *Time, notes & more* / swipe up, and used by ✓ Given in the Meds sheet (`giveMed(i, at)`).
