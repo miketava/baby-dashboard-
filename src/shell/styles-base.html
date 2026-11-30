@@ -273,5 +273,11 @@ svg.teeth .tooth:hover rect{stroke:var(--accent);stroke-dasharray:none}
 svg.teeth .tooth.in rect{fill:#fffbeb;stroke:#d97706;stroke-width:1.8;stroke-dasharray:none}
 [data-theme="dark"] svg.teeth .tooth.in rect{fill:#fef3c7}
 .teethlist .feed li{padding:6px 0}
+svg.teeth .tooth.sel rect{stroke:var(--accent);stroke-width:2.6;stroke-dasharray:none;fill:color-mix(in srgb,var(--accent) 22%,var(--panel2))}
+svg.teeth .tooth.in.sel rect{fill:#fde68a}
+svg.teeth .tooth{outline:none}
+.tinfo{border:1px solid var(--border);border-radius:14px;padding:10px 12px;margin:8px 0;background:var(--panel2);display:flex;flex-direction:column;gap:4px}
+.tinfo-h{font-size:15px} .tinfo-r{font-size:14px;line-height:1.4} .tinfo-a{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px} .tinfo-a .faint{font-size:12.5px}
+.tinfo-hint{margin:8px 0}
 @media (max-width:900px){ .teethwrap{grid-template-columns:1fr} }
 

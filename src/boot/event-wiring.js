@@ -97,11 +97,13 @@ function wire(){
   $('#foodBoard').onclick = e => { const tr = e.target.closest('tr[data-food]'); if (tr) { F.q = tr.dataset.food; saveFilter(); $('#fSearch').value = F.q; renderAll(); toast('Filtered to “' + F.q + '” — clear the search box to reset'); } };
   // Milestones & health
   $('#growthSeg').onclick = e => { const b = e.target.closest('button'); if (b) { UI.growthMk = b.dataset.g; saveUI(); renderGrowth(); } };
-  $('#teethBox').addEventListener('click', e => { const g = e.target.closest('[data-tooth]'); if (!g) return; e.stopPropagation();
-    const ev = teethState().map.get(g.dataset.tooth);
-    if (ev) { if (DAYS.has(ev.d)) openDrawer(ev.d, ev.id); else toast(`${TEETH.find(t => t.id === g.dataset.tooth).label}: ${fmtDay(ev.d, { month:'short', day:'numeric', year:'numeric' })}`); return; }
+  $('#teethBox').addEventListener('click', e => { const go = e.target.closest('[data-toothgo]'), g = e.target.closest('[data-tooth]'); if (!g && !go) return; e.stopPropagation();
+    const id = go ? go.dataset.toothgo : g.dataset.tooth;
+    if (!go && TOOTH_SEL !== id) { TOOTH_SEL = id; haptic?.(5); return renderTeeth(); }   // 3.0.3: first tap shows when it usually comes in
+    const ev = teethState().map.get(id);
+    if (ev) { if (DAYS.has(ev.d)) openDrawer(ev.d, ev.id); else toast(`${toothName(TEETH.find(t => t.id === id))}: ${fmtDay(ev.d, { month:'short', day:'numeric', year:'numeric' })}`); return; }
     if (!mod('quicklog')) return toast('Turn on Quick Log in Settings → Child & features to log from here');
-    const t = TEETH.find(x => x.id === g.dataset.tooth); openQuickLogWith({ 'Category':'Tooth', 'Tags': t.id, 'Notes': t.label }); });
+    const t = TEETH.find(x => x.id === id); openQuickLogWith({ 'Category':'Tooth', 'Tags': t.id, 'Notes': t.label }); });
   $('#msTags').onclick = e => { const c = e.target.closest('[data-mstag]'); if (!c) return; UI.msTag = c.dataset.mstag; saveUI(); renderHealth(); };
   $('#hlSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; UI.hlFilter = b.dataset.h; saveUI(); renderHealth(); };
   $('#findCopy').onclick = async () => toast(await copyText(findings(visibleDays()).map(f => '• ' + f).join('\n')) ? 'Findings copied' : 'Copy failed');

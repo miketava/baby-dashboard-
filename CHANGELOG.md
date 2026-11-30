@@ -8,6 +8,11 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.0.3 — 2026-11-30 · CribSheets · Apps Script v1.14
+
+- **Tooth chart: tap for the usual age.** The usual eruption range was only in an SVG `<title>` (hover). First tap now selects the tooth (`TOOTH_SEL`, highlighted) and shows a card above the list: name, usual age, how the child's age compares (or when it came in); second tap or the card's button logs it (or opens its day).
+- **Tags in Health** (milestone rows, diaper notes) go through `tagL`.
+
 ## v3.0.2 — 2026-11-30 · CribSheets · Apps Script v1.14
 
 - **Hold ＋ Log on phones.** The bottom bar now blocks text selection, the touch callout and `contextmenu` on ＋, so Android's long-press menu no longer wins; the hold fires at 420 ms (before the system's ~500 ms), fills the ＋ while held, and cancels on pointer cancel / leave / a 12 px move.

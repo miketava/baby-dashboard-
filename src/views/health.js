@@ -8,7 +8,7 @@ function feedLi(e){
   const col = catColor(e.cat);
   return `<li data-day="${e.d}" data-ev="${e.id}"><div class="ic" style="background:${col}22;color:${col}">${cat(e.cat).icon}</div><div>
     <div class="t">${e.notes ? noteHTML(e.notes) : esc(e.cat)}</div>
-    <div class="m">${fmtDay(e.d, { weekday:'short', month:'short', day:'numeric', year:'numeric' })}${e.st != null ? ' · ' + fmtTime(e.st) + (e.t != null ? '–' + fmtTime(e.t - e.d*DAY) : '') : ''} · ${esc(e.cat)} ${ocPill(e.outcome)} ${e.tags.map(t => `<span class="tagchip">${esc(t)}</span>`).join(' ')}</div></div></li>`;
+    <div class="m">${fmtDay(e.d, { weekday:'short', month:'short', day:'numeric', year:'numeric' })}${e.st != null ? ' · ' + fmtTime(e.st) + (e.t != null ? '–' + fmtTime(e.t - e.d*DAY) : '') : ''} · ${esc(catL(e.cat))} ${ocPill(e.outcome)} ${e.tags.map(t => `<span class="tagchip" title="${esc(t)}">${esc(tagL(t))}</span>`).join(' ')}</div></div></li>`;
 }
 function renderHealth(){
   const days = visibleDays();
@@ -48,7 +48,7 @@ function renderHealth(){
     ${(() => { const wets = DATA.events.filter(e => e.k === 'diaper' && isWetCat(e.cat) && days.some(d => d.D === e.d)), c = {}; wets.forEach(e => { const k = PEE_KEYS.find(x => e.tags.includes(x)); if (k) c[k] = (c[k] || 0) + 1; });
       const n = Object.values(c).reduce((a, b) => a + b, 0); if (!n) return '';
       return `<p class="hint" style="margin-top:8px">💧 ${L('How wet', 'Quantité de pipi')}: ${PEE().map(([k, nm]) => c[k] ? `${esc(nm)} ${c[k]} (${Math.round(c[k] / n * 100)}%)` : '').filter(Boolean).join(' · ')} <span class="faint">${L(`· ${n} of ${wets.length} wet diapers in range rated`, `· ${n} des ${wets.length} couches mouillées de la période`)}</span></p>`; })()}
-    ${diaperChartHTML(days)}${(() => { const tags = {}; DATA.events.filter(e => e.k === 'diaper' && days.some(d => d.D === e.d)).forEach(e => e.tags.filter(x => !STOOL_KEYS.includes(x) && !PEE_KEYS.includes(x)).forEach(x => tags[x] = (tags[x] || 0) + 1)); const l = Object.entries(tags).sort((a, b) => b[1] - a[1]); return l.length ? `<p class="hint">Diaper notes in range: ${l.map(([k, c]) => esc(k) + ' × ' + c).join(' · ')}</p>` : ''; })()}
+    ${diaperChartHTML(days)}${(() => { const tags = {}; DATA.events.filter(e => e.k === 'diaper' && days.some(d => d.D === e.d)).forEach(e => e.tags.filter(x => !STOOL_KEYS.includes(x) && !PEE_KEYS.includes(x)).forEach(x => tags[x] = (tags[x] || 0) + 1)); const l = Object.entries(tags).sort((a, b) => b[1] - a[1]); return l.length ? `<p class="hint">${L('Diaper notes in range', 'Notes de couches dans la période')}: ${l.map(([k, c]) => esc(tagL(k)) + ' × ' + c).join(' · ')}</p>` : ''; })()}
     <div class="hint">Turn on <b>Diaper &amp; meds</b> in the timeline toolbar to overlay these events on the 24-hour grid.</div>`;
   renderDiaperChart(days);
 }

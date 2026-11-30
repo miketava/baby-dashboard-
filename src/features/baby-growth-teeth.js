@@ -179,6 +179,21 @@ function teethState(){
   for (const e of DATA.events.filter(x => x.k === 'tooth').sort((a, b) => a.s - b.s)) { const id = matchTooth(e, taken); if (id && !taken.has(id)) { taken.add(id); map.set(id, e); } else unplaced.push(e); }
   return { map, unplaced };
 }
+/* 3.0.3: tap a tooth to see when it usually comes in (phones have no hover); tap it again, or the button, to log it */
+let TOOTH_SEL = null;
+const toothName = t => FRL() ? (trText(t.label) || t.label) : t.label;
+function toothInfoHTML(map){
+  const t = TEETH.find(x => x.id === TOOTH_SEL); if (!t) return `<p class="hint tinfo-hint">${L('Tap a tooth to see when it usually comes in.', 'Touchez une dent pour voir quand elle perce habituellement.')}</p>`;
+  const e = map.get(t.id), dob = dobIdx(), [a, b] = (t.ages.match(/\d+/g) || []).map(Number), ageMo = dob != null ? (todayIdx() - dob) / 30.44 : null;
+  const rng = FRL() ? t.ages.replace('mo', 'mois') : t.ages;
+  const where = e || ageMo == null || a == null ? '' : ageMo < a ? L(`Usually a little later: ${kidName(kidIdx())} is ${Math.floor(ageMo)} months.`, `Habituellement un peu plus tard : ${kidName(kidIdx())} a ${Math.floor(ageMo)} mois.`)
+    : ageMo <= b ? L(`Right about now: ${kidName(kidIdx())} is ${Math.floor(ageMo)} months.`, `C’est à peu près le moment : ${kidName(kidIdx())} a ${Math.floor(ageMo)} mois.`)
+    : L(`Often in by now (${kidName(kidIdx())} is ${Math.floor(ageMo)} months), but timing varies a lot.`, `Souvent sortie à cet âge (${kidName(kidIdx())} a ${Math.floor(ageMo)} mois), mais le moment varie beaucoup.`);
+  return `<div class="tinfo"><div class="tinfo-h">🦷 <b>${esc(toothName(t))}</b></div>
+    <div class="tinfo-r">${L('Usually comes in at', 'Perce habituellement vers')} <b>${esc(rng)}</b></div>
+    ${e ? `<div class="tinfo-r">✓ ${L('Came in', 'Percée le')} ${esc(fmtDay(e.d, { month: 'short', day: 'numeric', year: 'numeric' }))}${dob != null ? ` (${esc(ageLabel(e.d - dob))})` : ''}</div>` : where ? `<div class="tinfo-r faint">${esc(where)}</div>` : ''}
+    <div class="tinfo-a">${e ? `<button type="button" class="btn sm" data-toothgo="${t.id}">${L('Open that day', 'Ouvrir cette journée')}</button>` : mod('quicklog') && !viewOnly() ? `<button type="button" class="btn sm primary" data-toothgo="${t.id}">＋ ${L('It came in: log it', 'Elle a percé : la noter')}</button><span class="faint">${L('or tap the tooth again', 'ou touchez la dent de nouveau')}</span>` : ''}</div></div>`;
+}
 function toothSVG(map){
   const pos = t => { const k = t.i % 10, a = Math.PI * (.93 - .86 * k / 9), up = t.arch === 'upper';
     return { x: 160 + 128 * Math.cos(a), y: up ? 118 - 92 * Math.sin(a) : 132 + 92 * Math.sin(a) }; };
@@ -188,7 +203,7 @@ function toothSVG(map){
     <text x="14" y="128" class="tlab">R</text><text x="300" y="128" class="tlab">L</text>
     ${TEETH.map(t => { const p = pos(t), [w, h] = size(t), e = map.get(t.id);
       const tip = `${trText(t.label) && FRL() ? trText(t.label) : t.label} · ${L('usually', 'habituellement')} ${FRL() ? t.ages.replace('mo', 'mois') : t.ages}${e ? ` · ${L('came in', 'percée le')} ${fmtDay(e.d, { month:'short', day:'numeric', year:'numeric' })}${dobIdx() != null ? ' (' + ageLabel(e.d - dobIdx()) + ')' : ''}` : L(' · tap to log', ' · toucher pour noter')}`;
-      return `<g class="tooth ${e ? 'in' : ''}" data-tooth="${t.id}"><title>${esc(tip)}</title><rect x="${(p.x - w / 2).toFixed(1)}" y="${(p.y - h / 2).toFixed(1)}" width="${w}" height="${h}" rx="${t.type.includes('molar') ? 6 : 7}"/></g>`; }).join('')}
+      return `<g class="tooth ${e ? 'in' : ''}${TOOTH_SEL === t.id ? ' sel' : ''}" data-tooth="${t.id}" role="button" tabindex="0" aria-label="${esc(tip)}"><title>${esc(tip)}</title><rect x="${(p.x - w / 2).toFixed(1)}" y="${(p.y - h / 2).toFixed(1)}" width="${w}" height="${h}" rx="${t.type.includes('molar') ? 6 : 7}"/></g>`; }).join('')}
   </svg>`;
 }
 function renderTeeth(){
@@ -196,7 +211,7 @@ function renderTeeth(){
   const { map, unplaced } = teethState(), dob = dobIdx();
   const list = TEETH.filter(t => map.has(t.id)).map(t => [t, map.get(t.id)]).sort((a, b) => a[1].s - b[1].s);
   { const lt = list.length ? list[list.length - 1] : null, ln = lt ? (FRL() ? (trText(lt[0].label) || lt[0].label) : lt[0].label).toLowerCase() : '';
-  $('#teethSub').textContent = L(`${map.size} of 20 baby teeth${lt ? ` · latest: ${ln}, ${fmtDayShort(lt[1].d)}` : ''} · tap a tooth to log it`, `${map.size} dents de lait sur 20${lt ? ` · la plus récente : ${ln}, ${fmtDayShort(lt[1].d)}` : ''} · touchez une dent pour la noter`); }
+  $('#teethSub').textContent = L(`${map.size} of 20 baby teeth${lt ? ` · latest: ${ln}, ${fmtDayShort(lt[1].d)}` : ''} · tap a tooth for its usual age`, `${map.size} dents de lait sur 20${lt ? ` · la plus récente : ${ln}, ${fmtDayShort(lt[1].d)}` : ''} · touchez une dent pour son âge habituel`); }
   // teething pattern: ±3 days around each eruption vs other days
   let pattern = '';
   const erupt = list.map(([, e]) => e.d).filter(d => [...DAYS.keys()].some(D => Math.abs(D - d) <= 3));
@@ -206,9 +221,9 @@ function renderTeeth(){
     const per = (g, f) => g.length ? (sum(g.map(f)) / g.length).toFixed(1) : '—';
     if (A.length >= 2 && B.length >= 2) pattern = `<p class="hint"><b>Around ${erupt.length === 1 ? 'the eruption' : `the ${erupt.length} eruptions`} logged</b> (3 days either side, ${A.length} days) compared with other days (${B.length}): night waking ${fmtDur(mean(nA.map(d => d.overnightAwake)))} vs ${fmtDur(mean(nB.map(d => d.overnightAwake)))}, refused meals ${per(A, d => d.refused)} vs ${per(B, d => d.refused)} per day, difficult reactions ${per(A, d => d.reactNeg)} vs ${per(B, d => d.reactNeg)} per day. Small samples — a hint, not proof.</p>`;
   }
-  $('#teethBox').innerHTML = `<div class="teethwrap">${toothSVG(map)}<div class="teethlist">${list.length ? `<ul class="feed">${list.map(([t, e]) => `<li data-day="${e.d}" data-ev="${e.id}"><div class="ic">🦷</div><div><div class="t">${esc(t.label)}</div><div class="m">${fmtDay(e.d, { month:'short', day:'numeric', year:'numeric' })}${dob != null ? ' · ' + ageLabel(e.d - dob) : ''}${e.notes && !/^(upper|lower)/i.test(e.notes) ? ' · ' + esc(e.notes) : ''}</div></div></li>`).join('')}</ul>` : '<div class="empty" style="padding:16px">No teeth logged yet. Tap a tooth on the chart when one comes through.</div>'}
+  $('#teethBox').innerHTML = `<div class="teethwrap">${toothSVG(map)}<div class="teethlist"><div id="toothInfo">${toothInfoHTML(map)}</div>${list.length ? `<ul class="feed">${list.map(([t, e]) => `<li data-day="${e.d}" data-ev="${e.id}"><div class="ic">🦷</div><div><div class="t">${esc(t.label)}</div><div class="m">${fmtDay(e.d, { month:'short', day:'numeric', year:'numeric' })}${dob != null ? ' · ' + ageLabel(e.d - dob) : ''}${e.notes && !/^(upper|lower)/i.test(e.notes) ? ' · ' + esc(e.notes) : ''}</div></div></li>`).join('')}</ul>` : '<div class="empty" style="padding:16px">No teeth logged yet. Tap a tooth on the chart when one comes through.</div>'}
       ${unplaced.length ? `<p class="hint">${unplaced.length} “Tooth” entr${unplaced.length > 1 ? 'ies' : 'y'} couldn't be matched to a position — add e.g. “lower central left” to its Tags.</p>` : ''}</div></div>${pattern}
-    <p class="hint">Typical ages vary widely; hover a tooth for its usual range. Positions are as you look at the child (their right on your left).</p>`;
+    <p class="hint">${L('Typical ages vary widely. Positions are as you look at the child (their right on your left).', 'Les âges habituels varient beaucoup. Les positions sont vues de face (sa droite à votre gauche).')}</p>`;
 }
 
 /** Report: latest growth measurements with WHO percentiles, and the birth-weight summary. */

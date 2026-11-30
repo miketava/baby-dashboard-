@@ -1,6 +1,11 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.0.3', date:'2026-11-30',
+    en:['Tooth chart on phones: tap a tooth to see when it usually comes in and how that compares with her age (or when it came in); tap it again, or “It came in: log it”, to log it. Hovering still works on a computer.',
+        'Milestones and diaper notes in Health now show their tags in French too.'],
+    fr:['Tableau des dents sur téléphone : touchez une dent pour voir quand elle perce habituellement et où en est l’enfant (ou quand elle a percé); touchez-la de nouveau, ou « Elle a percé : la noter », pour la noter. Le survol fonctionne toujours sur ordinateur.',
+        'Les étapes et les notes de couches dans Santé affichent maintenant leurs étiquettes en français aussi.'] },
   { v:'3.0.2', date:'2026-11-30',
     en:['Holding ＋ Log in the bottom bar works on phones again: the ＋ fills as you hold, then the last thing you logged on this phone opens ready to save. The phone’s own text selection and copy menu no longer get in the way.'],
     fr:['Maintenir ＋ Noter dans la barre du bas fonctionne de nouveau sur téléphone : le ＋ se remplit pendant que vous maintenez, puis la dernière entrée notée sur ce téléphone s’ouvre, prête à enregistrer. La sélection de texte et le menu Copier du téléphone ne s’en mêlent plus.'] },

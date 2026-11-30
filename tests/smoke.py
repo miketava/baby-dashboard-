@@ -1243,10 +1243,32 @@ async def money(b):
   check('…and the distance is remembered for next time', await pg.evaluate("knownKm('h', 'hp')") == 15.1)
   check('no page errors', not errs, errs[:3]); await ctx.close()
 
+async def teeth_tap(b):
+  print('3.0.3: tooth chart on phones')
+  ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True, at='2026-11-30T12:00:00-05:00')
+  await pg.evaluate("setView('health')"); await pg.wait_for_timeout(400)
+  if not await pg.evaluate("mod('teeth') && !!$('#teethBox svg')"):
+    check('tooth chart present', False); await ctx.close(); return
+  TAP = "id => $('#teethBox [data-tooth=\"' + id + '\"] rect').dispatchEvent(new MouseEvent('click', { bubbles: true }))"
+  free = await pg.evaluate("TEETH.find(t => !teethState().map.has(t.id) && t.type === 'second-molar').id")
+  n0 = await pg.evaluate("QUEUE.length")
+  await pg.evaluate(TAP, free); await pg.wait_for_timeout(250)
+  t = await pg.evaluate("$('#toothInfo').textContent")
+  check('first tap: the tooth’s usual age and how it compares with her age, nothing logged', 'second molar' in t.lower() and 'mo' in t and 'later' in t.lower() and not await pg.evaluate("$('#qlog').classList.contains('on')") and await pg.evaluate("QUEUE.length") == n0, t)
+  check('…the tooth is highlighted', await pg.evaluate("id => $('#teethBox [data-tooth=\"' + id + '\"]').classList.contains('sel')", free))
+  await pg.evaluate(TAP, free); await pg.wait_for_timeout(300)
+  check('second tap: the Tooth form opens for that tooth', await pg.evaluate("id => $('#qlog').classList.contains('on') && $('#qlForm [name=Category]').value === 'Tooth' && $('#qlForm [name=Tags]').value === id", free))
+  await pg.evaluate("closeQuickLog()"); await pg.wait_for_timeout(200)
+  inn = await pg.evaluate("[...teethState().map.keys()][0] || null")
+  if inn:
+    await pg.evaluate(TAP, inn); await pg.wait_for_timeout(250)
+    check('a tooth already in: when it came in, with “Open that day”', 'Came in' in await pg.evaluate("$('#toothInfo').textContent") and await pg.evaluate("!!$('#toothInfo [data-toothgo]')"))
+  check('no page errors', not errs, errs[:3]); await ctx.close()
+
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-    for t in (money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
+    for t in (teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
     await b.close()
   bad = [r for r in results if not r[1]]
   print(f'\n{len(results) - len(bad)} / {len(results)} checks passed' + (f' · FAILED: {", ".join(r[0] for r in bad)}' if bad else ''))
