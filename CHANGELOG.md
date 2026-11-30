@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v2.9.8 — 2026-11-30 · CribSheets · Apps Script v1.13
+
+- **Head circumference button.** Quick Log had Weight and Length presets only; added 📐 Head (`Head Circumference`, all-day, value) in Health & growth. `＋ Past measurement` uses the Growth tab's measure (`UI.growthMk`) instead of always Weight.
+
 ## v2.9.7 — 2026-11-30 · CribSheets · Apps Script v1.13
 
 - **📖 The story so far** (`src/next/story.js`, view `story`, shown when there are summaries and never to viewer keys). Cover, contents, chapters = Mon–Sun weeks, each day on a new page; pagination with CSS columns measured off-screen at the current page size (rebuilt on resize / language), facing pages ≥ 860 px. Arrows, swipe, ← → / PgUp PgDn, chapter menu, TOC links, `openStoryAt(D)` from the summary bar. Texts load ~12 pages ahead via `op:'get'` (≤ 10 dates per call, `lang` = app language, so French arrives two per call from the script); no script change.

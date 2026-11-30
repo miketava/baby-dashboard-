@@ -68,7 +68,7 @@ function qlPresets(){
   P.push({ e:'🙂', label:'Reaction / mood', cat:'Behaviour' });
   if (mod('diapers')) P.push({ e:'💧', label:'Diaper - Wet', cat:'Diaper - Wet' }, { e:'💩', label:'Diaper - Poop', cat:'Diaper - Poop' }, { e:'💧💩', label:L('Wet + poop', 'Pipi + caca'), cat:'Diaper - Wet + Poop', sub:L('one change, counts as both', 'un change, compte pour les deux') }, { e:'💊', label:'Meds', cat:'Meds' });
   if (mod('milestones')) P.push({ e:'⭐', label:'Add Milestone', cat:'Milestone', allDay:true });
-  if (mod('growth')) P.push({ e:'⚖️', label:'Weight', cat:'Weight', allDay:true, value:true }, { e:'📏', label:'Length', cat:'Height', allDay:true, value:true });
+  if (mod('growth')) P.push({ e:'⚖️', label:'Weight', cat:'Weight', allDay:true, value:true }, { e:'📏', label:'Length', cat:'Height', allDay:true, value:true }, { e:'📐', label:L('Head', 'Tête'), cat:'Head Circumference', allDay:true, value:true });   // 2.9.8: head circumference had no button
   if (mod('health')) P.push({ e:'🌡️', label:'Temperature', cat:'Temperature', value:true });
   if (mod('health')) P.push({ e:'✚', label:'Log Incident', cat:'Health / Incident' }, { e:'🩺', label:'Appointment', cat:'Medical / Appointment', start:true });
   P.push({ e:'🛁', label:'Bath', cat:'Bath', start:true }, { e:'🚗', label:'Car Ride', cat:'Car Ride', start:true }, { e:'🛒', label:'Outing', cat:'Outing / Excursion', start:true }, ...(mod('checkins') ? [{ e:'📝', label:L('Day check-in', 'Bilan du jour'), checkin:true }] : []), { e:'🧸', label:L('Play', 'Jeu'), cat:'Play', start:true }, ...(mod('familyContact') ? [{ e:'💬', label:L('Family contact', 'Contact famille'), cat:'Family Contact', tags: S.lastContactTags || 'text, from-family' }] : []), ...(mod('cocooning') ? [{ e:'👥', label:'Guests', cat:'Guest', start:true }] : []), { e:'✏️', label:'Custom…', cat:'' });
@@ -85,7 +85,7 @@ function qlGroup(p){
   if (/^Sleep|^Awake/.test(c)) return 'sleep';
   if (/^(Milk|Bottle|Pump)$/.test(c)) return 'feed';
   if (/^Diaper/.test(c)) return 'diaper';
-  if (/^(Meds|Temperature|Health \/ Incident|Medical \/ Appointment|Weight|Height|Milestone)$/.test(c) || ['growth', 'temp', 'meds'].includes(k)) return 'health';
+  if (/^(Meds|Temperature|Health \/ Incident|Medical \/ Appointment|Weight|Height|Head Circumference|Milestone)$/.test(c) || ['growth', 'temp', 'meds'].includes(k)) return 'health';
   if (/^(Bath|Car Ride|Outing \/ Excursion|Play|Behaviour|Guest)$/.test(c)) return 'day';
   return 'other';
 }

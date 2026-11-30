@@ -1831,7 +1831,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '2.9.7';
+const APP_VERSION = '2.9.8';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -1841,6 +1841,9 @@ const REQUIRED_SCRIPT = '1.13';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.9.8', date:'2026-11-30',
+    en:['Head circumference can be logged again: a 📐 Head button sits next to Weight and Length in Log (Health & growth). “＋ Past measurement” on the Growth card now starts the measure you’re looking at (weight, length or head).'],
+    fr:['Le périmètre crânien peut de nouveau être noté : un bouton 📐 Tête est à côté de Poids et Taille dans Consigner (Santé et croissance). « ＋ Mesure passée » sur la carte Croissance commence maintenant la mesure affichée (poids, taille ou tête).'] },
   { v:'2.9.7', date:'2026-11-30',
     en:['📖 The story so far: a new section that reads your day summaries as a book. A cover and contents, one chapter per week, every day starting on a new page, and long summaries flowing onto the next. Turn pages with the arrows, a swipe, or ← → on a computer (two facing pages there). Jump to a chapter from the menu or the contents, or open a day from its summary bar (📖 In the story). Shows in French when the Sheet has the French version.',
         'Search now looks in the day summaries too: a day appears when only its summary mentions the word, with “… is in the summary” on its summary bar.',
@@ -8414,7 +8417,7 @@ function qlPresets(){
   P.push({ e:'🙂', label:'Reaction / mood', cat:'Behaviour' });
   if (mod('diapers')) P.push({ e:'💧', label:'Diaper - Wet', cat:'Diaper - Wet' }, { e:'💩', label:'Diaper - Poop', cat:'Diaper - Poop' }, { e:'💧💩', label:L('Wet + poop', 'Pipi + caca'), cat:'Diaper - Wet + Poop', sub:L('one change, counts as both', 'un change, compte pour les deux') }, { e:'💊', label:'Meds', cat:'Meds' });
   if (mod('milestones')) P.push({ e:'⭐', label:'Add Milestone', cat:'Milestone', allDay:true });
-  if (mod('growth')) P.push({ e:'⚖️', label:'Weight', cat:'Weight', allDay:true, value:true }, { e:'📏', label:'Length', cat:'Height', allDay:true, value:true });
+  if (mod('growth')) P.push({ e:'⚖️', label:'Weight', cat:'Weight', allDay:true, value:true }, { e:'📏', label:'Length', cat:'Height', allDay:true, value:true }, { e:'📐', label:L('Head', 'Tête'), cat:'Head Circumference', allDay:true, value:true });   // 2.9.8: head circumference had no button
   if (mod('health')) P.push({ e:'🌡️', label:'Temperature', cat:'Temperature', value:true });
   if (mod('health')) P.push({ e:'✚', label:'Log Incident', cat:'Health / Incident' }, { e:'🩺', label:'Appointment', cat:'Medical / Appointment', start:true });
   P.push({ e:'🛁', label:'Bath', cat:'Bath', start:true }, { e:'🚗', label:'Car Ride', cat:'Car Ride', start:true }, { e:'🛒', label:'Outing', cat:'Outing / Excursion', start:true }, ...(mod('checkins') ? [{ e:'📝', label:L('Day check-in', 'Bilan du jour'), checkin:true }] : []), { e:'🧸', label:L('Play', 'Jeu'), cat:'Play', start:true }, ...(mod('familyContact') ? [{ e:'💬', label:L('Family contact', 'Contact famille'), cat:'Family Contact', tags: S.lastContactTags || 'text, from-family' }] : []), ...(mod('cocooning') ? [{ e:'👥', label:'Guests', cat:'Guest', start:true }] : []), { e:'✏️', label:'Custom…', cat:'' });
@@ -8431,7 +8434,7 @@ function qlGroup(p){
   if (/^Sleep|^Awake/.test(c)) return 'sleep';
   if (/^(Milk|Bottle|Pump)$/.test(c)) return 'feed';
   if (/^Diaper/.test(c)) return 'diaper';
-  if (/^(Meds|Temperature|Health \/ Incident|Medical \/ Appointment|Weight|Height|Milestone)$/.test(c) || ['growth', 'temp', 'meds'].includes(k)) return 'health';
+  if (/^(Meds|Temperature|Health \/ Incident|Medical \/ Appointment|Weight|Height|Head Circumference|Milestone)$/.test(c) || ['growth', 'temp', 'meds'].includes(k)) return 'health';
   if (/^(Bath|Car Ride|Outing \/ Excursion|Play|Behaviour|Guest)$/.test(c)) return 'day';
   return 'other';
 }
@@ -8918,7 +8921,7 @@ function logVaccineFromSchedule(mo){
 /** “＋ Past measurement” on the Growth card: Quick Log for a Weight / Height / Head row with an editable date (e.g. from the health booklet). */
 function logPastMeasurement(kind = 'Weight'){
   openQuickLogWith({ 'Date': isoOf(todayIdx()), 'Start Time':'', 'End Time':'', 'Category': kind, 'Value':'', 'Notes': L('From the health booklet', 'D’après le carnet de santé') });
-  toast(L('Set the date and the measurement, then Save. Change Category to Height or Head Circumference for the other measures.', 'Indiquez la date et la mesure, puis Enregistrer. Changez la catégorie pour Height ou Head Circumference pour les autres mesures.'));
+  toast(L('Set the date and the measurement, then Save', 'Indiquez la date et la mesure, puis Enregistrer'));
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
@@ -12803,7 +12806,7 @@ function wire(){
     const li = e.target.closest('li[data-ev]'); if (li && !e.target.closest('[data-edit]')) { const ev = evById(li.dataset.ev); if (ev) openDrawer(ev.d, ev.id); } };
   $('#btnCopyDay').onclick = () => copyDayLog();
   document.addEventListener('click', e => { const g = e.target.closest?.('[data-medgive]'); if (g) { e.stopPropagation(); giveMed(+g.dataset.medgive, typeof M2S !== 'undefined' && M2S && M2S.kind === 'meds' ? m2When() : null); } }, true);
-  $('#btnPastMeasure').onclick = () => logPastMeasurement();
+  $('#btnPastMeasure').onclick = () => logPastMeasurement({ weight: 'Weight', length: 'Height', head: 'Head Circumference' }[UI.growthMk || 'weight']);   // 2.9.8: the measure on screen
   $('#vaxBox').onclick = e => { const b = e.target.closest('[data-vaxlog]'); if (b) logVaccineFromSchedule(b.dataset.vaxlog); };
   document.addEventListener('click', e => { const g = e.target.closest?.('[data-goview]'); if (g) setView(g.dataset.goview); });
   document.addEventListener('click', e => { const g = e.target.closest?.('[data-act=trendAck],[data-act=trendUndo]'); if (g) ackTrend(g.dataset.k, g.dataset.act === 'trendUndo'); });

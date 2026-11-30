@@ -73,6 +73,15 @@ async def quick_log(b):
   await pg.evaluate("openQuickLog()"); await pg.locator('.preset', has_text=re.compile('Meal')).click(); await pg.wait_for_timeout(150)
   await pg.locator('.mealchips .chip').first.click(); await pg.wait_for_timeout(200)
   check('meal picker switches to Breakfast', await pg.input_value('#qlForm [name=Category]') == 'Breakfast')
+  # 2.9.8: head circumference has its own button
+  await pg.evaluate("closeQuickLog?.(); openQuickLog()"); await pg.wait_for_timeout(150)
+  await pg.locator('#qlog .qlgrp[data-g=health] .preset', has_text=re.compile('📐\\s*Head$')).click(); await pg.wait_for_timeout(150)
+  check('📐 Head (in Health & growth) opens a Head Circumference form with a cm hint', await pg.input_value('#qlForm [name=Category]') == 'Head Circumference' and re.search(r'(cm|in)$', await pg.get_attribute('#qlForm [name=Value]', 'placeholder') or '') and re.search(r'1[34]\.9 in|35\.2 cm', await pg.get_attribute('#qlForm [name=Value]', 'placeholder') or ''))
+  await pg.fill('#qlForm [name=Value]', '44.5 cm'); await pg.click('#qlForm button[type=submit]'); await pg.wait_for_timeout(300)
+  row = await pg.evaluate("QUEUE.at(-1)?.row")
+  check('…and saves a head measurement', row and row['Category'] == 'Head Circumference' and row['Value'] == '44.5 cm', row)
+  await pg.evaluate("setView('health'); UI.growthMk = 'head'; renderView(); $('#btnPastMeasure').click()"); await pg.wait_for_timeout(200)
+  check('“＋ Past measurement” on the Head tab starts a head row', await pg.input_value('#qlForm [name=Category]') == 'Head Circumference')
   check('no page errors', not errs, errs[:3]); await ctx.close()
 
 async def score_weights(b):

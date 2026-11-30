@@ -311,5 +311,5 @@ function logVaccineFromSchedule(mo){
 /** “＋ Past measurement” on the Growth card: Quick Log for a Weight / Height / Head row with an editable date (e.g. from the health booklet). */
 function logPastMeasurement(kind = 'Weight'){
   openQuickLogWith({ 'Date': isoOf(todayIdx()), 'Start Time':'', 'End Time':'', 'Category': kind, 'Value':'', 'Notes': L('From the health booklet', 'D’après le carnet de santé') });
-  toast(L('Set the date and the measurement, then Save. Change Category to Height or Head Circumference for the other measures.', 'Indiquez la date et la mesure, puis Enregistrer. Changez la catégorie pour Height ou Head Circumference pour les autres mesures.'));
+  toast(L('Set the date and the measurement, then Save', 'Indiquez la date et la mesure, puis Enregistrer'));
 }
