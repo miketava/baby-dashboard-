@@ -70,7 +70,7 @@ function finishWizard(){
   if (W.vax) S.vaxSchedule = W.vax;
   const prevPath = S.profile.path, first = W.first;
   S.profile = { ...S.profile, onboarded:true, whatsNew:'', name:W.name, dob:W.dob, sex:W.sex, path:W.path, units:W.units, feeding:W.feeding, modules:{ ...W.modules } };
-  if (W.name && (first || titleIsDefault(S.title))) S.title = `${W.name}'s Routine`;
+  // 2.9.5: no auto title from the child's name: CribSheets is the header; a subtitle is optional (Settings)
   if (W.name && !S.report.childLabel) S.report.childLabel = W.name;
   const b = bandFor(ageDays());
   if (b?.ww && mod('schedule') && first && !STORED_SETTINGS) applyBand(b);     // brand-new users: start from age-appropriate targets

@@ -180,7 +180,7 @@ const DOC_CSS = `.docr h2{font-size:14px;margin:14px 0 6px;display:flex;gap:8px;
 .docr .kgrid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}.docr .kgrid div{padding:6px 8px}.docr .kgrid b{font-size:15px}.docr .kgrid small{display:block;color:#6b7280;font-size:10.5px}
 .docr .da{font-size:10px;color:#6b7280;vertical-align:2px}.docr .da.good{color:#059669}.docr .da.bad{color:#dc2626}
 .docr .dl{margin:4px 0;font-size:12.5px}.docr .dspark{width:100%;height:56px;display:block;margin-top:6px}.docr .dleg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin:0 3px 0 8px;vertical-align:-1px}
-.docr .dq{white-space:pre-wrap;border:1px solid #e5e7eb;border-radius:8px;padding:8px 10px;margin:4px 0}.docr .dlines div{border-bottom:1px solid #d1d5db;height:24px}
+.docr .dq{white-space:pre-wrap;border:1px solid #e5e7eb;border-radius:8px;padding:8px 10px;margin:4px 0}.docr .dqchk{list-style:none;padding:0;margin:4px 0 6px}.docr .dqchk li{padding:5px 2px;border-bottom:1px dashed #e5e7eb}.docr .dqchk label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}.docr .dqchk input{width:16px;height:16px;margin:2px 0 0;flex:none;accent-color:#4f46e5}.docr .dlines div{border-bottom:1px solid #d1d5db;height:24px}
 .docr .dnt{color:#6b7280;font-size:12px;margin-top:10px}.docr ul.sg{list-style:none;padding-left:2px}.docr ul.sg li:before{content:'☐ ';color:#6b7280}
 @media print{.docr{font-size:12px}.docr h2{break-after:avoid}.docr .kgrid{break-inside:avoid}}`;
 
@@ -327,7 +327,7 @@ function renderDoctorReport(R){
 
   /* 10 · Questions for the doctor */
   const q = (REPS.comments[R.key] || '').trim(), sug = O.docSuggest !== false ? [...new Set(flags)].slice(0, 8) : [];
-  out.push(sec('❓', L('Questions for the doctor', 'Questions pour le médecin'), '', `${q ? `<div class="dq">${esc(q)}</div>` : ''}${sug.length ? `<p class="sub" style="margin:6px 0 2px">${L('Worth asking about (from the log):', 'À aborder (d’après le journal) :')}</p><ul class="sg">${sug.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${q ? '' : `<div class="dlines">${'<div></div>'.repeat(sug.length ? 3 : 5)}</div>`}`));
+  out.push(sec('❓', L('Questions for the doctor', 'Questions pour le médecin'), '', `${q ? docQuestionsHTML(q) : ''}${sug.length ? `<p class="sub" style="margin:6px 0 2px">${L('Worth asking about (from the log):', 'À aborder (d’après le journal) :')}</p><ul class="sg">${sug.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${q ? '' : `<div class="dlines">${'<div></div>'.repeat(sug.length ? 3 : 5)}</div>`}`));
 
   /* Optional appendix: the existing day-by-day table */
   if (O.docDaily) out.push(`<h2>${L('Appendix: day by day', 'Annexe : jour par jour')}</h2><table><thead><tr>${(FRL() ? ['Date', 'Lever', 'Siestes', 'Sommeil de jour', 'Coucher', 'Nuit', 'Réveils', 'Lait', 'Repas'] : ['Date', 'Wake', 'Naps', 'Day sleep', 'Bedtime', 'Night', 'Wakings', 'Milk', 'Meals']).map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${
@@ -358,6 +358,53 @@ function renderDoctorNav(R){
 function onDoctorNav(e){
   if (e.target.id === 'repDocSince') { docSince = e.target.value; repSnap = null; renderReport(); }
   if (e.target.id === 'repDocAppt') { const a = apptList().find(x => x.id === e.target.value); docAppt = a ? { id: a.id, title: a.title, D: a.D, st: a.st } : null; repSnap = null; renderReport(); }
+}
+
+/** 2.9.5: questions typed or pasted as a bulleted / numbered list print as a checklist to tick during the visit;
+    other lines stay as written. */
+const DQ_BULLET = /^\s*(?:[-*•·–—▪◦‣]|\[ ?[xX]?\]|☐|☑|✓|\d{1,2}[.)])\s+/;
+function docQuestionsHTML(q){
+  const lines = q.split(/\r?\n/), out = []; let list = [];
+  const flush = () => { if (list.length) { out.push(`<ul class="dqchk">${list.map(t => `<li><label><input type="checkbox"><span>${esc(t)}</span></label></li>`).join('')}</ul>`); list = []; } };
+  lines.forEach(l => { if (DQ_BULLET.test(l)) list.push(l.replace(DQ_BULLET, '').trim()); else if (list.length && /^\s{2,}\S/.test(l)) list[list.length - 1] += ' ' + l.trim(); else { flush(); if (l.trim()) out.push(`<div class="dq">${esc(l.trim())}</div>`); } });
+  flush(); return out.join('');
+}
+/** 2.9.5: a prompt for Gemini (or any AI chat): the summary as context, then it asks the parent which 3–6 topics they
+    want to raise and returns a bulleted list of questions, always in the report's language, ready to paste back. */
+function docQuestionsPrompt(){
+  const rep = ($('#repBody .docr')?.innerText || '').replace(/\n{3,}/g, '\n\n').trim().slice(0, 9000);
+  return FRL() ? `Tu m’aides à préparer un rendez-vous chez le médecin pour mon enfant. Voici le sommaire produit à partir de notre journal de soins quotidien :
+
+---
+${rep}
+---
+
+1. Lis le sommaire. Ensuite, pose-moi quelques questions (une à la fois, ou toutes ensemble si c’est plus simple) pour savoir quels sont les 3 à 6 sujets que je veux aborder avec le médecin, et ce qui m’inquiète pour chacun. Suggère au besoin des sujets tirés du sommaire.
+2. Quand tu as assez d’information, écris la liste finale des questions pour le médecin.
+
+Règles pour la liste finale :
+- Toujours en français, même si je te réponds dans une autre langue.
+- Uniquement une liste à puces : chaque ligne commence par « - », une question claire et précise par ligne, avec les chiffres du sommaire quand ils aident.
+- Pas de titre, pas d’introduction ni de conclusion, pour que je puisse la coller telle quelle dans le sommaire.
+- Ne pose pas de diagnostic et ne donne pas d’avis médical : ce sont des questions pour le médecin.`
+  : `You’re helping me prepare for my child’s doctor appointment. Here is the summary made from our daily care log:
+
+---
+${rep}
+---
+
+1. Read the summary. Then ask me a few follow-up questions (one at a time, or all together if simpler) to find out which 3 to 6 topics I want to bring up with the doctor, and what worries me about each. Suggest topics from the summary if helpful.
+2. Once you have enough, write the final list of questions for the doctor.
+
+Rules for the final list:
+- Always in English, even if I answer you in another language.
+- A bulleted list only: every line starts with "- ", one clear, specific question per line, using numbers from the summary where they help.
+- No title, intro or closing, so I can paste it straight into the summary.
+- Don’t diagnose or give medical advice: these are questions for the doctor.`;
+}
+async function copyDocQuestionsPrompt(){
+  if (repMode !== 'doctor') return;
+  if (await copyText(docQuestionsPrompt())) toast(L('Prompt copied: paste it into Gemini, answer its questions, then paste the list it gives you here', 'Requête copiée : collez-la dans Gemini, répondez à ses questions, puis collez ici la liste obtenue'));
 }
 
 /** v1.47: “🌐 Translate” above the questions box when they're typed in the other language. */

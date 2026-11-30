@@ -8,6 +8,15 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v2.9.5 — 2026-11-30 · CribSheets · Apps Script v1.13
+
+- **Branding.** The header and tab always show `APP_NAME`. A custom `S.title` is shown as `#appSub` (muted, after a divider, hidden ≤ 720 px) and appended to the tab title (`CribSheets · <title>`); reports still use it. The setup wizard and the child-name field no longer auto-set “<Name>'s Routine”. Settings label renamed to *Subtitle (optional)*.
+- **Language on a computer.** With the sidebar (≥ 1100 px), EN | FR is pinned to the bottom of the sidebar (`.tablang`) and More's footer is hidden; narrower layouts keep the More footer.
+- **Report beside the sidebar.** `#report` starts at `--sidew` on computers; clicking a sidebar section closes it. Language changes re-render it.
+- **Collapsible sidebar.** « / » toggle (`S.navMini`, per device): 64 px icons-only, group headers become dividers, EN | FR stacks; tab names as tooltips.
+- **Doctor questions checklist + Gemini prompt.** Lines starting with -, *, •, [ ], ☐ or 1. / 1) print as tickable checkboxes (indented continuation lines join the item). *✨ Copy prompt for Gemini* (`docQuestionsPrompt`) packs the rendered summary, asks Gemini to interview the parent for 3–6 topics, and fixes the output to a "- " list in the report's language.
+- **Translate all past notes.** `trBackfill` sends every untranslated note (both directions) 40 per `translate` call — no script change (v1.10 action). Stops at Google's daily quota with a "tap again tomorrow" message; skipped texts are cached so they aren't re-asked.
+
 ## v2.9.4 — 2026-11-30 · CribSheets · Apps Script v1.13
 
 - **Trend baseline: “New routine since”.** A per-child date (Config-synced `trendFrom`) set from *Routine changed?* on the Today trend banner or the Routine tab. Baseline days before it are dropped (also from the fewer-naps check); with a date set the baseline needs 5 days instead of 7, and the Routine tab shows how many more are needed. *Use all days again* clears it.

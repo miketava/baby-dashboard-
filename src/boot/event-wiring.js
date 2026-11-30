@@ -50,7 +50,9 @@ function wire(){
   };
   $('#presetSel').onchange = e => { const v = e.target.value; e.target.value = ''; if (v === '__save') savePreset(); else if (v !== '') applyPreset(+v); };
   // Tabs
-  $('#tabs').onclick = e => { const b = e.target.closest('.tab'); if (!b) return; if (b.dataset.more != null) openMore(); else setView(b.dataset.v); };
+  $('#tabs').onclick = e => { const lg = e.target.closest('[data-lang]'); if (lg) { if (lg.dataset.lang !== S.lang) { setLang(lg.dataset.lang); renderNav(); } return; }
+    if (e.target.closest('[data-navmini]')) { S.navMini = !S.navMini; saveSettings(); renderNav(); return; }
+    const b = e.target.closest('.tab'); if (!b) return; if ($('#report').classList.contains('on')) closeReport();   /* a section from the sidebar leaves the report */ if (b.dataset.more != null) openMore(); else setView(b.dataset.v); };
   $('#bbar').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.ql != null) openQuickLog(); else if (b.dataset.more != null) openMore(); else if (b.dataset.v) setView(b.dataset.v); };
   $('#moreList').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.v) return setView(b.dataset.v);
     closeMore();
@@ -177,6 +179,8 @@ function wire(){
   $('#qlBody').addEventListener('change', e => { if (e.target.name === 'Category' && QL) { const fd = Object.fromEntries(new FormData($('#qlForm')).entries()); if (fd['Milk (oz)'] !== '' && fd['Milk (oz)'] != null) fd['Milk (oz)'] = fromDisp(+fd['Milk (oz)']); QL.row = { ...QL.row, ...fd }; renderQuickLog(); } });
   // Report
   $('#repSeg').onclick = e => { const b = e.target.closest('button'); if (b) { repMode = b.dataset.n; repSnap = null; if (repMode === 'doctor' && !docAppt) { const a = nextDocAppt(); if (a) docAppt = { id: a.id, title: a.title, D: a.D, st: a.st }; } renderReport(); } };
+  $('#repQPrompt').onclick = copyDocQuestionsPrompt;
+  document.addEventListener('click', e => { if (e.target.closest?.('[data-act=trBack]')) trBackfill(); });   // 2.9.5: translate all past notes
   $('#repPrev').onclick = () => { repIdx = reportRange().p.idx - 1; renderReport(); };
   $('#repNext').onclick = () => { repIdx = reportRange().p.idx + 1; renderReport(); };
   $('#repTrQ').onclick = docTranslateQuestions;
@@ -207,7 +211,7 @@ function wire(){
       setPath(el.dataset.set, v);
       const re = /^targets\.|dayBoundary|foodWords|^score\./.test(el.dataset.set);
       if (el.dataset.set === 'theme') { saveSettings(); applyTheme(); renderAll(); return; }
-      if (el.dataset.set.startsWith('profile.')) { if (el.dataset.set === 'profile.name' && el.value && titleIsDefault(S.title)) S.title = el.value + "'s Routine"; saveSettings(); analyze(); renderAll(); if (el.type !== 'text') renderSettings(); return; }
+      if (el.dataset.set.startsWith('profile.')) { saveSettings(); analyze(); renderAll(); if (el.type !== 'text') renderSettings(); return; }
       if (el.dataset.set === 'translateNotes') { saveSettings(); flashSaved(); renderAll(); if (v) ensureTranslations(); return; }
       if (el.dataset.set === 'reminders.enabled') { toggleReminders(v); return; }
       if (el.dataset.set === 'ntfyTopic' || el.dataset.set.startsWith('reminders.')) { saveSettings(); const c = $('#ntfyCode'); if (c) c.textContent = ntfySnippet(); renderToday(); return; }

@@ -45,6 +45,35 @@ async function ensureTranslations({ events = null, max = 120, texts = null } = {
   if (got) { saveTr(); renderView(); if ($('#report')?.classList.contains('on')) renderReport(); }
   return got;
 }
+/** 2.9.5: every past note, not just the last 120 days: into both languages, 40 per call, until done. Stops cleanly at
+    Google's daily limit; tapping again the next day carries on (each note is translated once, kept in the Sheet). */
+let TR_BACK = null;   // { done, total } while running
+const trBackLeft = () => { const all = [...new Set(DATA.events.map(e => String(e.notes || '').trim()).filter(Boolean))];
+  return ['fr', 'en'].flatMap(to => all.filter(t => trWant(t, to)).map(t => [to, t])); };
+async function trBackfill(){
+  if (!trCan() || TR_BUSY || TR_BACK) return;
+  const left = trBackLeft(); if (!left.length) { toast(L('All notes are already translated', 'Toutes les notes sont déjà traduites')); return; }
+  TR_BACK = { done: 0, total: left.length }; TR_BUSY = true; trBackPaint(); let err = '';
+  try {
+    for (const to of ['fr', 'en']) { const list = left.filter(x => x[0] === to).map(x => x[1]);
+      for (let i = 0; i < list.length; i += 40) { const part = list.slice(i, i + 40), j = await cfgPost({ action: 'translate', to, texts: part });
+        if (!j.ok) throw new Error(j.error || 'failed');
+        loadTr(j.translations); part.forEach(t => { if (!TR.has(trKey(to, t))) TR.set(trKey(to, t), ''); });   // unreadable / skipped: don't ask again
+        TR_BACK.done += part.length; saveTr(); trBackPaint(); } }
+  } catch (e) { err = String(e.message || e); }
+  finally { TR_BUSY = false; }
+  const n = TR_BACK.done; TR_BACK = null; renderView(); trBackPaint();
+  if (err) toast(/too many|limit|quota/i.test(err) ? L(`${n} translated. Google’s daily translation limit was reached: tap again tomorrow to finish.`, `${n} traduites. La limite quotidienne de Google Traduction est atteinte : touchez de nouveau demain pour finir.`) : L(`Stopped after ${n}: `, `Arrêté après ${n} : `) + err, true);
+  else toast(L(`✓ ${n} past note${n === 1 ? '' : 's'} translated`, `✓ ${n} ancienne${n > 1 ? 's' : ''} note${n > 1 ? 's' : ''} traduite${n > 1 ? 's' : ''}`));
+}
+function trBackHTML(){
+  if (!trCan()) return '';
+  const n = TR_BACK ? TR_BACK.total - TR_BACK.done : trBackLeft().length;
+  return `<div id="trBack" style="margin:6px 0 4px">${TR_BACK ? `<span class="pill">🌐 ${L(`Translating… ${TR_BACK.done} of ${TR_BACK.total}`, `Traduction… ${TR_BACK.done} sur ${TR_BACK.total}`)}</span>`
+    : n ? `<button type="button" class="btn sm" data-act="trBack">🌐 ${L(`Translate all past notes (${n})`, `Traduire toutes les anciennes notes (${n})`)}</button> <span class="faint">${L('Notes from before translation was on, both ways. Can take a few minutes; you can keep using the app.', 'Les notes d’avant l’activation de la traduction, dans les deux sens. Peut prendre quelques minutes; l’app reste utilisable.')}</span>`
+    : `<span class="faint">✓ ${L('Every note has a translation.', 'Toutes les notes ont une traduction.')}</span>`}</div>`;
+}
+function trBackPaint(){ const b = $('#trBack'); if (b) b.outerHTML = trBackHTML(); }
 /** Report footnote when a translation was used. */
 const trFootnote = () => TR_USED ? `<p class="sub" style="font-size:11.5px">🌐 ${L('Notes translated automatically from French (Google Translate); the originals are in the log.', 'Notes traduites automatiquement de l’anglais (Google Traduction); les originaux sont dans le journal.')}</p>` : '';
 /** One-off translation of a text (the doctor-visit questions box). */

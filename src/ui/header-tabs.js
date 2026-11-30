@@ -9,7 +9,10 @@ function applyTheme(){
 }
 function renderHeader(){
   renderKidSeg();
-  $('#appTitle').textContent = titleL(); document.title = titleL();
+  // 2.9.5: the brand is always the header and the tab; a family's own title is a small subtitle (computers) and follows it in the tab
+  const own = titleIsDefault(S.title) ? '' : S.title;
+  $('#appTitle').textContent = APP_NAME; $('#appSub').textContent = own; $('#appSub').hidden = !own;
+  document.title = own ? `${APP_NAME} · ${own}` : APP_NAME;
   const p = $('#srcPill');
   p.className = 'pill ' + (DATA.source === 'demo' ? 'demo' : DATA.source === 'live' ? 'live' : '');
   const lbl = DATA.source === 'demo' ? L('Demo Mode', 'Mode démo') : FRL() ? DATA.label.replace('Live · view only', 'En direct · lecture seule').replace('Live · Google Sheet', 'En direct · feuille Google') : DATA.label;

@@ -31,9 +31,14 @@ const NAV = () => [
 const BBAR_4 = () => 'insights';   // V7: Home · Timeline · ＋ · Insights · More
 function renderNav(){
   const tabs = NAV(), grp = g => L(...TAB_GROUPS[g]); let last = '', h = '';
+  // 2.9.5: collapse the computer sidebar to icons (this device only)
+  document.body.classList.toggle('navmini', !!S.navMini);
+  h += `<button type="button" class="tabmini" data-navmini aria-label="${esc(S.navMini ? L('Expand the menu', 'Agrandir le menu') : L('Collapse the menu to icons', 'Réduire le menu aux icônes'))}" title="${esc(S.navMini ? L('Expand the menu', 'Agrandir le menu') : L('Collapse the menu to icons', 'Réduire le menu aux icônes'))}">${S.navMini ? '»' : '«'}</button>`;
   tabs.forEach(t => { if (t.g !== last) { h += `<div class="tgrp">${esc(grp(t.g))}</div>`; last = t.g; }
-    h += `<button class="tab${t.v === VIEW ? ' on' : ''}" data-v="${t.v}"${t.v === 'patterns' ? ' id="tabPatterns"' : ''}><span class="ti" aria-hidden="true">${t.ic}</span><span class="tn">${esc(t.n)}</span></button>`; });
-  h += `<div class="tgrp">${esc(L('More', 'Plus'))}</div><button class="tab" data-more><span class="ti" aria-hidden="true">☰</span><span class="tn">${esc(L('More: report, tour, language…', 'Plus : rapport, visite, langue…'))}</span></button>`;
+    h += `<button class="tab${t.v === VIEW ? ' on' : ''}" data-v="${t.v}" title="${esc(t.n)}"${t.v === 'patterns' ? ' id="tabPatterns"' : ''}><span class="ti" aria-hidden="true">${t.ic}</span><span class="tn">${esc(t.n)}</span></button>`; });
+  h += `<div class="tgrp">${esc(L('More', 'Plus'))}</div><button class="tab" data-more title="${esc(L('More', 'Plus'))}"><span class="ti" aria-hidden="true">☰</span><span class="tn">${esc(L('More: report, tour, settings…', 'Plus : rapport, visite, paramètres…'))}</span></button>`;
+  // 2.9.5: on a computer (sidebar), EN | FR sits pinned at the bottom of the sidebar; below that width it's at the bottom of More
+  h += `<div class="tablang" data-noi18n><span class="mf-l">🌐 ${esc(L('Language', 'Langue'))}</span><div class="langtg" role="group" aria-label="Language / Langue">${['en', 'fr'].map(l => `<button type="button" data-lang="${l}" class="${S.lang === l ? 'on' : ''}" aria-pressed="${S.lang === l}"><span>${l.toUpperCase()}</span></button>`).join('')}</div></div>`;
   $('#tabs').innerHTML = h; document.body.dataset.view = VIEW;
   const one = v => { const t = tabs.find(x => x.v === v); return t ? `<button data-v="${t.v}" class="${t.v === VIEW ? 'on' : ''}"><span class="ti" aria-hidden="true">${t.ic}</span>${esc(t.n)}</button>` : ''; };
   const four = BBAR_4(), inBar = ['today', 'timeline', four], moreOn = !inBar.includes(VIEW);

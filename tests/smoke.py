@@ -564,7 +564,7 @@ FAKE_FAMILY = {'people': [
 
 async def family_tree(b):
   print('V8: family trees')
-  for name, vp, touch in (('phones', PHONE, True), ('computer', DESKTOP, False)):
+  for name, vp, touch in (('phones', PHONE, True), ('narrow window', (900, 800), False)):
     ctx, pg, errs = await open_page(b, 'placement', 'en', vp, touch=touch)
     check(f'{name}: no language switch in the header', await pg.evaluate("getComputedStyle($('#btnLang')).display") == 'none')
     await pg.evaluate("openMore()"); await pg.wait_for_timeout(400)
@@ -579,6 +579,17 @@ async def family_tree(b):
     check(f'{name}: …the Settings language picker keeps it in step', await pg.evaluate("$('#moreFoot .on').dataset.lang === 'en' && $('#moreFootLbl').textContent === 'Language'"))
     check(f'{name}: no console errors', not errs, errs)
     await ctx.close()
+  ctx, pg, errs = await open_page(b, 'placement', 'en', DESKTOP)
+  t = await pg.evaluate("""(() => { const f = $('#tabs .tablang'), s = $('#tabs').getBoundingClientRect(), r = f?.getBoundingClientRect();
+    return [getComputedStyle($('#btnLang')).display, !!f?.offsetParent, r && Math.abs(r.bottom - s.bottom) < 2, $('#tabs .tablang .on')?.dataset.lang]; })()""")
+  check('computer: no header switch; EN | FR pinned to the bottom of the left sidebar, EN highlighted', t == ['none', True, True, 'en'], t)
+  await pg.click('#tabs .tablang [data-lang=fr]'); await pg.wait_for_timeout(300)
+  check('…clicking FR switches the app to French, FR highlighted, sidebar in French', await pg.evaluate("S.lang === 'fr' && $('#tabs .tablang .on').dataset.lang === 'fr' && /Langue/.test($('#tabs .tablang').textContent) && /Sommeil/.test($('#tabs').textContent)"))
+  await pg.evaluate("setLang('en')")
+  check('…the Settings picker keeps it in step', await pg.evaluate("$('#tabs .tablang .on').dataset.lang === 'en'"))
+  await pg.evaluate("openMore()"); await pg.wait_for_timeout(300)
+  check('…and More has no second language bar on a computer', await pg.evaluate("!$('#moreFoot').offsetParent"))
+  check('computer: no console errors', not errs, errs); await ctx.close()
   for lang in ('en', 'fr'):
     ctx, pg, errs = await open_page(b, 'placement', lang, PHONE, touch=True)
     await pg.evaluate("setView('family')"); await pg.wait_for_timeout(300)
@@ -703,7 +714,8 @@ async def branding(b):
     await pg.evaluate("S.title = 'Baby Routine Dashboard'; renderAll()"); await pg.wait_for_timeout(200)
     check(f'{lang}: an old default title counts as unset', await pg.evaluate("$('#appTitle').textContent") == name)
     await pg.evaluate("S.title = 'Ava’s Routine'; renderAll()"); await pg.wait_for_timeout(200)
-    check(f'{lang}: a title the family chose is kept', await pg.evaluate("$('#appTitle').textContent") == 'Ava’s Routine')
+    t = await pg.evaluate("[$('#appTitle').textContent, $('#appSub').textContent, getComputedStyle($('#appSub')).display, document.title]")
+    check(f'{lang}: a title the family chose becomes a subtitle: brand stays in the header and leads the tab (subtitle hidden on phones)', t == [name, 'Ava’s Routine', 'none', f'{name} · Ava’s Routine'], t)
     await pg.evaluate("S.title = ''; openWizard && openWizard()"); await pg.wait_for_timeout(400)
     w = await pg.evaluate("$('#wizBody h3:not([hidden])')?.textContent || ''")
     check(f'{lang}: the welcome step names the app', name in w, w)
@@ -932,10 +944,79 @@ async def music_and_trend_baseline(b):
   check('…which clears it and closes the sheet', r2 == [None, t, False], r2)
   check('no page errors', not errs, errs[:3]); await ctx.close()
 
+async def report_sidebar_questions(b):
+  print('2.9.5: report beside the sidebar, icon sidebar, doctor checklist, past-note translation')
+  ctx, pg, errs = await open_page(b, 'placement', 'en', DESKTOP)
+  await pg.evaluate("openReport('doctor')"); await pg.wait_for_timeout(500)
+  t = await pg.evaluate("[Math.round($('#report').getBoundingClientRect().left), !!$('#tabs .tablang').offsetParent, $('#tabs').getBoundingClientRect().right]")
+  check('computer: the report opens beside the sidebar; the language switch stays reachable', t[0] == 216 and t[1] and t[2] <= 217, t)
+  await pg.click('#tabs .tablang [data-lang=fr]'); await pg.wait_for_timeout(400)
+  check('…switching language there re-renders the report in French', await pg.evaluate("/Sommaire pour la visite/.test($('#repBody').textContent)"))
+  await pg.evaluate("setLang('en')"); await pg.wait_for_timeout(300)
+  await pg.click('#tabs [data-v=sleep]'); await pg.wait_for_timeout(300)
+  check('…a section in the sidebar closes the report and opens that section', await pg.evaluate("!$('#report').classList.contains('on') && VIEW === 'sleep'"))
+  await pg.click('#tabs [data-navmini]'); await pg.wait_for_timeout(300)
+  t = await pg.evaluate("[$('#tabs').getBoundingClientRect().width, getComputedStyle($('#tabs .tab .tn')).display, getComputedStyle(document.body).paddingLeft, !!$('#tabs .tablang [data-lang=fr]').offsetParent, $('#tabs [data-v=sleep]').title]")
+  check('collapse: the sidebar shrinks to icons (with names on hover), the page widens, EN | FR still there', t[0] == 64 and t[1] == 'none' and t[2] == '64px' and t[3] and t[4] == 'Sleep', t)
+  await pg.evaluate("openReport('doctor')"); await pg.wait_for_timeout(300)
+  check('…and the report follows the narrower sidebar', await pg.evaluate("Math.round($('#report').getBoundingClientRect().left)") == 64)
+  await pg.evaluate("closeReport()"); await pg.reload(); await pg.wait_for_timeout(1200)
+  check('…remembered after a reload', await pg.evaluate("document.body.classList.contains('navmini')"))
+  await pg.click('#tabs [data-navmini]'); await pg.wait_for_timeout(200)
+  check('…and expands again', await pg.evaluate("$('#tabs').getBoundingClientRect().width") == 216)
+  # doctor questions: a bulleted list prints as a checklist
+  await pg.evaluate("openReport('doctor'); REPS.comments[reportRange().key] = 'Context line\\n- Is her night waking normal for 13 months?\\n* Should we drop the bottle?\\n  (she still asks at bedtime)\\n1. When for the next vaccines?'; renderReport()"); await pg.wait_for_timeout(400)
+  t = await pg.evaluate("[...$$('#repBody .dqchk li')].map(li => li.textContent.trim())")
+  check('doctor report: a pasted bulleted / numbered list becomes a tickable checklist (wrapped lines join their item)', t == ['Is her night waking normal for 13 months?', 'Should we drop the bottle? (she still asks at bedtime)', 'When for the next vaccines?'], t)
+  check('…other lines stay as written', await pg.evaluate("$('#repBody .dq')?.textContent") == 'Context line')
+  await pg.evaluate("$('#repBody .dqchk input').click()")
+  check('…and the boxes can be ticked', await pg.evaluate("$('#repBody .dqchk input').checked"))
+  await pg.evaluate("$('#repOptsBtn').click()"); await pg.wait_for_timeout(200)
+  check('…the options show ✨ Copy prompt for Gemini', await pg.is_visible('#repQPrompt'))
+  for lang, must in (('en', ['3 to 6 topics', 'Always in English', 'starts with "- "', 'Doctor visit summary']), ('fr', ['3 à 6 sujets', 'Toujours en français', 'commence par « - »', 'Sommaire pour la visite'])):
+    await pg.evaluate(f"setLang('{lang}')"); await pg.wait_for_timeout(300)
+    pr = await pg.evaluate("docQuestionsPrompt()")
+    check(f'{lang}: the prompt carries the summary, asks for 3–6 topics, and fixes the list to the report’s language and bullets', all(m in pr for m in must), [m for m in must if m not in pr])
+  await pg.evaluate("setLang('en'); repMode = 'period'; renderReport()")
+  check('…not offered on the caseworker report', not await pg.is_visible('#repQPrompt'))
+  check('no page errors', not errs, errs[:3]); await ctx.close()
+  # translate all past notes: both directions, 40 per call, stops at the daily limit
+  calls = []; st = {'quota': False}
+  async def fake(route):
+    req = route.request
+    if req.method == 'POST':
+      body = json.loads(req.post_data or '{}'); calls.append(body)
+      if body.get('action') == 'translate':
+        if st['quota'] and len([c for c in calls if c.get('action') == 'translate']) > 2:
+          return await route.fulfill(body=json.dumps({'ok': False, 'error': 'Translation failed: Service invoked too many times for one day: translate.'}), content_type='application/json', headers={'Access-Control-Allow-Origin': '*'})
+        return await route.fulfill(body=json.dumps({'ok': True, 'translations': [[body['to'], t, '[' + body['to'] + '] ' + t] for t in body['texts']]}), content_type='application/json', headers={'Access-Control-Allow-Origin': '*'})
+      return await route.fulfill(body=json.dumps({'ok': True}), content_type='application/json', headers={'Access-Control-Allow-Origin': '*'})
+    rows = [{'Date': f'2026-0{1 + i // 28}-{1 + i % 28:02d}', 'Start Time': '09:00', 'End Time': '', 'Category': 'Diaper - Wet', 'Notes': (f'she slept well after the walk number {i}' if i % 2 else f'elle a très bien dormi après la marche numéro {i}'), '_row': i + 2} for i in range(110)]
+    r = {'ok': True, 'headers': ['Date', 'Start Time', 'End Time', 'Category', 'Notes'], 'rows': rows, 'scriptVersion': '1.13', 'config': {}, 'meds': None}
+    cb = re.search(r'[?&]callback=([^&]*)', req.url)
+    if cb: return await route.fulfill(body=f'{cb.group(1)}({json.dumps(r)})', content_type='application/javascript')
+    await route.fulfill(body=json.dumps(r), content_type='application/json', headers={'Access-Control-Allow-Origin': '*'})
+  ctx, pg, errs = await open_page(b, 'placement', 'en', DESKTOP, at='2026-11-29T21:00:00-05:00')
+  await pg.route('https://script.google.com/**', fake)
+  await pg.evaluate("S.endpoint = 'https://script.google.com/macros/s/TESTTR/exec'; S.token = 'tok-123456789012345'; saveSettings()")
+  await pg.evaluate("syncLive({ quiet: true })"); await pg.wait_for_timeout(800)
+  calls.clear()
+  check('past notes: 110 notes from months ago still need a translation', await pg.evaluate("trBackLeft().length") == 110)
+  await pg.evaluate("openSettings && openSettings('general')"); await pg.wait_for_timeout(400)
+  check('…Settings offers “Translate all past notes (110)”', '(110)' in (await pg.inner_text('#trBack')))
+  await pg.click('[data-act=trBack]'); await pg.wait_for_timeout(1500)
+  tc = [c for c in calls if c.get('action') == 'translate']
+  check('…sent 40 at a time, French ones into English and English ones into French', [len(c['texts']) for c in tc] == [40, 15, 40, 15] and {c['to'] for c in tc} == {'fr', 'en'}, [(c['to'], len(c['texts'])) for c in tc])
+  check('…all done, and the notes now read in English', await pg.evaluate("trBackLeft().length === 0 && noteTr('elle a très bien dormi après la marche numéro 0').auto") and 'Every note' in (await pg.inner_text('#trBack')))
+  await pg.evaluate("TR = new Map(); saveTr(); renderSettings()"); st['quota'] = True; calls.clear(); await pg.wait_for_timeout(200)
+  await pg.click('[data-act=trBack]'); await pg.wait_for_timeout(1500)
+  check('…at Google’s daily limit it keeps what it got and says to tap again tomorrow', await pg.evaluate("trBackLeft().length") == 55 and 'tomorrow' in await pg.inner_text('#toasts'), await pg.evaluate("trBackLeft().length"))
+  check('no page errors', not errs, errs[:3]); await ctx.close()
+
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-    for t in (music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
+    for t in (report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
     await b.close()
   bad = [r for r in results if not r[1]]
   print(f'\n{len(results) - len(bad)} / {len(results)} checks passed' + (f' · FAILED: {", ".join(r[0] for r in bad)}' if bad else ''))

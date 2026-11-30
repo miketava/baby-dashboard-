@@ -1,6 +1,19 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.9.5', date:'2026-11-30',
+    en:['CribSheets is now always the name in the top bar and the browser tab. A title you set (like “Maya’s Routine”) becomes a small subtitle next to it on a computer and follows the name in the tab (“CribSheets · Maya’s Routine”); it still heads reports. Change or clear it in Settings → General → Subtitle.',
+        'On a computer, the English | Français switch is pinned to the bottom of the left sidebar. On phones and narrower windows it stays at the bottom of More.',
+        'Reports now open beside the left sidebar instead of covering the whole screen, so the language switch and the sections stay at hand (picking a section closes the report).',
+        'The left sidebar can collapse to icons for more room: tap « at its top (» to expand). Names show when you hover an icon. Remembered on this computer.',
+        'Doctor visit summary: paste your questions as a bulleted or numbered list and they print as a checklist to tick during the visit. New: “✨ Copy prompt for Gemini” next to the questions box. It gives Gemini the summary, has it ask which 3 to 6 topics you want to bring up, and returns a bulleted list in the report’s language to paste back.',
+        'Settings → General → Notes in the app’s language: “Translate all past notes” translates notes written before translation was on, in both directions. No script update needed; if Google’s daily limit is reached, tap again the next day to finish.'],
+    fr:['CribSheets est maintenant toujours le nom dans la barre du haut et l’onglet du navigateur. Un titre que vous avez choisi (comme « Maya’s Routine ») devient un petit sous-titre à côté sur ordinateur et suit le nom dans l’onglet (« CribSheets · Maya’s Routine »); il reste en tête des rapports. Modifiez-le ou effacez-le dans Paramètres → Général → Sous-titre.',
+        'Sur ordinateur, le sélecteur English | Français est fixé au bas de la barre latérale gauche. Sur téléphone et dans les fenêtres plus étroites, il reste au bas de Plus.',
+        'Les rapports s’ouvrent maintenant à côté de la barre latérale gauche au lieu de couvrir tout l’écran : le sélecteur de langue et les sections restent à portée (choisir une section ferme le rapport).',
+        'La barre latérale gauche peut se réduire aux icônes pour gagner de la place : touchez « en haut (» pour l’agrandir). Les noms s’affichent au survol. Mémorisé sur cet ordinateur.',
+        'Sommaire pour la visite médicale : collez vos questions en liste à puces ou numérotée et elles s’impriment en liste à cocher pendant la visite. Nouveau : « ✨ Copier la requête pour Gemini » à côté de la zone des questions. Gemini reçoit le sommaire, vous demande quels 3 à 6 sujets vous voulez aborder et rend une liste à puces dans la langue du rapport, à coller ici.',
+        'Paramètres → Général → Notes dans la langue de l’app : « Traduire toutes les anciennes notes » traduit les notes écrites avant l’activation de la traduction, dans les deux sens. Aucune mise à jour du script; si la limite quotidienne de Google est atteinte, touchez de nouveau le lendemain.'] },
   { v:'2.9.4', date:'2026-11-30',
     en:['Trends: if her routine changed (firmer nap times, a new bedtime), tap “Routine changed?” on the trend or on the Routine tab and pick the day it started. Earlier days no longer count as “usually”; trends wait until 5 days are logged after it. Shared with the other caregiver.',
         'The 🎵 nap / bedtime music button now shows 45 minutes ahead and stays while she’s running late, until she’s down (up to 2 hours past the plan).'],
