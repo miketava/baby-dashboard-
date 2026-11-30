@@ -8,6 +8,13 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v2.9.7 — 2026-11-30 · CribSheets · Apps Script v1.13
+
+- **📖 The story so far** (`src/next/story.js`, view `story`, shown when there are summaries and never to viewer keys). Cover, contents, chapters = Mon–Sun weeks, each day on a new page; pagination with CSS columns measured off-screen at the current page size (rebuilt on resize / language), facing pages ≥ 860 px. Arrows, swipe, ← → / PgUp PgDn, chapter menu, TOC links, `openStoryAt(D)` from the summary bar. Texts load ~12 pages ahead via `op:'get'` (≤ 10 dates per call, `lang` = app language, so French arrives two per call from the script); no script change.
+- **Summaries in search.** First search loads every summary once per session (`sumLoadAll`, English, no translation budget); `visibleDays` keeps a day whose summary matches; its summary bar shows the match.
+- **Tags in French.** New `src/features/tags-i18n.js`: `TAG_FR` covers the whole schema vocabulary (section 4 + check-in keys/values + family-contact words) and common foods; `tagL()` renders `key=a+b` as “key: a, b”. Unknown tags (hyphens → spaces) go through the `translate` action with notes (`ensureTranslations`, `trBackfill`) and are cached in Translations; medication names (`S.meds`, Meds rows) are never translated. Used in timeline chips (original as tooltip), milestones, reports, doctor behaviour list, duplicates, last-feed side, contact topics.
+- **Bilingual search.** `qMatch` → `qMatchAny`: notes, their cached translations in either direction, tags, their French names and translations.
+
 ## v2.9.6 — 2026-11-30 · CribSheets · Apps Script v1.13
 
 - **Score pill back on phones.** `#scorePill` was hidden ≤ 720 px since v2.1 (moved to a Home chip); it now shows in the phone header's status row again. `#syncInfo` stays hidden there.

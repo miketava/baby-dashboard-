@@ -78,6 +78,7 @@ function renderView(){
   else if (VIEW === 'awards') renderAwards();
   else if (VIEW === 'insights') renderInsights();
   else if (VIEW === 'family') renderFamily();
+  else if (VIEW === 'story') renderStory();
   else renderData();
   if (drawerDay != null) renderDrawer();
 }

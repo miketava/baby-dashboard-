@@ -61,7 +61,7 @@ function renderReport(){
   const days = R.days; if (!days.length) { $('#repBody').innerHTML = L('<p>No data in this range.</p>', '<p>Aucune donnée dans cette période.</p>'); return; }
   const ds = days.filter(d => !d.isToday), t = T(), k = sleepSummary(ds);
   const evs = DATA.events.filter(e => days.some(d => d.D === e.d));
-  const note = e => O.includeNotes ? esc(e.notes ? noteTxt(e.notes) : catL(e.cat)) : esc(catL(e.cat) + (e.tags.length ? ' — ' + e.tags.join(', ') : ''));
+  const note = e => O.includeNotes ? esc(e.notes ? noteTxt(e.notes) : catL(e.cat)) : esc(catL(e.cat) + (e.tags.length ? ' — ' + tagsL(e.tags).join(', ') : ''));
   const li = e => `<li><b>${fmtDay(e.d, { month:'short', day:'numeric' })}${e.st != null ? ' ' + fmtTime(e.st) : ''}</b> — ${note(e)}${e.outcome ? ` <span class="${e.outcome === 'Follow-up Needed' ? 'flag' : ''}">[${esc(ocL(e.outcome))}]</span>` : ''}${O.includeNotes && e.tags.length ? ' <span class="sub">(' + esc(e.tags.join(', ')) + ')</span>' : ''}</li>`;
   const kg = (label, v) => `<div><span class="sub">${label}</span><b>${v}</b></div>`;
   const sec = (title, body) => `<h2>${title}</h2>${body}`;

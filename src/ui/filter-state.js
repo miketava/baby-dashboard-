@@ -7,7 +7,7 @@ const saveFilter = () => lsSet(LS_FILTER, F);
 /** Categories hidden by the filter bar. The Today section ignores them (it has no filter bar), so it always shows everything. */
 let IGNORE_FILTER = false;
 const hiddenSet = () => new Set(IGNORE_FILTER ? [] : F.hidden);
-const qMatch = e => { if (!F.q) return true; const q = F.q.toLowerCase(); return (e.notes || '').toLowerCase().includes(q) || e.tags.some(t => t.includes(q)); };
+const qMatch = e => { if (!F.q) return true; return qMatchAny(e, F.q.toLowerCase()); };   // 2.9.7: both languages (notes, their translations, tags and their names)
 function dataSpan(){ const ks = [...DAYS.keys()]; return ks.length ? [Math.min(...ks), Math.max(...ks)] : [todayIdx(), todayIdx()]; }
 function ensureCustomRange(){ const [a,b] = dataSpan(); if (F.from == null) F.from = a; if (F.to == null) F.to = b; }
 /** Resolve the date-range preset. "Last N days" is anchored on the most recent day in the data. */
@@ -31,7 +31,7 @@ function visibleDays(bounds){
   for (const [D, m] of [...DAYS].sort((x,y) => x[0]-y[0])) {
     if (D < a || D > b) continue;
     if (F.dayType !== 'all' && DAYTYPE_TEST[F.dayType] && !DAYTYPE_TEST[F.dayType](m)) continue;
-    if (F.q && !m.evs.some(qMatch)) continue;
+    if (F.q && !m.evs.some(qMatch) && !(dsOn() && sumMatch(D, F.q.toLowerCase()))) continue;   // 2.9.7: a day whose summary mentions it counts
     out.push(m);
   }
   return out;

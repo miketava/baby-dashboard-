@@ -34,7 +34,8 @@ const trWant = (t, to) => t && t.length <= 2000 && /[a-zà-ÿ]{3}/i.test(t) && !
 async function ensureTranslations({ events = null, max = 120, texts = null } = {}){
   if (!trCan() || TR_BUSY || navigator.onLine === false) return 0;
   const to = trTo(), since = todayIdx() - 120;
-  const want = texts || [...new Set((events || DATA.events.filter(e => e.d >= since)).slice().sort((a, b) => b.s - a.s).map(e => String(e.notes || '').trim()))];
+  const evs = (events || DATA.events.filter(e => e.d >= since)).slice().sort((a, b) => b.s - a.s);
+  const want = texts || [...new Set([...evs.map(e => String(e.notes || '').trim()), ...tagTexts(evs, to)])];   // 2.9.7: tags outside the vocabulary too
   const list = want.filter(t => trWant(t, to)).slice(0, max); if (!list.length) return 0;
   TR_BUSY = true; let got = 0;
   try {
@@ -49,7 +50,7 @@ async function ensureTranslations({ events = null, max = 120, texts = null } = {
     Google's daily limit; tapping again the next day carries on (each note is translated once, kept in the Sheet). */
 let TR_BACK = null;   // { done, total } while running
 const trBackLeft = () => { const all = [...new Set(DATA.events.map(e => String(e.notes || '').trim()).filter(Boolean))];
-  return ['fr', 'en'].flatMap(to => all.filter(t => trWant(t, to)).map(t => [to, t])); };
+  return ['fr', 'en'].flatMap(to => [...new Set([...all, ...tagTexts(DATA.events, to)])].filter(t => trWant(t, to)).map(t => [to, t])); };   // 2.9.7: + tags
 async function trBackfill(){
   if (!trCan() || TR_BUSY || TR_BACK) return;
   const left = trBackLeft(); if (!left.length) { toast(L('All notes are already translated', 'Toutes les notes sont déjà traduites')); return; }
@@ -70,7 +71,7 @@ function trBackHTML(){
   if (!trCan()) return '';
   const n = TR_BACK ? TR_BACK.total - TR_BACK.done : trBackLeft().length;
   return `<div id="trBack" style="margin:6px 0 4px">${TR_BACK ? `<span class="pill">🌐 ${L(`Translating… ${TR_BACK.done} of ${TR_BACK.total}`, `Traduction… ${TR_BACK.done} sur ${TR_BACK.total}`)}</span>`
-    : n ? `<button type="button" class="btn sm" data-act="trBack">🌐 ${L(`Translate all past notes (${n})`, `Traduire toutes les anciennes notes (${n})`)}</button> <span class="faint">${L('Notes from before translation was on, both ways. Can take a few minutes; you can keep using the app.', 'Les notes d’avant l’activation de la traduction, dans les deux sens. Peut prendre quelques minutes; l’app reste utilisable.')}</span>`
+    : n ? `<button type="button" class="btn sm" data-act="trBack">🌐 ${L(`Translate all past notes and tags (${n})`, `Traduire toutes les anciennes notes et étiquettes (${n})`)}</button> <span class="faint">${L('Notes from before translation was on, both ways. Can take a few minutes; you can keep using the app.', 'Les notes d’avant l’activation de la traduction, dans les deux sens. Peut prendre quelques minutes; l’app reste utilisable.')}</span>`
     : `<span class="faint">✓ ${L('Every note has a translation.', 'Toutes les notes ont une traduction.')}</span>`}</div>`;
 }
 function trBackPaint(){ const b = $('#trBack'); if (b) b.outerHTML = trBackHTML(); }

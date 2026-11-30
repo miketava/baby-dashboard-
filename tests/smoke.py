@@ -1019,10 +1019,96 @@ async def report_sidebar_questions(b):
   check('…at Google’s daily limit it keeps what it got and says to tap again tomorrow', await pg.evaluate("trBackLeft().length") == 55 and 'tomorrow' in await pg.inner_text('#toasts'), await pg.evaluate("trBackLeft().length"))
   check('no page errors', not errs, errs[:3]); await ctx.close()
 
+async def tags_in_french(b):
+  print('2.9.7: tags in the app’s language, search in both languages')
+  ctx, pg, errs = await open_page(b, 'placement', 'fr', DESKTOP)
+  r = await pg.evaluate("""(() => { TR.set(trKey('fr', 'sweet corn'), 'maïs sucré'); TR.set(trKey('fr', 'she napped in the car'), 'elle a fait la sieste en auto'); S.translateNotes = true;
+    const out = [tagL('white-noise'), tagL('heavy pee'), tagL('smiles=often'), tagL('falls-asleep=rocked+held'), tagL('sweet-corn'), tagL('kale-chips')];
+    TR.set(trKey('fr', 'amoxicillin'), 'amoxicilline'); const sm = S.meds; S.meds = [{ name: 'Amoxicillin' }]; out.push(tagL('amoxicillin') === 'amoxicillin'); S.meds = sm;
+    setLang('en'); out.push(tagL('white-noise'), tagL('sieste')); setLang('fr'); return out; })()""")
+  check('French names for schema tags, check-in answers read as “question: answers”, other tags from the translation pass, medication names untouched; English shows plain words', r == ['bruit blanc', 'beaucoup de pipi', 'sourires: souvent', 's’endort: bercée, dans les bras', 'maïs sucré', 'kale chips', True, 'white noise', 'nap'], r)
+  r = await pg.evaluate("""(() => { const e = { notes: 'she napped in the car', tags: ['white-noise', 'sweet-corn'] };
+    return ['sieste', 'bruit blanc', 'white noise', 'maïs', 'napped', 'zzz'].map(q => qMatchAny(e, q)); })()""")
+  check('search finds an entry by its note or tags in either language', r == [True, True, True, True, True, False], r)
+  r = await pg.evaluate("""(() => { const e = { k: 'meal', notes: '', tags: ['eggs', 'kale-chips', 'smiles=often', 'pêches'] };
+    return [tagTexts([e], 'fr'), tagTexts([e], 'en')]; })()""")
+  check('the translation pass sends tags outside the vocabulary (not check-in answers); French-looking tags go into English', r == [['kale chips', 'pêches'], ['pêches']], r)
+  await pg.evaluate("setView('timeline')"); await pg.wait_for_timeout(400)
+  t = await pg.evaluate("[...$$('.tagchip')].map(x => [x.textContent, x.title]).find(([a, b]) => a !== b && b)")
+  check('timeline chips show the French name with the original on hover', bool(t), t)
+  check('no page errors', not errs, errs[:3]); await ctx.close()
+
+async def story_book(b):
+  print('2.9.7: 📖 the story so far, summaries in search')
+  LONG = "\n\n".join(f"Paragraph {i}. She woke at seven and had her bottle, then we played on the mat with the stacking cups for a long while; she babbled at the mirror and laughed when the cups fell over." for i in range(10))
+  for name, vp, touch in (('computer', DESKTOP, False), ('phone', PHONE, True)):
+    ctx, pg, errs = await open_page(b, 'placement', 'en', vp, touch=touch, at='2026-11-30T11:00:00-05:00')
+    check(f'{name}: no story section before there are summaries', not await pg.evaluate("NAV().some(t => t.v === 'story')"))
+    await pg.evaluate("""(L) => { [-12, -11, -10, -6, -5, -1].forEach((o, k) => { const D = todayIdx() + o; DS.txt[isoOf(D)] = { text: k === 1 ? L : `Short day ${k}. We went to the park and saw a heron.`, fr: '', at: 0, seen: Date.now(), local: true }; }); dsSaveLocal(); renderNav(); setView('story'); }""", LONG)
+    await pg.wait_for_timeout(400)
+    r = await pg.evaluate("""[BOOK.weeks.length, BOOK.weeks.map(c => c.days.length), BOOK.pages[0].t, BOOK.pages[1].t, BOOK.pages.filter(x => x.t === 'ch').length,
+      BOOK.pages.filter(x => x.t === 'day' && x.p === 0).length, BOOK.pages.some(x => x.t === 'day' && x.n > 1), BOOK.g.two]""")
+    check(f'{name}: a cover, contents, one chapter per week (Mon–Sun), every day on a new page, long days over several pages; facing pages on a computer only', r[:6] == [2, [3, 3], 'cover', 'toc', 2, 6] and r[6] and r[7] == (name == 'computer'), r)
+    n0 = await pg.evaluate("BOOK.i")
+    await pg.click('[data-sturn="1"]'); await pg.wait_for_timeout(200)
+    check(f'{name}: › turns {"two pages" if name == "computer" else "a page"}', await pg.evaluate("BOOK.i") == n0 + (2 if name == 'computer' else 1))
+    if touch:
+      await pg.evaluate("""(() => { const el = $('#spBook'), t = (type, x) => el.dispatchEvent(new TouchEvent(type, { bubbles: true, touches: type === 'touchend' ? [] : [new Touch({ identifier: 1, target: el, clientX: x, clientY: 300 })], changedTouches: [new Touch({ identifier: 1, target: el, clientX: x, clientY: 300 })] })); t('touchstart', 300); t('touchend', 150); })()""")
+      check('phone: swiping left turns the page', await pg.evaluate("BOOK.i") == n0 + 2)
+    else:
+      await pg.keyboard.press('ArrowLeft'); await pg.wait_for_timeout(150)
+      check('computer: ← goes back', await pg.evaluate("BOOK.i") == n0)
+    await pg.evaluate("storyGo(1)"); await pg.wait_for_timeout(200)
+    await pg.evaluate("$$('#spBook [data-sgo]')[1].click()"); await pg.wait_for_timeout(200)
+    check(f'{name}: the contents jump to a chapter', await pg.evaluate("BOOK.pages[BOOK.i].t === 'ch' && BOOK.pages[BOOK.i].c.n === 2 || (BOOK.g.two && BOOK.pages[BOOK.i + 1]?.c?.n === 2)"))
+    lng = await pg.evaluate("isoOf(todayIdx() - 11)")
+    await pg.evaluate(f"setView('today'); openStoryAt(todayIdx() - 11)"); await pg.wait_for_timeout(300)
+    check(f'{name}: “📖 In the story” opens the book at that day', await pg.evaluate(f"VIEW === 'story' && [BOOK.pages[BOOK.i], BOOK.pages[BOOK.i + 1]].some(x => x?.t === 'day' && isoOf(x.D) === '{lng}' && x.p === 0)"))
+    await pg.evaluate("setLang('fr')"); await pg.wait_for_timeout(300)
+    check(f'{name}: in French the book is titled and dated in French', await pg.evaluate("/L’histoire jusqu’ici/.test($('#storyRoot').textContent) && !/undefined/.test($('#storyRoot').textContent)"))
+    await pg.evaluate("setLang('en')")
+    # search: a day matches when only its summary mentions the word
+    await pg.evaluate("setView('timeline'); F.range = 'all'; F.q = 'heron'; saveFilter(); renderAll()"); await pg.wait_for_timeout(300)
+    r = await pg.evaluate("visibleDays().map(m => m.D - todayIdx())")
+    check(f'{name}: search finds days by words in their summary', sorted(r) == [-12, -10, -6, -5, -1], r)
+    await pg.evaluate("F.q = ''; saveFilter(); renderAll()")
+    await pg.evaluate("S.share = { role: 'viewer' }; renderNav()")
+    check(f'{name}: viewer keys never get the book', await pg.evaluate("viewOnly() ? !NAV().some(t => t.v === 'story') : true"))
+    check(f'{name}: no page errors', not errs, errs[:3]); await ctx.close()
+  # live: the book loads summaries as you read, French on request; search loads them all once
+  calls = []
+  async def fake(route):
+    req = route.request
+    if req.method == 'POST':
+      body = json.loads(req.post_data or '{}'); calls.append(body)
+      if body.get('op') == 'get':
+        return await route.fulfill(body=json.dumps({'ok': True, 'items': [{'date': d, 'text': f'English {d} otter', 'fr': (f'Français {d} loutre' if body.get('lang') == 'fr' else ''), 'at': 5, 'words': 3} for d in body['dates']]}), content_type='application/json', headers={'Access-Control-Allow-Origin': '*'})
+      return await route.fulfill(body=json.dumps({'ok': True}), content_type='application/json', headers={'Access-Control-Allow-Origin': '*'})
+    r = {'ok': True, 'headers': ['Date', 'Start Time', 'End Time', 'Category', 'Notes'], 'rows': [{'Date': '2026-11-27', 'Start Time': '09:00', 'End Time': '', 'Category': 'Diaper - Wet', 'Notes': '', '_row': 2}], 'scriptVersion': '1.13', 'config': {}, 'meds': None,
+         'daySums': [{'date': f'2026-11-{d:02d}', 'words': 3, 'at': 5, 'fr': False} for d in range(2, 28)]}
+    cb = re.search(r'[?&]callback=([^&]*)', req.url)
+    if cb: return await route.fulfill(body=f'{cb.group(1)}({json.dumps(r)})', content_type='application/javascript')
+    await route.fulfill(body=json.dumps(r), content_type='application/json', headers={'Access-Control-Allow-Origin': '*'})
+  ctx, pg, errs = await open_page(b, 'placement', 'fr', DESKTOP, at='2026-11-29T21:00:00-05:00')
+  await pg.route('https://script.google.com/**', fake)
+  await pg.evaluate("S.endpoint = 'https://script.google.com/macros/s/TESTBK/exec'; S.token = 'tok-123456789012345'; saveSettings()")
+  await pg.evaluate("syncLive({ quiet: true })"); await pg.wait_for_timeout(800)
+  await pg.evaluate("setView('story')"); await pg.wait_for_timeout(1200)
+  gets = [c for c in calls if c.get('op') == 'get']
+  check('live: opening the book loads only the first days, in French, ≤ 10 per call', gets and all(c['lang'] == 'fr' and len(c['dates']) <= 10 for c in gets) and len({d for c in gets for d in c['dates']}) < 26, [(c['lang'], len(c['dates'])) for c in gets])
+  await pg.evaluate("storyGo(BOOK.pages.findIndex(x => x.t === 'day'))"); await pg.wait_for_timeout(500)
+  check('…and shows the French text', await pg.evaluate("/Français 2026-11-02 loutre/.test($('#storyRoot').textContent)"))
+  calls.clear()
+  await pg.fill('#fSearch', 'otter') if await pg.is_visible('#fSearch') else await pg.evaluate("F.q = 'otter'; sumLoadAll(); renderAll()")
+  await pg.wait_for_timeout(1500)
+  gets = [c for c in calls if c.get('op') == 'get']
+  check('…a search loads every summary once (English, no translation spent)', gets and all(c['lang'] == 'en' for c in gets) and len({d for c in gets for d in c['dates']}) <= 26, [(c['lang'], len(c['dates'])) for c in gets])
+  check('no page errors', not errs, errs[:3]); await ctx.close()
+
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-    for t in (report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
+    for t in (story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
     await b.close()
   bad = [r for r in results if not r[1]]
   print(f'\n{len(results) - len(bad)} / {len(results)} checks passed' + (f' · FAILED: {", ".join(r[0] for r in bad)}' if bad else ''))

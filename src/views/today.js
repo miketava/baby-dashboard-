@@ -137,7 +137,7 @@ function budgetHTML(S0){
   const lastMilk = DATA.events.filter(e => (e.milk != null || e.k === 'milk') && e.st != null && e.s <= nowA).pop();
   const poops = DATA.events.filter(e => e.k === 'diaper' && /poop|dirty|bm|stool/i.test(e.cat) && e.s <= nowA);
   const bits = [];
-  if (lastMilk) bits.push(`${cat(lastMilk.cat).icon} ${L('last feed', 'dernier boire il y a')} ${fmtDur(nowA - lastMilk.s)}${L(' ago', '')} (${lastMilk.milk != null ? fmtOz(lastMilk.milk) : [lastMilk.tags.join(', '), lastMilk.t != null ? fmtDur(lastMilk.dur) : ''].filter(Boolean).join(' · ') || esc(lastMilk.cat)})`);
+  if (lastMilk) bits.push(`${cat(lastMilk.cat).icon} ${L('last feed', 'dernier boire il y a')} ${fmtDur(nowA - lastMilk.s)}${L(' ago', '')} (${lastMilk.milk != null ? fmtOz(lastMilk.milk) : [tagsL(lastMilk.tags).join(', '), lastMilk.t != null ? fmtDur(lastMilk.dur) : ''].filter(Boolean).join(' · ') || esc(lastMilk.cat)})`);
   if (mod('diapers') && (m.wet || m.poop || +t.wetMin || +t.dirtyMin)) out.splice(1, 0, `<div class="bpill"><div class="row"><span class="k">🧷 ${L('Diapers today', 'Couches aujourd’hui')}</span><span class="v">${m.wet || 0} ${L('wet', 'mouillées')}${+t.wetMin ? ' / ' + t.wetMin + '+' : ''} · ${m.poop || 0} ${L('dirty', 'souillées')}${+t.dirtyMin ? ' / ' + t.dirtyMin + '+' : ''}</span></div></div>`);
   const lastDiaper = mod('diapers') ? DATA.events.filter(e => e.k === 'diaper' && e.st != null && e.s <= nowA).pop() : null;
   if (lastDiaper) bits.push(`${cat(lastDiaper.cat).icon} ${L('last diaper', 'dernière couche il y a')} ${fmtDur(nowA - lastDiaper.s)}${L(' ago', '')}`);

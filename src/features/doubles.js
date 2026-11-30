@@ -42,7 +42,7 @@ function keepBothDouble(i){
   toast(L('Kept as two entries', 'Gardées comme deux entrées'));
 }
 const dblSide = e => `<div class="dupside"><b>${e.st != null ? fmtTime(e.st) : ''}${e.t != null ? '–' + fmtTime(e.t % DAY) : ''}</b>${byOf(e) ? ` · ${esc(byOf(e))}` : ''}${e.local ? ` <span class="pill">${L('this device', 'cet appareil')}</span>` : ''}
-  <div>${e.notes ? esc(e.notes) : `<span class="faint">${L('no notes', 'sans notes')}</span>`}</div>${e.tags.length ? `<div class="faint">${e.tags.map(esc).join(', ')}</div>` : ''}${e.outcome ? `<div class="faint">${esc(e.outcome)}</div>` : ''}</div>`;
+  <div>${e.notes ? esc(e.notes) : `<span class="faint">${L('no notes', 'sans notes')}</span>`}</div>${e.tags.length ? `<div class="faint">${e.tags.map(t => esc(tagL(t))).join(', ')}</div>` : ''}${e.outcome ? `<div class="faint">${esc(e.outcome)}</div>` : ''}</div>`;
 function doublePairHTML(p, i){
   const ro = viewOnly();
   return `<div class="duppair">${dblSide(p[1])}${dblSide(p[0])}${ro ? '' : `<div class="row wrap"><button class="btn sm primary" data-dblmerge="${i}">🔀 ${L('Merge into one', 'Fusionner')}</button><button class="btn sm ghost" data-dblkeep="${i}">${L('Keep both', 'Garder les deux')}</button></div>`}</div>`;

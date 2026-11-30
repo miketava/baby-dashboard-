@@ -1,6 +1,17 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.9.7', date:'2026-11-30',
+    en:['📖 The story so far: a new section that reads your day summaries as a book. A cover and contents, one chapter per week, every day starting on a new page, and long summaries flowing onto the next. Turn pages with the arrows, a swipe, or ← → on a computer (two facing pages there). Jump to a chapter from the menu or the contents, or open a day from its summary bar (📖 In the story). Shows in French when the Sheet has the French version.',
+        'Search now looks in the day summaries too: a day appears when only its summary mentions the word, with “… is in the summary” on its summary bar.',
+        'Tags now show in the app’s language: every tag from the Daily Log schema (soothing, reactions, play, diapers, health, handover, milestones, check-in answers like “smiles: often”) plus common foods has a French name, and other tags go through the same translation as notes. Medication names stay as written. Hover a tag to see the original.',
+        'Search finds entries in both languages: “sieste” finds an English note about a nap once it’s translated, and tags match by either name.',
+        '“Translate all past notes” in Settings now covers tags too.'],
+    fr:['📖 L’histoire jusqu’ici : une nouvelle section qui se lit comme un livre à partir de vos résumés de journée. Une couverture et une table des matières, un chapitre par semaine, chaque journée commence sur une nouvelle page, et les longs résumés se poursuivent à la page suivante. Tournez les pages avec les flèches, un balayage ou ← → sur ordinateur (deux pages face à face). Allez à un chapitre par le menu ou la table des matières, ou ouvrez une journée depuis sa barre de résumé (📖 Dans l’histoire). En français quand la feuille a la version française.',
+        'La recherche regarde aussi dans les résumés de journée : une journée apparaît quand seul son résumé contient le mot, avec « … est dans le résumé » sur sa barre de résumé.',
+        'Les étiquettes s’affichent maintenant dans la langue de l’app : chaque étiquette du schéma du journal (apaisement, réactions, jeu, couches, santé, passation, étapes, réponses des bilans comme « sourires : souvent ») et les aliments courants ont un nom français, et les autres passent par la même traduction que les notes. Les noms de médicaments restent tels quels. Survolez une étiquette pour voir l’original.',
+        'La recherche trouve les entrées dans les deux langues : « sieste » trouve une note anglaise sur une sieste une fois traduite, et les étiquettes correspondent par l’un ou l’autre nom.',
+        '« Traduire toutes les anciennes notes » dans les Paramètres couvre aussi les étiquettes.'] },
   { v:'2.9.6', date:'2026-11-30',
     en:['Today’s routine score is back in the top bar on phones (“Today 91 so far”), next to the other status pills. Tap it for what’s helping and what isn’t.'],
     fr:['Le score de routine du jour est de retour dans la barre du haut sur téléphone (« Aujourd’hui 91 jusqu’ici »), à côté des autres pastilles. Touchez-le pour voir ce qui aide et ce qui nuit.'] },

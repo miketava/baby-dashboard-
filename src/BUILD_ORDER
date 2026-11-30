@@ -56,6 +56,7 @@ features/checkins.js
 features/settling.js
 views/data.js
 features/translate.js
+features/tags-i18n.js
 features/reports.js
 features/reports-doctor.js
 quicklog/quicklog.js
@@ -89,6 +90,7 @@ next/insights.js
 next/rows.js
 next/dayview.js
 next/day-summaries.js
+next/story.js
 next/settings-menu.js
 next/fold.js
 next/bbar.js

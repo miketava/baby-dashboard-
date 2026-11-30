@@ -19,7 +19,7 @@ function dsFromServer(list){
   list.forEach(r => { idx[r.date] = { words: r.words, at: r.at, fr: r.fr }; const t = DS.txt[r.date]; if (t && (t.at || 0) < (r.at || 0)) delete DS.txt[r.date]; });
   Object.keys(DS.txt).forEach(k => { if (!idx[k] && DS.txt[k].at) delete DS.txt[k]; });   // deleted on another phone
   DS.idx = idx; dsSaveLocal();
-  setTimeout(dsSendLocal, 0);   // anything saved only on this device goes to the Sheet now that it can
+  setTimeout(dsSendLocal, 0); if (F.q) setTimeout(sumLoadAll, 0);   // anything saved only on this device goes to the Sheet now that it can
 }
 /** Summaries kept only on this device (saved before the Sheet had the v1.13 script, or offline) are sent to the Sheet
     once it can take them. A day the Sheet already has (e.g. from another phone) keeps the Sheet's version. */
@@ -300,6 +300,7 @@ document.addEventListener('click', async e => {
   const b = e.target.closest?.('[data-ds]'), open = e.target.closest?.('[data-dsopen]'), cp = e.target.closest?.('[data-dscopy]');
   if (open) { e.stopPropagation(); return openDaySum(+open.dataset.dsopen, open.dataset.dsmode || 'view'); }
   if (cp) { e.stopPropagation(); return copyDaySum(+cp.dataset.dscopy); }
+  const st = e.target.closest?.('[data-dsstory]'); if (st) { e.stopPropagation(); closeDrawer?.(); return openStoryAt(+st.dataset.dsstory); }
   if (!b || !DSV) return;
   const a = b.dataset.ds;
   if (a === 'edit') { DSV.mode = 'edit'; DSV.draft = null; dsRender(); setTimeout(() => $('#dsText')?.focus(), 200); }
@@ -322,9 +323,9 @@ document.addEventListener('change', e => { const c = e.target.closest?.('[data-d
 document.addEventListener('input', e => { if (e.target.id === 'dsText') { DSV && (DSV.draft = e.target.value); dsCheckHeader(); } });
 
 /* ── where it shows: the day view and the day panel get a 📝 / 📋 row; days with a summary can be reached even before the first log (dvFirstDay) ── */
-const dsBar = D => dsOn() ? `<div class="dsbar" data-noswipe>${dsHas(D)
+const dsBar = D => dsOn() ? `<div class="dsbar${F.q && sumMatch(D, F.q.toLowerCase()) ? ' hit' : ''}" data-noswipe>${F.q && sumMatch(D, F.q.toLowerCase()) ? `<span class="pill dsmatch">🔎 ${L(`“${esc(F.q)}” is in the summary`, `« ${esc(F.q)} » est dans le résumé`)}</span>` : ''}${dsHas(D)
     ? `<button type="button" class="btn sm dshas" data-dsopen="${D}">📝 ${L('Day summary', 'Résumé du jour')}${DS.idx[isoOf(D)]?.words ? ` · ${DS.idx[isoOf(D)].words} ${L('words', 'mots')}` : ''}</button>`
     : `<button type="button" class="btn sm ghost" data-dsopen="${D}" data-dsmode="edit">＋ 📝 ${L('Add a day summary', 'Ajouter un résumé du jour')}</button>`}
-  <button type="button" class="btn sm ghost" data-dscopy="${D}" title="${esc(L('The day’s entries, score and summary as one text for an AI assistant', 'Les entrées, le score et le résumé du jour en un texte pour un assistant IA'))}">📋 ${L('Copy for AI', 'Copier pour l’IA')}</button></div>` : '';
+  <button type="button" class="btn sm ghost" data-dscopy="${D}" title="${esc(L('The day’s entries, score and summary as one text for an AI assistant', 'Les entrées, le score et le résumé du jour en un texte pour un assistant IA'))}">📋 ${L('Copy for AI', 'Copier pour l’IA')}</button>${dsHas(D) ? `<button type="button" class="btn sm ghost" data-dsstory="${D}">📖 ${L('In the story', 'Dans l’histoire')}</button>` : ''}</div>` : '';
 { const base = renderDayView; renderDayView = function(){ base(); const c = $('#dayView .dvcard .dvnav'); if (c && dvOn()) c.insertAdjacentHTML('afterend', dsBar(dvDay())); }; }
 { const base = renderDrawer; renderDrawer = function(){ base(); if (drawerDay != null && $('#drBody')) $('#drBody').insertAdjacentHTML('afterbegin', dsBar(drawerDay)); }; }

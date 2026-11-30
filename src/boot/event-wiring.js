@@ -2,6 +2,7 @@
    22. EVENT WIRING
    ════════════════════════════════════════════════════════════════════════════ */
 function wire(){
+  wireStory();
   // Header
   $('#btnRefresh').onclick = () => { if (typeof achFiddle === 'function') achFiddle(); syncLive(); };
   $('#btnCsv').onclick = () => $('#csvInput').click();
@@ -41,7 +42,7 @@ function wire(){
   $('#fFrom').onchange = e => { const v = parseDate(e.target.value); if (v != null) { F.from = v; saveFilter(); renderAll(); } };
   $('#fTo').onchange = e => { const v = parseDate(e.target.value); if (v != null) { F.to = v; saveFilter(); renderAll(); } };
   $('#fDayType').onchange = e => { F.dayType = e.target.value; saveFilter(); renderAll(); };
-  $('#fSearch').oninput = debounce(e => { F.q = e.target.value.trim(); saveFilter(); renderAll(); }, 180);
+  $('#fSearch').oninput = debounce(e => { F.q = e.target.value.trim(); saveFilter(); if (F.q) sumLoadAll(); renderAll(); }, 180);
   $('#catChips').onclick = e => {
     const c = e.target.closest('.chip'); if (!c) return; const hid = hiddenSet();
     if (c.dataset.grp) { const present = new Set(DATA.events.map(x => x.cat)); const cs = [...CATS.values()].filter(x => x.group === c.dataset.grp && present.has(x.name)).map(x => x.name); const allOff = cs.every(n => hid.has(n)); cs.forEach(n => allOff ? hid.delete(n) : hid.add(n)); }

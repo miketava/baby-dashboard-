@@ -1278,6 +1278,45 @@ main{overflow-x:clip}
 .dsrow input{width:22px;height:22px;margin-top:2px;flex:none} .dsrow span{display:flex;flex-direction:column;gap:2px;min-width:0} .dsrow small{color:var(--muted);font-size:12.5px;overflow-wrap:anywhere}
 .dsrow.off{opacity:.5}
 .dspicked{margin:8px 0 2px;font-size:14px;line-height:1.45;overflow-wrap:anywhere} .dspicked small{color:var(--muted)}
+/* 2.9.7: 📖 The story so far: the day summaries as a book */
+.sp-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px}
+.sp-title{font-size:17px} .sp-bar select{max-width:240px} .sp-count{margin-left:auto;font-size:13px}
+.sp-book{display:flex;align-items:center;justify-content:center;gap:6px;user-select:none}
+.sp-spread{display:flex;gap:0;filter:drop-shadow(0 6px 18px rgba(0,0,0,.18));border-radius:6px}
+.sp-book.two .sp-spread .sp-page:first-child{border-radius:6px 0 0 6px;box-shadow:inset -14px 0 18px -14px rgba(0,0,0,.25)}
+.sp-book.two .sp-spread .sp-page:last-child{border-radius:0 6px 6px 0;box-shadow:inset 14px 0 18px -14px rgba(0,0,0,.25)}
+.sp-page{--paper:#fbf7ee;--ink:#2b2620;--inkf:#8a7f70;position:relative;background:var(--paper);color:var(--ink);border-radius:6px;padding:46px 28px 54px;overflow:hidden;font-family:Georgia,'Iowan Old Style','Palatino Linotype',serif;box-sizing:border-box}
+[data-theme=dark] .sp-page{--paper:#24222b;--ink:#ece6da;--inkf:#9a927f}
+.sp-blank{background:transparent;box-shadow:none!important}
+.sp-run{position:absolute;top:18px;left:28px;right:28px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--inkf);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp-foot{position:absolute;bottom:18px;left:0;right:0;text-align:center;font-size:12.5px;color:var(--inkf)}
+.sp-win{overflow:hidden}
+.sp-flow{font-size:16.5px;line-height:1.62;hyphens:auto;-webkit-hyphens:auto;text-align:justify;color:var(--ink,inherit);font-family:Georgia,'Iowan Old Style','Palatino Linotype',serif}
+.sp-flow p{margin:0 0 .8em} .sp-flow .dshead{display:block;margin:.35em 0 .1em;font-variant:small-caps;letter-spacing:.03em} .sp-flow .dsli{display:block;padding-left:1em;text-indent:-.8em;text-align:left}
+.sp-flow .sp-day{font-size:21px;font-weight:600;margin:0 0 .7em;line-height:1.25;text-align:left;break-after:avoid}
+.sp-flow .sp-day::after{content:'';display:block;width:42px;height:2px;margin-top:.45em;background:var(--accent);opacity:.7}
+.sp-note{position:absolute;left:28px;right:28px;bottom:40px;font-size:12px;color:var(--inkf);font-family:var(--font,system-ui)}
+.sp-cover{display:flex;align-items:center;justify-content:center;text-align:center;background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 78%,#1b1530),color-mix(in srgb,var(--accent) 45%,#120f1d));color:#fff}
+.sp-cv h2{font-size:32px;margin:14px 0 6px;font-weight:600;letter-spacing:-.01em} .sp-cvi{font-size:56px}
+.sp-cvk{font-size:20px;font-style:italic;opacity:.95;margin-bottom:18px} .sp-cvd{font-size:15px;opacity:.9} .sp-cvn{font-size:13px;opacity:.75;margin-top:6px;letter-spacing:.04em;text-transform:uppercase}
+.sp-h{font-size:22px;font-weight:600;margin:6px 0 16px;text-align:center}
+.sp-tocl{list-style:none;padding:0;margin:0} .sp-tocl li+li{margin-top:2px}
+.sp-tocl button,.sp-chl button{all:unset;cursor:pointer;display:flex;align-items:baseline;gap:8px;width:100%;padding:7px 2px;font-size:15.5px;border-radius:6px}
+.sp-tocl button:hover,.sp-chl button:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.sp-tocl i{flex:1;border-bottom:1px dotted var(--inkf);transform:translateY(-4px)}
+.sp-chap{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.sp-chn{font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);font-family:var(--font,system-ui);font-weight:700}
+.sp-cht{font-size:28px;font-weight:600;margin:10px 0 4px} .sp-chd{color:var(--inkf);font-style:italic;margin-bottom:22px}
+.sp-chl{list-style:none;padding:0;margin:0;min-width:200px} .sp-chl button{justify-content:center}
+.sp-nav{flex:none;width:44px;height:64px;border:0;border-radius:12px;background:var(--panel2);color:var(--text);font-size:30px;line-height:1;cursor:pointer}
+.sp-nav:disabled{opacity:.25;cursor:default}
+@media (max-width:720px){ .sp-nav{position:fixed;bottom:calc(84px + env(safe-area-inset-bottom));z-index:5;width:52px;height:52px;border-radius:50%;box-shadow:0 4px 14px rgba(0,0,0,.2)} .sp-nav.prev{left:14px} .sp-nav.next{right:14px}
+  .sp-page{padding:40px 22px 50px} .sp-run{left:22px;right:22px} .sp-count{margin-left:0} }
+.sp-spread.turn-n{animation:spTurnN .28s ease-out} .sp-spread.turn-p{animation:spTurnP .28s ease-out}
+@keyframes spTurnN{from{opacity:.35;transform:translateX(18px) rotateY(-6deg)}to{opacity:1;transform:none}}
+@keyframes spTurnP{from{opacity:.35;transform:translateX(-18px) rotateY(6deg)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){ .sp-spread.turn-n,.sp-spread.turn-p{animation:none} }
+.dsbar.hit{outline:2px solid color-mix(in srgb,var(--accent) 55%,transparent);border-radius:12px} .dsmatch{background:var(--accent-soft);color:var(--accent);font-weight:700}
 </style>
 
 <!-- ═════════════════════════════ Header ═════════════════════════════ -->
@@ -1602,6 +1641,7 @@ main{overflow-x:clip}
     <div class="card" style="margin-top:14px"><div class="card-head"><div><h2>Repeat &amp; Visit-Day Questions</h2><div class="sub">Questions asked again soon after, and requests for photos or updates on visit days</div></div></div><div id="ctFlags"></div></div>
     <div class="card" style="margin-top:14px"><div class="card-head"><div><h2>Contact Log</h2><div class="sub">↘ from the family · ↗ from you · reply time in brackets · tap and hold a row to edit</div></div></div><div class="tbl-wrap" id="ctLog"></div></div>
   </section>
+  <section class="view" id="v-story" data-noi18n><div id="storyRoot"></div></section>
   <section class="view" id="v-family" data-mod="familyTree" data-noi18n><div id="famRoot"></div></section>
   <section class="view" id="v-awards" data-noi18n><div id="awardsRoot"></div></section>
   <section class="view" id="v-data">
@@ -1791,7 +1831,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '2.9.6';
+const APP_VERSION = '2.9.7';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -1801,6 +1841,17 @@ const REQUIRED_SCRIPT = '1.13';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.9.7', date:'2026-11-30',
+    en:['📖 The story so far: a new section that reads your day summaries as a book. A cover and contents, one chapter per week, every day starting on a new page, and long summaries flowing onto the next. Turn pages with the arrows, a swipe, or ← → on a computer (two facing pages there). Jump to a chapter from the menu or the contents, or open a day from its summary bar (📖 In the story). Shows in French when the Sheet has the French version.',
+        'Search now looks in the day summaries too: a day appears when only its summary mentions the word, with “… is in the summary” on its summary bar.',
+        'Tags now show in the app’s language: every tag from the Daily Log schema (soothing, reactions, play, diapers, health, handover, milestones, check-in answers like “smiles: often”) plus common foods has a French name, and other tags go through the same translation as notes. Medication names stay as written. Hover a tag to see the original.',
+        'Search finds entries in both languages: “sieste” finds an English note about a nap once it’s translated, and tags match by either name.',
+        '“Translate all past notes” in Settings now covers tags too.'],
+    fr:['📖 L’histoire jusqu’ici : une nouvelle section qui se lit comme un livre à partir de vos résumés de journée. Une couverture et une table des matières, un chapitre par semaine, chaque journée commence sur une nouvelle page, et les longs résumés se poursuivent à la page suivante. Tournez les pages avec les flèches, un balayage ou ← → sur ordinateur (deux pages face à face). Allez à un chapitre par le menu ou la table des matières, ou ouvrez une journée depuis sa barre de résumé (📖 Dans l’histoire). En français quand la feuille a la version française.',
+        'La recherche regarde aussi dans les résumés de journée : une journée apparaît quand seul son résumé contient le mot, avec « … est dans le résumé » sur sa barre de résumé.',
+        'Les étiquettes s’affichent maintenant dans la langue de l’app : chaque étiquette du schéma du journal (apaisement, réactions, jeu, couches, santé, passation, étapes, réponses des bilans comme « sourires : souvent ») et les aliments courants ont un nom français, et les autres passent par la même traduction que les notes. Les noms de médicaments restent tels quels. Survolez une étiquette pour voir l’original.',
+        'La recherche trouve les entrées dans les deux langues : « sieste » trouve une note anglaise sur une sieste une fois traduite, et les étiquettes correspondent par l’un ou l’autre nom.',
+        '« Traduire toutes les anciennes notes » dans les Paramètres couvre aussi les étiquettes.'] },
   { v:'2.9.6', date:'2026-11-30',
     en:['Today’s routine score is back in the top bar on phones (“Today 91 so far”), next to the other status pills. Tap it for what’s helping and what isn’t.'],
     fr:['Le score de routine du jour est de retour dans la barre du haut sur téléphone (« Aujourd’hui 91 jusqu’ici »), à côté des autres pastilles. Touchez-le pour voir ce qui aide et ce qui nuit.'] },
@@ -4786,7 +4837,7 @@ const saveFilter = () => lsSet(LS_FILTER, F);
 /** Categories hidden by the filter bar. The Today section ignores them (it has no filter bar), so it always shows everything. */
 let IGNORE_FILTER = false;
 const hiddenSet = () => new Set(IGNORE_FILTER ? [] : F.hidden);
-const qMatch = e => { if (!F.q) return true; const q = F.q.toLowerCase(); return (e.notes || '').toLowerCase().includes(q) || e.tags.some(t => t.includes(q)); };
+const qMatch = e => { if (!F.q) return true; return qMatchAny(e, F.q.toLowerCase()); };   // 2.9.7: both languages (notes, their translations, tags and their names)
 function dataSpan(){ const ks = [...DAYS.keys()]; return ks.length ? [Math.min(...ks), Math.max(...ks)] : [todayIdx(), todayIdx()]; }
 function ensureCustomRange(){ const [a,b] = dataSpan(); if (F.from == null) F.from = a; if (F.to == null) F.to = b; }
 /** Resolve the date-range preset. "Last N days" is anchored on the most recent day in the data. */
@@ -4810,7 +4861,7 @@ function visibleDays(bounds){
   for (const [D, m] of [...DAYS].sort((x,y) => x[0]-y[0])) {
     if (D < a || D > b) continue;
     if (F.dayType !== 'all' && DAYTYPE_TEST[F.dayType] && !DAYTYPE_TEST[F.dayType](m)) continue;
-    if (F.q && !m.evs.some(qMatch)) continue;
+    if (F.q && !m.evs.some(qMatch) && !(dsOn() && sumMatch(D, F.q.toLowerCase()))) continue;   // 2.9.7: a day whose summary mentions it counts
     out.push(m);
   }
   return out;
@@ -4897,6 +4948,7 @@ function renderView(){
   else if (VIEW === 'awards') renderAwards();
   else if (VIEW === 'insights') renderInsights();
   else if (VIEW === 'family') renderFamily();
+  else if (VIEW === 'story') renderStory();
   else renderData();
   if (drawerDay != null) renderDrawer();
 }
@@ -5040,7 +5092,7 @@ function budgetHTML(S0){
   const lastMilk = DATA.events.filter(e => (e.milk != null || e.k === 'milk') && e.st != null && e.s <= nowA).pop();
   const poops = DATA.events.filter(e => e.k === 'diaper' && /poop|dirty|bm|stool/i.test(e.cat) && e.s <= nowA);
   const bits = [];
-  if (lastMilk) bits.push(`${cat(lastMilk.cat).icon} ${L('last feed', 'dernier boire il y a')} ${fmtDur(nowA - lastMilk.s)}${L(' ago', '')} (${lastMilk.milk != null ? fmtOz(lastMilk.milk) : [lastMilk.tags.join(', '), lastMilk.t != null ? fmtDur(lastMilk.dur) : ''].filter(Boolean).join(' · ') || esc(lastMilk.cat)})`);
+  if (lastMilk) bits.push(`${cat(lastMilk.cat).icon} ${L('last feed', 'dernier boire il y a')} ${fmtDur(nowA - lastMilk.s)}${L(' ago', '')} (${lastMilk.milk != null ? fmtOz(lastMilk.milk) : [tagsL(lastMilk.tags).join(', '), lastMilk.t != null ? fmtDur(lastMilk.dur) : ''].filter(Boolean).join(' · ') || esc(lastMilk.cat)})`);
   if (mod('diapers') && (m.wet || m.poop || +t.wetMin || +t.dirtyMin)) out.splice(1, 0, `<div class="bpill"><div class="row"><span class="k">🧷 ${L('Diapers today', 'Couches aujourd’hui')}</span><span class="v">${m.wet || 0} ${L('wet', 'mouillées')}${+t.wetMin ? ' / ' + t.wetMin + '+' : ''} · ${m.poop || 0} ${L('dirty', 'souillées')}${+t.dirtyMin ? ' / ' + t.dirtyMin + '+' : ''}</span></div></div>`);
   const lastDiaper = mod('diapers') ? DATA.events.filter(e => e.k === 'diaper' && e.st != null && e.s <= nowA).pop() : null;
   if (lastDiaper) bits.push(`${cat(lastDiaper.cat).icon} ${L('last diaper', 'dernière couche il y a')} ${fmtDur(nowA - lastDiaper.s)}${L(' ago', '')}`);
@@ -5314,7 +5366,7 @@ function evLi(e, D, cont, hitId){
     const asl = isSleep(e) && e.so > e.s && !cont ? (e.settleHow === 'assumed' ? L(` asleep · ~${fmtTime((e.so - e.d * DAY) % DAY)}`, ` de sommeil · ~${fmtTime((e.so - e.d * DAY) % DAY)}`) : L(` asleep · ${fmtTime((e.so - e.d * DAY) % DAY)} (${fmtDur(e.so - e.s)} to settle)`, ` de sommeil · ${fmtTime((e.so - e.d * DAY) % DAY)} (${fmtDur(e.so - e.s)} pour s’endormir)`)) : '';
     const bits = [e.t != null ? fmtDur(cont ? e.t - D*DAY : e.dur) + (e.ongoing ? ' so far' : '') + (e.t != null ? asl : '') : e.allDay ? '' : 'instant', e.milk != null ? fmtOz(e.milk) : '', e.water != null ? fmtMl(e.water) : '',
       cont ? L(`continued from ${fmtTime(e.st)} the night before`, `suite de ${fmtTime(e.st)} la veille`) : e.cross && !e.ongoing ? L('continues past midnight', 'se poursuit après minuit') : '', e.local ? L('not in Sheet yet', 'pas encore dans la feuille') : ''].filter(Boolean).join(' · ');
-    return `<li class="${e.id === hitId ? 'hit' : ''}" data-ev="${e.id}"><div class="tm">${tm}${e.raw?.by ? `<span class="by">${esc(e.raw.by)}</span>` : ''}</div><div><div class="c"><i style="background:${col}"></i>${cat(e.cat).icon} ${esc(e.cat)} ${ocPill(e.outcome)}${e.editedAt ? ` <span class="faint" title="Edited At">✎ ${L('edited', 'modifié')}</span>` : ''}${viewOnly() || DATA.source === 'demo' ? '' : `<button class="evedit" data-edit="${e.id}" title="${L('Edit or delete', 'Modifier ou supprimer')}" aria-label="${L('Edit', 'Modifier')}">✏️</button>`}</div><div class="x">${bits}</div>${(v => v ? `<div class="x vsplan ${v.bad ? 'bad' : ''}">🎯 ${esc(v.txt)}</div>` : '')(mod('schedule') && !cont ? sleepVsPlan(e) : null)}${e.tags.length ? `<div class="x">${e.tags.map(t => `<span class="tagchip">${esc(t)}</span>`).join(' ')}</div>` : ''}${e.notes ? `<div class="x" style="color:var(--text);margin-top:2px">${noteHTML(e.notes)}</div>` : ''}${e.priv && !viewOnly() ? `<div class="x privnote" title="${esc(L('Private: only for the family', 'Privé : pour la famille seulement'))}">🔒 ${esc(e.priv)}</div>` : ''}${Object.entries(e.extra||{}).map(([k,v]) => `<div class="x">${esc(k)}: ${esc(v)}</div>`).join('')}</div></li>`;
+    return `<li class="${e.id === hitId ? 'hit' : ''}" data-ev="${e.id}"><div class="tm">${tm}${e.raw?.by ? `<span class="by">${esc(e.raw.by)}</span>` : ''}</div><div><div class="c"><i style="background:${col}"></i>${cat(e.cat).icon} ${esc(e.cat)} ${ocPill(e.outcome)}${e.editedAt ? ` <span class="faint" title="Edited At">✎ ${L('edited', 'modifié')}</span>` : ''}${viewOnly() || DATA.source === 'demo' ? '' : `<button class="evedit" data-edit="${e.id}" title="${L('Edit or delete', 'Modifier ou supprimer')}" aria-label="${L('Edit', 'Modifier')}">✏️</button>`}</div><div class="x">${bits}</div>${(v => v ? `<div class="x vsplan ${v.bad ? 'bad' : ''}">🎯 ${esc(v.txt)}</div>` : '')(mod('schedule') && !cont ? sleepVsPlan(e) : null)}${e.tags.length ? `<div class="x">${e.tags.map(t => `<span class="tagchip" title="${esc(t)}">${esc(tagL(t))}</span>`).join(' ')}</div>` : ''}${e.notes ? `<div class="x" style="color:var(--text);margin-top:2px">${noteHTML(e.notes)}</div>` : ''}${e.priv && !viewOnly() ? `<div class="x privnote" title="${esc(L('Private: only for the family', 'Privé : pour la famille seulement'))}">🔒 ${esc(e.priv)}</div>` : ''}${Object.entries(e.extra||{}).map(([k,v]) => `<div class="x">${esc(k)}: ${esc(v)}</div>`).join('')}</div></li>`;
   }
 /** Today's plan: the template for today as a list (time · what · notes), with what actually happened next to past items. */
 function planActual(it, m, used){
@@ -5793,7 +5845,7 @@ function renderHealth(){
   const ms = msEvents(days).sort((a,b) => b.s - a.s);
   const tags = [...new Set(ms.flatMap(e => e.tags))].sort();
   if (UI.msTag && !tags.includes(UI.msTag)) UI.msTag = '';
-  $('#msTags').innerHTML = tags.length ? [`<span class="chip ${UI.msTag ? 'off' : ''}" data-mstag="">All</span>`, ...tags.map(t => `<span class="chip ${UI.msTag === t ? '' : 'off'}" data-mstag="${esc(t)}">${esc(t)}</span>`)].join('') : '';
+  $('#msTags').innerHTML = tags.length ? [`<span class="chip ${UI.msTag ? 'off' : ''}" data-mstag="">All</span>`, ...tags.map(t => `<span class="chip ${UI.msTag === t ? '' : 'off'}" data-mstag="${esc(t)}">${esc(tagL(t))}</span>`)].join('') : '';
   const msShown = ms.filter(e => !UI.msTag || e.tags.includes(UI.msTag));
   $('#msFeed').innerHTML = msShown.length ? msShown.map(feedLi).join('') : `<div class="empty"><b>No milestones in range</b>Log them with Category “Milestone” (Start Time can be blank) or via ＋ Quick Log.</div>`;
   // Health / appointments / incidents
@@ -5831,7 +5883,7 @@ function renderHealth(){
 }
 function milestonesText(){
   const ms = msEvents(visibleDays()).filter(e => !UI.msTag || e.tags.includes(UI.msTag)).sort((a,b) => a.s - b.s);
-  return `${S.title || 'Baby'} — Milestones\n` + ms.map(e => `• ${fmtDay(e.d, { month:'short', day:'numeric', year:'numeric' })} — ${e.notes || e.cat}${e.tags.length ? ' (' + e.tags.join(', ') + ')' : ''}`).join('\n');
+  return `${S.title || 'Baby'} — Milestones\n` + ms.map(e => `• ${fmtDay(e.d, { month:'short', day:'numeric', year:'numeric' })} — ${e.notes || e.cat}${e.tags.length ? ' (' + tagsL(e.tags).join(', ') + ')' : ''}`).join('\n');
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
@@ -6259,7 +6311,7 @@ function keepBothDouble(i){
   toast(L('Kept as two entries', 'Gardées comme deux entrées'));
 }
 const dblSide = e => `<div class="dupside"><b>${e.st != null ? fmtTime(e.st) : ''}${e.t != null ? '–' + fmtTime(e.t % DAY) : ''}</b>${byOf(e) ? ` · ${esc(byOf(e))}` : ''}${e.local ? ` <span class="pill">${L('this device', 'cet appareil')}</span>` : ''}
-  <div>${e.notes ? esc(e.notes) : `<span class="faint">${L('no notes', 'sans notes')}</span>`}</div>${e.tags.length ? `<div class="faint">${e.tags.map(esc).join(', ')}</div>` : ''}${e.outcome ? `<div class="faint">${esc(e.outcome)}</div>` : ''}</div>`;
+  <div>${e.notes ? esc(e.notes) : `<span class="faint">${L('no notes', 'sans notes')}</span>`}</div>${e.tags.length ? `<div class="faint">${e.tags.map(t => esc(tagL(t))).join(', ')}</div>` : ''}${e.outcome ? `<div class="faint">${esc(e.outcome)}</div>` : ''}</div>`;
 function doublePairHTML(p, i){
   const ro = viewOnly();
   return `<div class="duppair">${dblSide(p[1])}${dblSide(p[0])}${ro ? '' : `<div class="row wrap"><button class="btn sm primary" data-dblmerge="${i}">🔀 ${L('Merge into one', 'Fusionner')}</button><button class="btn sm ghost" data-dblkeep="${i}">${L('Keep both', 'Garder les deux')}</button></div>`}</div>`;
@@ -7575,7 +7627,8 @@ const trWant = (t, to) => t && t.length <= 2000 && /[a-zà-ÿ]{3}/i.test(t) && !
 async function ensureTranslations({ events = null, max = 120, texts = null } = {}){
   if (!trCan() || TR_BUSY || navigator.onLine === false) return 0;
   const to = trTo(), since = todayIdx() - 120;
-  const want = texts || [...new Set((events || DATA.events.filter(e => e.d >= since)).slice().sort((a, b) => b.s - a.s).map(e => String(e.notes || '').trim()))];
+  const evs = (events || DATA.events.filter(e => e.d >= since)).slice().sort((a, b) => b.s - a.s);
+  const want = texts || [...new Set([...evs.map(e => String(e.notes || '').trim()), ...tagTexts(evs, to)])];   // 2.9.7: tags outside the vocabulary too
   const list = want.filter(t => trWant(t, to)).slice(0, max); if (!list.length) return 0;
   TR_BUSY = true; let got = 0;
   try {
@@ -7590,7 +7643,7 @@ async function ensureTranslations({ events = null, max = 120, texts = null } = {
     Google's daily limit; tapping again the next day carries on (each note is translated once, kept in the Sheet). */
 let TR_BACK = null;   // { done, total } while running
 const trBackLeft = () => { const all = [...new Set(DATA.events.map(e => String(e.notes || '').trim()).filter(Boolean))];
-  return ['fr', 'en'].flatMap(to => all.filter(t => trWant(t, to)).map(t => [to, t])); };
+  return ['fr', 'en'].flatMap(to => [...new Set([...all, ...tagTexts(DATA.events, to)])].filter(t => trWant(t, to)).map(t => [to, t])); };   // 2.9.7: + tags
 async function trBackfill(){
   if (!trCan() || TR_BUSY || TR_BACK) return;
   const left = trBackLeft(); if (!left.length) { toast(L('All notes are already translated', 'Toutes les notes sont déjà traduites')); return; }
@@ -7611,7 +7664,7 @@ function trBackHTML(){
   if (!trCan()) return '';
   const n = TR_BACK ? TR_BACK.total - TR_BACK.done : trBackLeft().length;
   return `<div id="trBack" style="margin:6px 0 4px">${TR_BACK ? `<span class="pill">🌐 ${L(`Translating… ${TR_BACK.done} of ${TR_BACK.total}`, `Traduction… ${TR_BACK.done} sur ${TR_BACK.total}`)}</span>`
-    : n ? `<button type="button" class="btn sm" data-act="trBack">🌐 ${L(`Translate all past notes (${n})`, `Traduire toutes les anciennes notes (${n})`)}</button> <span class="faint">${L('Notes from before translation was on, both ways. Can take a few minutes; you can keep using the app.', 'Les notes d’avant l’activation de la traduction, dans les deux sens. Peut prendre quelques minutes; l’app reste utilisable.')}</span>`
+    : n ? `<button type="button" class="btn sm" data-act="trBack">🌐 ${L(`Translate all past notes and tags (${n})`, `Traduire toutes les anciennes notes et étiquettes (${n})`)}</button> <span class="faint">${L('Notes from before translation was on, both ways. Can take a few minutes; you can keep using the app.', 'Les notes d’avant l’activation de la traduction, dans les deux sens. Peut prendre quelques minutes; l’app reste utilisable.')}</span>`
     : `<span class="faint">✓ ${L('Every note has a translation.', 'Toutes les notes ont une traduction.')}</span>`}</div>`;
 }
 function trBackPaint(){ const b = $('#trBack'); if (b) b.outerHTML = trBackHTML(); }
@@ -7635,6 +7688,98 @@ function trNoteStatus(){
     : TR_FAIL ? L(`Last try failed: ${esc(TR_FAIL)}`, `Dernier essai échoué : ${esc(TR_FAIL)}`)
     : L(`${n} note${n === 1 ? '' : 's'} translated into English so far.`, `${n} note${n > 1 ? 's' : ''} traduite${n > 1 ? 's' : ''} en français jusqu’ici.`);
   return `${base}<br><b>${st}</b>`;
+}
+/* ───────────── Tags in the app's language (2.9.7) ─────────────
+   Tags are stored in English, lowercase, as the Daily Log schema asks. In French they show with these names; tags
+   outside the schema (foods, health words, anything typed) go through the same translation pass as notes and are
+   kept in the Sheet's Translations tab. Medication names are never translated. Search matches both languages. */
+const TAG_FR = {
+  // breastfeed, milk
+  left: 'gauche', right: 'droite', formula: 'préparation', breastmilk: 'lait maternel', 'new-food': 'nouvel aliment',
+  // reactions
+  clingy: 'collant·e', upset: 'contrarié·e', 'upset-at-handover': 'contrarié·e à la passation', tantrum: 'crise', crying: 'pleurs',
+  inconsolable: 'inconsolable', regression: 'régression', 'night-terror': 'terreur nocturne', aggressive: 'agressif·ve', hitting: 'frappe',
+  biting: 'morsure', withdrawn: 'renfermé·e', 'not-eating': 'ne mange pas', fussy: 'grognon·ne', screaming: 'cris',
+  'separation-anxiety': 'angoisse de séparation', happy: 'joyeux·se', settled: 'apaisé·e', calm: 'calme', playful: 'enjoué·e',
+  content: 'content·e', smiling: 'souriant·e', engaged: 'attentif·ve', affectionate: 'affectueux·se',
+  // handover
+  'drop-off': 'dépôt', 'pick-up': 'récupération', agency: 'agence', parent: 'parent', caregiver: 'famille d’accueil', 'on-time': 'à l’heure', late: 'en retard',
+  // milestones
+  motor: 'motricité', speech: 'langage', feeding: 'alimentation', social: 'social',
+  // diapers
+  'light pee': 'peu de pipi', 'medium pee': 'pipi moyen', 'heavy pee': 'beaucoup de pipi', hard: 'dur', formed: 'moulé', loose: 'mou', watery: 'liquide',
+  // health
+  'head-bump': 'bosse à la tête', rash: 'éruption', mild: 'léger', ear: 'oreille', teething: 'poussée dentaire', fever: 'fièvre', cough: 'toux',
+  cold: 'rhume', congestion: 'congestion', vomit: 'vomissement', vomiting: 'vomissements', diarrhea: 'diarrhée', bruise: 'ecchymose', scratch: 'égratignure',
+  fall: 'chute', bump: 'bosse', allergy: 'allergie', eczema: 'eczéma', 'runny-nose': 'nez qui coule',
+  // soothing
+  'on-own': 'seul·e', rocking: 'bercer', holding: 'dans les bras', walking: 'marcher', lullaby: 'berceuse', humming: 'fredonner', shushing: 'chut',
+  'white-noise': 'bruit blanc', story: 'histoire', patting: 'tapoter', 'back-rub': 'frotter le dos', pacifier: 'suce', milk: 'lait', lovey: 'doudou',
+  stroller: 'poussette', contact: 'peau à peau',
+  // play
+  books: 'livres', blocks: 'blocs', stacking: 'empiler', puzzle: 'casse-tête', balls: 'ballons', music: 'musique', 'toys-with-sounds': 'jouets sonores',
+  peekaboo: 'coucou', pretend: 'faire semblant', sensory: 'sensoriel', mirror: 'miroir', cars: 'autos', outdoors: 'dehors', water: 'eau',
+  'crawling-climbing': 'ramper-grimper', alone: 'seul·e', 'with-an-adult': 'avec un adulte', 'with-other-kids': 'avec d’autres enfants',
+  short: 'courte', medium: 'moyenne', long: 'longue',
+  // family contact
+  text: 'texto', phone: 'téléphone', call: 'appel', email: 'courriel', video: 'vidéo', 'in-person': 'en personne', 'from-family': 'de la famille',
+  'to-family': 'vers la famille', mom: 'mère', dad: 'père', grandparent: 'grand-parent', relative: 'proche', food: 'nourriture', sleep: 'sommeil',
+  nap: 'sieste', teeth: 'dents', health: 'santé', meds: 'médicaments', diaper: 'couche', milestone: 'étape', 'photo-request': 'demande de photo',
+  'video-request': 'demande de vidéo', update: 'nouvelles', schedule: 'horaire', visit: 'visite', clothing: 'vêtements', gift: 'cadeau', other: 'autre',
+  basic: 'simple', 'in-depth': 'approfondie', 'follow-up': 'suivi', answered: 'répondu', 'photo-sent': 'photo envoyée', 'video-sent': 'vidéo envoyée',
+  'no-reply-needed': 'aucune réponse requise', 'referred-to-worker': 'référé à l’intervenant·e', declined: 'refusé',
+  // check-in keys and values
+  vocal: 'vocalise', sounds: 'sons', when: 'quand', understands: 'comprend', progress: 'progrès', smiles: 'sourires', 'smile-when': 'sourit quand',
+  seeks: 'recherche', reaches: 'tend les bras', soothed: 'apaisé·e', others: 'autres', hunger: 'faim', full: 'rassasié·e', amount: 'quantité', self: 'seul·e',
+  attention: 'attention', flits: 'papillonne', interests: 'intérêts', with: 'avec', naps: 'siestes', 'falls-asleep': 's’endort', wakings: 'réveils',
+  comfort: 'réconfort', asked: 'demandé', respectful: 'respectueux', agreement: 'entente', issue: 'enjeu',
+  'not-much': 'peu', some: 'un peu', 'a-lot': 'beaucoup', coos: 'roucoule', babbles: 'babille', syllables: 'syllabes', words: 'mots', imitates: 'imite',
+  laughs: 'rit', play: 'jeu', meals: 'repas', bath: 'bain', 'diaper-change': 'changement de couche', 'when-upset': 'contrarié·e', 'on-waking': 'au réveil',
+  'not-yet': 'pas encore', sometimes: 'parfois', often: 'souvent', rarely: 'rarement', yes: 'oui', no: 'non', faces: 'visages', songs: 'chansons',
+  reunion: 'retrouvailles', 'not-really': 'pas vraiment', partly: 'en partie', 'at-ease': 'à l’aise', wary: 'méfiant·e', fussing: 's’agite',
+  'reaching-for-food': 'tend la main vers la nourriture', 'mouth-open': 'bouche ouverte', 'lip-smacking': 'claque des lèvres', signing: 'signes',
+  'at-the-high-chair': 'à la chaise haute', 'turns-away': 'se détourne', 'pushes-away': 'repousse', 'slows-down': 'ralentit', 'plays-with-food': 'joue avec la nourriture',
+  'closes-mouth': 'ferme la bouche', 'throws-food': 'lance la nourriture', 'less-than-usual': 'moins que d’habitude', usual: 'comme d’habitude',
+  'more-than-usual': 'plus que d’habitude', trying: 'essaie', 'under-1-min': 'moins de 1 min', '1-5-min': '1 à 5 min', '5-plus-min': 'plus de 5 min',
+  easy: 'facile', rough: 'difficile', 'on-her-own': 'seule', rocked: 'bercée', held: 'dans les bras', fed: 'nourrie', patted: 'tapotée',
+  'in-stroller': 'en poussette', 'in-car': 'en auto', '3-plus': '3 et plus', none: 'aucun', mostly: 'surtout', 'not-applicable': 's.o.',
+  'too-often': 'trop souvent', 'asked-for-photos': 'a demandé des photos', 'outside-agreed-times': 'hors des heures convenues', tone: 'ton',
+  // common foods
+  eggs: 'œufs', toast: 'rôtie', banana: 'banane', apple: 'pomme', applesauce: 'compote de pommes', pear: 'poire', avocado: 'avocat', yogurt: 'yogourt',
+  cheese: 'fromage', bread: 'pain', rice: 'riz', pasta: 'pâtes', oatmeal: 'gruau', cereal: 'céréales', chicken: 'poulet', beef: 'bœuf', pork: 'porc',
+  fish: 'poisson', salmon: 'saumon', tofu: 'tofu', beans: 'haricots', peas: 'pois', carrots: 'carottes', carrot: 'carotte', broccoli: 'brocoli',
+  'sweet-potato': 'patate douce', potato: 'pomme de terre', squash: 'courge', strawberries: 'fraises', blueberries: 'bleuets', berries: 'petits fruits',
+  mango: 'mangue', peach: 'pêche', watermelon: 'melon d’eau', cucumber: 'concombre', tomato: 'tomate', pancakes: 'crêpes', waffles: 'gaufres',
+  muffin: 'muffin', crackers: 'craquelins', puffs: 'bouchées soufflées', soup: 'soupe', 'peanut-butter': 'beurre d’arachide', juice: 'jus',
+};
+const TAG_EN = Object.fromEntries(Object.entries(TAG_FR).map(([k, v]) => [v.toLowerCase(), k]));
+const tagWords = t => String(t).replace(/[-_]+/g, ' ').trim();
+/** Is this a medication name (never translated)? */
+const tagIsMed = t => (S.meds || []).some(m => String(m.name || '').toLowerCase().replace(/\s+/g, '-') === t) || DATA.events.some(e => e.k === 'meds' && e.tags.includes(t));
+/** One tag in the app's language. */
+function tagL(t){
+  t = String(t || ''); if (!t) return t;
+  const kv = t.match(/^([^=]+)=(.+)$/);
+  if (kv) return `${tagL(kv[1])}: ${kv[2].split('+').map(tagL).join(', ')}`;
+  if (FRL()) { if (TAG_FR[t]) return TAG_FR[t]; if (tagIsMed(t)) return t; const x = TR.get(trKey('fr', tagWords(t))); return x && x.trim() ? x.trim().toLowerCase() : tagWords(t); }
+  if (TAG_EN[t]) return tagWords(TAG_EN[t]);
+  const x = trOn() ? TR.get(trKey('en', tagWords(t))) : ''; return x && x.trim() ? x.trim().toLowerCase() : tagWords(t);
+}
+const tagsL = tags => tags.map(tagL);
+/** Tags still needing a translation into `to` (outside the vocabulary, not medication names). */
+function tagTexts(events, to){
+  const out = new Set();
+  events.forEach(e => { if (e.k === 'meds') return; e.tags.forEach(t => { if (/=/.test(t) || (to === 'fr' ? TAG_FR[t] : TAG_EN[t])) return;
+    const w = tagWords(t); if (w.length < 3 || tagIsMed(t)) return;
+    if (to === 'en' && !(langOf(w) === 'fr' || TAG_EN[w.toLowerCase()])) return;   // tags are English unless clearly French
+    if (to === 'en' && TAG_EN[w.toLowerCase()]) return; out.add(w); }); });
+  return [...out];
+}
+/** Search: does the event match in either language (original or translated note, tag or its name)? */
+function qMatchAny(e, q){
+  if ((e.notes || '').toLowerCase().includes(q)) return true;
+  if (e.notes && trOn()) for (const to of ['fr', 'en']) { const x = TR.get(trKey(to, String(e.notes).trim())); if (x && x.toLowerCase().includes(q)) return true; }
+  return e.tags.some(t => t.includes(q) || tagWords(t).includes(q) || (TAG_FR[t] || '').toLowerCase().includes(q) || (TR.get(trKey('fr', tagWords(t))) || '').toLowerCase().includes(q) || (TR.get(trKey('en', tagWords(t))) || '').toLowerCase().includes(q));
 }
 /* ════════════════════════════════════════════════════════════════════════════
    19. REPORT BUILDER — fortnightly social-worker reports, "all visits to date" summary, saved copies
@@ -7699,7 +7844,7 @@ function renderReport(){
   const days = R.days; if (!days.length) { $('#repBody').innerHTML = L('<p>No data in this range.</p>', '<p>Aucune donnée dans cette période.</p>'); return; }
   const ds = days.filter(d => !d.isToday), t = T(), k = sleepSummary(ds);
   const evs = DATA.events.filter(e => days.some(d => d.D === e.d));
-  const note = e => O.includeNotes ? esc(e.notes ? noteTxt(e.notes) : catL(e.cat)) : esc(catL(e.cat) + (e.tags.length ? ' — ' + e.tags.join(', ') : ''));
+  const note = e => O.includeNotes ? esc(e.notes ? noteTxt(e.notes) : catL(e.cat)) : esc(catL(e.cat) + (e.tags.length ? ' — ' + tagsL(e.tags).join(', ') : ''));
   const li = e => `<li><b>${fmtDay(e.d, { month:'short', day:'numeric' })}${e.st != null ? ' ' + fmtTime(e.st) : ''}</b> — ${note(e)}${e.outcome ? ` <span class="${e.outcome === 'Follow-up Needed' ? 'flag' : ''}">[${esc(ocL(e.outcome))}]</span>` : ''}${O.includeNotes && e.tags.length ? ' <span class="sub">(' + esc(e.tags.join(', ')) + ')</span>' : ''}</li>`;
   const kg = (label, v) => `<div><span class="sub">${label}</span><b>${v}</b></div>`;
   const sec = (title, body) => `<h2>${title}</h2>${body}`;
@@ -8075,7 +8220,7 @@ function renderDoctorReport(R){
   const m = docMood(days), mp = P ? docMood(P) : null;
   if (m.beh || m.emo) {
     const lines = [
-      m.tags.length ? `<b>${L('Behaviour', 'Comportement')}${CO()}</b> ${m.tags.slice(0, 8).map(([t, c]) => `${esc(t)} ×${c}`).join(' · ')}` : m.beh ? `<b>${L('Behaviour', 'Comportement')}${CO()}</b> ${L(`${m.beh} entries`, `${m.beh} entrées`)}` : '',
+      m.tags.length ? `<b>${L('Behaviour', 'Comportement')}${CO()}</b> ${m.tags.slice(0, 8).map(([t, c]) => `${esc(tagL(t))} ×${c}`).join(' · ')}` : m.beh ? `<b>${L('Behaviour', 'Comportement')}${CO()}</b> ${L(`${m.beh} entries`, `${m.beh} entrées`)}` : '',
       m.emo ? `<b>${L('Emotional check-ins', 'Bilans affectifs')}${CO()}</b> ${L(`good ${m.pos} · mixed ${m.mix} · hard ${m.hard}`, `bonne ${m.pos} · mitigée ${m.mix} · difficile ${m.hard}`)}${mp?.emo ? ` <span class="sub">(${L(`before: good ${mp.pos} · mixed ${mp.mix} · hard ${mp.hard}`, `avant : bonne ${mp.pos} · mitigée ${mp.mix} · difficile ${mp.hard}`)})</span>` : ''}` : '',
     ].filter(Boolean);
     const hardShare = m.emo ? m.hard / m.emo : null, hardPrev = mp?.emo ? mp.hard / mp.emo : null;
@@ -9769,6 +9914,7 @@ const NAV = () => [
   { v:'today',     ic:'📅', g:'daily',     n:L('Today', 'Aujourd’hui') },
   { v:'timeline',  ic:'🗓️', g:'daily',     n:L('Timeline', 'Chronologie') },
   { v:'checkins',  ic:'📝', g:'daily',     n:L('Check-ins', 'Bilans'), mod:'checkins' },
+  ...(storyOn() ? [{ v:'story', ic:'📖', g:'daily', n:L('The story so far', 'L’histoire jusqu’ici') }] : []),   // 2.9.7: the day summaries as a book
   { v:'insights',  ic:'💡', g:'analysis',  n:L('Insights', 'Aperçus') },   // V7 hub
   { v:'patterns',  ic:'📊', g:'analysis',  n: mod('visits') ? L('Routine & Visits', 'Routine et visites') : L('Routine', 'Routine') },
   { v:'sleep',     ic:'😴', g:'analysis',  n:L('Sleep', 'Sommeil') },
@@ -11310,7 +11456,7 @@ function dsFromServer(list){
   list.forEach(r => { idx[r.date] = { words: r.words, at: r.at, fr: r.fr }; const t = DS.txt[r.date]; if (t && (t.at || 0) < (r.at || 0)) delete DS.txt[r.date]; });
   Object.keys(DS.txt).forEach(k => { if (!idx[k] && DS.txt[k].at) delete DS.txt[k]; });   // deleted on another phone
   DS.idx = idx; dsSaveLocal();
-  setTimeout(dsSendLocal, 0);   // anything saved only on this device goes to the Sheet now that it can
+  setTimeout(dsSendLocal, 0); if (F.q) setTimeout(sumLoadAll, 0);   // anything saved only on this device goes to the Sheet now that it can
 }
 /** Summaries kept only on this device (saved before the Sheet had the v1.13 script, or offline) are sent to the Sheet
     once it can take them. A day the Sheet already has (e.g. from another phone) keeps the Sheet's version. */
@@ -11591,6 +11737,7 @@ document.addEventListener('click', async e => {
   const b = e.target.closest?.('[data-ds]'), open = e.target.closest?.('[data-dsopen]'), cp = e.target.closest?.('[data-dscopy]');
   if (open) { e.stopPropagation(); return openDaySum(+open.dataset.dsopen, open.dataset.dsmode || 'view'); }
   if (cp) { e.stopPropagation(); return copyDaySum(+cp.dataset.dscopy); }
+  const st = e.target.closest?.('[data-dsstory]'); if (st) { e.stopPropagation(); closeDrawer?.(); return openStoryAt(+st.dataset.dsstory); }
   if (!b || !DSV) return;
   const a = b.dataset.ds;
   if (a === 'edit') { DSV.mode = 'edit'; DSV.draft = null; dsRender(); setTimeout(() => $('#dsText')?.focus(), 200); }
@@ -11613,12 +11760,148 @@ document.addEventListener('change', e => { const c = e.target.closest?.('[data-d
 document.addEventListener('input', e => { if (e.target.id === 'dsText') { DSV && (DSV.draft = e.target.value); dsCheckHeader(); } });
 
 /* ── where it shows: the day view and the day panel get a 📝 / 📋 row; days with a summary can be reached even before the first log (dvFirstDay) ── */
-const dsBar = D => dsOn() ? `<div class="dsbar" data-noswipe>${dsHas(D)
+const dsBar = D => dsOn() ? `<div class="dsbar${F.q && sumMatch(D, F.q.toLowerCase()) ? ' hit' : ''}" data-noswipe>${F.q && sumMatch(D, F.q.toLowerCase()) ? `<span class="pill dsmatch">🔎 ${L(`“${esc(F.q)}” is in the summary`, `« ${esc(F.q)} » est dans le résumé`)}</span>` : ''}${dsHas(D)
     ? `<button type="button" class="btn sm dshas" data-dsopen="${D}">📝 ${L('Day summary', 'Résumé du jour')}${DS.idx[isoOf(D)]?.words ? ` · ${DS.idx[isoOf(D)].words} ${L('words', 'mots')}` : ''}</button>`
     : `<button type="button" class="btn sm ghost" data-dsopen="${D}" data-dsmode="edit">＋ 📝 ${L('Add a day summary', 'Ajouter un résumé du jour')}</button>`}
-  <button type="button" class="btn sm ghost" data-dscopy="${D}" title="${esc(L('The day’s entries, score and summary as one text for an AI assistant', 'Les entrées, le score et le résumé du jour en un texte pour un assistant IA'))}">📋 ${L('Copy for AI', 'Copier pour l’IA')}</button></div>` : '';
+  <button type="button" class="btn sm ghost" data-dscopy="${D}" title="${esc(L('The day’s entries, score and summary as one text for an AI assistant', 'Les entrées, le score et le résumé du jour en un texte pour un assistant IA'))}">📋 ${L('Copy for AI', 'Copier pour l’IA')}</button>${dsHas(D) ? `<button type="button" class="btn sm ghost" data-dsstory="${D}">📖 ${L('In the story', 'Dans l’histoire')}</button>` : ''}</div>` : '';
 { const base = renderDayView; renderDayView = function(){ base(); const c = $('#dayView .dvcard .dvnav'); if (c && dvOn()) c.insertAdjacentHTML('afterend', dsBar(dvDay())); }; }
 { const base = renderDrawer; renderDrawer = function(){ base(); if (drawerDay != null && $('#drBody')) $('#drBody').insertAdjacentHTML('afterbegin', dsBar(drawerDay)); }; }
+/* ───────────── 📖 The story so far (2.9.7) ─────────────
+   The day summaries read as a book: a cover, contents, one chapter per week (Monday to Sunday), and every day starting
+   on a new page; a long summary flows onto the pages after it. One page on phones, two facing pages on wider screens.
+   Texts load a few days ahead as you read (French made by the script two at a time, English shown meanwhile).
+   Never shown to viewer keys, like the summaries themselves. */
+const SUM = {};                       // iso → { text, fr } read this session (on top of the texts kept on the device)
+let BOOK = { at: null, pages: [], i: 0, counts: {}, key: '' };   // at: the page to keep in view after a rebuild
+const storyOn = () => dsOn() && dsDates().length > 0;
+const sumOf = k => SUM[k] || (DS.txt[k]?.text != null ? { text: DS.txt[k].text, fr: DS.txt[k].fr || '' } : null);
+const sumText = k => { const s = sumOf(k); if (!s) return null; return FRL() && s.fr ? s.fr : s.text; };
+const sumWantFr = k => FRL() && dsLive() && !(sumOf(k)?.fr) && !SUM_NOFR.has(k);
+const SUM_NOFR = new Set();           // asked once already this session (too long, or the script's two-per-call budget)
+let SUM_BUSY = false;
+/** Load summaries for these days (up to 10 per call); French on request. */
+async function sumLoad(keys, { fr = FRL() } = {}){
+  if (!dsLive()) return 0;
+  const want = keys.filter(k => DS.idx[k] && (!sumOf(k) || (fr && sumWantFr(k)))).slice(0, 10); if (!want.length) return 0;
+  const j = await cfgPost({ action: 'daysum', op: 'get', dates: want, lang: fr ? 'fr' : 'en' });
+  (j.items || []).forEach(it => { SUM[it.date] = { text: it.text, fr: it.fr || '' }; if (fr && !it.fr) SUM_NOFR.add(it.date); });
+  return (j.items || []).length;
+}
+
+/* ── chapters: weeks, Monday to Sunday ── */
+function storyWeeks(){
+  const days = dsDates().map(k => parseDate(k)).filter(D => D != null).sort((a, b) => a - b); if (!days.length) return [];
+  const first = days[0], mon = D => D - ((dsJS(D).getDay() + 6) % 7), weeks = [];
+  days.forEach(D => { const w = mon(D); let c = weeks.at(-1); if (!c || c.mon !== w) weeks.push(c = { mon: w, days: [] }); c.days.push(D); });
+  weeks.forEach((c, n) => { c.n = n + 1; c.from = c.days[0] - first + 1; c.to = c.days.at(-1) - first + 1; });
+  return weeks;
+}
+const sDay = (D, o = { weekday: 'long', month: 'long', day: 'numeric' }) => fmtDay(D, o);
+const sRange = (a, b) => `${fmtDay(a, { month: 'short', day: 'numeric' })} – ${fmtDay(b, { month: 'short', day: 'numeric', year: 'numeric' })}`;
+
+/* ── page geometry and measuring ── */
+function storyGeom(){
+  const root = $('#storyRoot'), w = Math.max(280, (root?.clientWidth || innerWidth) - 4), two = w >= 860;
+  const pw = Math.min(two ? (w - 28) / 2 : w, 560), ph = Math.round(Math.min(Math.max(innerHeight - (innerWidth <= 720 ? 340 : 200), 380), 820));
+  return { two, pw: Math.floor(pw), ph, iw: Math.floor(pw) - 56, ih: ph - 110 };
+}
+const dayFlowHTML = (D, txt) => `<h3 class="sp-day">${esc(sDay(D))}</h3>${txt == null ? `<p class="faint">${L('Loading…', 'Chargement…')}</p>` : dsHTML(txt)}`;
+/** How many pages a day's text needs at this page size. */
+function storyMeasure(D, g){
+  const txt = sumText(isoOf(D)); if (txt == null) return 1;
+  let m = $('#storyMeasure'); if (!m) { m = document.createElement('div'); m.id = 'storyMeasure'; m.className = 'sp-flow'; document.body.appendChild(m); }
+  m.style.cssText = `position:absolute;left:-99999px;top:0;visibility:hidden;width:${g.iw}px;height:${g.ih}px;column-width:${g.iw}px;column-gap:40px;column-fill:auto`;
+  m.innerHTML = dayFlowHTML(D, txt);
+  return Math.max(1, Math.round((m.scrollWidth + 40) / (g.iw + 40)));
+}
+function storyBuild(){
+  const g = storyGeom(), weeks = storyWeeks(), pages = [{ t: 'cover' }, { t: 'toc' }];
+  weeks.forEach(c => { pages.push({ t: 'ch', c }); c.days.forEach(D => { const n = storyMeasure(D, g); for (let p = 0; p < n; p++) pages.push({ t: 'day', D, p, n, c }); }); });
+  BOOK.pages = pages; BOOK.g = g; BOOK.weeks = weeks;
+  // keep the same page in view (by what it shows, not its number)
+  const at = BOOK.at; let i = 0;
+  if (at) { i = pages.findIndex(x => x.t === at.t && (at.t !== 'day' || (x.D === at.D && x.p === Math.min(at.p, x.n - 1))) && (at.t !== 'ch' || x.c.mon === at.mon)); if (i < 0) i = 0; }
+  BOOK.i = g.two ? i - (i % 2) : i;
+}
+const pageOf = x => x.t === 'day' ? { t: 'day', D: x.D, p: x.p } : x.t === 'ch' ? { t: 'ch', mon: x.c.mon } : { t: x.t };
+
+/* ── drawing ── */
+function storyPageHTML(x, n, g){
+  if (!x) return `<div class="sp-page sp-blank" style="width:${g.pw}px;height:${g.ph}px"></div>`;
+  const foot = `<div class="sp-foot">${n + 1}</div>`, wrap = (cls, body, run = '') => `<div class="sp-page ${cls}" style="width:${g.pw}px;height:${g.ph}px"><div class="sp-run">${run}</div>${body}${foot}</div>`;
+  if (x.t === 'cover') { const w = BOOK.weeks, a = w[0]?.days[0], b = w.at(-1)?.days.at(-1), nd = w.reduce((s, c) => s + c.days.length, 0), kid = S.profile?.name || S.kids?.[kidIdx()]?.name || '';
+    return `<div class="sp-page sp-cover" style="width:${g.pw}px;height:${g.ph}px"><div class="sp-cv"><div class="sp-cvi">📖</div><h2>${L('The story so far', 'L’histoire jusqu’ici')}</h2>${kid ? `<div class="sp-cvk">${esc(kid)}</div>` : ''}<div class="sp-cvd">${a != null ? esc(sRange(a, b)) : ''}</div><div class="sp-cvn">${L(`${nd} day${nd > 1 ? 's' : ''} · ${w.length} chapter${w.length > 1 ? 's' : ''}`, `${nd} jour${nd > 1 ? 's' : ''} · ${w.length} chapitre${w.length > 1 ? 's' : ''}`)}</div></div></div>`; }
+  if (x.t === 'toc') return wrap('sp-toc', `<h3 class="sp-h">${L('Contents', 'Table des matières')}</h3><ol class="sp-tocl">${BOOK.weeks.map(c => { const pi = BOOK.pages.findIndex(y => y.t === 'ch' && y.c === c);
+    return `<li><button type="button" data-sgo="${pi}"><span><b>${L('Chapter', 'Chapitre')} ${c.n}</b> · ${esc(sRange(c.days[0], c.days.at(-1)))}</span><i></i><span>${pi + 1}</span></button></li>`; }).join('')}</ol>`);
+  if (x.t === 'ch') { const c = x.c;
+    return wrap('sp-chap', `<div class="sp-chn">${L('Chapter', 'Chapitre')} ${c.n}</div><h2 class="sp-cht">${L(`Week of ${fmtDay(c.mon, { month: 'long', day: 'numeric' })}`, `Semaine du ${fmtDay(c.mon, { day: 'numeric', month: 'long' })}`)}</h2>
+      <div class="sp-chd">${c.from === c.to ? L(`Day ${c.from}`, `Jour ${c.from}`) : L(`Days ${c.from}–${c.to}`, `Jours ${c.from} à ${c.to}`)}</div>
+      <ul class="sp-chl">${c.days.map(D => { const pi = BOOK.pages.findIndex(y => y.t === 'day' && y.D === D); return `<li><button type="button" data-sgo="${pi}">${esc(sDay(D, { weekday: 'long', day: 'numeric' }))}</button></li>`; }).join('')}</ul>`); }
+  const k = isoOf(x.D), txt = sumText(k), off = x.p * (g.iw + 40);
+  const fr = FRL() && dsLive() && txt != null && !sumOf(k)?.fr ? `<div class="sp-note">🌐 En anglais pour l’instant : la version française arrive.</div>` : '';
+  return wrap('sp-dayp', `<div class="sp-win" style="width:${g.iw}px;height:${g.ih}px"><div class="sp-flow" style="width:${g.iw}px;height:${g.ih}px;column-width:${g.iw}px;column-gap:40px;column-fill:auto;transform:translateX(-${off}px)">${dayFlowHTML(x.D, txt)}</div></div>${x.p === x.n - 1 ? fr : ''}`,
+    x.p > 0 ? esc(`${sDay(x.D, { weekday: 'short', month: 'short', day: 'numeric' })} ${L('(continued)', '(suite)')}`) : esc(`${L('Chapter', 'Chapitre')} ${x.c.n}`));
+}
+function renderStory(){
+  const root = $('#storyRoot'); if (!root) return;
+  if (!storyOn()) { root.innerHTML = `<div class="card"><div class="empty"><b>${L('No day summaries yet', 'Aucun résumé de journée')}</b>${L('Add one from a day (📝 Day summary) or import them from Google Keep: they’ll read here as a book, one chapter per week.', 'Ajoutez-en un depuis une journée (📝 Résumé de la journée) ou importez-les depuis Google Keep : ils se liront ici comme un livre, un chapitre par semaine.')}</div></div>`; return; }
+  const key = [S.lang, innerWidth, innerHeight, dsDates().length].join('|'); if (key !== BOOK.key || !BOOK.pages.length) { BOOK.key = key; storyBuild(); }
+  const g = BOOK.g, P = BOOK.pages, i = Math.min(BOOK.i, P.length - 1), last = P.length - 1, x = P[i];
+  BOOK.at = pageOf(x);
+  const chap = x.c || (x.t === 'ch' ? x.c : null);
+  root.innerHTML = `<div class="sp-bar"><b class="sp-title">📖 ${L('The story so far', 'L’histoire jusqu’ici')}</b>
+      <select id="spChap" aria-label="${esc(L('Chapter', 'Chapitre'))}"><option value="0">${L('Cover', 'Couverture')}</option><option value="1">${L('Contents', 'Table des matières')}</option>${BOOK.weeks.map(c => `<option value="${P.findIndex(y => y.t === 'ch' && y.c === c)}"${chap === c ? ' selected' : ''}>${L('Chapter', 'Chapitre')} ${c.n} · ${esc(fmtDay(c.days[0], { month: 'short', day: 'numeric' }))}</option>`).join('')}</select>
+      <span class="sp-count faint">${L('Page', 'Page')} ${i + 1}${g.two && P[i + 1] ? '–' + (i + 2) : ''} / ${P.length}</span></div>
+    <div class="sp-book${g.two ? ' two' : ''}" id="spBook" data-noswipe>
+      <button type="button" class="sp-nav prev" data-sturn="-1" aria-label="${esc(L('Previous page', 'Page précédente'))}"${i <= 0 ? ' disabled' : ''}>‹</button>
+      <div class="sp-spread">${storyPageHTML(x, i, g)}${g.two ? storyPageHTML(P[i + 1], i + 1, g) : ''}</div>
+      <button type="button" class="sp-nav next" data-sturn="1" aria-label="${esc(L('Next page', 'Page suivante'))}"${i + (g.two ? 2 : 1) > last ? ' disabled' : ''}>›</button>
+    </div>`;
+  $('#spChap').value = String(x.t === 'cover' ? 0 : x.t === 'toc' ? 1 : P.findIndex(y => y.t === 'ch' && y.c === chap));
+  storyPrefetch();
+}
+/** Load the days on screen and a few ahead; rebuild if their page counts change. */
+async function storyPrefetch(){
+  if (SUM_BUSY || !dsLive()) return;
+  const P = BOOK.pages, i = BOOK.i, near = [];
+  for (let j = i; j < Math.min(P.length, i + 12); j++) if (P[j].t === 'day') near.push(isoOf(P[j].D));
+  for (let j = i - 1; j >= Math.max(0, i - 3); j--) if (P[j].t === 'day') near.push(isoOf(P[j].D));
+  const ks = [...new Set(near)]; if (!ks.some(k => !sumOf(k) || sumWantFr(k))) return;
+  SUM_BUSY = true; let got = 0;
+  try { got = await sumLoad(ks); } catch (e) { toast(L('Couldn’t load the summaries: ', 'Chargement des résumés impossible : ') + (e.message || e), true); }
+  finally { SUM_BUSY = false; }
+  if (got && VIEW === 'story') { BOOK.key = ''; renderStory(); }
+}
+function storyTurn(d){
+  const step = BOOK.g?.two ? 2 : 1, n = Math.max(0, Math.min(BOOK.pages.length - 1, BOOK.i + d * step)); if (n === BOOK.i) return;
+  BOOK.i = BOOK.g?.two ? n - (n % 2) : n; renderStory();
+  const sp = $('#spBook .sp-spread'); if (sp) { sp.classList.add(d > 0 ? 'turn-n' : 'turn-p'); }
+  haptic?.(6);
+}
+function storyGo(pi){ if (pi < 0) return; BOOK.i = BOOK.g?.two ? pi - (pi % 2) : pi; renderStory(); }
+/** Open the book at a day (from the day's summary bar). */
+function openStoryAt(D){ BOOK.at = { t: 'day', D, p: 0 }; BOOK.key = ''; setView('story'); }
+function wireStory(){
+  const root = $('#storyRoot'); if (!root) return;
+  root.addEventListener('click', e => { const t = e.target.closest('[data-sturn]'); if (t) return storyTurn(+t.dataset.sturn); const g = e.target.closest('[data-sgo]'); if (g) storyGo(+g.dataset.sgo); });
+  root.addEventListener('change', e => { if (e.target.id === 'spChap') storyGo(+e.target.value); });
+  let sx = null, sy = null;
+  root.addEventListener('touchstart', e => { if (!e.target.closest('#spBook')) return; sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  root.addEventListener('touchend', e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) storyTurn(dx < 0 ? 1 : -1); }, { passive: true });
+  document.addEventListener('keydown', e => { if (VIEW !== 'story' || e.target.closest?.('input,textarea,select,[contenteditable]') || $('.modal.on, .sheet.on')) return;
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); storyTurn(1); } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); storyTurn(-1); } });
+  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (VIEW === 'story') renderStory(); }, 200); });
+}
+
+/* ── search: summaries count too (2.9.7) ── */
+let SUM_ALL = null;   // null: not loaded; a Promise while loading; true when every summary is in SUM
+function sumMatch(D, q){ const s = sumOf(isoOf(D)); if (!s || !q) return false; return (s.text || '').toLowerCase().includes(q) || (s.fr || '').toLowerCase().includes(q); }
+/** Fetch every summary once per session (English and any French the Sheet already has), for search. */
+function sumLoadAll(){
+  if (SUM_ALL || !dsLive() || !dsOn()) return; const ks = dsDates().filter(k => !sumOf(k));
+  SUM_ALL = (async () => { try { for (let i = 0; i < ks.length; i += 10) await sumLoad(ks.slice(i, i + 10), { fr: false }); SUM_ALL = true; if (F.q) renderAll(); } catch { SUM_ALL = null; } })();
+}
 /* ════════════════════════════════════════════════════════════════════════════
    V7 phase 4 (2.3, accordion since 2.5) — Settings on phones: one scrolling page of sections.
    Each section is a row (icon, name, what's in it). Tap one to expand it in place; its header sticks to the top
@@ -11720,7 +12003,7 @@ const TAKES = {
   careBox: () => { const w = avg7(d => d.wet), p = avg7(d => d.poop), last = DATA.events.filter(e => e.k === 'diaper' && isPoopCat(e.cat) && e.s <= nowAbs()).pop();
     return w == null && !last ? '' : L(`This week: ${w != null ? Math.round(w * 10) / 10 + ' wet' : ''}${p != null ? ` · ${Math.round(p * 10) / 10} dirty` : ''} a day${last ? ` · last poop ${relDay(last.d)}` : ''}.`, `Cette semaine : ${w != null ? Math.round(w * 10) / 10 + ' pipi' : ''}${p != null ? ` · ${Math.round(p * 10) / 10} caca` : ''} par jour${last ? ` · dernier caca ${relDay(last.d)}` : ''}.`); },
   chCtTopic: () => { const by = {}; evs14(e => e.k === 'contact').forEach(e => e.tags.filter(t => !/=/.test(t) && !/^(text|call|email|video|from-family|to-family|mom|dad|basic|in-depth|follow-up|answered)$/i.test(t)).forEach(t => by[t] = (by[t] || 0) + 1)); const top = Object.entries(by).sort((x, y) => y[1] - x[1]).slice(0, 3);
-    return top.length ? L(`Most asked about: ${top.map(([t, n]) => `${t} ×${n}`).join(', ')}.`, `Sujets les plus fréquents : ${top.map(([t, n]) => `${t} ×${n}`).join(', ')}.`) : ''; },
+    return top.length ? L(`Most asked about: ${top.map(([t, n]) => `${t} ×${n}`).join(', ')}.`, `Sujets les plus fréquents : ${top.map(([t, n]) => `${tagL(t)} ×${n}`).join(', ')}.`) : ''; },
   ciStrip: () => { let n = 0; for (let D = todayIdx() - 7; D < todayIdx(); D++) if (ciDone(D)) n++; return L(`Check-ins done on ${n} of the last 7 days.`, `Bilans faits ${n} des 7 derniers jours.`); },
   chCtDay: () => { const n = evs14(e => e.k === 'contact').length; return L(`${n} contact${n === 1 ? '' : 's'} in the last two weeks (about ${Math.round(n / 2)} a week).`, `${n} contact${n > 1 ? 's' : ''} ces deux dernières semaines (environ ${Math.round(n / 2)} par semaine).`); },
   ctPer: () => { const c = DATA.events.filter(e => e.k === 'contact' && e.d >= todayIdx() - 6).length; return L(`${c} contact${c === 1 ? '' : 's'} in the last 7 days.`, `${c} contact${c > 1 ? 's' : ''} ces 7 derniers jours.`); },
@@ -12455,6 +12738,7 @@ function repeatLast(){
    22. EVENT WIRING
    ════════════════════════════════════════════════════════════════════════════ */
 function wire(){
+  wireStory();
   // Header
   $('#btnRefresh').onclick = () => { if (typeof achFiddle === 'function') achFiddle(); syncLive(); };
   $('#btnCsv').onclick = () => $('#csvInput').click();
@@ -12494,7 +12778,7 @@ function wire(){
   $('#fFrom').onchange = e => { const v = parseDate(e.target.value); if (v != null) { F.from = v; saveFilter(); renderAll(); } };
   $('#fTo').onchange = e => { const v = parseDate(e.target.value); if (v != null) { F.to = v; saveFilter(); renderAll(); } };
   $('#fDayType').onchange = e => { F.dayType = e.target.value; saveFilter(); renderAll(); };
-  $('#fSearch').oninput = debounce(e => { F.q = e.target.value.trim(); saveFilter(); renderAll(); }, 180);
+  $('#fSearch').oninput = debounce(e => { F.q = e.target.value.trim(); saveFilter(); if (F.q) sumLoadAll(); renderAll(); }, 180);
   $('#catChips').onclick = e => {
     const c = e.target.closest('.chip'); if (!c) return; const hid = hiddenSet();
     if (c.dataset.grp) { const present = new Set(DATA.events.map(x => x.cat)); const cs = [...CATS.values()].filter(x => x.group === c.dataset.grp && present.has(x.name)).map(x => x.name); const allOff = cs.every(n => hid.has(n)); cs.forEach(n => allOff ? hid.delete(n) : hid.add(n)); }

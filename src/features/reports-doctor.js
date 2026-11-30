@@ -296,7 +296,7 @@ function renderDoctorReport(R){
   const m = docMood(days), mp = P ? docMood(P) : null;
   if (m.beh || m.emo) {
     const lines = [
-      m.tags.length ? `<b>${L('Behaviour', 'Comportement')}${CO()}</b> ${m.tags.slice(0, 8).map(([t, c]) => `${esc(t)} ×${c}`).join(' · ')}` : m.beh ? `<b>${L('Behaviour', 'Comportement')}${CO()}</b> ${L(`${m.beh} entries`, `${m.beh} entrées`)}` : '',
+      m.tags.length ? `<b>${L('Behaviour', 'Comportement')}${CO()}</b> ${m.tags.slice(0, 8).map(([t, c]) => `${esc(tagL(t))} ×${c}`).join(' · ')}` : m.beh ? `<b>${L('Behaviour', 'Comportement')}${CO()}</b> ${L(`${m.beh} entries`, `${m.beh} entrées`)}` : '',
       m.emo ? `<b>${L('Emotional check-ins', 'Bilans affectifs')}${CO()}</b> ${L(`good ${m.pos} · mixed ${m.mix} · hard ${m.hard}`, `bonne ${m.pos} · mitigée ${m.mix} · difficile ${m.hard}`)}${mp?.emo ? ` <span class="sub">(${L(`before: good ${mp.pos} · mixed ${mp.mix} · hard ${mp.hard}`, `avant : bonne ${mp.pos} · mitigée ${mp.mix} · difficile ${mp.hard}`)})</span>` : ''}` : '',
     ].filter(Boolean);
     const hardShare = m.emo ? m.hard / m.emo : null, hardPrev = mp?.emo ? mp.hard / mp.emo : null;

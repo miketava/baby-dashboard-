@@ -16,7 +16,7 @@ function renderHealth(){
   const ms = msEvents(days).sort((a,b) => b.s - a.s);
   const tags = [...new Set(ms.flatMap(e => e.tags))].sort();
   if (UI.msTag && !tags.includes(UI.msTag)) UI.msTag = '';
-  $('#msTags').innerHTML = tags.length ? [`<span class="chip ${UI.msTag ? 'off' : ''}" data-mstag="">All</span>`, ...tags.map(t => `<span class="chip ${UI.msTag === t ? '' : 'off'}" data-mstag="${esc(t)}">${esc(t)}</span>`)].join('') : '';
+  $('#msTags').innerHTML = tags.length ? [`<span class="chip ${UI.msTag ? 'off' : ''}" data-mstag="">All</span>`, ...tags.map(t => `<span class="chip ${UI.msTag === t ? '' : 'off'}" data-mstag="${esc(t)}">${esc(tagL(t))}</span>`)].join('') : '';
   const msShown = ms.filter(e => !UI.msTag || e.tags.includes(UI.msTag));
   $('#msFeed').innerHTML = msShown.length ? msShown.map(feedLi).join('') : `<div class="empty"><b>No milestones in range</b>Log them with Category “Milestone” (Start Time can be blank) or via ＋ Quick Log.</div>`;
   // Health / appointments / incidents
@@ -54,5 +54,5 @@ function renderHealth(){
 }
 function milestonesText(){
   const ms = msEvents(visibleDays()).filter(e => !UI.msTag || e.tags.includes(UI.msTag)).sort((a,b) => a.s - b.s);
-  return `${S.title || 'Baby'} — Milestones\n` + ms.map(e => `• ${fmtDay(e.d, { month:'short', day:'numeric', year:'numeric' })} — ${e.notes || e.cat}${e.tags.length ? ' (' + e.tags.join(', ') + ')' : ''}`).join('\n');
+  return `${S.title || 'Baby'} — Milestones\n` + ms.map(e => `• ${fmtDay(e.d, { month:'short', day:'numeric', year:'numeric' })} — ${e.notes || e.cat}${e.tags.length ? ' (' + tagsL(e.tags).join(', ') + ')' : ''}`).join('\n');
 }
