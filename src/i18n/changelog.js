@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.0.1', date:'2026-11-30',
+    en:['Measurements: the fields now use the full keyboard on phones, so units can be typed, and each one has unit buttons (kg / lb, cm / in). A number on its own takes the unit picked, and your choice is remembered on this phone.'],
+    fr:['Mesures : les champs utilisent maintenant le clavier complet sur téléphone, pour pouvoir écrire l’unité, et chacun a des boutons d’unité (kg / lb, cm / po). Un nombre seul prend l’unité choisie, et votre choix est mémorisé sur ce téléphone.'] },
   { v:'3.0.0', date:'2026-11-30',
     en:['💰 Money: a new section for what comes in and goes out. Log from ＋ Add with big tiles; everything is saved to a new Money tab in your Sheet (Apps Script v1.14) and shared with the other phone. Never shared with viewer keys or put in caseworker or doctor reports.',
         '💝 $5 a day (adoption / placement): log toys, clothes, books, activities and outings. A gauge shows the month’s spending against $5 × the days in the month (about $150), where you’d be at today’s pace, what’s left per day, and the last months. The amount and the placement date are in ⚙.',

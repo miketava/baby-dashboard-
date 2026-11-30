@@ -1322,7 +1322,11 @@ main{overflow-x:clip}
 .m2tog.on{background:var(--accent);color:#fff;border-color:var(--accent);box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 35%,transparent)}
 .m2field{display:flex;flex-direction:column;gap:4px;margin-top:12px;font-weight:600;font-size:14px}
 .m2field input{font-size:18px;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-weight:600}
-.m2hint{margin:6px 0 0;font-size:12.5px} .m2save{width:100%;min-height:58px;margin-top:16px} .m2save:disabled{opacity:.4;box-shadow:none;cursor:default}
+.m2hint{margin:6px 0 0;font-size:12.5px}
+.m2mrow{display:flex;gap:8px;align-items:stretch} .m2mrow input{flex:1;min-width:0}
+.m2units{display:flex;border:1px solid var(--border);border-radius:12px;overflow:hidden;flex:none}
+.m2unit{min-width:52px;min-height:48px;border:0;background:var(--panel2);color:var(--muted);font:inherit;font-weight:800;font-size:15px;cursor:pointer}
+.m2unit.on{background:var(--accent);color:#fff} .m2save{width:100%;min-height:58px;margin-top:16px} .m2save:disabled{opacity:.4;box-shadow:none;cursor:default}
 /* V9: 💰 Money */
 .mn-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px} .mn-bar .btn{min-height:44px;min-width:44px;justify-content:center} .mn-month{font-size:17px;min-width:130px;text-align:center;text-transform:capitalize} .mn-sp{flex:1}
 .mn-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:12px}
@@ -1902,7 +1906,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.0.0';
+const APP_VERSION = '3.0.1';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -1912,6 +1916,9 @@ const REQUIRED_SCRIPT = '1.14';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.0.1', date:'2026-11-30',
+    en:['Measurements: the fields now use the full keyboard on phones, so units can be typed, and each one has unit buttons (kg / lb, cm / in). A number on its own takes the unit picked, and your choice is remembered on this phone.'],
+    fr:['Mesures : les champs utilisent maintenant le clavier complet sur téléphone, pour pouvoir écrire l’unité, et chacun a des boutons d’unité (kg / lb, cm / po). Un nombre seul prend l’unité choisie, et votre choix est mémorisé sur ce téléphone.'] },
   { v:'3.0.0', date:'2026-11-30',
     en:['💰 Money: a new section for what comes in and goes out. Log from ＋ Add with big tiles; everything is saved to a new Money tab in your Sheet (Apps Script v1.14) and shared with the other phone. Never shared with viewer keys or put in caseworker or doctor reports.',
         '💝 $5 a day (adoption / placement): log toys, clothes, books, activities and outings. A gauge shows the month’s spending against $5 × the days in the month (about $150), where you’d be at today’s pace, what’s left per day, and the last months. The amount and the placement date are in ⚙.',
@@ -11652,6 +11659,13 @@ function tileDone(el){ if (!el || reduceMotion()) return; el.classList.remove('d
 const MEAS = [{ cat: 'Weight', mk: 'weight', e: '⚖️', n: () => L('Weight', 'Poids'), ph: ['9.7 kg', '21 lb 6 oz'] },
   { cat: 'Height', mk: 'length', e: '📏', n: () => L('Length', 'Taille'), ph: ['76 cm', '30 in'] },
   { cat: 'Head Circumference', mk: 'head', e: '📐', n: () => L('Head', 'Tête'), ph: ['45.5 cm', '17.9 in'] }];
+/** 2.10.1: a unit picked per measure (kg / lb, cm / in), remembered; a number typed alone gets that unit. */
+const MEAS_UNITS = { weight: ['kg', 'lb'], length: ['cm', 'in'], head: ['cm', 'in'] };
+const MEAS_EX = { kg: '9.7', lb: '21.4', cm: '76', in: '30' };
+const MEAS_UL = u => u === 'in' ? L('in', 'po') : u;
+const measUnit = m => M2S?.sel?.u?.[m.cat] || S.measUnits?.[m.mk] || (m.mk === 'weight' ? (metric() ? 'kg' : 'lb') : (metric() ? 'cm' : 'in'));
+/** The value as saved: the number with the picked unit, unless a unit was typed. */
+const measWithUnit = (raw, m) => /^\d+(?:[.,]\d+)?$/.test(raw) ? `${raw.replace(',', '.')} ${measUnit(m)}` : raw;
 /** Measurements sheet: what's ticked (remembered), a date (a past checkup from the booklet), notes. */
 function openMeasure(cats, date){
   if (!canLog()) return;
@@ -11663,8 +11677,9 @@ async function saveMeasures(){
   const s = M2S.sel, on = MEAS.filter(m => s.ms?.includes(m.cat)), D = s.date || isoOf(todayIdx()), rows = [];
   for (const m of on) { const raw = String(s.v?.[m.cat] || '').trim();
     if (!raw) return toast(L(`Enter the ${m.n().toLowerCase()}, or tap it again to leave it out`, `Indiquez ${m.cat === 'Weight' ? 'le poids' : m.cat === 'Height' ? 'la taille' : 'la tête'}, ou touchez-la de nouveau pour l’enlever`), true);
-    if (parseMeasure(raw, m.mk) == null) return toast(L(`Couldn’t read “${raw}”: try e.g. ${m.ph.join(' or ')}`, `Lecture impossible de « ${raw} » : essayez p. ex. ${m.ph.join(' ou ')}`), true);
-    rows.push({ ...blankRow(), 'Date': D, 'Start Time': '', 'Category': m.cat, 'Value': raw, 'Notes': s.note || '' }); }
+    const val = measWithUnit(raw, m);
+    if (parseMeasure(val, m.mk) == null) return toast(L(`Couldn’t read “${raw}”: try e.g. ${m.ph.join(' or ')}`, `Lecture impossible de « ${raw} » : essayez p. ex. ${m.ph.join(' ou ')}`), true);
+    rows.push({ ...blankRow(), 'Date': D, 'Start Time': '', 'Category': m.cat, 'Value': val, 'Notes': s.note || '' }); }
   if (!rows.length) return;
   S.lastMeasures = on.map(m => m.cat); saveSettings(); closeMini(); haptic(10);
   const before = new Set(QUEUE.map(q => q.id)), prs = rows.map(r => saveQuickOp('append', r, { batch: true })), qs = QUEUE.filter(x => !before.has(x.id));
@@ -11710,8 +11725,9 @@ function renderMini(){
     const on = MEAS.filter(m => s.ms?.includes(m.cat)), ph = m => metric() ? m.ph[0] : m.ph[1];
     body = `<div class="m2lbl">${L('What did you measure? Tap one or more', 'Qu’avez-vous mesuré? Touchez-en un ou plusieurs')}</div>
       <div class="m2grid3 m2meas">${MEAS.map(m => `<button type="button" class="m2big m2tog${s.ms?.includes(m.cat) ? ' on' : ''}" data-mtog="${m.cat}" aria-pressed="${!!s.ms?.includes(m.cat)}"><span class="e">${m.e}</span><b>${m.n()}</b>${s.ms?.includes(m.cat) ? '<small>✓</small>' : ''}</button>`).join('')}</div>
-      ${on.map(m => `<label class="m2field">${m.e} ${m.n()}<input type="text" inputmode="decimal" data-mval="${m.cat}" value="${esc(s.v?.[m.cat] || '')}" placeholder="${esc(L('e.g. ', 'p. ex. ') + ph(m))}" autocomplete="off"></label>`).join('')}
-      ${on.length ? `<p class="m2hint faint">${L(`Type the unit to use another one (kg, g, lb oz, cm, mm, in). A number alone is in ${metric() ? 'kg / cm' : 'lb / in'}.`, `Écrivez l’unité pour en utiliser une autre (kg, g, lb oz, cm, mm, po). Un nombre seul est en ${metric() ? 'kg / cm' : 'lb / po'}.`)}</p>` : ''}
+      ${on.map(m => { const u = measUnit(m); return `<div class="m2field"><span>${m.e} ${m.n()}</span><div class="m2mrow"><input type="text" inputmode="text" data-mval="${m.cat}" value="${esc(s.v?.[m.cat] || '')}" placeholder="${esc(L('e.g. ', 'p. ex. ') + MEAS_EX[u])}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${esc(m.n())}">
+        <div class="m2units" role="group" aria-label="${esc(L('Unit', 'Unité'))}">${MEAS_UNITS[m.mk].map(x => `<button type="button" class="m2unit${x === u ? ' on' : ''}" data-munit="${m.cat}" data-u="${x}" aria-pressed="${x === u}">${MEAS_UL(x)}</button>`).join('')}</div></div></div>`; }).join('')}
+      ${on.length ? `<p class="m2hint faint">${L('Pick the unit, or type it with the number (4200 g, 21 lb 6 oz, 760 mm…).', 'Choisissez l’unité, ou écrivez-la avec le nombre (4200 g, 21 lb 6 oz, 760 mm…).')}</p>` : ''}
       <label class="m2field">${L('Date', 'Date')}<input type="date" data-mdate value="${esc(s.date || isoOf(todayIdx()))}" max="${isoOf(todayIdx())}"></label>
       <label class="m2field">${L('Notes (optional)', 'Notes (facultatif)')}<input type="text" data-mnote value="${esc(s.note || '')}" placeholder="${esc(L('e.g. 12-month checkup', 'p. ex. visite des 12 mois'))}"></label>
       <button type="button" class="m2big m2save" data-mact="measure"${on.length ? '' : ' disabled'}><b>✓ ${on.length > 1 ? L(`Save ${on.length} measurements`, `Enregistrer ${on.length} mesures`) : L('Save', 'Enregistrer')}</b></button>`;
@@ -11758,6 +11774,8 @@ function onMini(e){
   const p = e.target.closest('[data-mpick]');
   const wh = e.target.closest('[data-mwhen]'); if (wh) { M2S.sel.when = +wh.dataset.mwhen || null; haptic(5); renderMini(); return; }
   if (e.target.closest('.m2at')) return;   // the time picker
+  const mu = e.target.closest('[data-munit]'); if (mu && M2S?.kind === 'measure') { const m = MEAS.find(x => x.cat === mu.dataset.munit);
+    (M2S.sel.u ||= {})[m.cat] = mu.dataset.u; S.measUnits = { ...(S.measUnits || {}), [m.mk]: mu.dataset.u }; saveSettings(); haptic(5); renderMini(); setTimeout(() => $(`#m2sheetBody [data-mval="${m.cat}"]`)?.focus(), 30); return; }
   const mt = e.target.closest('[data-mtog]'); if (mt && M2S?.kind === 'measure') { const c = mt.dataset.mtog, ms = M2S.sel.ms || (M2S.sel.ms = []);
     const i = ms.indexOf(c); if (i < 0) ms.push(c); else ms.splice(i, 1); ms.sort((a, b) => MEAS.findIndex(m => m.cat === a) - MEAS.findIndex(m => m.cat === b));
     haptic(5); renderMini(); if (i < 0) setTimeout(() => $(`#m2sheetBody [data-mval="${c}"]`)?.focus(), 30); return; }

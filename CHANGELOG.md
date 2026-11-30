@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.0.1 — 2026-11-30 · CribSheets · Apps Script v1.14
+
+- **Measurements sheet units.** Value fields were `inputmode="decimal"` (number pad, no letters on Android); now the full keyboard plus kg / lb and cm / in toggles per measure (`S.measUnits`, per device). A bare number is saved with the picked unit (`measWithUnit`), a typed unit wins.
+
 ## v3.0.0 — 2026-11-30 · CribSheets · Apps Script v1.14
 
 **💰 Money** (spec: *V9 spec — money* in the project). New files `src/features/money-data.js` (records, sync, sums) and `src/features/money.js` (section, sheets, week grid, claim report); view `money`, nav group Money; modules `money` (all paths) and `placementMoney` (placement path by default). Never to viewer keys or reports.

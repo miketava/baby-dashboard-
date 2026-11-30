@@ -86,6 +86,13 @@ function tileDone(el){ if (!el || reduceMotion()) return; el.classList.remove('d
 const MEAS = [{ cat: 'Weight', mk: 'weight', e: '⚖️', n: () => L('Weight', 'Poids'), ph: ['9.7 kg', '21 lb 6 oz'] },
   { cat: 'Height', mk: 'length', e: '📏', n: () => L('Length', 'Taille'), ph: ['76 cm', '30 in'] },
   { cat: 'Head Circumference', mk: 'head', e: '📐', n: () => L('Head', 'Tête'), ph: ['45.5 cm', '17.9 in'] }];
+/** 2.10.1: a unit picked per measure (kg / lb, cm / in), remembered; a number typed alone gets that unit. */
+const MEAS_UNITS = { weight: ['kg', 'lb'], length: ['cm', 'in'], head: ['cm', 'in'] };
+const MEAS_EX = { kg: '9.7', lb: '21.4', cm: '76', in: '30' };
+const MEAS_UL = u => u === 'in' ? L('in', 'po') : u;
+const measUnit = m => M2S?.sel?.u?.[m.cat] || S.measUnits?.[m.mk] || (m.mk === 'weight' ? (metric() ? 'kg' : 'lb') : (metric() ? 'cm' : 'in'));
+/** The value as saved: the number with the picked unit, unless a unit was typed. */
+const measWithUnit = (raw, m) => /^\d+(?:[.,]\d+)?$/.test(raw) ? `${raw.replace(',', '.')} ${measUnit(m)}` : raw;
 /** Measurements sheet: what's ticked (remembered), a date (a past checkup from the booklet), notes. */
 function openMeasure(cats, date){
   if (!canLog()) return;
@@ -97,8 +104,9 @@ async function saveMeasures(){
   const s = M2S.sel, on = MEAS.filter(m => s.ms?.includes(m.cat)), D = s.date || isoOf(todayIdx()), rows = [];
   for (const m of on) { const raw = String(s.v?.[m.cat] || '').trim();
     if (!raw) return toast(L(`Enter the ${m.n().toLowerCase()}, or tap it again to leave it out`, `Indiquez ${m.cat === 'Weight' ? 'le poids' : m.cat === 'Height' ? 'la taille' : 'la tête'}, ou touchez-la de nouveau pour l’enlever`), true);
-    if (parseMeasure(raw, m.mk) == null) return toast(L(`Couldn’t read “${raw}”: try e.g. ${m.ph.join(' or ')}`, `Lecture impossible de « ${raw} » : essayez p. ex. ${m.ph.join(' ou ')}`), true);
-    rows.push({ ...blankRow(), 'Date': D, 'Start Time': '', 'Category': m.cat, 'Value': raw, 'Notes': s.note || '' }); }
+    const val = measWithUnit(raw, m);
+    if (parseMeasure(val, m.mk) == null) return toast(L(`Couldn’t read “${raw}”: try e.g. ${m.ph.join(' or ')}`, `Lecture impossible de « ${raw} » : essayez p. ex. ${m.ph.join(' ou ')}`), true);
+    rows.push({ ...blankRow(), 'Date': D, 'Start Time': '', 'Category': m.cat, 'Value': val, 'Notes': s.note || '' }); }
   if (!rows.length) return;
   S.lastMeasures = on.map(m => m.cat); saveSettings(); closeMini(); haptic(10);
   const before = new Set(QUEUE.map(q => q.id)), prs = rows.map(r => saveQuickOp('append', r, { batch: true })), qs = QUEUE.filter(x => !before.has(x.id));
@@ -144,8 +152,9 @@ function renderMini(){
     const on = MEAS.filter(m => s.ms?.includes(m.cat)), ph = m => metric() ? m.ph[0] : m.ph[1];
     body = `<div class="m2lbl">${L('What did you measure? Tap one or more', 'Qu’avez-vous mesuré? Touchez-en un ou plusieurs')}</div>
       <div class="m2grid3 m2meas">${MEAS.map(m => `<button type="button" class="m2big m2tog${s.ms?.includes(m.cat) ? ' on' : ''}" data-mtog="${m.cat}" aria-pressed="${!!s.ms?.includes(m.cat)}"><span class="e">${m.e}</span><b>${m.n()}</b>${s.ms?.includes(m.cat) ? '<small>✓</small>' : ''}</button>`).join('')}</div>
-      ${on.map(m => `<label class="m2field">${m.e} ${m.n()}<input type="text" inputmode="decimal" data-mval="${m.cat}" value="${esc(s.v?.[m.cat] || '')}" placeholder="${esc(L('e.g. ', 'p. ex. ') + ph(m))}" autocomplete="off"></label>`).join('')}
-      ${on.length ? `<p class="m2hint faint">${L(`Type the unit to use another one (kg, g, lb oz, cm, mm, in). A number alone is in ${metric() ? 'kg / cm' : 'lb / in'}.`, `Écrivez l’unité pour en utiliser une autre (kg, g, lb oz, cm, mm, po). Un nombre seul est en ${metric() ? 'kg / cm' : 'lb / po'}.`)}</p>` : ''}
+      ${on.map(m => { const u = measUnit(m); return `<div class="m2field"><span>${m.e} ${m.n()}</span><div class="m2mrow"><input type="text" inputmode="text" data-mval="${m.cat}" value="${esc(s.v?.[m.cat] || '')}" placeholder="${esc(L('e.g. ', 'p. ex. ') + MEAS_EX[u])}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${esc(m.n())}">
+        <div class="m2units" role="group" aria-label="${esc(L('Unit', 'Unité'))}">${MEAS_UNITS[m.mk].map(x => `<button type="button" class="m2unit${x === u ? ' on' : ''}" data-munit="${m.cat}" data-u="${x}" aria-pressed="${x === u}">${MEAS_UL(x)}</button>`).join('')}</div></div></div>`; }).join('')}
+      ${on.length ? `<p class="m2hint faint">${L('Pick the unit, or type it with the number (4200 g, 21 lb 6 oz, 760 mm…).', 'Choisissez l’unité, ou écrivez-la avec le nombre (4200 g, 21 lb 6 oz, 760 mm…).')}</p>` : ''}
       <label class="m2field">${L('Date', 'Date')}<input type="date" data-mdate value="${esc(s.date || isoOf(todayIdx()))}" max="${isoOf(todayIdx())}"></label>
       <label class="m2field">${L('Notes (optional)', 'Notes (facultatif)')}<input type="text" data-mnote value="${esc(s.note || '')}" placeholder="${esc(L('e.g. 12-month checkup', 'p. ex. visite des 12 mois'))}"></label>
       <button type="button" class="m2big m2save" data-mact="measure"${on.length ? '' : ' disabled'}><b>✓ ${on.length > 1 ? L(`Save ${on.length} measurements`, `Enregistrer ${on.length} mesures`) : L('Save', 'Enregistrer')}</b></button>`;
@@ -192,6 +201,8 @@ function onMini(e){
   const p = e.target.closest('[data-mpick]');
   const wh = e.target.closest('[data-mwhen]'); if (wh) { M2S.sel.when = +wh.dataset.mwhen || null; haptic(5); renderMini(); return; }
   if (e.target.closest('.m2at')) return;   // the time picker
+  const mu = e.target.closest('[data-munit]'); if (mu && M2S?.kind === 'measure') { const m = MEAS.find(x => x.cat === mu.dataset.munit);
+    (M2S.sel.u ||= {})[m.cat] = mu.dataset.u; S.measUnits = { ...(S.measUnits || {}), [m.mk]: mu.dataset.u }; saveSettings(); haptic(5); renderMini(); setTimeout(() => $(`#m2sheetBody [data-mval="${m.cat}"]`)?.focus(), 30); return; }
   const mt = e.target.closest('[data-mtog]'); if (mt && M2S?.kind === 'measure') { const c = mt.dataset.mtog, ms = M2S.sel.ms || (M2S.sel.ms = []);
     const i = ms.indexOf(c); if (i < 0) ms.push(c); else ms.splice(i, 1); ms.sort((a, b) => MEAS.findIndex(m => m.cat === a) - MEAS.findIndex(m => m.cat === b));
     haptic(5); renderMini(); if (i < 0) setTimeout(() => $(`#m2sheetBody [data-mval="${c}"]`)?.focus(), 30); return; }
