@@ -1317,6 +1317,12 @@ main{overflow-x:clip}
 @keyframes spTurnP{from{opacity:.35;transform:translateX(-18px) rotateY(6deg)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){ .sp-spread.turn-n,.sp-spread.turn-p{animation:none} }
 .dsbar.hit{outline:2px solid color-mix(in srgb,var(--accent) 55%,transparent);border-radius:12px} .dsmatch{background:var(--accent-soft);color:var(--accent);font-weight:700}
+/* 2.9.8: measurements sheet */
+.m2meas{margin-top:8px} .m2tog{background:var(--panel2);color:var(--text);box-shadow:none;border:2px solid var(--border)}
+.m2tog.on{background:var(--accent);color:#fff;border-color:var(--accent);box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 35%,transparent)}
+.m2field{display:flex;flex-direction:column;gap:4px;margin-top:12px;font-weight:600;font-size:14px}
+.m2field input{font-size:18px;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-weight:600}
+.m2hint{margin:6px 0 0;font-size:12.5px} .m2save{width:100%;min-height:58px;margin-top:16px} .m2save:disabled{opacity:.4;box-shadow:none;cursor:default}
 </style>
 
 <!-- ═════════════════════════════ Header ═════════════════════════════ -->
@@ -1842,8 +1848,12 @@ const REQUIRED_SCRIPT = '1.13';
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
   { v:'2.9.8', date:'2026-11-30',
-    en:['Head circumference can be logged again: a 📐 Head button sits next to Weight and Length in Log (Health & growth). “＋ Past measurement” on the Growth card now starts the measure you’re looking at (weight, length or head).'],
-    fr:['Le périmètre crânien peut de nouveau être noté : un bouton 📐 Tête est à côté de Poids et Taille dans Consigner (Santé et croissance). « ＋ Mesure passée » sur la carte Croissance commence maintenant la mesure affichée (poids, taille ou tête).'] },
+    en:['📏 Measurements: one button in Log (Health & growth) for weight, length and head circumference. Tap the big tiles for what you measured, a field appears for each, set the date (today, or a past checkup) and Save: one entry per measure, one Undo for all. Your picks are remembered. “＋ Past measurement” on the Growth card opens it with the measure on screen.',
+        'Head circumference can be logged again (it had no button).',
+        'Measurements take the unit you type, whatever your setting: 9.7 kg, 4200 g, 21 lb 6 oz, 76 cm, 760 mm, 30 in, 18 po. A number alone uses your setting.'],
+    fr:['📏 Mesures : un seul bouton dans Consigner (Santé et croissance) pour le poids, la taille et le périmètre crânien. Touchez les grandes tuiles de ce que vous avez mesuré, un champ apparaît pour chacune, choisissez la date (aujourd’hui ou une visite passée) et Enregistrer : une entrée par mesure, un seul Annuler pour toutes. Vos choix sont mémorisés. « ＋ Mesure passée » sur la carte Croissance l’ouvre avec la mesure affichée.',
+        'Le périmètre crânien peut de nouveau être noté (il n’avait pas de bouton).',
+        'Les mesures prennent l’unité que vous écrivez, peu importe le réglage : 9,7 kg, 4200 g, 21 lb 6 oz, 76 cm, 760 mm, 30 in, 18 po. Un nombre seul suit votre réglage.'] },
   { v:'2.9.7', date:'2026-11-30',
     en:['📖 The story so far: a new section that reads your day summaries as a book. A cover and contents, one chapter per week, every day starting on a new page, and long summaries flowing onto the next. Turn pages with the arrows, a swipe, or ← → on a computer (two facing pages there). Jump to a chapter from the menu or the contents, or open a day from its summary bar (📖 In the story). Shows in French when the Sheet has the French version.',
         'Search now looks in the day summaries too: a day appears when only its summary mentions the word, with “… is in the summary” on its summary bar.',
@@ -3948,7 +3958,7 @@ function parseMeasure(raw, mk){
       return met ? (v > 60 ? v / 1000 : v) : v * 0.45359237; }
   }
   if (mk === 'length' || mk === 'head') {
-    if ((m = s.match(/^(\d+(?:\.\d+)?)\s*(cm|mm|in|inch\w*|"|”)?$/))) { const v = num(m[1]), u = m[2] || '';
+    if ((m = s.match(/^(\d+(?:\.\d+)?)\s*(cm|mm|in|inch\w*|po|pouces?|"|”)?$/))) { const v = num(m[1]), u = m[2] || '';
       if (u === 'cm') return v; if (u === 'mm') return v / 10; if (u) return v * 2.54; return met ? v : v * 2.54; }
   }
   if (mk === 'temp') {
@@ -8417,7 +8427,7 @@ function qlPresets(){
   P.push({ e:'🙂', label:'Reaction / mood', cat:'Behaviour' });
   if (mod('diapers')) P.push({ e:'💧', label:'Diaper - Wet', cat:'Diaper - Wet' }, { e:'💩', label:'Diaper - Poop', cat:'Diaper - Poop' }, { e:'💧💩', label:L('Wet + poop', 'Pipi + caca'), cat:'Diaper - Wet + Poop', sub:L('one change, counts as both', 'un change, compte pour les deux') }, { e:'💊', label:'Meds', cat:'Meds' });
   if (mod('milestones')) P.push({ e:'⭐', label:'Add Milestone', cat:'Milestone', allDay:true });
-  if (mod('growth')) P.push({ e:'⚖️', label:'Weight', cat:'Weight', allDay:true, value:true }, { e:'📏', label:'Length', cat:'Height', allDay:true, value:true }, { e:'📐', label:L('Head', 'Tête'), cat:'Head Circumference', allDay:true, value:true });   // 2.9.8: head circumference had no button
+  if (mod('growth')) P.push({ e:'📏', label:L('Measurements', 'Mesures'), cat:'Weight', measure:true, sub:L('weight · length · head', 'poids · taille · tête') });   // 2.9.8: one button; tick what you measured
   if (mod('health')) P.push({ e:'🌡️', label:'Temperature', cat:'Temperature', value:true });
   if (mod('health')) P.push({ e:'✚', label:'Log Incident', cat:'Health / Incident' }, { e:'🩺', label:'Appointment', cat:'Medical / Appointment', start:true });
   P.push({ e:'🛁', label:'Bath', cat:'Bath', start:true }, { e:'🚗', label:'Car Ride', cat:'Car Ride', start:true }, { e:'🛒', label:'Outing', cat:'Outing / Excursion', start:true }, ...(mod('checkins') ? [{ e:'📝', label:L('Day check-in', 'Bilan du jour'), checkin:true }] : []), { e:'🧸', label:L('Play', 'Jeu'), cat:'Play', start:true }, ...(mod('familyContact') ? [{ e:'💬', label:L('Family contact', 'Contact famille'), cat:'Family Contact', tags: S.lastContactTags || 'text, from-family' }] : []), ...(mod('cocooning') ? [{ e:'👥', label:'Guests', cat:'Guest', start:true }] : []), { e:'✏️', label:'Custom…', cat:'' });
@@ -8527,6 +8537,7 @@ function openQuickLogWith(row){ if (viewOnly()) return toast(L('This is a view-o
 async function pickPreset(i){
   const p = window.__qlp[i]; if (!p) return;
   if (p.checkin) { closeQuickLog(); return openCheckin(); }
+  if (p.measure) { closeQuickLog(); return openMeasure(); }
   if (p.instant) {   // one-tap breastfeeding actions
     const now = nowMin(), base = { 'Date': isoOf(todayIdx()), 'Start Time': fmtTime(now), 'End Time':'', 'Duration (min)':'', 'Category':'Breastfeed', 'Milk (oz)':'', 'Notes':'', 'Water (ml)':'', 'Tags':'', 'Outcome / Rating':'', 'Value':'' };
     closeQuickLog();
@@ -10953,7 +10964,33 @@ function quickEnd(tgt){
 /** A tile shows a ✓ for a moment. */
 function tileDone(el){ if (!el || reduceMotion()) return; el.classList.remove('done'); void el.offsetWidth; el.classList.add('done'); setTimeout(() => el.classList.remove('done'), 900); }
 
-/* ── Mini sheets (diaper, milk, meal, water, meds, feed) ── */
+/* ── Mini sheets (diaper, milk, meal, water, meds, feed, measurements) ── */
+const MEAS = [{ cat: 'Weight', mk: 'weight', e: '⚖️', n: () => L('Weight', 'Poids'), ph: ['9.7 kg', '21 lb 6 oz'] },
+  { cat: 'Height', mk: 'length', e: '📏', n: () => L('Length', 'Taille'), ph: ['76 cm', '30 in'] },
+  { cat: 'Head Circumference', mk: 'head', e: '📐', n: () => L('Head', 'Tête'), ph: ['45.5 cm', '17.9 in'] }];
+/** Measurements sheet: what's ticked (remembered), a date (a past checkup from the booklet), notes. */
+function openMeasure(cats, date){
+  if (!canLog()) return;
+  M2S = { kind: 'measure', sel: { ms: cats || (Array.isArray(S.lastMeasures) && S.lastMeasures.length ? [...S.lastMeasures] : ['Weight']), v: {}, date: date || '' } };
+  renderMini(); $('#m2sheet').classList.add('on'); haptic(5);
+  setTimeout(() => $('#m2sheetBody [data-mval]')?.focus(), 250);
+}
+async function saveMeasures(){
+  const s = M2S.sel, on = MEAS.filter(m => s.ms?.includes(m.cat)), D = s.date || isoOf(todayIdx()), rows = [];
+  for (const m of on) { const raw = String(s.v?.[m.cat] || '').trim();
+    if (!raw) return toast(L(`Enter the ${m.n().toLowerCase()}, or tap it again to leave it out`, `Indiquez ${m.cat === 'Weight' ? 'le poids' : m.cat === 'Height' ? 'la taille' : 'la tête'}, ou touchez-la de nouveau pour l’enlever`), true);
+    if (parseMeasure(raw, m.mk) == null) return toast(L(`Couldn’t read “${raw}”: try e.g. ${m.ph.join(' or ')}`, `Lecture impossible de « ${raw} » : essayez p. ex. ${m.ph.join(' ou ')}`), true);
+    rows.push({ ...blankRow(), 'Date': D, 'Start Time': '', 'Category': m.cat, 'Value': raw, 'Notes': s.note || '' }); }
+  if (!rows.length) return;
+  S.lastMeasures = on.map(m => m.cat); saveSettings(); closeMini(); haptic(10);
+  const before = new Set(QUEUE.map(q => q.id)), prs = rows.map(r => saveQuickOp('append', r, { batch: true })), qs = QUEUE.filter(x => !before.has(x.id));
+  snack(`✓ ${on.map((m, i) => `${m.n()} ${rows[i]['Value']}`).join(' · ')}`, {
+    undo: async () => { await Promise.all(prs); for (const [i, r] of rows.entries()) { const q = qs[i];
+      if (q && QUEUE.find(x => x.id === q.id && x.op === 'append')) { await saveQuickOp('delete', {}, { localId: q.id }); continue; }
+      const ev = evOfRow(r, null); if (ev?.sheetRow != null) await saveQuickOp('delete', {}, { rowNum: ev.sheetRow, match: ev.match }); } } });
+  await Promise.all(prs);
+  if (S.endpoint && !QUEUE.some(x => qs.some(q => q.id === x.id))) await syncLive({ quiet: true, skipFlush: true });
+}
 let M2S = null;   // { kind, sel:{} }
 function openMini(kind){
   if (!canLog()) return;
@@ -10984,6 +11021,16 @@ function renderMini(){
     body = `<div class="m2lbl">${L('How wet (optional)', 'Quantité de pipi (facultatif)')}</div>${pillRow('pee', PEE().map(([v, n], i) => [v, n, '💧'.repeat(i + 1) + ' ']), s.pee)}
       <div class="m2lbl">${L('Poop (optional)', 'Caca (facultatif)')}</div>${pillRow('stool', STOOL().map(([v, n]) => [v, n]), s.stool)}
       <div class="m2grid3">${bigBtn('wet', '💧', L('Wet', 'Pipi'))}${bigBtn('poop', '💩', L('Poop', 'Caca'))}${bigBtn('both', '💧💩', L('Both', 'Les deux'))}</div>`;
+  } else if (k === 'measure') {   // 2.9.8: weight, length and head in one go
+    title = L('Measurements', 'Mesures');
+    const on = MEAS.filter(m => s.ms?.includes(m.cat)), ph = m => metric() ? m.ph[0] : m.ph[1];
+    body = `<div class="m2lbl">${L('What did you measure? Tap one or more', 'Qu’avez-vous mesuré? Touchez-en un ou plusieurs')}</div>
+      <div class="m2grid3 m2meas">${MEAS.map(m => `<button type="button" class="m2big m2tog${s.ms?.includes(m.cat) ? ' on' : ''}" data-mtog="${m.cat}" aria-pressed="${!!s.ms?.includes(m.cat)}"><span class="e">${m.e}</span><b>${m.n()}</b>${s.ms?.includes(m.cat) ? '<small>✓</small>' : ''}</button>`).join('')}</div>
+      ${on.map(m => `<label class="m2field">${m.e} ${m.n()}<input type="text" inputmode="decimal" data-mval="${m.cat}" value="${esc(s.v?.[m.cat] || '')}" placeholder="${esc(L('e.g. ', 'p. ex. ') + ph(m))}" autocomplete="off"></label>`).join('')}
+      ${on.length ? `<p class="m2hint faint">${L(`Type the unit to use another one (kg, g, lb oz, cm, mm, in). A number alone is in ${metric() ? 'kg / cm' : 'lb / in'}.`, `Écrivez l’unité pour en utiliser une autre (kg, g, lb oz, cm, mm, po). Un nombre seul est en ${metric() ? 'kg / cm' : 'lb / po'}.`)}</p>` : ''}
+      <label class="m2field">${L('Date', 'Date')}<input type="date" data-mdate value="${esc(s.date || isoOf(todayIdx()))}" max="${isoOf(todayIdx())}"></label>
+      <label class="m2field">${L('Notes (optional)', 'Notes (facultatif)')}<input type="text" data-mnote value="${esc(s.note || '')}" placeholder="${esc(L('e.g. 12-month checkup', 'p. ex. visite des 12 mois'))}"></label>
+      <button type="button" class="m2big m2save" data-mact="measure"${on.length ? '' : ' disabled'}><b>✓ ${on.length > 1 ? L(`Save ${on.length} measurements`, `Enregistrer ${on.length} mesures`) : L('Save', 'Enregistrer')}</b></button>`;
   } else if (k === 'milk' || k === 'water') {
     const water = k === 'water', chips = water ? waterChips() : milkChips();
     title = water ? L('Water', 'Eau') : L('Milk', 'Lait');
@@ -11006,11 +11053,13 @@ function renderMini(){
     body = `<div class="m2grid2">${bigBtn('feed:left', '🤱', L('Start left', 'Commencer à gauche'), hint('left'))}${bigBtn('feed:right', '🤱', L('Start right', 'Commencer à droite'), hint('right'))}</div>
       <div class="m2lbl">${L('Bottle', 'Biberon')}</div><div class="m2grid${milkChips().length > 4 ? '3' : '2'}">${milkChips().map(v => bigBtn(`bottle:${v}`, '🍼', `${v} ${unit}`)).join('')}</div>`;
   }
-  if (k !== 'html') body = whenRow(s) + body;
-  if (k !== 'html') body += `<button type="button" class="m2link m2more" data-mact="detail">⌃ ${L('Time, notes & more', 'Heure, notes et plus')}</button>`;
-  $('#m2pullhint').textContent = k === 'html' ? '' : L('Swipe up for time and notes', 'Glissez vers le haut pour l’heure et les notes');
+  if (k !== 'html' && k !== 'measure') body = whenRow(s) + body;
+  if (k !== 'html' && k !== 'measure') body += `<button type="button" class="m2link m2more" data-mact="detail">⌃ ${L('Time, notes & more', 'Heure, notes et plus')}</button>`;
+  $('#m2pullhint').textContent = k === 'html' || k === 'measure' ? '' : L('Swipe up for time and notes', 'Glissez vers le haut pour l’heure et les notes');
   $('#m2sheetTitle').textContent = title; box.innerHTML = body;
 }
+document.addEventListener('input', e => { if (M2S?.kind !== 'measure') return; const t = e.target;   // keep what's typed across re-draws
+  if (t.dataset?.mval) (M2S.sel.v ||= {})[t.dataset.mval] = t.value; else if (t.dataset && 'mdate' in t.dataset) M2S.sel.date = t.value; else if (t.dataset && 'mnote' in t.dataset) M2S.sel.note = t.value; });
 document.addEventListener('change', e => { const i = e.target.closest?.('[data-mat]'); if (!i || !M2S) return; M2S.sel.when = i.value || null; haptic(5); renderMini(); });
 /** The full Quick Log form for what the mini sheet was about, with what's picked so far (start time now, end time, notes…). */
 function miniDetail(){
@@ -11025,10 +11074,14 @@ function onMini(e){
   const p = e.target.closest('[data-mpick]');
   const wh = e.target.closest('[data-mwhen]'); if (wh) { M2S.sel.when = +wh.dataset.mwhen || null; haptic(5); renderMini(); return; }
   if (e.target.closest('.m2at')) return;   // the time picker
+  const mt = e.target.closest('[data-mtog]'); if (mt && M2S?.kind === 'measure') { const c = mt.dataset.mtog, ms = M2S.sel.ms || (M2S.sel.ms = []);
+    const i = ms.indexOf(c); if (i < 0) ms.push(c); else ms.splice(i, 1); ms.sort((a, b) => MEAS.findIndex(m => m.cat === a) - MEAS.findIndex(m => m.cat === b));
+    haptic(5); renderMini(); if (i < 0) setTimeout(() => $(`#m2sheetBody [data-mval="${c}"]`)?.focus(), 30); return; }
   if (p) { const k = p.dataset.mpick; M2S.sel[k] = M2S.sel[k] === p.dataset.v && k !== 'meal' ? null : p.dataset.v; haptic(5); renderMini(); return; }
   const b = e.target.closest('[data-mact]'); if (!b || !M2S) return;
   const [act, arg] = b.dataset.mact.split(':'), s = M2S.sel, r = blankRow(), w = m2When(s), tile = $(`.m2tile[data-tile="${M2S.kind === 'feed' ? 'feed' : M2S.kind}"]`);
   if (act === 'detail') return miniDetail();
+  if (act === 'measure') return saveMeasures();
   r['Date'] = isoOf(w.d); r['Start Time'] = fmtTime(w.t);
   closeMini();
   if (act === 'wet' || act === 'poop' || act === 'both') {
@@ -12806,7 +12859,7 @@ function wire(){
     const li = e.target.closest('li[data-ev]'); if (li && !e.target.closest('[data-edit]')) { const ev = evById(li.dataset.ev); if (ev) openDrawer(ev.d, ev.id); } };
   $('#btnCopyDay').onclick = () => copyDayLog();
   document.addEventListener('click', e => { const g = e.target.closest?.('[data-medgive]'); if (g) { e.stopPropagation(); giveMed(+g.dataset.medgive, typeof M2S !== 'undefined' && M2S && M2S.kind === 'meds' ? m2When() : null); } }, true);
-  $('#btnPastMeasure').onclick = () => logPastMeasurement({ weight: 'Weight', length: 'Height', head: 'Head Circumference' }[UI.growthMk || 'weight']);   // 2.9.8: the measure on screen
+  $('#btnPastMeasure').onclick = () => openMeasure([{ weight: 'Weight', length: 'Height', head: 'Head Circumference' }[UI.growthMk || 'weight']]);   // 2.9.8: the measurements sheet, starting with the measure on screen (date editable)
   $('#vaxBox').onclick = e => { const b = e.target.closest('[data-vaxlog]'); if (b) logVaccineFromSchedule(b.dataset.vaxlog); };
   document.addEventListener('click', e => { const g = e.target.closest?.('[data-goview]'); if (g) setView(g.dataset.goview); });
   document.addEventListener('click', e => { const g = e.target.closest?.('[data-act=trendAck],[data-act=trendUndo]'); if (g) ackTrend(g.dataset.k, g.dataset.act === 'trendUndo'); });

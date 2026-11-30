@@ -21,7 +21,7 @@ function parseMeasure(raw, mk){
       return met ? (v > 60 ? v / 1000 : v) : v * 0.45359237; }
   }
   if (mk === 'length' || mk === 'head') {
-    if ((m = s.match(/^(\d+(?:\.\d+)?)\s*(cm|mm|in|inch\w*|"|”)?$/))) { const v = num(m[1]), u = m[2] || '';
+    if ((m = s.match(/^(\d+(?:\.\d+)?)\s*(cm|mm|in|inch\w*|po|pouces?|"|”)?$/))) { const v = num(m[1]), u = m[2] || '';
       if (u === 'cm') return v; if (u === 'mm') return v / 10; if (u) return v * 2.54; return met ? v : v * 2.54; }
   }
   if (mk === 'temp') {

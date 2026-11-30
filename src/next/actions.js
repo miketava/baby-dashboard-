@@ -82,7 +82,33 @@ function quickEnd(tgt){
 /** A tile shows a ✓ for a moment. */
 function tileDone(el){ if (!el || reduceMotion()) return; el.classList.remove('done'); void el.offsetWidth; el.classList.add('done'); setTimeout(() => el.classList.remove('done'), 900); }
 
-/* ── Mini sheets (diaper, milk, meal, water, meds, feed) ── */
+/* ── Mini sheets (diaper, milk, meal, water, meds, feed, measurements) ── */
+const MEAS = [{ cat: 'Weight', mk: 'weight', e: '⚖️', n: () => L('Weight', 'Poids'), ph: ['9.7 kg', '21 lb 6 oz'] },
+  { cat: 'Height', mk: 'length', e: '📏', n: () => L('Length', 'Taille'), ph: ['76 cm', '30 in'] },
+  { cat: 'Head Circumference', mk: 'head', e: '📐', n: () => L('Head', 'Tête'), ph: ['45.5 cm', '17.9 in'] }];
+/** Measurements sheet: what's ticked (remembered), a date (a past checkup from the booklet), notes. */
+function openMeasure(cats, date){
+  if (!canLog()) return;
+  M2S = { kind: 'measure', sel: { ms: cats || (Array.isArray(S.lastMeasures) && S.lastMeasures.length ? [...S.lastMeasures] : ['Weight']), v: {}, date: date || '' } };
+  renderMini(); $('#m2sheet').classList.add('on'); haptic(5);
+  setTimeout(() => $('#m2sheetBody [data-mval]')?.focus(), 250);
+}
+async function saveMeasures(){
+  const s = M2S.sel, on = MEAS.filter(m => s.ms?.includes(m.cat)), D = s.date || isoOf(todayIdx()), rows = [];
+  for (const m of on) { const raw = String(s.v?.[m.cat] || '').trim();
+    if (!raw) return toast(L(`Enter the ${m.n().toLowerCase()}, or tap it again to leave it out`, `Indiquez ${m.cat === 'Weight' ? 'le poids' : m.cat === 'Height' ? 'la taille' : 'la tête'}, ou touchez-la de nouveau pour l’enlever`), true);
+    if (parseMeasure(raw, m.mk) == null) return toast(L(`Couldn’t read “${raw}”: try e.g. ${m.ph.join(' or ')}`, `Lecture impossible de « ${raw} » : essayez p. ex. ${m.ph.join(' ou ')}`), true);
+    rows.push({ ...blankRow(), 'Date': D, 'Start Time': '', 'Category': m.cat, 'Value': raw, 'Notes': s.note || '' }); }
+  if (!rows.length) return;
+  S.lastMeasures = on.map(m => m.cat); saveSettings(); closeMini(); haptic(10);
+  const before = new Set(QUEUE.map(q => q.id)), prs = rows.map(r => saveQuickOp('append', r, { batch: true })), qs = QUEUE.filter(x => !before.has(x.id));
+  snack(`✓ ${on.map((m, i) => `${m.n()} ${rows[i]['Value']}`).join(' · ')}`, {
+    undo: async () => { await Promise.all(prs); for (const [i, r] of rows.entries()) { const q = qs[i];
+      if (q && QUEUE.find(x => x.id === q.id && x.op === 'append')) { await saveQuickOp('delete', {}, { localId: q.id }); continue; }
+      const ev = evOfRow(r, null); if (ev?.sheetRow != null) await saveQuickOp('delete', {}, { rowNum: ev.sheetRow, match: ev.match }); } } });
+  await Promise.all(prs);
+  if (S.endpoint && !QUEUE.some(x => qs.some(q => q.id === x.id))) await syncLive({ quiet: true, skipFlush: true });
+}
 let M2S = null;   // { kind, sel:{} }
 function openMini(kind){
   if (!canLog()) return;
@@ -113,6 +139,16 @@ function renderMini(){
     body = `<div class="m2lbl">${L('How wet (optional)', 'Quantité de pipi (facultatif)')}</div>${pillRow('pee', PEE().map(([v, n], i) => [v, n, '💧'.repeat(i + 1) + ' ']), s.pee)}
       <div class="m2lbl">${L('Poop (optional)', 'Caca (facultatif)')}</div>${pillRow('stool', STOOL().map(([v, n]) => [v, n]), s.stool)}
       <div class="m2grid3">${bigBtn('wet', '💧', L('Wet', 'Pipi'))}${bigBtn('poop', '💩', L('Poop', 'Caca'))}${bigBtn('both', '💧💩', L('Both', 'Les deux'))}</div>`;
+  } else if (k === 'measure') {   // 2.9.8: weight, length and head in one go
+    title = L('Measurements', 'Mesures');
+    const on = MEAS.filter(m => s.ms?.includes(m.cat)), ph = m => metric() ? m.ph[0] : m.ph[1];
+    body = `<div class="m2lbl">${L('What did you measure? Tap one or more', 'Qu’avez-vous mesuré? Touchez-en un ou plusieurs')}</div>
+      <div class="m2grid3 m2meas">${MEAS.map(m => `<button type="button" class="m2big m2tog${s.ms?.includes(m.cat) ? ' on' : ''}" data-mtog="${m.cat}" aria-pressed="${!!s.ms?.includes(m.cat)}"><span class="e">${m.e}</span><b>${m.n()}</b>${s.ms?.includes(m.cat) ? '<small>✓</small>' : ''}</button>`).join('')}</div>
+      ${on.map(m => `<label class="m2field">${m.e} ${m.n()}<input type="text" inputmode="decimal" data-mval="${m.cat}" value="${esc(s.v?.[m.cat] || '')}" placeholder="${esc(L('e.g. ', 'p. ex. ') + ph(m))}" autocomplete="off"></label>`).join('')}
+      ${on.length ? `<p class="m2hint faint">${L(`Type the unit to use another one (kg, g, lb oz, cm, mm, in). A number alone is in ${metric() ? 'kg / cm' : 'lb / in'}.`, `Écrivez l’unité pour en utiliser une autre (kg, g, lb oz, cm, mm, po). Un nombre seul est en ${metric() ? 'kg / cm' : 'lb / po'}.`)}</p>` : ''}
+      <label class="m2field">${L('Date', 'Date')}<input type="date" data-mdate value="${esc(s.date || isoOf(todayIdx()))}" max="${isoOf(todayIdx())}"></label>
+      <label class="m2field">${L('Notes (optional)', 'Notes (facultatif)')}<input type="text" data-mnote value="${esc(s.note || '')}" placeholder="${esc(L('e.g. 12-month checkup', 'p. ex. visite des 12 mois'))}"></label>
+      <button type="button" class="m2big m2save" data-mact="measure"${on.length ? '' : ' disabled'}><b>✓ ${on.length > 1 ? L(`Save ${on.length} measurements`, `Enregistrer ${on.length} mesures`) : L('Save', 'Enregistrer')}</b></button>`;
   } else if (k === 'milk' || k === 'water') {
     const water = k === 'water', chips = water ? waterChips() : milkChips();
     title = water ? L('Water', 'Eau') : L('Milk', 'Lait');
@@ -135,11 +171,13 @@ function renderMini(){
     body = `<div class="m2grid2">${bigBtn('feed:left', '🤱', L('Start left', 'Commencer à gauche'), hint('left'))}${bigBtn('feed:right', '🤱', L('Start right', 'Commencer à droite'), hint('right'))}</div>
       <div class="m2lbl">${L('Bottle', 'Biberon')}</div><div class="m2grid${milkChips().length > 4 ? '3' : '2'}">${milkChips().map(v => bigBtn(`bottle:${v}`, '🍼', `${v} ${unit}`)).join('')}</div>`;
   }
-  if (k !== 'html') body = whenRow(s) + body;
-  if (k !== 'html') body += `<button type="button" class="m2link m2more" data-mact="detail">⌃ ${L('Time, notes & more', 'Heure, notes et plus')}</button>`;
-  $('#m2pullhint').textContent = k === 'html' ? '' : L('Swipe up for time and notes', 'Glissez vers le haut pour l’heure et les notes');
+  if (k !== 'html' && k !== 'measure') body = whenRow(s) + body;
+  if (k !== 'html' && k !== 'measure') body += `<button type="button" class="m2link m2more" data-mact="detail">⌃ ${L('Time, notes & more', 'Heure, notes et plus')}</button>`;
+  $('#m2pullhint').textContent = k === 'html' || k === 'measure' ? '' : L('Swipe up for time and notes', 'Glissez vers le haut pour l’heure et les notes');
   $('#m2sheetTitle').textContent = title; box.innerHTML = body;
 }
+document.addEventListener('input', e => { if (M2S?.kind !== 'measure') return; const t = e.target;   // keep what's typed across re-draws
+  if (t.dataset?.mval) (M2S.sel.v ||= {})[t.dataset.mval] = t.value; else if (t.dataset && 'mdate' in t.dataset) M2S.sel.date = t.value; else if (t.dataset && 'mnote' in t.dataset) M2S.sel.note = t.value; });
 document.addEventListener('change', e => { const i = e.target.closest?.('[data-mat]'); if (!i || !M2S) return; M2S.sel.when = i.value || null; haptic(5); renderMini(); });
 /** The full Quick Log form for what the mini sheet was about, with what's picked so far (start time now, end time, notes…). */
 function miniDetail(){
@@ -154,10 +192,14 @@ function onMini(e){
   const p = e.target.closest('[data-mpick]');
   const wh = e.target.closest('[data-mwhen]'); if (wh) { M2S.sel.when = +wh.dataset.mwhen || null; haptic(5); renderMini(); return; }
   if (e.target.closest('.m2at')) return;   // the time picker
+  const mt = e.target.closest('[data-mtog]'); if (mt && M2S?.kind === 'measure') { const c = mt.dataset.mtog, ms = M2S.sel.ms || (M2S.sel.ms = []);
+    const i = ms.indexOf(c); if (i < 0) ms.push(c); else ms.splice(i, 1); ms.sort((a, b) => MEAS.findIndex(m => m.cat === a) - MEAS.findIndex(m => m.cat === b));
+    haptic(5); renderMini(); if (i < 0) setTimeout(() => $(`#m2sheetBody [data-mval="${c}"]`)?.focus(), 30); return; }
   if (p) { const k = p.dataset.mpick; M2S.sel[k] = M2S.sel[k] === p.dataset.v && k !== 'meal' ? null : p.dataset.v; haptic(5); renderMini(); return; }
   const b = e.target.closest('[data-mact]'); if (!b || !M2S) return;
   const [act, arg] = b.dataset.mact.split(':'), s = M2S.sel, r = blankRow(), w = m2When(s), tile = $(`.m2tile[data-tile="${M2S.kind === 'feed' ? 'feed' : M2S.kind}"]`);
   if (act === 'detail') return miniDetail();
+  if (act === 'measure') return saveMeasures();
   r['Date'] = isoOf(w.d); r['Start Time'] = fmtTime(w.t);
   closeMini();
   if (act === 'wet' || act === 'poop' || act === 'both') {

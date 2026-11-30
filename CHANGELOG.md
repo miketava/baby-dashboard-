@@ -10,7 +10,8 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ## v2.9.8 — 2026-11-30 · CribSheets · Apps Script v1.13
 
-- **Head circumference button.** Quick Log had Weight and Length presets only; added 📐 Head (`Head Circumference`, all-day, value) in Health & growth. `＋ Past measurement` uses the Growth tab's measure (`UI.growthMk`) instead of always Weight.
+- **📏 Measurements sheet** (`openMeasure`, mini sheet kind `measure`). Replaces the Weight / Length presets (Head Circumference had none): toggle tiles for Weight / Height / Head Circumference (last picks in `S.lastMeasures`), a value field per pick, date (max today), notes; Save appends one all-day row per measure with a single snackbar Undo. `＋ Past measurement` opens it with the Growth tab's measure.
+- **Units.** Typed units always win (`parseMeasure`); French `po` / `pouces` added for inches.
 
 ## v2.9.7 — 2026-11-30 · CribSheets · Apps Script v1.13
 

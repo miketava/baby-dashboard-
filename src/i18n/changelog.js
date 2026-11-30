@@ -2,8 +2,12 @@
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
   { v:'2.9.8', date:'2026-11-30',
-    en:['Head circumference can be logged again: a 📐 Head button sits next to Weight and Length in Log (Health & growth). “＋ Past measurement” on the Growth card now starts the measure you’re looking at (weight, length or head).'],
-    fr:['Le périmètre crânien peut de nouveau être noté : un bouton 📐 Tête est à côté de Poids et Taille dans Consigner (Santé et croissance). « ＋ Mesure passée » sur la carte Croissance commence maintenant la mesure affichée (poids, taille ou tête).'] },
+    en:['📏 Measurements: one button in Log (Health & growth) for weight, length and head circumference. Tap the big tiles for what you measured, a field appears for each, set the date (today, or a past checkup) and Save: one entry per measure, one Undo for all. Your picks are remembered. “＋ Past measurement” on the Growth card opens it with the measure on screen.',
+        'Head circumference can be logged again (it had no button).',
+        'Measurements take the unit you type, whatever your setting: 9.7 kg, 4200 g, 21 lb 6 oz, 76 cm, 760 mm, 30 in, 18 po. A number alone uses your setting.'],
+    fr:['📏 Mesures : un seul bouton dans Consigner (Santé et croissance) pour le poids, la taille et le périmètre crânien. Touchez les grandes tuiles de ce que vous avez mesuré, un champ apparaît pour chacune, choisissez la date (aujourd’hui ou une visite passée) et Enregistrer : une entrée par mesure, un seul Annuler pour toutes. Vos choix sont mémorisés. « ＋ Mesure passée » sur la carte Croissance l’ouvre avec la mesure affichée.',
+        'Le périmètre crânien peut de nouveau être noté (il n’avait pas de bouton).',
+        'Les mesures prennent l’unité que vous écrivez, peu importe le réglage : 9,7 kg, 4200 g, 21 lb 6 oz, 76 cm, 760 mm, 30 in, 18 po. Un nombre seul suit votre réglage.'] },
   { v:'2.9.7', date:'2026-11-30',
     en:['📖 The story so far: a new section that reads your day summaries as a book. A cover and contents, one chapter per week, every day starting on a new page, and long summaries flowing onto the next. Turn pages with the arrows, a swipe, or ← → on a computer (two facing pages there). Jump to a chapter from the menu or the contents, or open a day from its summary bar (📖 In the story). Shows in French when the Sheet has the French version.',
         'Search now looks in the day summaries too: a day appears when only its summary mentions the word, with “… is in the summary” on its summary bar.',

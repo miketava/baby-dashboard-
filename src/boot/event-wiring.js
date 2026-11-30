@@ -67,7 +67,7 @@ function wire(){
     const li = e.target.closest('li[data-ev]'); if (li && !e.target.closest('[data-edit]')) { const ev = evById(li.dataset.ev); if (ev) openDrawer(ev.d, ev.id); } };
   $('#btnCopyDay').onclick = () => copyDayLog();
   document.addEventListener('click', e => { const g = e.target.closest?.('[data-medgive]'); if (g) { e.stopPropagation(); giveMed(+g.dataset.medgive, typeof M2S !== 'undefined' && M2S && M2S.kind === 'meds' ? m2When() : null); } }, true);
-  $('#btnPastMeasure').onclick = () => logPastMeasurement({ weight: 'Weight', length: 'Height', head: 'Head Circumference' }[UI.growthMk || 'weight']);   // 2.9.8: the measure on screen
+  $('#btnPastMeasure').onclick = () => openMeasure([{ weight: 'Weight', length: 'Height', head: 'Head Circumference' }[UI.growthMk || 'weight']]);   // 2.9.8: the measurements sheet, starting with the measure on screen (date editable)
   $('#vaxBox').onclick = e => { const b = e.target.closest('[data-vaxlog]'); if (b) logVaccineFromSchedule(b.dataset.vaxlog); };
   document.addEventListener('click', e => { const g = e.target.closest?.('[data-goview]'); if (g) setView(g.dataset.goview); });
   document.addEventListener('click', e => { const g = e.target.closest?.('[data-act=trendAck],[data-act=trendUndo]'); if (g) ackTrend(g.dataset.k, g.dataset.act === 'trendUndo'); });

@@ -437,4 +437,10 @@
 @keyframes spTurnP{from{opacity:.35;transform:translateX(-18px) rotateY(6deg)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){ .sp-spread.turn-n,.sp-spread.turn-p{animation:none} }
 .dsbar.hit{outline:2px solid color-mix(in srgb,var(--accent) 55%,transparent);border-radius:12px} .dsmatch{background:var(--accent-soft);color:var(--accent);font-weight:700}
+/* 2.9.8: measurements sheet */
+.m2meas{margin-top:8px} .m2tog{background:var(--panel2);color:var(--text);box-shadow:none;border:2px solid var(--border)}
+.m2tog.on{background:var(--accent);color:#fff;border-color:var(--accent);box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 35%,transparent)}
+.m2field{display:flex;flex-direction:column;gap:4px;margin-top:12px;font-weight:600;font-size:14px}
+.m2field input{font-size:18px;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-weight:600}
+.m2hint{margin:6px 0 0;font-size:12.5px} .m2save{width:100%;min-height:58px;margin-top:16px} .m2save:disabled{opacity:.4;box-shadow:none;cursor:default}
 </style>
