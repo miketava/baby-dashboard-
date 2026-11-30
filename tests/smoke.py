@@ -829,6 +829,11 @@ async def day_summaries(b):
     await pg.tap('[data-ds=parse]'); await pg.wait_for_timeout(600)
     it = await pg.evaluate("DSV.items.map(x => [x.D != null ? isoOf(x.D) : null, x.on])")
     check(f'{lang}: Keep Takeout zip + pasted text: one per day (longest wins), bin skipped, a note without a date line starts unticked', it == [['2025-11-25', False], ['2026-11-23', True], ['2026-11-24', True], ['2026-11-25', True]], it)
+    keep = [json.dumps({'title': f'Day {i} - November {3 + i}th', 'textContent': f'November {3 + i}th - Day {i}\nWoke at 6:40.', 'createdTimestampUsec': (1793836800 + i * 86400) * 1000000, 'userEditedTimestampUsec': 1795996800000000}) for i in (1, 2, 3)]
+    yl = await pg.evaluate("ks => ks.map(k => { const it = dsKeepJSON(k); return [isoOf(it.D), it.on, it.guess]; })", keep)
+    check(f'{lang}: Keep notes dated “Day 1 - November 4th” (no year) go to Nov 4, 5, 6, not the day they were last edited', yl == [['2026-11-04', True, False], ['2026-11-05', True, False], ['2026-11-06', True, False]], yl)
+    sp = await pg.evaluate("t => dsSplit(t).map(x => isoOf(dsHeaderDate(x)))", "November 4th - Day 1\nslept\nCalled on Nov 3 about it\n\nDay 2 - November 5th\nbetter\nThursday November 6th\nok")
+    check(f'{lang}: pasted text splits at date headings only (“Day 2 - November 5th”, “Thursday November 6th”), not at a date mid-sentence', sp == ['2026-11-04', '2026-11-05', '2026-11-06'], sp)
     await pg.tap('[data-ds=importgo]'); await pg.wait_for_timeout(600)
     check(f'{lang}: …and imports the ticked ones', await pg.evaluate("['2026-11-23','2026-11-24','2026-11-25'].every(d => dsDates().includes(d)) && !dsDates().includes('2025-11-25') && /longer/.test(DS.txt['2026-11-24'].text)"))
     await pg.evaluate("UI.tlDay = parseDate('2026-11-23'); renderDayView()"); await pg.wait_for_timeout(200)

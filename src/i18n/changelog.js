@@ -1,6 +1,11 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.9.1', date:'2026-11-29',
+    en:['Day summary import: dates without a year (“Day 1 - November 4th”, “Nov 4”, “4 novembre”) are now recognised, in the note’s title or its first line. Notes no longer land on the day they were last edited; when a note has no date at all, the day it was created is suggested instead.',
+        'Pasted text only starts a new day at a date heading (“Day 2 - November 5th”, “Thursday November 6th”), not at a date mentioned mid-sentence.'],
+    fr:['Importation des résumés : les dates sans année (« Day 1 - November 4th », « Nov 4 », « 4 novembre ») sont maintenant reconnues, dans le titre de la note ou sa première ligne. Les notes n’atterrissent plus au jour de leur dernière modification; sans aucune date, c’est le jour de création qui est proposé.',
+        'Dans le texte collé, un nouveau jour ne commence qu’à un titre daté (« Day 2 - November 5th », « Thursday November 6th »), pas à une date citée dans une phrase.'] },
   { v:'2.9.0', date:'2026-11-29', go:{ pane:'source', en:'Update the Apps Script (v1.13)', fr:'Mettre à jour l’Apps Script (v1.13)' },
     en:['New: Day summaries 📝. Keep a long write-up for any day (like the Keep note Gemini cleans up). Open a day in Timeline and tap ＋ 📝 Add a day summary. If its first line names a different date, you’re offered to file it under that date.',
         'Bring your Keep notes over in one go: Settings → Data → Import day summaries (Google Keep). Pick the Google Takeout .zip (or its files), or paste many at once; each one is matched to its day from its date line, and you check the list before importing.',

@@ -21,6 +21,7 @@ function dsFromServer(list){
   DS.idx = idx; dsSaveLocal();
 }
 const dsHas = D => !!(DS.idx[isoOf(D)] || DS.txt[isoOf(D)]?.text);
+const dsJS = D => { const [y, m, d] = isoOf(D).split('-').map(Number); return new Date(y, m - 1, d, 12); };
 const dsWords = t => (String(t || '').match(/\S+/g) || []).length;
 const dsDates = () => [...new Set([...Object.keys(DS.idx), ...Object.keys(DS.txt).filter(k => DS.txt[k].text)])].sort();
 async function dsFetch(D){
@@ -47,18 +48,33 @@ async function dsDel(D){
 /* ── the date at the top of a summary: “November 28, 2026 — Daily Log Summary”, “Fri, Nov 28 2026”, “28 novembre 2026”, “2026-11-28” ── */
 const DS_MON = { jan:1, feb:2, mar:3, apr:4, may:5, jun:6, jul:7, aug:8, sep:9, sept:9, oct:10, nov:11, dec:12,
   janv:1, fevr:2, fev:2, mars:3, avr:4, mai:5, juin:6, juil:7, aout:8, déc:12, dece:12, janvier:1, fevrier:2, avril:4, juillet:7, septembre:9, octobre:10, novembre:11, decembre:12 };
-function dsLineDate(line){
+/** A date in a line: with a year (“November 28, 2026”, “28 novembre 2026”, “2026-11-28”), or without one
+    (“November 4th - Day 1”, “Nov 4”, “4 novembre”), in which case it's the most recent such day on or before `ref`
+    (when the note was written; today by default). `start`: only a date near the start of the line counts (for splitting pasted text). */
+function dsLineDate(line, ref = null, start = false){
   const s = String(line || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[*#_>|]/g, ' ').replace(/\s+/g, ' ').trim();
-  let m = s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/); if (m) return parseDate(`${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`);
+  const iso = (y, mo, d) => (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) ? parseDate(`${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`) : null;
+  // splitting pasted text: the date has to open the line, optionally after “Day 3 -” or a weekday (not “Called on Nov 3 about…”)
+  const near = m => !start || /^(?:(?:day|jour) \d+\s*[-–—:,.]?\s*|(?:mon|tue|wed|thu|fri|sat|sun|lun|mar|mer|jeu|ven|sam|dim)[a-z]*\.?,?\s*)?$/.test(s.slice(0, m.index).trim());
+  let m = s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/); if (m && near(m)) return iso(+m[1], +m[2], +m[3]);
   const mon = w => { w = w.replace(/\./g, ''); return DS_MON[w] || DS_MON[w.slice(0, 4)] || DS_MON[w.slice(0, 3)] || null; };
-  m = s.match(/\b([a-z]{3,9})\.? (\d{1,2})(?:st|nd|rd|th)?,? (\d{4})\b/); if (m && mon(m[1])) return parseDate(`${m[3]}-${String(mon(m[1])).padStart(2, '0')}-${m[2].padStart(2, '0')}`);
-  m = s.match(/\b(\d{1,2})(?:er)? ([a-z]{3,9})\.? (\d{4})\b/); if (m && mon(m[2])) return parseDate(`${m[3]}-${String(mon(m[2])).padStart(2, '0')}-${m[1].padStart(2, '0')}`);
-  return null;
+  const first = (re, ok) => { for (const x of s.matchAll(re)) if (ok(x) && near(x)) return x; return null; };
+  m = first(/\b([a-z]{3,9})\.? (\d{1,2})(?:st|nd|rd|th)?,? (\d{4})\b/g, x => mon(x[1])); if (m) return iso(+m[3], mon(m[1]), +m[2]);
+  m = first(/\b(\d{1,2})(?:er)? ([a-z]{3,9})\.? (\d{4})\b/g, x => mon(x[2])); if (m) return iso(+m[3], mon(m[2]), +m[1]);
+  // no year: pick it from when the note was written
+  let mo = null, d = null;
+  m = first(/\b([a-z]{3,9})\.? (\d{1,2})(?:st|nd|rd|th)?\b(?!:)/g, x => mon(x[1])); if (m) { mo = mon(m[1]); d = +m[2]; }
+  else { m = first(/\b(\d{1,2})(?:er)? ([a-z]{3,9})\b/g, x => mon(x[2])); if (m) { mo = mon(m[2]); d = +m[1]; } }
+  if (mo == null) return null;
+  const r = ref instanceof Date ? ref : new Date(), y = r.getFullYear(), D = iso(y, mo, d), R = parseDate(`${y}-${String(r.getMonth() + 1).padStart(2, '0')}-${String(r.getDate()).padStart(2, '0')}`);
+  return D != null && R != null && D > R + 1 ? iso(y - 1, mo, d) : D;
 }
-/** The date a summary says it's about: its first non-empty line, if that line is a short heading with a date in it. */
-function dsHeaderDate(text){
-  const first = String(text || '').split('\n').map(l => l.trim()).find(Boolean) || '';
-  return first.length <= 120 ? dsLineDate(first) : null;
+/** The date a summary is about: the first line with a date among its first two (a Keep title like “Day 1 - November 4th”,
+    then the heading inside the note), if it's a short heading line. */
+function dsHeaderDate(text, ref = null){
+  const lines = String(text || '').split('\n').map(l => l.trim()).filter(Boolean).slice(0, 2);
+  for (const l of lines) { if (l.length > 120) continue; const d = dsLineDate(l, ref); if (d != null) return d; }
+  return null;
 }
 
 /* ── showing a summary: paragraphs, with short heading-like lines in bold ── */
@@ -110,7 +126,7 @@ function dsRender(){
       <button type="button" class="btn" data-ds="copy">📋 ${L('Copy for AI', 'Copier pour l’IA')}</button><button type="button" class="btn primary" data-ds="edit">✏️ ${L('Edit', 'Modifier')}</button></div>`;
 }
 function dsCheckHeader(){
-  const w = $('#dsWarn'); if (!w || !DSV) return; const txt = $('#dsText')?.value || '', hd = dsHeaderDate(txt);
+  const w = $('#dsWarn'); if (!w || !DSV) return; const txt = $('#dsText')?.value || '', hd = dsHeaderDate(txt, dsJS(Math.max(DSV.D, todayIdx())));
   $('#dsCount') && ($('#dsCount').textContent = dsWords(txt));
   if (hd == null || hd === DSV.D) { w.innerHTML = ''; DSV.move = null; return; }
   DSV.move = hd;
@@ -166,18 +182,19 @@ function dsImportHTML(){
 /** Split pasted text into summaries: a new one starts at each short line with a date in it. */
 function dsSplit(text){
   const lines = String(text || '').replace(/\r\n?/g, '\n').split('\n'), out = []; let cur = null;
-  lines.forEach(l => { const t = l.trim(), d = t && t.length <= 120 ? dsLineDate(t) : null;
+  lines.forEach(l => { const t = l.trim(), d = t && t.length <= 120 ? dsLineDate(t, null, true) : null;
     if (d != null && (!cur || cur.lines.some(x => x.trim()))) { cur = { lines: [l] }; out.push(cur); } else { if (!cur) { cur = { lines: [] }; out.push(cur); } cur.lines.push(l); } });
   return out.map(c => c.lines.join('\n').trim()).filter(Boolean);
 }
-const dsItem = (text, guess = null) => { const hd = dsHeaderDate(text), D = hd ?? guess; return { text, D, guess: hd == null && guess != null, first: text.split('\n').map(l => l.trim()).find(Boolean) || '', words: dsWords(text), on: hd != null }; };   // no date line (e.g. a shopping list): unticked
+const dsItem = (text, guess = null, ref = null) => { const hd = dsHeaderDate(text, ref), D = hd ?? guess; return { text, D, guess: hd == null && guess != null, first: text.split('\n').map(l => l.trim()).find(Boolean) || '', words: dsWords(text), on: hd != null }; };   // no date line (e.g. a shopping list): unticked
 /** Google Keep (Takeout) note: .json { title, textContent, createdTimestampUsec, isTrashed } or .html. */
 function dsKeepJSON(s){
   try { const j = JSON.parse(s); if (j.isTrashed) return null;
     const body = j.textContent || (j.listContent || []).map(x => `${x.isChecked ? '☑' : '☐'} ${x.text}`).join('\n');
     const text = [j.title, body].filter(Boolean).join('\n').trim(); if (!text) return null;
-    const us = Number(j.userEditedTimestampUsec || j.createdTimestampUsec) || 0, when = us ? new Date(us / 1000) : null;
-    return dsItem(text, when ? parseDate(`${when.getFullYear()}-${String(when.getMonth() + 1).padStart(2, '0')}-${String(when.getDate()).padStart(2, '0')}`) : null);
+    // when it was written (created), not last edited: a clean-up pass weeks later mustn't move it
+    const us = Number(j.createdTimestampUsec || j.userEditedTimestampUsec) || 0, when = us ? new Date(us / 1000) : null;
+    return dsItem(text, when ? parseDate(`${when.getFullYear()}-${String(when.getMonth() + 1).padStart(2, '0')}-${String(when.getDate()).padStart(2, '0')}`) : null, when);
   } catch { return null; }
 }
 function dsKeepHTML(s){
