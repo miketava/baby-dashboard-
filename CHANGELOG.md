@@ -8,6 +8,18 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v2.9.0 — 2026-11-29 · CribSheets · Apps Script v1.13
+
+**Day summaries** (`src/next/day-summaries.js`): one long caregiver write-up per day, beside the Daily Log rather than in it.
+
+- **Where:** a `📝 Day summary` / `＋ 📝 Add a day summary` button and `📋 Copy for AI` under the date in Timeline's day view and at the top of the day panel. The day view now reaches back to the earliest summary even before the first logged day (`dvFirstDay`). Settings → Data → *Import day summaries (Google Keep)…*.
+- **Reading:** paragraphs; a short first line of a paragraph, a `# heading`, a line ending in `:`, an all-caps line or a fully bold line shows as a heading; `**bold**` and `- bullets` are kept. In French, the French copy is shown with *Original (English)* one tap away.
+- **Date check:** the first line (“November 28, 2026 — Daily Log Summary”, “Fri, Nov 28 2026”, “28 novembre 2026”, “2026-11-28”) is read; if it names another day, Save offers *Save it under Nov 27* or *Keep it on this day*. One per day: saving again replaces.
+- **Import:** Google Takeout .zip read in the browser (stored or deflated entries via `DecompressionStream`; a note's .json is used over its .html; notes in the bin skipped), Keep .json / .html files, text files, or pasted text split at each date line. One per day (the longest wins); a note with no date line is listed unticked with Keep's date; existing days are marked *replaces*. Saved 12 at a time.
+- **Copy for AI** (`daySumAIText`): the day's existing log text (entries, plan, totals, routine score) with an instruction to blend it with the write-up (the write-up is the main source: keep every detail, order by the log's times, flag disagreements, invent nothing; summary first), followed by the full write-up. Today's 📋 Copy for AI includes today's write-up when there is one.
+- **Storage:** Apps Script v1.13 adds a `Day Summaries` tab (Date, Text, Text FR, Words, Updated At, By; plain text). GET sends only the list of dates (+ words, updated, has-French) to the family; `daysum` POST: `get` (French made on demand, two per call, for bulk imports), `put` (translated to French at once, paragraph-chunked under Google Translate's limit), `putMany` (bulk, no translation), `delete`. On the device: the 40 most recently opened texts are cached (all of them when there's no Sheet). Never for viewer keys or reports.
+- Tests: 27 smoke checks (EN/FR: add, date mismatch, read-back, Copy for AI, one per day, Takeout zip + paste import, Sheet mock with fetch-on-open and French, saving, viewer keys) and an Apps Script test.
+
 ## v2.8.5 — 2026-11-29 · CribSheets · Apps Script v1.12
 
 - **Tap = full form, hold = quick** (swapped from 2.8.4, as asked). A tap on a Home tile or big action button calls `fullForm()`: the tile's category or the action in the full Quick Log form with time and notes (ending a sleep opens that sleep's own row with End Time filled in; breastfeeding side switch / end stays immediate). Holding ~0.5 s (fill shows progress, moving cancels) calls `quickNow()`: big buttons log now as before; tiles open their quick sheet (When row, big choices).

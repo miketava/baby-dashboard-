@@ -50,7 +50,7 @@ t('appointments: matched, titled, visits kept apart', () => {
   assert.deepStrictEqual(g2.planned.map(v => v.start), ['12:00'], 'only the parents’ visit is a visit (not “Visite médicale”)');
   assert.deepStrictEqual(g2.appts.map(a => a.title), ['Dentiste Ava', 'Doctor appointment', 'Visite médicale CLSC'], 'cancelled and all-day ones are left out');
   assert.ok(g2.appts.every(a => a.id && a.calendar && /^\d\d:\d\d$/.test(a.start)));
-  assert.strictEqual(g2.scriptVersion, '1.12');
+  assert.strictEqual(g2.scriptVersion, '1.13');
 });
 t('the part before a dash decides: home visit, family visit, appointment', () => {
   const day = (h, d) => { const x = new Date(Date.now() + d * 864e5); x.setUTCHours(h, 0, 0, 0); return x; };
@@ -69,7 +69,7 @@ t('viewer keys get no appointments or settings', () => {
 t('a fresh script is unclaimed until a dashboard claims it', () => {
   const g = load({ claim: false });
   const r = JSON.parse(g.api.doGet({ parameter: { token: '' } }));
-  assert.strictEqual(r.ok, false); assert.strictEqual(r.unclaimed, true); assert.strictEqual(r.scriptVersion, '1.12');
+  assert.strictEqual(r.ok, false); assert.strictEqual(r.unclaimed, true); assert.strictEqual(r.scriptVersion, '1.13');
   assert.strictEqual(g.raw({ action: 'append', token: 'x', row: { Category: 'Meds' } }).unclaimed, true, 'no writes before claim');
   assert.strictEqual(g.raw({ action: 'claim', secret: 'too-short' }).ok, false);
   assert.ok(g.raw({ action: 'claim', secret: 'a-long-enough-secret-123', viewers: { 'view-abc': { label: 'TS', exclude: ['Guest'] } } }).ok);
@@ -103,7 +103,7 @@ t('one-tap updates are gone (v1.11): no selfUpdate flag, the action is refused, 
   const r = g.post({ action: 'selfUpdate', files: { Code: "const SCRIPT_VERSION = '9.0';\nfunction doGet(e) {}" } });
   assert.notStrictEqual(r.version, '9.0');
   const out = g.api.diagnose();
-  assert.ok(/v1\.12/.test(out) && /secret set\): yes/.test(out) && /New version/.test(out), out);
+  assert.ok(/v1\.13/.test(out) && /secret set\): yes/.test(out) && /New version/.test(out), out);
   assert.strictEqual(g.apiCalls.length, 0);
 });
 t('private notes never reach a viewer key (v1.8)', () => {
@@ -154,5 +154,25 @@ t('family: merged by key, newer wins, tombstones stay, never sent to viewers (v1
   assert.strictEqual(g.get().family.people.find(p => p.id === 'p2').del, true, 'a stale phone can’t bring a deleted person back');
   g.post({ action: 'viewers', viewers: { 'view-9': { label: 'TS' } } });
   assert.strictEqual(g.get({ token: 'view-9' }).family, undefined);
+});
+t('day summaries: dates in GET, text on request, French once, bulk without translating, delete, never to viewers (v1.13)', () => {
+  const g = load();
+  assert.deepStrictEqual(g.get().daySums, []);
+  const long = 'November 28, 2026 — Daily Log Summary\n' + 'She napped well. '.repeat(400) + '\nEvening\nBath, bottle, bed.';
+  let r = g.post({ action: 'daysum', op: 'put', date: '2026-11-28', text: long, by: 'Mike' });
+  assert.ok(r.ok); assert.strictEqual(r.saved[0].fr, true); assert.ok(r.saved[0].words > 1000);
+  const idx = g.get().daySums; assert.strictEqual(idx.length, 1); assert.strictEqual(idx[0].date, '2026-11-28'); assert.strictEqual(idx[0].text, undefined, 'no text in GET');
+  let it = g.post({ action: 'daysum', op: 'get', dates: ['2026-11-28'] }).items[0];
+  assert.strictEqual(it.text, long); assert.ok(/^\[fr\] /.test(it.fr), 'translated'); assert.ok(it.fr.split('\n').length >= 3, 'translated in pieces, lines kept');
+  r = g.post({ action: 'daysum', op: 'putMany', items: [{ date: '2026-11-27', text: 'Nov 27 notes' }, { date: 'nope', text: 'x' }, { date: '2026-11-28', text: 'Replaced' }] });
+  assert.strictEqual(r.saved.length, 2); assert.strictEqual(r.saved[0].fr, false);
+  assert.strictEqual(g.get().daySums.length, 2, 'one per day: the 28th was replaced, not added');
+  it = g.post({ action: 'daysum', op: 'get', dates: ['2026-11-27'], lang: 'fr' }).items[0];
+  assert.strictEqual(it.fr, '[fr] Nov 27 notes', 'French made on demand for bulk imports');
+  assert.strictEqual(g.post({ action: 'daysum', op: 'get', dates: ['2026-11-27'] }).items[0].fr, '[fr] Nov 27 notes', '…and kept');
+  assert.strictEqual(g.post({ action: 'daysum', op: 'delete', date: '2026-11-27' }).deleted, true);
+  assert.strictEqual(g.get().daySums.length, 1);
+  g.post({ action: 'viewers', viewers: { 'view-9': { label: 'TS' } } });
+  assert.strictEqual(g.get({ token: 'view-9' }).daySums, undefined);
 });
 console.log(`apps_script: ${n} checks passed`);

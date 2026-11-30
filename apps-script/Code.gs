@@ -11,7 +11,7 @@ const SECRET_MIN = 16;
 // show a "Not included: …" line naming those categories. Each key: { label, exclude: [...], from, child, childName, blank }.
 const PRIVATE_COL = /^\s*priv(ate|é|e)/i;   // private columns, never sent to viewer keys (v1.8)
 const SHEET_NAME = 'Daily Log';                     // tab holding one row per event
-const SCRIPT_VERSION = '1.12';                       // the dashboard checks this to tell you when to redeploy
+const SCRIPT_VERSION = '1.13';                       // the dashboard checks this to tell you when to redeploy
 
 // Planned visits from your Google Calendar (optional). Timed events whose title matches VISIT_MATCH, from 60 days back
 // to 60 days ahead, let the dashboard pick the right day template before the visit is logged. Only the date, start and
@@ -102,6 +102,51 @@ function famWrite_(name, cols, keys, incoming, links) {
 function writeFamily_(people, links) {
   famWrite_(FAM_P, FAM_PC, FAM_PK, people, false); famWrite_(FAM_L, FAM_LC, FAM_LK, links, true);
   return readFamily_();
+}
+
+// v1.13: Day Summaries: one long caregiver write-up per day (e.g. a Keep note cleaned up by Gemini), kept in English with
+// a French translation made once. GET carries only the list of dates; the text is fetched when a day is opened.
+// Never sent to viewer keys.
+const DS_SHEET = 'Day Summaries', DS_COLS = ['Date', 'Text', 'Text FR', 'Words', 'Updated At', 'By'], DS_TR_MAX = 30000;
+function dsRows_() {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(DS_SHEET); if (!sh || sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, DS_COLS.length).getDisplayValues().map((r, i) => ({ row: i + 2, date: r[0], text: r[1], fr: r[2], words: Number(r[3]) || 0, at: Number(r[4]) || 0, by: r[5] })).filter(r => r.date);
+}
+function dsIndex_() { return dsRows_().map(r => ({ date: r.date, words: r.words, at: r.at, fr: !!r.fr })); }
+/** Translate a long text paragraph by paragraph, in pieces Google Translate accepts. */
+function trLong_(text, to) {
+  const parts = [], lines = String(text).split('\n'); let cur = '';
+  lines.forEach(l => { if ((cur + '\n' + l).length > 4500 && cur) { parts.push(cur); cur = l; } else cur = cur ? cur + '\n' + l : l; });
+  if (cur) parts.push(cur);
+  return parts.map(p2 => p2.trim() ? LanguageApp.translate(p2, 'en', to) : p2).join('\n');
+}
+const dsWords_ = t => (String(t).match(/\S+/g) || []).length;
+function dsPut_(items, by, translate) {
+  const sh = tab_(DS_SHEET, DS_COLS), have = {}; dsRows_().forEach(r => { have[r.date] = r; });
+  const saved = [];
+  (items || []).forEach(it => {
+    const date = String(it.date || '').trim(), text = String(it.text || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+    let fr = '';
+    if (translate && text.length <= DS_TR_MAX) { try { fr = trLong_(text, 'fr'); } catch (err) { fr = ''; } }
+    const at = Date.now(), vals = [[date, text, fr, String(dsWords_(text)), String(at), String(by || '')]];
+    const r = have[date] ? have[date].row : sh.getLastRow() + 1;
+    sh.getRange(r, 1, 1, DS_COLS.length).setNumberFormat('@').setValues(vals);
+    have[date] = { row: r }; saved.push({ date, at, words: dsWords_(text), fr: !!fr });
+  });
+  return saved;
+}
+function dsGet_(dates, lang) {
+  const want = {}; (dates || []).forEach(d => { want[d] = true; });
+  let budget = 2;   // French made on demand for summaries imported in bulk, a couple per call
+  return dsRows_().filter(r => want[r.date]).map(r => {
+    if (lang === 'fr' && !r.fr && r.text && budget > 0 && r.text.length <= DS_TR_MAX) { budget--;
+      try { r.fr = trLong_(r.text, 'fr'); SpreadsheetApp.getActiveSpreadsheet().getSheetByName(DS_SHEET).getRange(r.row, 3).setValue(r.fr); } catch (err) {} }
+    return { date: r.date, text: r.text, fr: r.fr, at: r.at, by: r.by, words: r.words };
+  });
+}
+function dsDelete_(date) {
+  const r = dsRows_().find(x => x.date === date); if (!r) return false;
+  SpreadsheetApp.getActiveSpreadsheet().getSheetByName(DS_SHEET).deleteRow(r.row); return true;
 }
 
 // v1.10: automatic translation of Notes (English ⇄ French) with Google Translate (LanguageApp), each text translated
@@ -226,6 +271,7 @@ function doGet(e) {
   if (!viewer) try { appts = appointments_(); } catch (err) { calError = calError || String(err.message || err); }
   const shared = viewer ? {} : { config: readConfig_(), meds: readMeds_(), appts: appts };
   if (!viewer) try { shared.family = readFamily_(); } catch (err) {}   // v1.12: never to viewer keys
+  if (!viewer) try { shared.daySums = dsIndex_(); } catch (err) {}     // v1.13: the dates only, never to viewer keys
   // v1.10: saved translations; a viewer key only gets those of the notes it can see
   try { const tr = readTranslations_(), notes = {}; rows.forEach(r => { if (r.Notes) notes[String(r.Notes).trim()] = 1; });
     shared.translations = viewer ? tr.filter(t => notes[t[1]]) : tr; } catch (err) {}
@@ -256,6 +302,13 @@ function doPost(e) {
     if (p.action === 'config') return out_({ ok: true, updated: writeConfig_(p.items || [], p.by) });
     if (p.action === 'meds') return out_({ ok: true, updated: writeMeds_(p.rows || [], p.by) });
     if (p.action === 'family') return out_({ ok: true, family: writeFamily_(p.people || [], p.links || []) });
+    if (p.action === 'daysum') {
+      if (p.op === 'get') return out_({ ok: true, items: dsGet_(p.dates, p.lang) });
+      if (p.op === 'put') return out_({ ok: true, saved: dsPut_([{ date: p.date, text: p.text }], p.by, true) });
+      if (p.op === 'putMany') return out_({ ok: true, saved: dsPut_(p.items, p.by, false) });
+      if (p.op === 'delete') return out_({ ok: true, deleted: dsDelete_(p.date) });
+      return out_({ ok: false, error: 'Unknown day summary op' });
+    }
     if (p.action === 'translate') { try { return out_(translate_(p.texts, p.to)); } catch (err) { return out_({ ok: false, error: 'Translation failed: ' + (err.message || err) }); } }
     const sh = sheet_(), row = p.row || {};
     loggedCol_(sh);

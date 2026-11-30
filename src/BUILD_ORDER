@@ -88,6 +88,7 @@ next/home.js
 next/insights.js
 next/rows.js
 next/dayview.js
+next/day-summaries.js
 next/settings-menu.js
 next/fold.js
 next/bbar.js

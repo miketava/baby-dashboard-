@@ -1236,6 +1236,21 @@ main{overflow-x:clip}
 .fm-link.gone{opacity:.4;text-decoration:line-through}
 .fm-act{display:flex;gap:8px;margin-top:6px} .fm-act .btn{min-height:48px}
 #fmPaste{width:100%;font-family:var(--mono);font-size:13px}
+
+/* ───────────── 2.9: day summaries ───────────── */
+.dsbar{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px}
+.dsbar .btn{min-height:44px}
+.dsbar .dshas{background:color-mix(in srgb,var(--accent) 14%,var(--panel));color:var(--accent);border-color:color-mix(in srgb,var(--accent) 35%,var(--border));font-weight:700}
+#mDaySum .box{max-width:760px}
+.dstext{width:100%;min-height:240px;font-size:15px;line-height:1.5;font-family:inherit;margin:6px 0}
+.dsread{font-size:15.5px;line-height:1.6;max-height:62vh;overflow:auto;padding:4px 2px}
+.dsread p{margin:0 0 12px} .dsread .dshead{display:inline-block;margin-top:6px;font-size:15.5px;color:var(--text)} .dsread .dsli{display:inline-block;padding-left:4px}
+.dsmeta{font-size:12.5px;margin:4px 0}
+.ds-act{display:flex;gap:8px;margin-top:10px;align-items:center} .ds-act .btn{min-height:46px}
+.dslist{display:flex;flex-direction:column;gap:6px;max-height:52vh;overflow:auto}
+.dsrow{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--border);border-radius:12px;cursor:pointer;min-height:44px}
+.dsrow input{width:22px;height:22px;margin-top:2px;flex:none} .dsrow span{display:flex;flex-direction:column;gap:2px;min-width:0} .dsrow small{color:var(--muted);font-size:12.5px;overflow-wrap:anywhere}
+.dsrow.off{opacity:.5}
 </style>
 
 <!-- ═════════════════════════════ Header ═════════════════════════════ -->
@@ -1631,6 +1646,9 @@ main{overflow-x:clip}
   </div>
 </div>
 
+<div class="modal" id="mDaySum" role="dialog" aria-modal="true" aria-label="Day summary" data-noi18n>
+  <div class="box"><div class="mhead"><h3 id="dsTitle"></h3><span class="grow"></span><button class="btn icon ghost" data-close aria-label="Close">✕</button></div><div class="mpane" id="dsBody"></div></div>
+</div>
 <div class="modal" id="mFam" role="dialog" aria-modal="true" aria-label="Family tree" data-noi18n>
   <div class="box"><div class="mhead"><h3 id="fmTitle"></h3><span class="grow"></span><button class="btn icon ghost" data-close aria-label="Close">✕</button></div><div class="mpane" id="fmBody"></div></div>
 </div>
@@ -1746,16 +1764,25 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '2.8.5';
+const APP_VERSION = '2.9.0';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
 /** Apps Script version this dashboard expects (doGet reports its own SCRIPT_VERSION). */
-const REQUIRED_SCRIPT = '1.12';
+const REQUIRED_SCRIPT = '1.13';
 /** Newest first. Each entry: version, date, and what changed (English / French). */
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.9.0', date:'2026-11-29', go:{ pane:'source', en:'Update the Apps Script (v1.13)', fr:'Mettre à jour l’Apps Script (v1.13)' },
+    en:['New: Day summaries 📝. Keep a long write-up for any day (like the Keep note Gemini cleans up). Open a day in Timeline and tap ＋ 📝 Add a day summary. If its first line names a different date, you’re offered to file it under that date.',
+        'Bring your Keep notes over in one go: Settings → Data → Import day summaries (Google Keep). Pick the Google Takeout .zip (or its files), or paste many at once; each one is matched to its day from its date line, and you check the list before importing.',
+        '📋 Copy for AI on any day packs the logged entries, the routine score and the write-up into one prompt to paste into Gemini or Claude, asking it to blend them without losing any detail.',
+        'Summaries are kept in a Day Summaries tab of your Sheet with a French copy, and only load when you open a day, so the app stays fast. They’re never shared with viewer keys or put in reports. Needs the Apps Script v1.13.'],
+    fr:['Nouveau : Résumés du jour 📝. Gardez un long compte rendu pour n’importe quel jour (comme la note Keep nettoyée par Gemini). Ouvrez un jour dans Chronologie et touchez ＋ 📝 Ajouter un résumé du jour. Si sa première ligne indique une autre date, on vous propose de le classer à cette date.',
+        'Importez vos notes Keep d’un coup : Réglages → Données → Importer des résumés du jour (Google Keep). Choisissez le .zip de Google Takeout (ou ses fichiers), ou collez-en plusieurs; chacun est associé à son jour grâce à sa ligne de date, et vous vérifiez la liste avant d’importer.',
+        '📋 Copier pour l’IA, sur n’importe quel jour, réunit les entrées, le score de routine et le compte rendu en une seule requête à coller dans Gemini ou Claude, pour les fusionner sans perdre de détails.',
+        'Les résumés sont gardés dans un onglet Day Summaries de votre feuille avec une copie en français, et ne se chargent qu’à l’ouverture d’un jour : l’application reste rapide. Jamais partagés avec les clés de lecture ni dans les rapports. Nécessite l’Apps Script v1.13.'] },
   { v:'2.8.5', date:'2026-11-29',
     en:['Tap and hold are swapped on the Home tiles and big buttons: tap opens the full form (time, notes and more), press and hold (it fills up) is the quick way. A big button logs right away; a tile opens its quick sheet with the When row.',
         'The guided tour explains tap vs hold, and points to the EN | FR switch at the top.'],
@@ -2747,7 +2774,7 @@ const SECRET_MIN = 16;
 // show a "Not included: …" line naming those categories. Each key: { label, exclude: [...], from, child, childName, blank }.
 const PRIVATE_COL = /^\\s*priv(ate|é|e)/i;   // private columns, never sent to viewer keys (v1.8)
 const SHEET_NAME = 'Daily Log';                     // tab holding one row per event
-const SCRIPT_VERSION = '1.12';                       // the dashboard checks this to tell you when to redeploy
+const SCRIPT_VERSION = '1.13';                       // the dashboard checks this to tell you when to redeploy
 
 // Planned visits from your Google Calendar (optional). Timed events whose title matches VISIT_MATCH, from 60 days back
 // to 60 days ahead, let the dashboard pick the right day template before the visit is logged. Only the date, start and
@@ -2838,6 +2865,51 @@ function famWrite_(name, cols, keys, incoming, links) {
 function writeFamily_(people, links) {
   famWrite_(FAM_P, FAM_PC, FAM_PK, people, false); famWrite_(FAM_L, FAM_LC, FAM_LK, links, true);
   return readFamily_();
+}
+
+// v1.13: Day Summaries: one long caregiver write-up per day (e.g. a Keep note cleaned up by Gemini), kept in English with
+// a French translation made once. GET carries only the list of dates; the text is fetched when a day is opened.
+// Never sent to viewer keys.
+const DS_SHEET = 'Day Summaries', DS_COLS = ['Date', 'Text', 'Text FR', 'Words', 'Updated At', 'By'], DS_TR_MAX = 30000;
+function dsRows_() {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(DS_SHEET); if (!sh || sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, DS_COLS.length).getDisplayValues().map((r, i) => ({ row: i + 2, date: r[0], text: r[1], fr: r[2], words: Number(r[3]) || 0, at: Number(r[4]) || 0, by: r[5] })).filter(r => r.date);
+}
+function dsIndex_() { return dsRows_().map(r => ({ date: r.date, words: r.words, at: r.at, fr: !!r.fr })); }
+/** Translate a long text paragraph by paragraph, in pieces Google Translate accepts. */
+function trLong_(text, to) {
+  const parts = [], lines = String(text).split('\\n'); let cur = '';
+  lines.forEach(l => { if ((cur + '\\n' + l).length > 4500 && cur) { parts.push(cur); cur = l; } else cur = cur ? cur + '\\n' + l : l; });
+  if (cur) parts.push(cur);
+  return parts.map(p2 => p2.trim() ? LanguageApp.translate(p2, 'en', to) : p2).join('\\n');
+}
+const dsWords_ = t => (String(t).match(/\\S+/g) || []).length;
+function dsPut_(items, by, translate) {
+  const sh = tab_(DS_SHEET, DS_COLS), have = {}; dsRows_().forEach(r => { have[r.date] = r; });
+  const saved = [];
+  (items || []).forEach(it => {
+    const date = String(it.date || '').trim(), text = String(it.text || ''); if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) return;
+    let fr = '';
+    if (translate && text.length <= DS_TR_MAX) { try { fr = trLong_(text, 'fr'); } catch (err) { fr = ''; } }
+    const at = Date.now(), vals = [[date, text, fr, String(dsWords_(text)), String(at), String(by || '')]];
+    const r = have[date] ? have[date].row : sh.getLastRow() + 1;
+    sh.getRange(r, 1, 1, DS_COLS.length).setNumberFormat('@').setValues(vals);
+    have[date] = { row: r }; saved.push({ date, at, words: dsWords_(text), fr: !!fr });
+  });
+  return saved;
+}
+function dsGet_(dates, lang) {
+  const want = {}; (dates || []).forEach(d => { want[d] = true; });
+  let budget = 2;   // French made on demand for summaries imported in bulk, a couple per call
+  return dsRows_().filter(r => want[r.date]).map(r => {
+    if (lang === 'fr' && !r.fr && r.text && budget > 0 && r.text.length <= DS_TR_MAX) { budget--;
+      try { r.fr = trLong_(r.text, 'fr'); SpreadsheetApp.getActiveSpreadsheet().getSheetByName(DS_SHEET).getRange(r.row, 3).setValue(r.fr); } catch (err) {} }
+    return { date: r.date, text: r.text, fr: r.fr, at: r.at, by: r.by, words: r.words };
+  });
+}
+function dsDelete_(date) {
+  const r = dsRows_().find(x => x.date === date); if (!r) return false;
+  SpreadsheetApp.getActiveSpreadsheet().getSheetByName(DS_SHEET).deleteRow(r.row); return true;
 }
 
 // v1.10: automatic translation of Notes (English ⇄ French) with Google Translate (LanguageApp), each text translated
@@ -2962,6 +3034,7 @@ function doGet(e) {
   if (!viewer) try { appts = appointments_(); } catch (err) { calError = calError || String(err.message || err); }
   const shared = viewer ? {} : { config: readConfig_(), meds: readMeds_(), appts: appts };
   if (!viewer) try { shared.family = readFamily_(); } catch (err) {}   // v1.12: never to viewer keys
+  if (!viewer) try { shared.daySums = dsIndex_(); } catch (err) {}     // v1.13: the dates only, never to viewer keys
   // v1.10: saved translations; a viewer key only gets those of the notes it can see
   try { const tr = readTranslations_(), notes = {}; rows.forEach(r => { if (r.Notes) notes[String(r.Notes).trim()] = 1; });
     shared.translations = viewer ? tr.filter(t => notes[t[1]]) : tr; } catch (err) {}
@@ -2992,6 +3065,13 @@ function doPost(e) {
     if (p.action === 'config') return out_({ ok: true, updated: writeConfig_(p.items || [], p.by) });
     if (p.action === 'meds') return out_({ ok: true, updated: writeMeds_(p.rows || [], p.by) });
     if (p.action === 'family') return out_({ ok: true, family: writeFamily_(p.people || [], p.links || []) });
+    if (p.action === 'daysum') {
+      if (p.op === 'get') return out_({ ok: true, items: dsGet_(p.dates, p.lang) });
+      if (p.op === 'put') return out_({ ok: true, saved: dsPut_([{ date: p.date, text: p.text }], p.by, true) });
+      if (p.op === 'putMany') return out_({ ok: true, saved: dsPut_(p.items, p.by, false) });
+      if (p.op === 'delete') return out_({ ok: true, deleted: dsDelete_(p.date) });
+      return out_({ ok: false, error: 'Unknown day summary op' });
+    }
     if (p.action === 'translate') { try { return out_(translate_(p.texts, p.to)); } catch (err) { return out_({ ok: false, error: 'Translation failed: ' + (err.message || err) }); } }
     const sh = sheet_(), row = p.row || {};
     loggedCol_(sh);
@@ -4268,6 +4348,7 @@ async function syncLive({ quiet=false, skipFlush=false } = {}){
     ingest({ headers: headers || Object.keys(records[0] || {}), records, planned: Array.isArray(data.planned) ? data.planned : null, appts: Array.isArray(data.appts) ? data.appts : null }, 'live', data.viewer ? 'Live · view only' : 'Live · Google Sheet', { viewer: data.viewer || null });
     SCRIPT_SEEN = data.scriptVersion || '0'; renderNotice();
     if (Array.isArray(data.translations)) { loadTr(data.translations); saveTr(); }   // v1.47: notes in the app's language
+    if (Array.isArray(data.daySums) && typeof dsFromServer === 'function') dsFromServer(data.daySums);   // 2.9: which days have a write-up
     if (data.family && typeof famFromServer === 'function' && famFromServer(data.family) && VIEW === 'family') renderFamily();   // V8: family trees
     setTimeout(() => ensureTranslations(), 1500); if (typeof renderVerPill === 'function') renderVerPill();
     if (typeof cfgOnSync === 'function') cfgOnSync(data).catch(e => console.warn('config sync', e));
@@ -8509,7 +8590,8 @@ function dayLogText(D = todayIdx()){
     '', L('Totals', 'Totaux') + `: ${L('day sleep', 'sommeil de jour')} ${fmtDur(m.daySleep || 0)}${m.milk ? ' · ' + L('milk', 'lait') + ' ' + fmtOz(m.milk) : ''}${m.water ? ' · ' + L('water', 'eau') + ' ' + fmtMl(m.water) : ''}${m.score?.score != null ? ' · ' + L('routine score', 'score de routine') + ' ' + m.score.score + '/100' : ''}`].filter(x => x !== null).join('\n');
 }
 async function copyDayLog(){
-  const txt = dayLogText();
+  if (typeof dsHas === 'function' && dsHas(todayIdx())) try { await dsFetch(todayIdx()); } catch {}
+  const txt = typeof daySumAIText === 'function' ? daySumAIText(todayIdx()) : dayLogText();   // 2.9: with today's write-up, if there is one
   try {
     if (navigator.share && matchMedia('(pointer: coarse)').matches) { await navigator.share({ text: txt, title: L('Day log', 'Journal du jour') }); return; }
     await navigator.clipboard.writeText(txt); toast(L('Today’s log copied — paste it into your AI assistant', 'Journal du jour copié — collez-le dans votre assistant IA'));
@@ -10294,7 +10376,7 @@ function renderSettings(){
     ${connectPaneHTML()}
     ${cfgStatusHTML()}
     <h4>Offline / one-off data</h4>
-    <div class="row wrap"><button class="btn" data-act="csv">Import Daily Log CSV…</button><button class="btn" data-act="demo">Load demo week</button>
+    <div class="row wrap"><button class="btn" data-act="csv">Import Daily Log CSV…</button><button class="btn" data-act="demo">Load demo week</button><button class="btn" data-act="daysumImport">📥 ${L('Import day summaries (Google Keep)…', 'Importer des résumés du jour (Google Keep)…')}</button>
       ${chk('cacheData','Keep last data on this device for offline viewing')}</div>
     <p class="hint">Tip: you can also drag a CSV file anywhere onto the page. In Google Sheets use File → Download → CSV on the Daily Log tab.</p>
     <h4>Currently showing</h4><p>${esc(DATA.source === 'demo' ? 'Built-in demo data' : DATA.label)} · ${DATA.events.length} events · ${DAYS.size} days${DATA.source !== 'demo' ? ' · synced ' + new Date(DATA.synced).toLocaleString(LOC()) : ''}</p>`;
@@ -10935,7 +11017,9 @@ const DV_H = 46;                 // pixels per hour
 let DV_SCROLLED = false;         // scrolled to now / the morning since the Timeline was opened (only once: changing day keeps the hour in view)
 const dvPhone = () => innerWidth <= 720;
 const dvOn = () => dvPhone() && (UI.tlMode || 'day') === 'day' && !(multiKid() && S.kidView === 'all') && !(TOUR && TOUR.steps[TOUR.i]?.tab === 'timeline' && !TOUR.steps[TOUR.i].dayview);   // the tour shows the grid for its grid steps
-function dvDay(){ const T0 = todayIdx(), first = dataSpan()[0] ?? T0; let D = UI.tlDay ?? T0; return Math.max(first, Math.min(T0, D)); }
+/** The first day the day view reaches: the first log, or an earlier day summary. */
+function dvFirstDay(){ const T0 = todayIdx(), f = dataSpan()[0] ?? T0, ds = typeof dsDates === 'function' ? dsDates() : []; return ds.length ? Math.min(f, parseDate(ds[0])) : f; }
+function dvDay(){ const T0 = todayIdx(), first = dvFirstDay(); let D = UI.tlDay ?? T0; return Math.max(first, Math.min(T0, D)); }
 const dvLabel = D => { const T0 = todayIdx(); return D === T0 ? L('Today', 'Aujourd’hui') : D === T0 - 1 ? L('Yesterday', 'Hier') : fmtDay(D, { weekday: 'long' }); };
 
 function renderDayView(){
@@ -10944,7 +11028,7 @@ function renderDayView(){
   if (!dvPhone()) { if (box.innerHTML) box.innerHTML = ''; return; }
   const mode = `<div class="seg dvmode" role="group" aria-label="${esc(L('Timeline layout', 'Disposition'))}"><button type="button" data-dvmode="day" class="${dvOn() ? 'on' : ''}">${L('Day', 'Jour')}</button><button type="button" data-dvmode="grid" class="${dvOn() ? '' : 'on'}">${L('All days', 'Tous les jours')}</button></div>`;
   if (!dvOn()) { box.innerHTML = mode; return; }
-  const D = dvDay(), T0 = todayIdx(), first = dataSpan()[0] ?? T0, m = DAYS.get(D);
+  const D = dvDay(), T0 = todayIdx(), first = dvFirstDay(), m = DAYS.get(D);
   const { segs, marks, links } = daySegments(D);
   const y = min => (min / 60 * DV_H).toFixed(1);
   const hours = Array.from({ length: 25 }, (_, h) => `<div class="dvh" style="top:${y(h * 60)}px"><span>${h < 24 ? pad(h) + ':00' : ''}</span></div>`).join('');
@@ -10998,7 +11082,7 @@ function dvFirstScroll(D, segs){
   if (ag) requestAnimationFrame(() => scrollTo({ top: Math.max(0, ag.getBoundingClientRect().top + scrollY + at / 60 * DV_H - 140), behavior: 'auto' }));
 }
 function dvGo(delta){
-  const D = dvDay() + delta, T0 = todayIdx(), first = dataSpan()[0] ?? T0; if (D < first || D > T0) { haptic(20); return false; }
+  const D = dvDay() + delta, T0 = todayIdx(), first = dvFirstDay(); if (D < first || D > T0) { haptic(20); return false; }
   UI.tlDay = D; saveUI(); haptic(5);
   // the header (date, ‹ ›) stays put and the page keeps its scroll: only the day's chips and hours slide
   const y = scrollY, moving = () => $$('#dayView .dvag, #dayView .dvchips');
@@ -11037,6 +11121,278 @@ function dvInfo(id){
 { const base = renderTimeline; renderTimeline = function(){ if (dvOn()) { renderDayView(); return; } base(); renderDayView(); }; }
 
 { const base = setView; setView = function(v, ...a){ if (v === 'timeline' && VIEW !== 'timeline') DV_SCROLLED = false; return base.call(this, v, ...a); }; }
+/* ═══════════════════════════════════════════════════════════════════
+   2.9 · DAY SUMMARIES: one long caregiver write-up per day (a Keep note cleaned up by Gemini, 1–2 pages), kept
+   apart from the Daily Log so it never slows loading: the Sheet sends the list of dates; a day's text is fetched
+   when it's opened. French is made once by the Apps Script (v1.13). Never for viewer keys or reports.
+   “Copy for AI” packs the day's entries, score and the summary into one prompt to blend them.
+   ═══════════════════════════════════════════════════════════════════ */
+const LS_DS = 'bld.daysum.v1', DS_KEEP = 40;   // texts kept on the device (most recently opened)
+let DS = (() => { const c = lsGet(LS_DS, null) || {}; return { idx: c.idx || {}, txt: c.txt || {} }; })();   // idx: iso → {words, at, fr}; txt: iso → {text, fr, at, seen}
+const dsLive = () => DATA?.source === 'live' && S.endpoint && !viewOnly() && SCRIPT_SEEN && cmpVer(SCRIPT_SEEN, '1.13') >= 0;
+const dsOn = () => !viewOnly();
+function dsSaveLocal(){
+  const keys = Object.keys(DS.txt).sort((a, b) => (DS.txt[b].seen || 0) - (DS.txt[a].seen || 0));
+  keys.slice(DS_KEEP).forEach(k => { if (dsLive()) delete DS.txt[k]; });   // without a Sheet the device is the only copy: keep everything
+  try { lsSet(LS_DS, DS); } catch { toast(L('This device is out of room for day summaries', 'Plus de place sur cet appareil pour les résumés'), true); }
+}
+/** From each Sheet load: which days have a summary (no text). */
+function dsFromServer(list){
+  if (!Array.isArray(list)) return; const idx = {};
+  list.forEach(r => { idx[r.date] = { words: r.words, at: r.at, fr: r.fr }; const t = DS.txt[r.date]; if (t && (t.at || 0) < (r.at || 0)) delete DS.txt[r.date]; });
+  Object.keys(DS.txt).forEach(k => { if (!idx[k] && DS.txt[k].at) delete DS.txt[k]; });   // deleted on another phone
+  DS.idx = idx; dsSaveLocal();
+}
+const dsHas = D => !!(DS.idx[isoOf(D)] || DS.txt[isoOf(D)]?.text);
+const dsWords = t => (String(t || '').match(/\S+/g) || []).length;
+const dsDates = () => [...new Set([...Object.keys(DS.idx), ...Object.keys(DS.txt).filter(k => DS.txt[k].text)])].sort();
+async function dsFetch(D){
+  const k = isoOf(D), have = DS.txt[k];
+  if (have?.text != null && (!dsLive() || (have.at || 0) >= (DS.idx[k]?.at || 0)) && (S.lang !== 'fr' || have.fr || !dsLive())) { have.seen = Date.now(); return have; }
+  if (!dsLive() || !DS.idx[k]) return have || null;
+  const j = await cfgPost({ action: 'daysum', op: 'get', dates: [k], lang: S.lang });
+  const it = (j.items || [])[0]; if (!it) return null;
+  DS.txt[k] = { text: it.text, fr: it.fr || '', at: it.at, by: it.by, seen: Date.now() }; dsSaveLocal(); return DS.txt[k];
+}
+async function dsPut(D, text){
+  const k = isoOf(D);
+  if (dsLive()) { const j = await cfgPost({ action: 'daysum', op: 'put', date: k, text, by: ME.name || '' }); const s = (j.saved || [])[0];
+    DS.idx[k] = { words: s?.words ?? dsWords(text), at: s?.at || Date.now(), fr: !!s?.fr }; DS.txt[k] = { text, fr: '', at: s?.at || Date.now(), seen: Date.now() };
+    if (s?.fr) { delete DS.txt[k]; await dsFetch(D); } }
+  else DS.txt[k] = { text, fr: '', at: 0, seen: Date.now(), local: true };
+  dsSaveLocal();
+}
+async function dsDel(D){
+  const k = isoOf(D); if (dsLive()) await cfgPost({ action: 'daysum', op: 'delete', date: k });
+  delete DS.idx[k]; delete DS.txt[k]; dsSaveLocal();
+}
+
+/* ── the date at the top of a summary: “November 28, 2026 — Daily Log Summary”, “Fri, Nov 28 2026”, “28 novembre 2026”, “2026-11-28” ── */
+const DS_MON = { jan:1, feb:2, mar:3, apr:4, may:5, jun:6, jul:7, aug:8, sep:9, sept:9, oct:10, nov:11, dec:12,
+  janv:1, fevr:2, fev:2, mars:3, avr:4, mai:5, juin:6, juil:7, aout:8, déc:12, dece:12, janvier:1, fevrier:2, avril:4, juillet:7, septembre:9, octobre:10, novembre:11, decembre:12 };
+function dsLineDate(line){
+  const s = String(line || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[*#_>|]/g, ' ').replace(/\s+/g, ' ').trim();
+  let m = s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/); if (m) return parseDate(`${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`);
+  const mon = w => { w = w.replace(/\./g, ''); return DS_MON[w] || DS_MON[w.slice(0, 4)] || DS_MON[w.slice(0, 3)] || null; };
+  m = s.match(/\b([a-z]{3,9})\.? (\d{1,2})(?:st|nd|rd|th)?,? (\d{4})\b/); if (m && mon(m[1])) return parseDate(`${m[3]}-${String(mon(m[1])).padStart(2, '0')}-${m[2].padStart(2, '0')}`);
+  m = s.match(/\b(\d{1,2})(?:er)? ([a-z]{3,9})\.? (\d{4})\b/); if (m && mon(m[2])) return parseDate(`${m[3]}-${String(mon(m[2])).padStart(2, '0')}-${m[1].padStart(2, '0')}`);
+  return null;
+}
+/** The date a summary says it's about: its first non-empty line, if that line is a short heading with a date in it. */
+function dsHeaderDate(text){
+  const first = String(text || '').split('\n').map(l => l.trim()).find(Boolean) || '';
+  return first.length <= 120 ? dsLineDate(first) : null;
+}
+
+/* ── showing a summary: paragraphs, with short heading-like lines in bold ── */
+function dsHTML(text){
+  return String(text || '').split(/\n{2,}/).map(par => {
+    const lines = par.split('\n').map(l => l.trimEnd());
+    return `<p>${lines.map((l, li) => { const t = l.trim(), head = t && t.length <= 70 && ((li === 0 && lines.length > 1 && t.length <= 40 && !/[.!?,;]$/.test(t) && t.split(/\s+/).length <= 5) || /^#{1,4}\s/.test(t) || /^\*\*.+\*\*$/.test(t) || /:$/.test(t) || (/^[A-ZÀ-Ý0-9 &/()'’,—-]{4,}$/.test(t) && /[A-Z]/.test(t)));
+      const clean = esc(t.replace(/^#{1,4}\s*/, '').replace(/^\*\*(.+)\*\*$/, '$1')).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+      return head ? `<b class="dshead">${clean}</b>` : /^[-•*]\s/.test(t) ? `<span class="dsli">• ${esc(t.replace(/^[-•*]\s+/, '')).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')}</span>` : clean; }).join('<br>')}</p>`;
+  }).join('');
+}
+
+/* ── the window ── */
+let DSV = null;   // { D, mode: 'view' | 'edit' | 'import', orig, draft, items, busy }
+const dsTitle = D => `📝 ${fmtDay(D, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}`;
+async function openDaySum(D, mode = 'view'){
+  if (!dsOn()) return;
+  DSV = { D, mode, orig: false, busy: true }; dsRender(); openModal('mDaySum');
+  try { await dsFetch(D); } catch (err) { toast(L('Couldn’t load the summary: ', 'Impossible de charger le résumé : ') + (err.message || err), true); }
+  if (!DSV || DSV.D !== D) return;
+  DSV.busy = false; if (DSV.mode === 'view' && !DS.txt[isoOf(D)]?.text) DSV.mode = 'edit'; dsRender();
+}
+function dsRender(){
+  const box = $('#dsBody'); if (!box || !DSV) return;
+  const { D, mode } = DSV, k = isoOf(D), t = DS.txt[k], text = t?.text || '';
+  $('#dsTitle').textContent = mode === 'import' ? L('📥 Import day summaries', '📥 Importer des résumés') : dsTitle(D);
+  if (DSV.busy) { box.innerHTML = `<p class="muted">${L('Loading…', 'Chargement…')}</p>`; return; }
+  if (mode === 'import') { box.innerHTML = dsImportHTML(); return; }
+  const where = dsLive() ? L('Saved to your Sheet (Day Summaries tab) with a French copy.', 'Enregistré dans votre feuille (onglet Day Summaries) avec une copie en français.')
+    : S.endpoint && !dsLive() ? L('Saved on this device. Update the Apps Script to v1.13 to keep summaries in your Sheet.', 'Enregistré sur cet appareil. Mettez l’Apps Script à jour (v1.13) pour garder les résumés dans votre feuille.')
+    : L('Saved on this device.', 'Enregistré sur cet appareil.');
+  if (mode === 'edit') {
+    const draft = DSV.draft ?? text;
+    box.innerHTML = `<p class="hint" style="margin-top:0">${L('Paste the day’s write-up (e.g. the Keep note Gemini cleaned up). One per day; it starts with its date, like “November 28, 2026 — Daily Log Summary”.', 'Collez le compte rendu du jour (p. ex. la note Keep nettoyée par Gemini). Un par jour; il commence par sa date, comme « November 28, 2026 — Daily Log Summary ».')}</p>
+      <textarea id="dsText" class="dstext" rows="14" placeholder="${esc(fmtDay(D, { month: 'long', day: 'numeric', year: 'numeric' }) + ' — Daily Log Summary')}">${esc(draft)}</textarea>
+      <div id="dsWarn"></div>
+      <p class="faint dsmeta"><span id="dsCount">${dsWords(draft)}</span> ${L('words', 'mots')} · ${esc(where)}</p>
+      <div class="row ds-act"><button type="button" class="btn ghost" data-ds="import">📥 ${L('Import many', 'Importer en lot')}</button><span class="grow"></span>
+        ${text ? `<button type="button" class="btn" data-ds="view">${L('Cancel', 'Annuler')}</button>` : `<button type="button" class="btn" data-close>${L('Cancel', 'Annuler')}</button>`}
+        <button type="button" class="btn primary" data-ds="save">${L('Save', 'Enregistrer')}</button></div>`;
+    dsCheckHeader(); return;
+  }
+  const fr = S.lang === 'fr' && t?.fr && !DSV.orig, shown = fr ? t.fr : text;
+  box.innerHTML = `<div class="dsmeta row"><span class="faint">${dsWords(text)} ${L('words', 'mots')}${t?.by ? ' · ' + esc(t.by) : ''}</span><span class="grow"></span>
+      ${S.lang === 'fr' && t?.fr ? `<button type="button" class="btn sm ghost" data-ds="orig">${DSV.orig ? 'Français' : 'Original (English)'}</button>` : ''}</div>
+    ${S.lang === 'fr' && !t?.fr ? `<p class="hint">${dsLive() ? 'Traduction en cours de préparation; voici l’original.' : 'Version originale (anglais).'}</p>` : ''}
+    <div class="dsread">${dsHTML(shown)}</div>
+    <div class="row ds-act"><button type="button" class="btn ghost danger" data-ds="del">🗑</button><span class="grow"></span>
+      <button type="button" class="btn" data-ds="copy">📋 ${L('Copy for AI', 'Copier pour l’IA')}</button><button type="button" class="btn primary" data-ds="edit">✏️ ${L('Edit', 'Modifier')}</button></div>`;
+}
+function dsCheckHeader(){
+  const w = $('#dsWarn'); if (!w || !DSV) return; const txt = $('#dsText')?.value || '', hd = dsHeaderDate(txt);
+  $('#dsCount') && ($('#dsCount').textContent = dsWords(txt));
+  if (hd == null || hd === DSV.D) { w.innerHTML = ''; DSV.move = null; return; }
+  DSV.move = hd;
+  w.innerHTML = `<div class="callout warn">${L(`This summary starts with <b>${esc(fmtDay(hd, { month: 'long', day: 'numeric', year: 'numeric' }))}</b>, but this is <b>${esc(fmtDay(DSV.D, { month: 'long', day: 'numeric', year: 'numeric' }))}</b>.`, `Ce résumé commence par <b>${esc(fmtDay(hd, { month: 'long', day: 'numeric', year: 'numeric' }))}</b>, mais ce jour est le <b>${esc(fmtDay(DSV.D, { month: 'long', day: 'numeric', year: 'numeric' }))}</b>.`)}
+    <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn sm primary" data-ds="savemove">${L(`Save it under ${esc(fmtDay(hd, { month: 'short', day: 'numeric' }))}`, `L’enregistrer au ${esc(fmtDay(hd, { month: 'short', day: 'numeric' }))}`)}</button>
+    <button type="button" class="btn sm" data-ds="savehere">${L('Keep it on this day', 'Le garder sur ce jour')}</button></div></div>`;
+}
+async function dsDoSave(D){
+  const text = ($('#dsText')?.value || '').replace(/\s+$/, ''); if (!text.trim()) return toast(L('Nothing to save', 'Rien à enregistrer'), true);
+  if (DS.txt[isoOf(D)]?.text && D !== DSV.D && !confirm(L(`${fmtDay(D)} already has a summary. Replace it?`, `${fmtDay(D)} a déjà un résumé. Le remplacer ?`))) return;
+  DSV.draft = text; DSV.busy = true; dsRender();
+  try { await dsPut(D, text); DSV = { D, mode: 'view', busy: false }; dsRender(); toast(L(`✓ Summary saved for ${fmtDay(D)}`, `✓ Résumé enregistré pour le ${fmtDay(D)}`)); dsRefreshDay(); }
+  catch (err) { DSV.busy = false; dsRender(); toast(L('Couldn’t save: ', 'Échec de l’enregistrement : ') + (err.message || err) + L(' (your text is still here)', ' (votre texte est toujours là)'), true); }
+}
+/** Redraw whatever shows the 📝 button. */
+function dsRefreshDay(){ if (VIEW === 'timeline') { try { renderDayView(); } catch {} } if ($('#drawer')?.classList.contains('on')) { try { renderDrawer(); } catch {} } }
+
+/* ── Copy for AI: the day's entries, score and the write-up, with an instruction to blend them ── */
+function daySumAIText(D){
+  const base = dayLogText(D), t = DS.txt[isoOf(D)];
+  if (!t?.text) return base;
+  const name = S.profile.name || L('the child', 'l’enfant');
+  const instr = L(`Blend these two sources about ${name}'s day into one clean day log. The caregiver's write-up is the main source: keep every detail from it. Use the logged entries to put things in order with their times and to fill gaps; where they disagree, say so rather than choose. Don't invent anything. Start with a short summary (3–5 sentences), then the day in order, then anything notable or different from usual.`,
+    `Fusionne ces deux sources sur la journée de ${name} en un seul journal clair. Le compte rendu de l’aidant est la source principale : garde-en tous les détails. Utilise les entrées notées pour remettre les choses dans l’ordre avec leurs heures et combler les trous; si elles se contredisent, dis-le plutôt que de choisir. N’invente rien. Commence par un court résumé (3 à 5 phrases), puis la journée dans l’ordre, puis ce qui est notable ou inhabituel.`);
+  const lines = base.split('\n'); lines[0] = instr;
+  return lines.join('\n') + `\n\n${L('Caregiver’s write-up', 'Compte rendu de l’aidant')} (${dsWords(t.text)} ${L('words', 'mots')}):\n"""\n${t.text}\n"""`;
+}
+async function copyDaySum(D){
+  try { await dsFetch(D); } catch {}
+  const txt = daySumAIText(D);
+  try {
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) { await navigator.share({ text: txt, title: L('Day log', 'Journal du jour') }); return; }
+    await navigator.clipboard.writeText(txt); toast(L('Copied: the entries, score and write-up. Paste it into Gemini or Claude.', 'Copié : entrées, score et compte rendu. Collez-le dans Gemini ou Claude.'));
+  } catch (err) { if (err?.name === 'AbortError') return;
+    const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toast(L('Copied', 'Copié')); } finally { ta.remove(); } }
+}
+
+/* ── bulk import: Google Keep (Takeout .zip, or its .json / .html files), text files, or pasted text split at each date heading ── */
+function dsImportHTML(){
+  const it = DSV.items;
+  if (!it) return `<p class="hint" style="margin-top:0">${L('From <b>Google Keep</b>: get your notes with Google Takeout (choose Keep) and pick the .zip, or the .json / .html files inside it. Or paste many summaries at once: each one starts with its date line.', 'Depuis <b>Google Keep</b> : récupérez vos notes avec Google Takeout (choisissez Keep) et sélectionnez le .zip, ou les fichiers .json / .html qu’il contient. Ou collez plusieurs résumés d’un coup : chacun commence par sa ligne de date.')}</p>
+    <label class="btn" style="display:inline-flex">📂 ${L('Choose files', 'Choisir des fichiers')}<input type="file" id="dsFiles" multiple accept=".zip,.json,.html,.htm,.txt,.md,application/zip,application/json,text/html,text/plain" hidden></label>
+    <textarea id="dsPaste" class="dstext" rows="8" placeholder="November 27, 2026 — Daily Log Summary&#10;…&#10;&#10;November 28, 2026 — Daily Log Summary&#10;…"></textarea>
+    <div class="row ds-act"><span class="grow"></span><button type="button" class="btn" data-close>${L('Cancel', 'Annuler')}</button><button type="button" class="btn primary" data-ds="parse">${L('Next', 'Suivant')}</button></div>`;
+  const ok = it.filter(x => x.D != null), take = ok.filter(x => x.on);
+  return `<p class="hint" style="margin-top:0">${L(`Found <b>${ok.length}</b> day${ok.length === 1 ? '' : 's'}${it.length > ok.length ? ` (${it.length - ok.length} without a date, skipped)` : ''}. Untick any you don’t want.`, `<b>${ok.length}</b> jour${ok.length === 1 ? '' : 's'} trouvé${ok.length === 1 ? '' : 's'}${it.length > ok.length ? ` (${it.length - ok.length} sans date, ignoré${it.length - ok.length === 1 ? '' : 's'})` : ''}. Décochez ceux que vous ne voulez pas.`)}</p>
+    <div class="dslist">${it.map((x, i) => `<label class="dsrow${x.D == null ? ' off' : ''}"><input type="checkbox" data-dsi="${i}" ${x.on ? 'checked' : ''} ${x.D == null ? 'disabled' : ''}>
+      <span><b>${x.D != null ? esc(fmtDay(x.D, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })) : L('No date found', 'Aucune date trouvée')}</b>
+      <small>${esc(x.first.slice(0, 70))} · ${x.words} ${L('words', 'mots')}${x.guess ? ' · ' + L('date from Keep', 'date de Keep') : ''}${x.D != null && dsHas(x.D) ? ' · <em>' + L('replaces the one there', 'remplace celui en place') + '</em>' : ''}</small></span></label>`).join('')}</div>
+    <div class="row ds-act"><button type="button" class="btn ghost" data-ds="back">‹ ${L('Back', 'Retour')}</button><span class="grow"></span>
+      <button type="button" class="btn primary" data-ds="importgo" ${take.length ? '' : 'disabled'}>${L(`Import ${take.length}`, `Importer ${take.length}`)}</button></div>`;
+}
+/** Split pasted text into summaries: a new one starts at each short line with a date in it. */
+function dsSplit(text){
+  const lines = String(text || '').replace(/\r\n?/g, '\n').split('\n'), out = []; let cur = null;
+  lines.forEach(l => { const t = l.trim(), d = t && t.length <= 120 ? dsLineDate(t) : null;
+    if (d != null && (!cur || cur.lines.some(x => x.trim()))) { cur = { lines: [l] }; out.push(cur); } else { if (!cur) { cur = { lines: [] }; out.push(cur); } cur.lines.push(l); } });
+  return out.map(c => c.lines.join('\n').trim()).filter(Boolean);
+}
+const dsItem = (text, guess = null) => { const hd = dsHeaderDate(text), D = hd ?? guess; return { text, D, guess: hd == null && guess != null, first: text.split('\n').map(l => l.trim()).find(Boolean) || '', words: dsWords(text), on: hd != null }; };   // no date line (e.g. a shopping list): unticked
+/** Google Keep (Takeout) note: .json { title, textContent, createdTimestampUsec, isTrashed } or .html. */
+function dsKeepJSON(s){
+  try { const j = JSON.parse(s); if (j.isTrashed) return null;
+    const body = j.textContent || (j.listContent || []).map(x => `${x.isChecked ? '☑' : '☐'} ${x.text}`).join('\n');
+    const text = [j.title, body].filter(Boolean).join('\n').trim(); if (!text) return null;
+    const us = Number(j.userEditedTimestampUsec || j.createdTimestampUsec) || 0, when = us ? new Date(us / 1000) : null;
+    return dsItem(text, when ? parseDate(`${when.getFullYear()}-${String(when.getMonth() + 1).padStart(2, '0')}-${String(when.getDate()).padStart(2, '0')}`) : null);
+  } catch { return null; }
+}
+function dsKeepHTML(s){
+  const doc = new DOMParser().parseFromString(s, 'text/html'); doc.querySelectorAll('br').forEach(b => b.replaceWith('\n'));
+  const title = doc.querySelector('.title')?.textContent.trim() || '', content = (doc.querySelector('.content') || doc.body)?.textContent || '';
+  const text = [title, content.trim()].filter(Boolean).join('\n').trim(); return text ? dsItem(text) : null;
+}
+/** A small .zip reader (stored or deflated entries) using the browser's own decompressor. */
+async function dsUnzip(buf){
+  const v = new DataView(buf), u8 = new Uint8Array(buf), out = [];
+  let eocd = -1; for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 66000); i--) if (v.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error(L('Not a .zip file', 'Ce n’est pas un fichier .zip'));
+  let p = v.getUint32(eocd + 16, true); const n = v.getUint16(eocd + 10, true), dec = new TextDecoder();
+  for (let k = 0; k < n; k++) {
+    if (v.getUint32(p, true) !== 0x02014b50) break;
+    const method = v.getUint16(p + 10, true), csize = v.getUint32(p + 20, true), nlen = v.getUint16(p + 28, true), xlen = v.getUint16(p + 30, true), clen = v.getUint16(p + 32, true), lho = v.getUint32(p + 42, true);
+    const name = dec.decode(u8.subarray(p + 46, p + 46 + nlen)); p += 46 + nlen + xlen + clen;
+    if (!/\.(json|html?|txt|md)$/i.test(name)) continue;
+    const start = lho + 30 + v.getUint16(lho + 26, true) + v.getUint16(lho + 28, true), raw = u8.subarray(start, start + csize);
+    let data = raw;
+    if (method === 8) data = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    else if (method !== 0) continue;
+    out.push({ name, text: dec.decode(data) });
+  }
+  return out;
+}
+async function dsParseInputs(){
+  const files = [...($('#dsFiles')?.files || [])], items = [], paste = $('#dsPaste')?.value || '';
+  const add = (name, text) => {
+    if (/\.json$/i.test(name)) { const it = dsKeepJSON(text); if (it) items.push(it); }
+    else if (/\.html?$/i.test(name)) { const it = dsKeepHTML(text); if (it) items.push(it); }
+    else dsSplit(text).forEach(t => items.push(dsItem(t)));
+  };
+  for (const f of files) {
+    if (/\.zip$/i.test(f.name)) { const es = await dsUnzip(await f.arrayBuffer()), json = new Set(es.filter(e => /\.json$/i.test(e.name)).map(e => e.name.replace(/\.json$/i, '')));
+      es.forEach(e => { if (/\.html?$/i.test(e.name) && json.has(e.name.replace(/\.html?$/i, ''))) return; add(e.name, e.text); }); }   // Takeout has both: the .json is enough
+    else add(f.name, await f.text());
+  }
+  if (paste.trim()) dsSplit(paste).forEach(t => items.push(dsItem(t)));
+  // one per day: the longest wins
+  const by = new Map(); items.filter(x => x.D != null).forEach(x => { const c = by.get(x.D); if (!c || x.words > c.words) by.set(x.D, x); });
+  return [...[...by.values()].sort((a, b) => a.D - b.D), ...items.filter(x => x.D == null)];
+}
+async function dsImportGo(){
+  const take = (DSV.items || []).filter(x => x.on && x.D != null); if (!take.length) return;
+  DSV.busy = true; dsRender(); let done = 0;
+  try {
+    if (dsLive()) {
+      for (let i = 0; i < take.length; i += 12) {
+        const part = take.slice(i, i + 12), j = await cfgPost({ action: 'daysum', op: 'putMany', items: part.map(x => ({ date: isoOf(x.D), text: x.text })), by: ME.name || '' });
+        (j.saved || []).forEach(s => { DS.idx[s.date] = { words: s.words, at: s.at, fr: s.fr }; delete DS.txt[s.date]; });
+        done += part.length; $('#dsBody').innerHTML = `<p class="muted">${L(`Importing… ${done} / ${take.length}`, `Importation… ${done} / ${take.length}`)}</p>`;
+      }
+    } else take.forEach(x => { DS.txt[isoOf(x.D)] = { text: x.text, fr: '', at: 0, seen: Date.now(), local: true }; done++; });
+    dsSaveLocal(); closeModals(); DSV = null; dsRefreshDay();
+    toast(L(`✓ ${done} day summar${done === 1 ? 'y' : 'ies'} imported`, `✓ ${done} résumé${done === 1 ? '' : 's'} importé${done === 1 ? '' : 's'}`));
+  } catch (err) { DSV.busy = false; dsRender(); toast(L(`Stopped after ${done}: `, `Arrêté après ${done} : `) + (err.message || err), true); }
+}
+function openDaySumImport(){ if (!dsOn()) return; DSV = { D: todayIdx(), mode: 'import', busy: false, items: null }; dsRender(); openModal('mDaySum'); }
+
+/* ── events ── */
+document.addEventListener('click', async e => {
+  const b = e.target.closest?.('[data-ds]'), open = e.target.closest?.('[data-dsopen]'), cp = e.target.closest?.('[data-dscopy]');
+  if (open) { e.stopPropagation(); return openDaySum(+open.dataset.dsopen, open.dataset.dsmode || 'view'); }
+  if (cp) { e.stopPropagation(); return copyDaySum(+cp.dataset.dscopy); }
+  if (!b || !DSV) return;
+  const a = b.dataset.ds;
+  if (a === 'edit') { DSV.mode = 'edit'; DSV.draft = null; dsRender(); setTimeout(() => $('#dsText')?.focus(), 200); }
+  else if (a === 'view') { DSV.mode = 'view'; DSV.draft = null; dsRender(); }
+  else if (a === 'orig') { DSV.orig = !DSV.orig; dsRender(); }
+  else if (a === 'copy') copyDaySum(DSV.D);
+  else if (a === 'save') { if (DSV.move != null) return toast(L('Choose where to save it (the date doesn’t match)', 'Choisissez où l’enregistrer (la date ne correspond pas)'), true); dsDoSave(DSV.D); }
+  else if (a === 'savemove') dsDoSave(DSV.move);
+  else if (a === 'savehere') { DSV.move = null; dsDoSave(DSV.D); }
+  else if (a === 'del') { if (!confirm(L(`Delete the summary for ${fmtDay(DSV.D)}?`, `Supprimer le résumé du ${fmtDay(DSV.D)} ?`))) return;
+    try { await dsDel(DSV.D); closeModals(); DSV = null; dsRefreshDay(); toast(L('Summary deleted', 'Résumé supprimé')); } catch (err) { toast(err.message || String(err), true); } }
+  else if (a === 'import') { DSV = { D: DSV.D, mode: 'import', busy: false, items: null }; dsRender(); }
+  else if (a === 'parse') { try { DSV.items = await dsParseInputs(); if (!DSV.items.length) return toast(L('No summaries found', 'Aucun résumé trouvé'), true); dsRender(); } catch (err) { toast(err.message || String(err), true); } }
+  else if (a === 'back') { DSV.items = null; dsRender(); }
+  else if (a === 'importgo') dsImportGo();
+});
+document.addEventListener('change', e => { const c = e.target.closest?.('[data-dsi]'); if (!c || !DSV?.items) return; DSV.items[+c.dataset.dsi].on = c.checked; const n = DSV.items.filter(x => x.on && x.D != null).length;
+  const go = $('#dsBody [data-ds=importgo]'); if (go) { go.disabled = !n; go.textContent = L(`Import ${n}`, `Importer ${n}`); } });
+document.addEventListener('input', e => { if (e.target.id === 'dsText') { DSV && (DSV.draft = e.target.value); dsCheckHeader(); } });
+
+/* ── where it shows: the day view and the day panel get a 📝 / 📋 row; days with a summary can be reached even before the first log (dvFirstDay) ── */
+const dsBar = D => dsOn() ? `<div class="dsbar" data-noswipe>${dsHas(D)
+    ? `<button type="button" class="btn sm dshas" data-dsopen="${D}">📝 ${L('Day summary', 'Résumé du jour')}${DS.idx[isoOf(D)]?.words ? ` · ${DS.idx[isoOf(D)].words} ${L('words', 'mots')}` : ''}</button>`
+    : `<button type="button" class="btn sm ghost" data-dsopen="${D}" data-dsmode="edit">＋ 📝 ${L('Add a day summary', 'Ajouter un résumé du jour')}</button>`}
+  <button type="button" class="btn sm ghost" data-dscopy="${D}" title="${esc(L('The day’s entries, score and summary as one text for an AI assistant', 'Les entrées, le score et le résumé du jour en un texte pour un assistant IA'))}">📋 ${L('Copy for AI', 'Copier pour l’IA')}</button></div>` : '';
+{ const base = renderDayView; renderDayView = function(){ base(); const c = $('#dayView .dvcard .dvnav'); if (c && dvOn()) c.insertAdjacentHTML('afterend', dsBar(dvDay())); }; }
+{ const base = renderDrawer; renderDrawer = function(){ base(); if (drawerDay != null && $('#drBody')) $('#drBody').insertAdjacentHTML('afterbegin', dsBar(drawerDay)); }; }
 /* ════════════════════════════════════════════════════════════════════════════
    V7 phase 4 (2.3, accordion since 2.5) — Settings on phones: one scrolling page of sections.
    Each section is a row (icon, name, what's in it). Tap one to expand it in place; its header sticks to the top
@@ -12111,6 +12467,7 @@ function wire(){
       case 'exportQueue': exportQueueCSV(); break;
       case 'clearQueue': if (confirm(`Discard ${QUEUE.length} quick-log entr${QUEUE.length>1?'ies':'y'} that are not in the Sheet?`)) { QUEUE = []; saveQueue(); reingest(); renderSettings(); } break;
       case 'csv': $('#csvInput').click(); break;
+      case 'daysumImport': closeModals(); openDaySumImport(); break;
       case 'demo': loadDemo(); lsSet(LS_CACHE, null); renderSettings(); toast('Demo data loaded'); break;
       case 'copyScript': toast(await copyText(APPS_SCRIPT) ? L('Script copied. In Apps Script, select everything in Code.gs and paste over it.', 'Script copié. Dans Apps Script, sélectionnez tout le contenu de Code.gs et collez par-dessus.') : L('Copy failed — select it manually', 'Échec de la copie — sélectionnez-le à la main')); break;
       case 'connectLink': await shareConnectLink(); break;

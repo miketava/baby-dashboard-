@@ -5,7 +5,7 @@
 
 Chart.js and PapaParse load from the CDN; set LIBDIR to a node_modules folder holding chart.js and papaparse to run offline.
 """
-import asyncio, os, re, sys, json
+import asyncio, os, re, sys, json, tempfile
 from pathlib import Path
 from playwright.async_api import async_playwright
 
@@ -398,7 +398,7 @@ async def translations(b):
   ctx, pg, errs = await open_page(b, 'placement', 'fr')
   await pg.evaluate(DOC_INJECT); await pg.wait_for_timeout(200)
   # pretend to be live with Apps Script v1.10 and a translate endpoint
-  await pg.evaluate("""(() => { DATA.source = 'live'; S.endpoint = 'https://example.invalid/exec'; S.token = 'x'.repeat(20); SCRIPT_SEEN = '1.12';
+  await pg.evaluate("""(() => { DATA.source = 'live'; S.endpoint = 'https://example.invalid/exec'; S.token = 'x'.repeat(20); SCRIPT_SEEN = '1.13';
     window.__trCalls = []; window.cfgPost = async body => { __trCalls.push(body); return { ok: true, translations: body.texts.map(t => [body.to, t, 'FR: ' + t]) }; }; })()""")
   n = await pg.evaluate("ensureTranslations()")
   calls = await pg.evaluate("__trCalls")
@@ -724,7 +724,7 @@ async def snack_edit_live(b):
       if body.get('action') == 'append': r0 = body.get('row') or {}; rows.append({**{h: r0.get(h, '') for h in H}, '_row': len(rows) + 2})
       return await route.fulfill(body=json.dumps({'ok': True}), content_type='application/json', headers={'Access-Control-Allow-Origin': '*'})
     await asyncio.sleep(1.2)   # a slow reload: Edit is tapped before the new row is back
-    r = {'ok': True, 'headers': H, 'rows': rows, 'scriptVersion': '1.12', 'config': {}, 'meds': None}
+    r = {'ok': True, 'headers': H, 'rows': rows, 'scriptVersion': '1.13', 'config': {}, 'meds': None}
     cb = re.search(r'[?&]callback=([^&]*)', req.url)
     if cb: return await route.fulfill(body=f'{cb.group(1)}({json.dumps(r)})', content_type='application/javascript')
     await route.fulfill(body=json.dumps(r), content_type='application/json', headers={'Access-Control-Allow-Origin': '*'})
@@ -798,10 +798,76 @@ async def catch_up(b):
     check(f'{lang}: ✓ Given uses the chosen time, and the Meds tile shows all given', r == [True, '20:00'] and await pg.evaluate("/all given|tout donné/.test($('.m2tile[data-tile=meds]').textContent)"), r)
     check(f'{lang}: no page errors', not errs, errs[:3]); await ctx.close()
 
+async def day_summaries(b):
+  print('Day summaries: add, date check, read, Copy for AI, Keep import, Sheet (2.9.0)')
+  import zipfile, io
+  SUM = "November 27, 2026 — Daily Log Summary\n\nMorning\nWoke at 6:40, cheerful.\n\n**Nap 1:** 9:30–10:45 in the carrier.\n- Teething, Tylenol at 13:00"
+  for lang in ('en', 'fr'):
+    ctx, pg, errs = await open_page(b, 'placement', lang, PHONE, touch=True, at='2026-11-29T21:00:00-05:00')
+    await pg.evaluate("UI.tlMode = 'day'; setView('timeline')"); await pg.wait_for_timeout(500)
+    check(f'{lang}: the day view offers ＋ day summary and Copy for AI', await pg.evaluate("!!$('#dayView .dsbar [data-dsmode=edit]') && !!$('#dayView .dsbar [data-dscopy]')"))
+    await pg.tap('#dayView .dsbar [data-dsopen]'); await pg.wait_for_timeout(400)
+    await pg.fill('#dsText', SUM); await pg.wait_for_timeout(200)
+    check(f'{lang}: a summary dated another day is flagged before saving', await pg.evaluate("!!$('#dsWarn [data-ds=savemove]') && DSV.move === parseDate('2026-11-27')"))
+    small = await pg.evaluate(TAP_AUDIT, f'#mDaySum :is({TAPPABLE})'); check(f'{lang}: day summary tap targets ≥ 44 px', not small, small[:3])
+    await pg.tap('#dsWarn [data-ds=savemove]'); await pg.wait_for_timeout(500)
+    check(f'{lang}: “Save it under Nov 27” files it under its own date', await pg.evaluate("isoOf(DSV.D) === '2026-11-27' && dsHas(parseDate('2026-11-27')) && !dsHas(todayIdx())"))
+    check(f'{lang}: it reads back with headings, bold and bullets', await pg.evaluate("[...document.querySelectorAll('#dsBody .dshead')].map(b => b.textContent).join('|') === 'Morning' && /Nap 1:/.test($('#dsBody b:not(.dshead)')?.textContent || '') && !!$('#dsBody .dsli')"))
+    t = await pg.evaluate("daySumAIText(parseDate('2026-11-27'))")
+    check(f'{lang}: Copy for AI = blend instruction + entries + score + the full write-up', ('Blend' in t or 'Fusionne' in t) and 'Nap 1:' in t and ('Log (' in t or 'Journal (' in t), t[:80])
+    await pg.evaluate("dsPut(parseDate('2026-11-27'), 'November 27, 2026\\nShorter')"); await pg.wait_for_timeout(200)
+    check(f'{lang}: one per day: saving again replaces it', await pg.evaluate("dsDates().filter(d => d === '2026-11-27').length === 1 && DS.txt['2026-11-27'].text.endsWith('Shorter')"))
+    await pg.evaluate("closeModals()")
+    zb = io.BytesIO(); z = zipfile.ZipFile(zb, 'w', zipfile.ZIP_DEFLATED)
+    z.writestr('Takeout/Keep/a.json', json.dumps({'title': 'November 25, 2026 — Daily Log Summary', 'textContent': 'Long day. ' * 30, 'createdTimestampUsec': 1764000000000000}))
+    z.writestr('Takeout/Keep/a.html', '<div class="title">November 25, 2026</div><div class="content">duplicate</div>')
+    z.writestr('Takeout/Keep/g.json', json.dumps({'title': 'Groceries', 'textContent': 'milk, eggs', 'createdTimestampUsec': 1764100000000000}))
+    z.writestr('Takeout/Keep/t.json', json.dumps({'title': 'November 20, 2026', 'textContent': 'in the bin', 'isTrashed': True}))
+    z.close(); zp = Path(tempfile.mkdtemp()) / 'takeout.zip'; zp.write_bytes(zb.getvalue())
+    await pg.evaluate("openDaySumImport()"); await pg.wait_for_timeout(300); await pg.set_input_files('#dsFiles', str(zp))
+    await pg.fill('#dsPaste', "Nov 24, 2026 — Daily Log Summary\nquiet\n\n24 novembre 2026\nlonger version of the same day wins here\n\nSunday, November 23, 2026\nVisit day.")
+    await pg.tap('[data-ds=parse]'); await pg.wait_for_timeout(600)
+    it = await pg.evaluate("DSV.items.map(x => [x.D != null ? isoOf(x.D) : null, x.on])")
+    check(f'{lang}: Keep Takeout zip + pasted text: one per day (longest wins), bin skipped, a note without a date line starts unticked', it == [['2025-11-25', False], ['2026-11-23', True], ['2026-11-24', True], ['2026-11-25', True]], it)
+    await pg.tap('[data-ds=importgo]'); await pg.wait_for_timeout(600)
+    check(f'{lang}: …and imports the ticked ones', await pg.evaluate("['2026-11-23','2026-11-24','2026-11-25'].every(d => dsDates().includes(d)) && !dsDates().includes('2025-11-25') && /longer/.test(DS.txt['2026-11-24'].text)"))
+    await pg.evaluate("UI.tlDay = parseDate('2026-11-23'); renderDayView()"); await pg.wait_for_timeout(200)
+    check(f'{lang}: a day with a summary shows 📝 Day summary', await pg.evaluate("!!$('#dayView .dsbar .dshas')"))
+    check(f'{lang}: no page errors', not errs, errs[:3]); await ctx.close()
+  # with a Sheet: only dates load with the page; the text (and its French) comes when a day is opened
+  calls = []
+  async def fake(route):
+    req = route.request
+    if req.method == 'POST':
+      body = json.loads(req.post_data or '{}'); calls.append(body)
+      if body.get('action') == 'daysum' and body.get('op') == 'get':
+        return await route.fulfill(body=json.dumps({'ok': True, 'items': [{'date': '2026-11-27', 'text': 'November 27, 2026\nGood day.', 'fr': '27 novembre 2026\nBonne journée.', 'at': 100, 'by': 'Mike', 'words': 5}]}), content_type='application/json', headers={'Access-Control-Allow-Origin': '*'})
+      if body.get('action') == 'daysum' and body.get('op') == 'put':
+        return await route.fulfill(body=json.dumps({'ok': True, 'saved': [{'date': body['date'], 'at': 200, 'words': 2, 'fr': False}]}), content_type='application/json', headers={'Access-Control-Allow-Origin': '*'})
+      return await route.fulfill(body=json.dumps({'ok': True}), content_type='application/json', headers={'Access-Control-Allow-Origin': '*'})
+    r = {'ok': True, 'headers': ['Date', 'Start Time', 'End Time', 'Category', 'Notes'], 'rows': [{'Date': '2026-11-27', 'Start Time': '09:00', 'End Time': '', 'Category': 'Diaper - Wet', 'Notes': '', '_row': 2}], 'scriptVersion': '1.13', 'config': {}, 'meds': None, 'daySums': [{'date': '2026-11-27', 'words': 5, 'at': 100, 'fr': True}]}
+    cb = re.search(r'[?&]callback=([^&]*)', req.url)
+    if cb: return await route.fulfill(body=f'{cb.group(1)}({json.dumps(r)})', content_type='application/javascript')
+    await route.fulfill(body=json.dumps(r), content_type='application/json', headers={'Access-Control-Allow-Origin': '*'})
+  ctx, pg, errs = await open_page(b, 'placement', 'fr', PHONE, touch=True, at='2026-11-29T21:00:00-05:00')
+  await pg.route('https://script.google.com/**', fake)
+  await pg.evaluate("S.endpoint = 'https://script.google.com/macros/s/TESTDS/exec'; S.token = 'tok-123456789012345'; saveSettings()")
+  await pg.evaluate("syncLive({ quiet: true })"); await pg.wait_for_timeout(600)
+  check('Sheet: the page load brings only which days have a summary', await pg.evaluate("dsHas(parseDate('2026-11-27')) && !DS.txt['2026-11-27']") and not any(c.get('action') == 'daysum' for c in calls))
+  await pg.evaluate("openDaySum(parseDate('2026-11-27'))"); await pg.wait_for_timeout(700)
+  check('…opening the day fetches it, shown in French with the original one tap away', any(c.get('op') == 'get' for c in calls) and 'Bonne journée' in await pg.inner_text('#dsBody') and await pg.is_visible('#dsBody [data-ds=orig]'))
+  await pg.evaluate("closeModals(); openDaySum(parseDate('2026-11-26'), 'edit')"); await pg.wait_for_timeout(400)
+  await pg.fill('#dsText', 'Une journée'); await pg.tap('#dsBody [data-ds=save]'); await pg.wait_for_timeout(600)
+  put = [c for c in calls if c.get('op') == 'put']
+  check('…saving sends it to the Sheet', put and put[-1]['date'] == '2026-11-26' and put[-1]['text'] == 'Une journée', put[-1:] if put else calls[-2:])
+  await pg.evaluate("closeModals(); DATA.viewer = { label: 'TS' }; applyModules(); UI.tlMode = 'day'; setView('timeline')"); await pg.wait_for_timeout(300)
+  check('viewer keys never see day summaries', await pg.evaluate("!$('#dayView .dsbar')"))
+  check('no page errors', not errs, errs[:3]); await ctx.close()
+
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-    for t in (catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
+    for t in (day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
     await b.close()
   bad = [r for r in results if not r[1]]
   print(f'\n{len(results) - len(bad)} / {len(results)} checks passed' + (f' · FAILED: {", ".join(r[0] for r in bad)}' if bad else ''))

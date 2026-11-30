@@ -240,6 +240,7 @@ function wire(){
       case 'exportQueue': exportQueueCSV(); break;
       case 'clearQueue': if (confirm(`Discard ${QUEUE.length} quick-log entr${QUEUE.length>1?'ies':'y'} that are not in the Sheet?`)) { QUEUE = []; saveQueue(); reingest(); renderSettings(); } break;
       case 'csv': $('#csvInput').click(); break;
+      case 'daysumImport': closeModals(); openDaySumImport(); break;
       case 'demo': loadDemo(); lsSet(LS_CACHE, null); renderSettings(); toast('Demo data loaded'); break;
       case 'copyScript': toast(await copyText(APPS_SCRIPT) ? L('Script copied. In Apps Script, select everything in Code.gs and paste over it.', 'Script copié. Dans Apps Script, sélectionnez tout le contenu de Code.gs et collez par-dessus.') : L('Copy failed — select it manually', 'Échec de la copie — sélectionnez-le à la main')); break;
       case 'connectLink': await shareConnectLink(); break;

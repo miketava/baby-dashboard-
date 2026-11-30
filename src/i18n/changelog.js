@@ -1,6 +1,15 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.9.0', date:'2026-11-29', go:{ pane:'source', en:'Update the Apps Script (v1.13)', fr:'Mettre à jour l’Apps Script (v1.13)' },
+    en:['New: Day summaries 📝. Keep a long write-up for any day (like the Keep note Gemini cleans up). Open a day in Timeline and tap ＋ 📝 Add a day summary. If its first line names a different date, you’re offered to file it under that date.',
+        'Bring your Keep notes over in one go: Settings → Data → Import day summaries (Google Keep). Pick the Google Takeout .zip (or its files), or paste many at once; each one is matched to its day from its date line, and you check the list before importing.',
+        '📋 Copy for AI on any day packs the logged entries, the routine score and the write-up into one prompt to paste into Gemini or Claude, asking it to blend them without losing any detail.',
+        'Summaries are kept in a Day Summaries tab of your Sheet with a French copy, and only load when you open a day, so the app stays fast. They’re never shared with viewer keys or put in reports. Needs the Apps Script v1.13.'],
+    fr:['Nouveau : Résumés du jour 📝. Gardez un long compte rendu pour n’importe quel jour (comme la note Keep nettoyée par Gemini). Ouvrez un jour dans Chronologie et touchez ＋ 📝 Ajouter un résumé du jour. Si sa première ligne indique une autre date, on vous propose de le classer à cette date.',
+        'Importez vos notes Keep d’un coup : Réglages → Données → Importer des résumés du jour (Google Keep). Choisissez le .zip de Google Takeout (ou ses fichiers), ou collez-en plusieurs; chacun est associé à son jour grâce à sa ligne de date, et vous vérifiez la liste avant d’importer.',
+        '📋 Copier pour l’IA, sur n’importe quel jour, réunit les entrées, le score de routine et le compte rendu en une seule requête à coller dans Gemini ou Claude, pour les fusionner sans perdre de détails.',
+        'Les résumés sont gardés dans un onglet Day Summaries de votre feuille avec une copie en français, et ne se chargent qu’à l’ouverture d’un jour : l’application reste rapide. Jamais partagés avec les clés de lecture ni dans les rapports. Nécessite l’Apps Script v1.13.'] },
   { v:'2.8.5', date:'2026-11-29',
     en:['Tap and hold are swapped on the Home tiles and big buttons: tap opens the full form (time, notes and more), press and hold (it fills up) is the quick way. A big button logs right away; a tile opens its quick sheet with the When row.',
         'The guided tour explains tap vs hold, and points to the EN | FR switch at the top.'],

@@ -382,4 +382,19 @@
 .fm-link.gone{opacity:.4;text-decoration:line-through}
 .fm-act{display:flex;gap:8px;margin-top:6px} .fm-act .btn{min-height:48px}
 #fmPaste{width:100%;font-family:var(--mono);font-size:13px}
+
+/* ───────────── 2.9: day summaries ───────────── */
+.dsbar{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px}
+.dsbar .btn{min-height:44px}
+.dsbar .dshas{background:color-mix(in srgb,var(--accent) 14%,var(--panel));color:var(--accent);border-color:color-mix(in srgb,var(--accent) 35%,var(--border));font-weight:700}
+#mDaySum .box{max-width:760px}
+.dstext{width:100%;min-height:240px;font-size:15px;line-height:1.5;font-family:inherit;margin:6px 0}
+.dsread{font-size:15.5px;line-height:1.6;max-height:62vh;overflow:auto;padding:4px 2px}
+.dsread p{margin:0 0 12px} .dsread .dshead{display:inline-block;margin-top:6px;font-size:15.5px;color:var(--text)} .dsread .dsli{display:inline-block;padding-left:4px}
+.dsmeta{font-size:12.5px;margin:4px 0}
+.ds-act{display:flex;gap:8px;margin-top:10px;align-items:center} .ds-act .btn{min-height:46px}
+.dslist{display:flex;flex-direction:column;gap:6px;max-height:52vh;overflow:auto}
+.dsrow{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--border);border-radius:12px;cursor:pointer;min-height:44px}
+.dsrow input{width:22px;height:22px;margin-top:2px;flex:none} .dsrow span{display:flex;flex-direction:column;gap:2px;min-width:0} .dsrow small{color:var(--muted);font-size:12.5px;overflow-wrap:anywhere}
+.dsrow.off{opacity:.5}
 </style>

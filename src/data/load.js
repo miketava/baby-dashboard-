@@ -135,6 +135,7 @@ async function syncLive({ quiet=false, skipFlush=false } = {}){
     ingest({ headers: headers || Object.keys(records[0] || {}), records, planned: Array.isArray(data.planned) ? data.planned : null, appts: Array.isArray(data.appts) ? data.appts : null }, 'live', data.viewer ? 'Live · view only' : 'Live · Google Sheet', { viewer: data.viewer || null });
     SCRIPT_SEEN = data.scriptVersion || '0'; renderNotice();
     if (Array.isArray(data.translations)) { loadTr(data.translations); saveTr(); }   // v1.47: notes in the app's language
+    if (Array.isArray(data.daySums) && typeof dsFromServer === 'function') dsFromServer(data.daySums);   // 2.9: which days have a write-up
     if (data.family && typeof famFromServer === 'function' && famFromServer(data.family) && VIEW === 'family') renderFamily();   // V8: family trees
     setTimeout(() => ensureTranslations(), 1500); if (typeof renderVerPill === 'function') renderVerPill();
     if (typeof cfgOnSync === 'function') cfgOnSync(data).catch(e => console.warn('config sync', e));

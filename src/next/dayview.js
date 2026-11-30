@@ -8,7 +8,9 @@ const DV_H = 46;                 // pixels per hour
 let DV_SCROLLED = false;         // scrolled to now / the morning since the Timeline was opened (only once: changing day keeps the hour in view)
 const dvPhone = () => innerWidth <= 720;
 const dvOn = () => dvPhone() && (UI.tlMode || 'day') === 'day' && !(multiKid() && S.kidView === 'all') && !(TOUR && TOUR.steps[TOUR.i]?.tab === 'timeline' && !TOUR.steps[TOUR.i].dayview);   // the tour shows the grid for its grid steps
-function dvDay(){ const T0 = todayIdx(), first = dataSpan()[0] ?? T0; let D = UI.tlDay ?? T0; return Math.max(first, Math.min(T0, D)); }
+/** The first day the day view reaches: the first log, or an earlier day summary. */
+function dvFirstDay(){ const T0 = todayIdx(), f = dataSpan()[0] ?? T0, ds = typeof dsDates === 'function' ? dsDates() : []; return ds.length ? Math.min(f, parseDate(ds[0])) : f; }
+function dvDay(){ const T0 = todayIdx(), first = dvFirstDay(); let D = UI.tlDay ?? T0; return Math.max(first, Math.min(T0, D)); }
 const dvLabel = D => { const T0 = todayIdx(); return D === T0 ? L('Today', 'Aujourd’hui') : D === T0 - 1 ? L('Yesterday', 'Hier') : fmtDay(D, { weekday: 'long' }); };
 
 function renderDayView(){
@@ -17,7 +19,7 @@ function renderDayView(){
   if (!dvPhone()) { if (box.innerHTML) box.innerHTML = ''; return; }
   const mode = `<div class="seg dvmode" role="group" aria-label="${esc(L('Timeline layout', 'Disposition'))}"><button type="button" data-dvmode="day" class="${dvOn() ? 'on' : ''}">${L('Day', 'Jour')}</button><button type="button" data-dvmode="grid" class="${dvOn() ? '' : 'on'}">${L('All days', 'Tous les jours')}</button></div>`;
   if (!dvOn()) { box.innerHTML = mode; return; }
-  const D = dvDay(), T0 = todayIdx(), first = dataSpan()[0] ?? T0, m = DAYS.get(D);
+  const D = dvDay(), T0 = todayIdx(), first = dvFirstDay(), m = DAYS.get(D);
   const { segs, marks, links } = daySegments(D);
   const y = min => (min / 60 * DV_H).toFixed(1);
   const hours = Array.from({ length: 25 }, (_, h) => `<div class="dvh" style="top:${y(h * 60)}px"><span>${h < 24 ? pad(h) + ':00' : ''}</span></div>`).join('');
@@ -71,7 +73,7 @@ function dvFirstScroll(D, segs){
   if (ag) requestAnimationFrame(() => scrollTo({ top: Math.max(0, ag.getBoundingClientRect().top + scrollY + at / 60 * DV_H - 140), behavior: 'auto' }));
 }
 function dvGo(delta){
-  const D = dvDay() + delta, T0 = todayIdx(), first = dataSpan()[0] ?? T0; if (D < first || D > T0) { haptic(20); return false; }
+  const D = dvDay() + delta, T0 = todayIdx(), first = dvFirstDay(); if (D < first || D > T0) { haptic(20); return false; }
   UI.tlDay = D; saveUI(); haptic(5);
   // the header (date, ‹ ›) stays put and the page keeps its scroll: only the day's chips and hours slide
   const y = scrollY, moving = () => $$('#dayView .dvag, #dayView .dvchips');

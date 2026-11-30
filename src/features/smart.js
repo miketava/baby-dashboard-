@@ -271,7 +271,8 @@ function dayLogText(D = todayIdx()){
     '', L('Totals', 'Totaux') + `: ${L('day sleep', 'sommeil de jour')} ${fmtDur(m.daySleep || 0)}${m.milk ? ' · ' + L('milk', 'lait') + ' ' + fmtOz(m.milk) : ''}${m.water ? ' · ' + L('water', 'eau') + ' ' + fmtMl(m.water) : ''}${m.score?.score != null ? ' · ' + L('routine score', 'score de routine') + ' ' + m.score.score + '/100' : ''}`].filter(x => x !== null).join('\n');
 }
 async function copyDayLog(){
-  const txt = dayLogText();
+  if (typeof dsHas === 'function' && dsHas(todayIdx())) try { await dsFetch(todayIdx()); } catch {}
+  const txt = typeof daySumAIText === 'function' ? daySumAIText(todayIdx()) : dayLogText();   // 2.9: with today's write-up, if there is one
   try {
     if (navigator.share && matchMedia('(pointer: coarse)').matches) { await navigator.share({ text: txt, title: L('Day log', 'Journal du jour') }); return; }
     await navigator.clipboard.writeText(txt); toast(L('Today’s log copied — paste it into your AI assistant', 'Journal du jour copié — collez-le dans votre assistant IA'));

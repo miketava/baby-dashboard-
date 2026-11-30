@@ -21,7 +21,7 @@ function renderSettings(){
     ${connectPaneHTML()}
     ${cfgStatusHTML()}
     <h4>Offline / one-off data</h4>
-    <div class="row wrap"><button class="btn" data-act="csv">Import Daily Log CSV…</button><button class="btn" data-act="demo">Load demo week</button>
+    <div class="row wrap"><button class="btn" data-act="csv">Import Daily Log CSV…</button><button class="btn" data-act="demo">Load demo week</button><button class="btn" data-act="daysumImport">📥 ${L('Import day summaries (Google Keep)…', 'Importer des résumés du jour (Google Keep)…')}</button>
       ${chk('cacheData','Keep last data on this device for offline viewing')}</div>
     <p class="hint">Tip: you can also drag a CSV file anywhere onto the page. In Google Sheets use File → Download → CSV on the Daily Log tab.</p>
     <h4>Currently showing</h4><p>${esc(DATA.source === 'demo' ? 'Built-in demo data' : DATA.label)} · ${DATA.events.length} events · ${DAYS.size} days${DATA.source !== 'demo' ? ' · synced ' + new Date(DATA.synced).toLocaleString(LOC()) : ''}</p>`;
