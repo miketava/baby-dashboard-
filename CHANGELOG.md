@@ -8,6 +8,13 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v2.8.4 — 2026-11-29 · CribSheets · Apps Script v1.12
+
+- **When row on the quick sheets** (`m2When`): Now · −5m · −15m · −30m · −1h · a time input. Sets the entry's Date and Start Time (a picked time later than now means yesterday; before midnight wraps to the previous date). Carried into the full form by *Time, notes & more* / swipe up, and used by ✓ Given in the Meds sheet (`giveMed(i, at)`).
+- **Hold for details** (`holdDetail`): holding a Home tile or a big action button for ~0.5 s (a fill shows the progress; moving the finger cancels) opens the full form instead of logging: the tile's category with its presets; *Start nap* / *Bedtime* / *Night waking* as a new entry at now; *Woke up* / *Back asleep* / *Up for the day* open the running sleep's own row with End Time filled in, so ending still updates that row rather than adding one.
+- **Fix — meds still “due” after logging:** `medDoses()` only counted Meds rows whose notes/tags contained the medicine's name. A Meds row that names none of the configured medicines now checks off the open dose closest in time (`loose`).
+- Tests: When row (preset and picked time, carried into the form), hold to open the form without logging, unnamed meds entry, Given at a chosen time (EN/FR).
+
 ## v2.8.3 — 2026-11-29 · CribSheets · Apps Script v1.12
 
 - **Water icon 💧 → 🚰** (category colour unchanged), so it no longer matches wet diapers: the `Water` category, the Quick Log button and amount sheet, the Home tile, Today's “Water so far” and the Hydration Station badge. Wet diapers keep 💧.

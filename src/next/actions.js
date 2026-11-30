@@ -92,6 +92,15 @@ function openMini(kind){
 /** Any content in the bottom sheet (entry details from the day view…). */
 function openSheet(title, html){ M2S = { kind: 'html', title, html, sel: {} }; renderMini(); $('#m2sheet').classList.add('on'); }
 function closeMini(){ $('#m2sheet')?.classList.remove('on'); M2S = null; }
+/** “When”: now, a few minutes ago, or a picked time (catching up on several logs at once). Past only: a picked time later than now is yesterday. */
+const M2_AGO = [[0, () => L('Now', 'Maint.')], [5, () => '−5m'], [15, () => '−15m'], [30, () => '−30m'], [60, () => '−1h']];
+function m2When(s = M2S?.sel){
+  const w = s?.when, now = nowMin(); let d = todayIdx(), t = now;
+  if (typeof w === 'number') t = now - w; else if (typeof w === 'string' && parseTime(w) != null) { t = parseTime(w); if (t > now + 1) t -= 1440; }
+  if (t < 0) { t += 1440; d -= 1; }
+  return { d, t, now: w == null || w === 0 };
+}
+const whenRow = s => `<div class="m2lbl">${L('When', 'Quand')}</div><div class="m2pills m2when">${M2_AGO.map(([m, l]) => `<button type="button" class="m2pill${(s.when ?? 0) === m ? ' on' : ''}" data-mwhen="${m}">${l()}</button>`).join('')}<label class="m2pill m2at${typeof s.when === 'string' ? ' on' : ''}">⏱ <input type="time" data-mat value="${typeof s.when === 'string' ? esc(s.when) : ''}" aria-label="${esc(L('Pick a time', 'Choisir une heure'))}"></label></div>`;
 const bigBtn = (act, icon, label, sub = '') => `<button type="button" class="m2big" data-mact="${act}"><span class="e">${icon}</span><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</button>`;
 const pillRow = (key, opts, sel) => `<div class="m2pills">${opts.map(([v, l, ic = '']) => `<button type="button" class="m2pill${sel === v ? ' on' : ''}" data-mpick="${key}" data-v="${esc(v)}">${ic}${esc(l)}</button>`).join('')}</div>`;
 function renderMini(){
@@ -126,14 +135,16 @@ function renderMini(){
     body = `<div class="m2grid2">${bigBtn('feed:left', '🤱', L('Start left', 'Commencer à gauche'), hint('left'))}${bigBtn('feed:right', '🤱', L('Start right', 'Commencer à droite'), hint('right'))}</div>
       <div class="m2lbl">${L('Bottle', 'Biberon')}</div><div class="m2grid${milkChips().length > 4 ? '3' : '2'}">${milkChips().map(v => bigBtn(`bottle:${v}`, '🍼', `${v} ${unit}`)).join('')}</div>`;
   }
+  if (k !== 'html') body = whenRow(s) + body;
   if (k !== 'html') body += `<button type="button" class="m2link m2more" data-mact="detail">⌃ ${L('Time, notes & more', 'Heure, notes et plus')}</button>`;
   $('#m2pullhint').textContent = k === 'html' ? '' : L('Swipe up for time and notes', 'Glissez vers le haut pour l’heure et les notes');
   $('#m2sheetTitle').textContent = title; box.innerHTML = body;
 }
+document.addEventListener('change', e => { const i = e.target.closest?.('[data-mat]'); if (!i || !M2S) return; M2S.sel.when = i.value || null; haptic(5); renderMini(); });
 /** The full Quick Log form for what the mini sheet was about, with what's picked so far (start time now, end time, notes…). */
 function miniDetail(){
   if (!M2S || M2S.kind === 'html') return;
-  const k = M2S.kind, s = M2S.sel, row = { 'Start Time': fmtTime(nowMin()) };
+  const k = M2S.kind, s = M2S.sel, w = m2When(s), row = { 'Date': isoOf(w.d), 'Start Time': fmtTime(w.t) };
   if (k === 'diaper') { row['Category'] = s.pee && s.stool ? 'Diaper - Wet + Poop' : s.stool ? 'Diaper - Poop' : 'Diaper - Wet'; row['Tags'] = [s.pee, s.stool].filter(Boolean).join(', '); }
   else row['Category'] = { milk: 'Milk', water: 'Water', meal: s.meal, meds: 'Meds', feed: 'Breastfeed' }[k] || 'Milk';
   haptic(10); closeMini(); openQuickLogWith(row);
@@ -141,10 +152,13 @@ function miniDetail(){
 function onMini(e){
   if (e.target.closest('[data-mclose]')) { setTimeout(closeMini, 0); return; }
   const p = e.target.closest('[data-mpick]');
+  const wh = e.target.closest('[data-mwhen]'); if (wh) { M2S.sel.when = +wh.dataset.mwhen || null; haptic(5); renderMini(); return; }
+  if (e.target.closest('.m2at')) return;   // the time picker
   if (p) { const k = p.dataset.mpick; M2S.sel[k] = M2S.sel[k] === p.dataset.v && k !== 'meal' ? null : p.dataset.v; haptic(5); renderMini(); return; }
   const b = e.target.closest('[data-mact]'); if (!b || !M2S) return;
-  const [act, arg] = b.dataset.mact.split(':'), s = M2S.sel, r = blankRow(), tile = $(`.m2tile[data-tile="${M2S.kind === 'feed' ? 'feed' : M2S.kind}"]`);
+  const [act, arg] = b.dataset.mact.split(':'), s = M2S.sel, r = blankRow(), w = m2When(s), tile = $(`.m2tile[data-tile="${M2S.kind === 'feed' ? 'feed' : M2S.kind}"]`);
   if (act === 'detail') return miniDetail();
+  r['Date'] = isoOf(w.d); r['Start Time'] = fmtTime(w.t);
   closeMini();
   if (act === 'wet' || act === 'poop' || act === 'both') {
     r['Category'] = act === 'wet' ? 'Diaper - Wet' : act === 'poop' ? 'Diaper - Poop' : 'Diaper - Wet + Poop';

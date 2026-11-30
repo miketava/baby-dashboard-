@@ -92,6 +92,13 @@
   .m2second{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:92px;min-height:68px;border:1.5px solid var(--border);border-radius:20px;background:var(--panel);color:var(--text);font:inherit;font-size:13px;cursor:pointer;transition:transform .12s var(--ease)}
   .m2second .e{font-size:22px}
   .m2tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  /* hold for the full form: the button fills (2.8.4) */
+  .m2tile,.m2primary,.m2second{position:relative;overflow:hidden;-webkit-touch-callout:none;user-select:none}
+  .m2tile::after,.m2primary::after,.m2second::after{content:'';position:absolute;inset:0;background:color-mix(in srgb,var(--accent) 22%,transparent);transform:scaleX(0);transform-origin:left;pointer-events:none;border-radius:inherit}
+  .m2tile.holding::after,.m2primary.holding::after,.m2second.holding::after{transform:scaleX(1);transition:transform .52s linear}
+  .m2when{gap:6px} .m2when .m2pill{padding-left:11px;padding-right:11px}
+  .m2at{display:inline-flex;align-items:center;gap:4px;position:relative}
+  .m2at{padding-top:0;padding-bottom:0} .m2at input{border:0;background:transparent;font:inherit;color:inherit;min-height:44px;height:44px;padding:0;width:96px}
   .m2tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:96px;padding:10px 4px;border-radius:18px;border:1px solid var(--border);background:var(--panel);color:var(--text);font:inherit;box-shadow:var(--shadow);cursor:pointer;overflow:hidden;transition:transform .12s var(--ease)}
   .m2tile .e{font-size:30px;line-height:1} .m2tile b{font-size:15px} .m2tile small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
   .m2tile.warn{border-color:var(--warn);background:var(--warn-soft)}

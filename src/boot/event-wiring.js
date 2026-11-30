@@ -61,7 +61,7 @@ function wire(){
   $('#todayEv').onclick = e => { if (e.target.closest('#todayEvMore')) { UI.todayEvAll = !UI.todayEvAll; saveUI(); renderTodayEntries(); return; }
     const li = e.target.closest('li[data-ev]'); if (li && !e.target.closest('[data-edit]')) { const ev = evById(li.dataset.ev); if (ev) openDrawer(ev.d, ev.id); } };
   $('#btnCopyDay').onclick = () => copyDayLog();
-  document.addEventListener('click', e => { const g = e.target.closest?.('[data-medgive]'); if (g) { e.stopPropagation(); giveMed(+g.dataset.medgive); } }, true);
+  document.addEventListener('click', e => { const g = e.target.closest?.('[data-medgive]'); if (g) { e.stopPropagation(); giveMed(+g.dataset.medgive, typeof M2S !== 'undefined' && M2S && M2S.kind === 'meds' ? m2When() : null); } }, true);
   $('#btnPastMeasure').onclick = () => logPastMeasurement();
   $('#vaxBox').onclick = e => { const b = e.target.closest('[data-vaxlog]'); if (b) logVaccineFromSchedule(b.dataset.vaxlog); };
   document.addEventListener('click', e => { const g = e.target.closest?.('[data-goview]'); if (g) setView(g.dataset.goview); });

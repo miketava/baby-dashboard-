@@ -1,6 +1,13 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.8.4', date:'2026-11-29',
+    en:['Catching up is quicker: every quick sheet (diaper, milk, meal, water, meds, feed) starts with a When row: Now, −5m, −15m, −30m, −1h or a time you pick. The entry is logged at that time, and “Time, notes & more” carries it over.',
+        'Hold a Home tile or one of the big buttons (it fills as you hold) to go straight to the full form with time and notes instead of logging now. Holding Woke up / Up for the day opens the open sleep with its end time ready to adjust.',
+        'Fix: a medication logged without its name (from the full form, or written differently in the Sheet) now checks off the closest dose, so it no longer shows as due. ✓ Given also uses the time picked in the When row.'],
+    fr:['Rattraper le retard est plus rapide : chaque petite fenêtre (couche, lait, repas, eau, médicaments, boire) commence par une rangée Quand : Maintenant, −5m, −15m, −30m, −1h ou l’heure de votre choix. L’entrée est notée à cette heure, et « Heure, notes et plus » la reprend.',
+        'Maintenez une tuile de l’Accueil ou un des gros boutons (il se remplit) pour aller directement au formulaire complet avec l’heure et les notes au lieu de noter maintenant. Maintenir Réveillé / Levé pour la journée ouvre le sommeil en cours avec son heure de fin prête à ajuster.',
+        'Correctif : un médicament noté sans son nom (depuis le formulaire complet, ou écrit autrement dans la feuille) coche maintenant la dose la plus proche et n’apparaît plus comme à donner. ✓ Donné utilise aussi l’heure choisie dans la rangée Quand.'] },
   { v:'2.8.3', date:'2026-11-29',
     en:['Water now has its own icon, 🚰, so it isn’t mixed up with 💧 wet diapers (Quick Log, Home tile, Today, timeline and the Hydration badge).'],
     fr:['L’eau a maintenant sa propre icône, 🚰, pour ne plus la confondre avec 💧 les couches mouillées (saisie rapide, tuile Accueil, Aujourd’hui, chronologie et le badge Bien hydraté).'] },

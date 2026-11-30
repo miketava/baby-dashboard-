@@ -12,16 +12,24 @@ const medActive = (md, D) => { const a = md.from ? parseDate(md.from) : null, b 
 const medRows = (md, D) => { const sl = medSlug(md.name); return DATA.events.filter(e => e.d === D && e.k === 'meds' && (e.tags.some(t => medSlug(t) === sl) || medSlug(e.notes || '').includes(sl))).sort((a, b) => a.s - b.s); };
 /** Doses due on day D: [{ md, i, t (minutes), given (event|null) }]. Doses are matched to rows in time order. */
 function medDoses(D = todayIdx()){
-  const out = [];
+  const out = [], named = new Set();
   (S.meds || []).forEach((md, i) => { if (!medActive(md, D)) return; const rows = medRows(md, D).slice(), ts = medTimes(md).map(parseTime).sort((a, b) => a - b);
+    medRows(md, D).forEach(e => named.add(e.id));
     (ts.length ? ts : [null]).forEach(t => { const given = rows.shift() || null; out.push({ md, i, t, given }); }); });
+  // a Meds entry that doesn't name any of the medications (logged from the full form, or written differently, e.g. by Gemini)
+  // still counts: it checks off the open dose closest in time
+  const isAnyMed = e => (S.meds || []).some(md => { const sl = medSlug(md.name); return sl && (e.tags.some(t => medSlug(t) === sl) || medSlug(e.notes || '').includes(sl)); });
+  DATA.events.filter(e => e.d === D && e.k === 'meds' && !named.has(e.id) && !isAnyMed(e)).sort((a, b) => a.s - b.s).forEach(e => {
+    const open = out.filter(d => !d.given); if (!open.length) return;
+    const near = open.reduce((a, b) => Math.abs((b.t ?? e.st) - e.st) < Math.abs((a.t ?? e.st) - e.st) ? b : a); near.given = e; near.loose = true; });
   return out.sort((a, b) => (a.t ?? 9999) - (b.t ?? 9999));
 }
-async function giveMed(i){
+async function giveMed(i, at = null){
   const md = (S.meds || [])[i]; if (!md) return; if (viewOnly()) return toast(L('This is a view-only connection', 'Accès en lecture seulement'));
-  const row = { 'Date': isoOf(todayIdx()), 'Start Time': fmtTime(nowMin()), 'End Time':'', 'Duration (min)':'', 'Category':'Meds', 'Milk (oz)':'', 'Notes': `${md.name}${md.dose ? ' ' + md.dose : ''}`, 'Water (ml)':'', 'Tags': medSlug(md.name), 'Outcome / Rating':'', 'Value': md.dose || '' };
+  const w = at || { d: todayIdx(), t: nowMin() };
+  const row = { 'Date': isoOf(w.d), 'Start Time': fmtTime(w.t), 'End Time':'', 'Duration (min)':'', 'Category':'Meds', 'Milk (oz)':'', 'Notes': `${md.name}${md.dose ? ' ' + md.dose : ''}`, 'Water (ml)':'', 'Tags': medSlug(md.name), 'Outcome / Rating':'', 'Value': md.dose || '' };
   await saveQuickOp('append', row);
-  toast(L(`✓ ${md.name} given at ${fmtTime(nowMin())}`, `✓ ${md.name} donné à ${fmtTime(nowMin())}`));
+  toast(L(`✓ ${md.name} given at ${fmtTime(w.t)}`, `✓ ${md.name} donné à ${fmtTime(w.t)}`));
 }
 /** Banner: a dose whose time has come and isn't checked off. */
 function medCallouts(D){

@@ -946,6 +946,13 @@ main{overflow-x:clip}
   .m2second{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:92px;min-height:68px;border:1.5px solid var(--border);border-radius:20px;background:var(--panel);color:var(--text);font:inherit;font-size:13px;cursor:pointer;transition:transform .12s var(--ease)}
   .m2second .e{font-size:22px}
   .m2tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  /* hold for the full form: the button fills (2.8.4) */
+  .m2tile,.m2primary,.m2second{position:relative;overflow:hidden;-webkit-touch-callout:none;user-select:none}
+  .m2tile::after,.m2primary::after,.m2second::after{content:'';position:absolute;inset:0;background:color-mix(in srgb,var(--accent) 22%,transparent);transform:scaleX(0);transform-origin:left;pointer-events:none;border-radius:inherit}
+  .m2tile.holding::after,.m2primary.holding::after,.m2second.holding::after{transform:scaleX(1);transition:transform .52s linear}
+  .m2when{gap:6px} .m2when .m2pill{padding-left:11px;padding-right:11px}
+  .m2at{display:inline-flex;align-items:center;gap:4px;position:relative}
+  .m2at{padding-top:0;padding-bottom:0} .m2at input{border:0;background:transparent;font:inherit;color:inherit;min-height:44px;height:44px;padding:0;width:96px}
   .m2tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:96px;padding:10px 4px;border-radius:18px;border:1px solid var(--border);background:var(--panel);color:var(--text);font:inherit;box-shadow:var(--shadow);cursor:pointer;overflow:hidden;transition:transform .12s var(--ease)}
   .m2tile .e{font-size:30px;line-height:1} .m2tile b{font-size:15px} .m2tile small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
   .m2tile.warn{border-color:var(--warn);background:var(--warn-soft)}
@@ -1739,7 +1746,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '2.8.3';
+const APP_VERSION = '2.8.4';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -1749,6 +1756,13 @@ const REQUIRED_SCRIPT = '1.12';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'2.8.4', date:'2026-11-29',
+    en:['Catching up is quicker: every quick sheet (diaper, milk, meal, water, meds, feed) starts with a When row: Now, −5m, −15m, −30m, −1h or a time you pick. The entry is logged at that time, and “Time, notes & more” carries it over.',
+        'Hold a Home tile or one of the big buttons (it fills as you hold) to go straight to the full form with time and notes instead of logging now. Holding Woke up / Up for the day opens the open sleep with its end time ready to adjust.',
+        'Fix: a medication logged without its name (from the full form, or written differently in the Sheet) now checks off the closest dose, so it no longer shows as due. ✓ Given also uses the time picked in the When row.'],
+    fr:['Rattraper le retard est plus rapide : chaque petite fenêtre (couche, lait, repas, eau, médicaments, boire) commence par une rangée Quand : Maintenant, −5m, −15m, −30m, −1h ou l’heure de votre choix. L’entrée est notée à cette heure, et « Heure, notes et plus » la reprend.',
+        'Maintenez une tuile de l’Accueil ou un des gros boutons (il se remplit) pour aller directement au formulaire complet avec l’heure et les notes au lieu de noter maintenant. Maintenir Réveillé / Levé pour la journée ouvre le sommeil en cours avec son heure de fin prête à ajuster.',
+        'Correctif : un médicament noté sans son nom (depuis le formulaire complet, ou écrit autrement dans la feuille) coche maintenant la dose la plus proche et n’apparaît plus comme à donner. ✓ Donné utilise aussi l’heure choisie dans la rangée Quand.'] },
   { v:'2.8.3', date:'2026-11-29',
     en:['Water now has its own icon, 🚰, so it isn’t mixed up with 💧 wet diapers (Quick Log, Home tile, Today, timeline and the Hydration badge).'],
     fr:['L’eau a maintenant sa propre icône, 🚰, pour ne plus la confondre avec 💧 les couches mouillées (saisie rapide, tuile Accueil, Aujourd’hui, chronologie et le badge Bien hydraté).'] },
@@ -8525,16 +8539,24 @@ const medActive = (md, D) => { const a = md.from ? parseDate(md.from) : null, b 
 const medRows = (md, D) => { const sl = medSlug(md.name); return DATA.events.filter(e => e.d === D && e.k === 'meds' && (e.tags.some(t => medSlug(t) === sl) || medSlug(e.notes || '').includes(sl))).sort((a, b) => a.s - b.s); };
 /** Doses due on day D: [{ md, i, t (minutes), given (event|null) }]. Doses are matched to rows in time order. */
 function medDoses(D = todayIdx()){
-  const out = [];
+  const out = [], named = new Set();
   (S.meds || []).forEach((md, i) => { if (!medActive(md, D)) return; const rows = medRows(md, D).slice(), ts = medTimes(md).map(parseTime).sort((a, b) => a - b);
+    medRows(md, D).forEach(e => named.add(e.id));
     (ts.length ? ts : [null]).forEach(t => { const given = rows.shift() || null; out.push({ md, i, t, given }); }); });
+  // a Meds entry that doesn't name any of the medications (logged from the full form, or written differently, e.g. by Gemini)
+  // still counts: it checks off the open dose closest in time
+  const isAnyMed = e => (S.meds || []).some(md => { const sl = medSlug(md.name); return sl && (e.tags.some(t => medSlug(t) === sl) || medSlug(e.notes || '').includes(sl)); });
+  DATA.events.filter(e => e.d === D && e.k === 'meds' && !named.has(e.id) && !isAnyMed(e)).sort((a, b) => a.s - b.s).forEach(e => {
+    const open = out.filter(d => !d.given); if (!open.length) return;
+    const near = open.reduce((a, b) => Math.abs((b.t ?? e.st) - e.st) < Math.abs((a.t ?? e.st) - e.st) ? b : a); near.given = e; near.loose = true; });
   return out.sort((a, b) => (a.t ?? 9999) - (b.t ?? 9999));
 }
-async function giveMed(i){
+async function giveMed(i, at = null){
   const md = (S.meds || [])[i]; if (!md) return; if (viewOnly()) return toast(L('This is a view-only connection', 'Accès en lecture seulement'));
-  const row = { 'Date': isoOf(todayIdx()), 'Start Time': fmtTime(nowMin()), 'End Time':'', 'Duration (min)':'', 'Category':'Meds', 'Milk (oz)':'', 'Notes': `${md.name}${md.dose ? ' ' + md.dose : ''}`, 'Water (ml)':'', 'Tags': medSlug(md.name), 'Outcome / Rating':'', 'Value': md.dose || '' };
+  const w = at || { d: todayIdx(), t: nowMin() };
+  const row = { 'Date': isoOf(w.d), 'Start Time': fmtTime(w.t), 'End Time':'', 'Duration (min)':'', 'Category':'Meds', 'Milk (oz)':'', 'Notes': `${md.name}${md.dose ? ' ' + md.dose : ''}`, 'Water (ml)':'', 'Tags': medSlug(md.name), 'Outcome / Rating':'', 'Value': md.dose || '' };
   await saveQuickOp('append', row);
-  toast(L(`✓ ${md.name} given at ${fmtTime(nowMin())}`, `✓ ${md.name} donné à ${fmtTime(nowMin())}`));
+  toast(L(`✓ ${md.name} given at ${fmtTime(w.t)}`, `✓ ${md.name} donné à ${fmtTime(w.t)}`));
 }
 /** Banner: a dose whose time has come and isn't checked off. */
 function medCallouts(D){
@@ -10534,6 +10556,15 @@ function openMini(kind){
 /** Any content in the bottom sheet (entry details from the day view…). */
 function openSheet(title, html){ M2S = { kind: 'html', title, html, sel: {} }; renderMini(); $('#m2sheet').classList.add('on'); }
 function closeMini(){ $('#m2sheet')?.classList.remove('on'); M2S = null; }
+/** “When”: now, a few minutes ago, or a picked time (catching up on several logs at once). Past only: a picked time later than now is yesterday. */
+const M2_AGO = [[0, () => L('Now', 'Maint.')], [5, () => '−5m'], [15, () => '−15m'], [30, () => '−30m'], [60, () => '−1h']];
+function m2When(s = M2S?.sel){
+  const w = s?.when, now = nowMin(); let d = todayIdx(), t = now;
+  if (typeof w === 'number') t = now - w; else if (typeof w === 'string' && parseTime(w) != null) { t = parseTime(w); if (t > now + 1) t -= 1440; }
+  if (t < 0) { t += 1440; d -= 1; }
+  return { d, t, now: w == null || w === 0 };
+}
+const whenRow = s => `<div class="m2lbl">${L('When', 'Quand')}</div><div class="m2pills m2when">${M2_AGO.map(([m, l]) => `<button type="button" class="m2pill${(s.when ?? 0) === m ? ' on' : ''}" data-mwhen="${m}">${l()}</button>`).join('')}<label class="m2pill m2at${typeof s.when === 'string' ? ' on' : ''}">⏱ <input type="time" data-mat value="${typeof s.when === 'string' ? esc(s.when) : ''}" aria-label="${esc(L('Pick a time', 'Choisir une heure'))}"></label></div>`;
 const bigBtn = (act, icon, label, sub = '') => `<button type="button" class="m2big" data-mact="${act}"><span class="e">${icon}</span><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</button>`;
 const pillRow = (key, opts, sel) => `<div class="m2pills">${opts.map(([v, l, ic = '']) => `<button type="button" class="m2pill${sel === v ? ' on' : ''}" data-mpick="${key}" data-v="${esc(v)}">${ic}${esc(l)}</button>`).join('')}</div>`;
 function renderMini(){
@@ -10568,14 +10599,16 @@ function renderMini(){
     body = `<div class="m2grid2">${bigBtn('feed:left', '🤱', L('Start left', 'Commencer à gauche'), hint('left'))}${bigBtn('feed:right', '🤱', L('Start right', 'Commencer à droite'), hint('right'))}</div>
       <div class="m2lbl">${L('Bottle', 'Biberon')}</div><div class="m2grid${milkChips().length > 4 ? '3' : '2'}">${milkChips().map(v => bigBtn(`bottle:${v}`, '🍼', `${v} ${unit}`)).join('')}</div>`;
   }
+  if (k !== 'html') body = whenRow(s) + body;
   if (k !== 'html') body += `<button type="button" class="m2link m2more" data-mact="detail">⌃ ${L('Time, notes & more', 'Heure, notes et plus')}</button>`;
   $('#m2pullhint').textContent = k === 'html' ? '' : L('Swipe up for time and notes', 'Glissez vers le haut pour l’heure et les notes');
   $('#m2sheetTitle').textContent = title; box.innerHTML = body;
 }
+document.addEventListener('change', e => { const i = e.target.closest?.('[data-mat]'); if (!i || !M2S) return; M2S.sel.when = i.value || null; haptic(5); renderMini(); });
 /** The full Quick Log form for what the mini sheet was about, with what's picked so far (start time now, end time, notes…). */
 function miniDetail(){
   if (!M2S || M2S.kind === 'html') return;
-  const k = M2S.kind, s = M2S.sel, row = { 'Start Time': fmtTime(nowMin()) };
+  const k = M2S.kind, s = M2S.sel, w = m2When(s), row = { 'Date': isoOf(w.d), 'Start Time': fmtTime(w.t) };
   if (k === 'diaper') { row['Category'] = s.pee && s.stool ? 'Diaper - Wet + Poop' : s.stool ? 'Diaper - Poop' : 'Diaper - Wet'; row['Tags'] = [s.pee, s.stool].filter(Boolean).join(', '); }
   else row['Category'] = { milk: 'Milk', water: 'Water', meal: s.meal, meds: 'Meds', feed: 'Breastfeed' }[k] || 'Milk';
   haptic(10); closeMini(); openQuickLogWith(row);
@@ -10583,10 +10616,13 @@ function miniDetail(){
 function onMini(e){
   if (e.target.closest('[data-mclose]')) { setTimeout(closeMini, 0); return; }
   const p = e.target.closest('[data-mpick]');
+  const wh = e.target.closest('[data-mwhen]'); if (wh) { M2S.sel.when = +wh.dataset.mwhen || null; haptic(5); renderMini(); return; }
+  if (e.target.closest('.m2at')) return;   // the time picker
   if (p) { const k = p.dataset.mpick; M2S.sel[k] = M2S.sel[k] === p.dataset.v && k !== 'meal' ? null : p.dataset.v; haptic(5); renderMini(); return; }
   const b = e.target.closest('[data-mact]'); if (!b || !M2S) return;
-  const [act, arg] = b.dataset.mact.split(':'), s = M2S.sel, r = blankRow(), tile = $(`.m2tile[data-tile="${M2S.kind === 'feed' ? 'feed' : M2S.kind}"]`);
+  const [act, arg] = b.dataset.mact.split(':'), s = M2S.sel, r = blankRow(), w = m2When(s), tile = $(`.m2tile[data-tile="${M2S.kind === 'feed' ? 'feed' : M2S.kind}"]`);
   if (act === 'detail') return miniDetail();
+  r['Date'] = isoOf(w.d); r['Start Time'] = fmtTime(w.t);
   closeMini();
   if (act === 'wet' || act === 'poop' || act === 'both') {
     r['Category'] = act === 'wet' ? 'Diaper - Wet' : act === 'poop' ? 'Diaper - Poop' : 'Diaper - Wet + Poop';
@@ -10656,6 +10692,25 @@ function actLabel(p){
   if (p.cat === 'Sleep - Nap') return { ic: '💤', t: L('Start nap', 'Début de sieste'), s: '' };
   if (p.cat === 'Sleep - Night') return { ic: '🌙', t: L('Bedtime', 'Coucher'), s: '' };
   return { ic: p.e, t: p.label, s: p.sub || '' };
+}
+/** Hold (the button fills) for the full form with time and notes instead of logging now. */
+function holdDetail(btn){
+  if (!canLog()) return; haptic(25);
+  const tile = btn.dataset.tile, act = btn.dataset.m2act;
+  if (tile) { if (tile === 'more') return openQuickLog(); M2S = { kind: tile, sel: { meal: mealByTime(nowMin()) } }; return miniDetail(); }
+  const p = window.__m2p?.[+act]; if (!p) return;
+  if (p.op === 'end' && p.target) { openEdit(p.target); setTimeout(() => { const f = $('#qlForm [name="End Time"]'); if (f && !f.value) { f.value = fmtTime(nowMin()); f.dispatchEvent(new Event('input', { bubbles: true })); } }, 60); return; }
+  openQuickLogWith({ 'Category': p.cat, 'Start Time': fmtTime(nowMin()) });
+}
+{ let hold = null;
+  const HOLD = '.m2tile, .m2primary, .m2second', cancel = () => { if (hold) { clearTimeout(hold.t); hold.b.classList.remove('holding'); if (!hold.fired) hold = null; } };
+  document.addEventListener('pointerdown', e => { const b = e.target.closest?.(HOLD); if (!b || !b.closest('#v-today')) return; cancel();
+    hold = { b, x: e.clientX, y: e.clientY, fired: false }; b.classList.add('holding');
+    hold.t = setTimeout(() => { if (!hold) return; hold.fired = true; b.classList.remove('holding'); holdDetail(b); }, 520); }, { passive: true });
+  document.addEventListener('pointermove', e => { if (hold && !hold.fired && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 10) cancel(); }, { passive: true });
+  document.addEventListener('pointerup', cancel, { passive: true }); document.addEventListener('pointercancel', cancel, { passive: true });
+  document.addEventListener('click', e => { if (hold?.fired && e.target.closest?.(HOLD)) { e.stopImmediatePropagation(); e.preventDefault(); hold = null; } }, true);
+  document.addEventListener('contextmenu', e => { if (e.target.closest?.(HOLD)) e.preventDefault(); });
 }
 async function runAction(i){
   const p = window.__m2p?.[i]; if (!p || !canLog()) return;
@@ -11862,7 +11917,7 @@ function wire(){
   $('#todayEv').onclick = e => { if (e.target.closest('#todayEvMore')) { UI.todayEvAll = !UI.todayEvAll; saveUI(); renderTodayEntries(); return; }
     const li = e.target.closest('li[data-ev]'); if (li && !e.target.closest('[data-edit]')) { const ev = evById(li.dataset.ev); if (ev) openDrawer(ev.d, ev.id); } };
   $('#btnCopyDay').onclick = () => copyDayLog();
-  document.addEventListener('click', e => { const g = e.target.closest?.('[data-medgive]'); if (g) { e.stopPropagation(); giveMed(+g.dataset.medgive); } }, true);
+  document.addEventListener('click', e => { const g = e.target.closest?.('[data-medgive]'); if (g) { e.stopPropagation(); giveMed(+g.dataset.medgive, typeof M2S !== 'undefined' && M2S && M2S.kind === 'meds' ? m2When() : null); } }, true);
   $('#btnPastMeasure').onclick = () => logPastMeasurement();
   $('#vaxBox').onclick = e => { const b = e.target.closest('[data-vaxlog]'); if (b) logVaccineFromSchedule(b.dataset.vaxlog); };
   document.addEventListener('click', e => { const g = e.target.closest?.('[data-goview]'); if (g) setView(g.dataset.goview); });

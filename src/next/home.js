@@ -57,6 +57,25 @@ function actLabel(p){
   if (p.cat === 'Sleep - Night') return { ic: '🌙', t: L('Bedtime', 'Coucher'), s: '' };
   return { ic: p.e, t: p.label, s: p.sub || '' };
 }
+/** Hold (the button fills) for the full form with time and notes instead of logging now. */
+function holdDetail(btn){
+  if (!canLog()) return; haptic(25);
+  const tile = btn.dataset.tile, act = btn.dataset.m2act;
+  if (tile) { if (tile === 'more') return openQuickLog(); M2S = { kind: tile, sel: { meal: mealByTime(nowMin()) } }; return miniDetail(); }
+  const p = window.__m2p?.[+act]; if (!p) return;
+  if (p.op === 'end' && p.target) { openEdit(p.target); setTimeout(() => { const f = $('#qlForm [name="End Time"]'); if (f && !f.value) { f.value = fmtTime(nowMin()); f.dispatchEvent(new Event('input', { bubbles: true })); } }, 60); return; }
+  openQuickLogWith({ 'Category': p.cat, 'Start Time': fmtTime(nowMin()) });
+}
+{ let hold = null;
+  const HOLD = '.m2tile, .m2primary, .m2second', cancel = () => { if (hold) { clearTimeout(hold.t); hold.b.classList.remove('holding'); if (!hold.fired) hold = null; } };
+  document.addEventListener('pointerdown', e => { const b = e.target.closest?.(HOLD); if (!b || !b.closest('#v-today')) return; cancel();
+    hold = { b, x: e.clientX, y: e.clientY, fired: false }; b.classList.add('holding');
+    hold.t = setTimeout(() => { if (!hold) return; hold.fired = true; b.classList.remove('holding'); holdDetail(b); }, 520); }, { passive: true });
+  document.addEventListener('pointermove', e => { if (hold && !hold.fired && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 10) cancel(); }, { passive: true });
+  document.addEventListener('pointerup', cancel, { passive: true }); document.addEventListener('pointercancel', cancel, { passive: true });
+  document.addEventListener('click', e => { if (hold?.fired && e.target.closest?.(HOLD)) { e.stopImmediatePropagation(); e.preventDefault(); hold = null; } }, true);
+  document.addEventListener('contextmenu', e => { if (e.target.closest?.(HOLD)) e.preventDefault(); });
+}
 async function runAction(i){
   const p = window.__m2p?.[i]; if (!p || !canLog()) return;
   if (p.op === 'end') return quickEnd(p.target);
