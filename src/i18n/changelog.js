@@ -1,6 +1,15 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.1.0', date:'2026-11-30',
+    en:['$5 a day: say how each item came: 🧾 New (receipt), ♻️ Used (e.g. Marketplace, no receipt) or 🎁 Donated (listed for the caseworker, not counted). More categories: shoes, arts & crafts, music, outdoor & sports, photos & keepsakes; basic care (diapers, food…) and health stay outside the $5 a day.',
+        'Month-end tally: when a month ends below the target (about $150), its card offers “Log missing” (an expense on the month’s last day) or “Put $X in the TFSA”. Once spent + set aside reach the target, the month shows “accounted for”. The TFSA line shows what’s set aside and what’s left to transfer; tap Transferred when it’s done.',
+        'The claim report’s well-being list shows the receipt status (yes / used, no receipt / donated) and the TFSA set-asides.',
+        'A “Next stipend” tile at the top of Money shows the coming deposit, its date and the month it pays, prorated for a partial month.'],
+    fr:['5 $ par jour : indiquez la provenance de chaque article : 🧾 Neuf (reçu), ♻️ Usagé (p. ex. Marketplace, sans reçu) ou 🎁 Donné (listé pour l’intervenant, non compté). Plus de catégories : chaussures, bricolage, musique, plein air et sports, photos et souvenirs; les soins de base (couches, nourriture…) et la santé restent hors des 5 $ par jour.',
+        'Bilan de fin de mois : quand un mois se termine sous l’objectif (environ 150 $), sa carte propose « Noter ce qui manque » (une dépense le dernier jour du mois) ou « Mettre X $ au CELI ». Dès que dépensé + mis de côté atteint l’objectif, le mois affiche « justifié ». La ligne CELI montre ce qui est mis de côté et ce qu’il reste à transférer; touchez Transféré une fois fait.',
+        'La liste bien-être de la réclamation indique le reçu (oui / usagé, sans reçu / donné) et les montants mis de côté au CELI.',
+        'Une tuile « Prochaine allocation » en haut d’Argent montre le prochain dépôt, sa date et le mois qu’il paie, au prorata pour un mois partiel.'] },
   { v:'3.0.6', date:'2026-11-30',
     en:['Settings on phones: text fields no longer lose the cursor the moment you tap them (the keyboard opening made Settings rearrange itself).',
         'QPIP: the “Gross / week” field is back under each parent in Settings → 💰 Money. Type the amount from your QPIP notice and it’s used as is; leave it empty to estimate it from the salary.'],

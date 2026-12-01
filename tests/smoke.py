@@ -1332,10 +1332,41 @@ async def settings_back_money(b):
   check('⚙ in Money opens Settings on the Money section', await pg.evaluate("$('#mSettings').classList.contains('on') && setPane === 'money' && SET_OPEN"))
   check('no page errors', not errs, errs[:3]); await ctx.close()
 
+async def money_month_end(b):
+  print('3.1.0: $5 a day: used / donated, month-end tally, TFSA, next stipend')
+  ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True, at='2026-11-30T12:00:00-05:00')
+  await pg.evaluate("""(() => { S.money = { perDay: 5, since: '2026-10-03', stipend: [{ id: 's', from: '2026-10-01', amount: '2400' }], places: [], parents: [] }; saveSettings();
+    [['2026-10-12','toys','40','new'],['2026-10-20','clothes','25','used'],['2026-10-22','books','30','donated']].forEach(([d,t,a,w]) => moneyPut({ kind:'expense', date:d, type:t, amount:a, way:w }));
+    UIM.m = '2026-10'; setView('money'); })()""")
+  await pg.wait_for_timeout(400)
+  r = await pg.evaluate("(e => [e.target, e.spent, e.used, e.donated.length, e.left, e.settled])(enrichMonth('2026-10'))")
+  check('$5 a day: Oct 3–31 target $145; used items count, donated ones are listed but not counted', r == [145, 65, 25, 1, 80, False], r)
+  check('…the month-end tally offers “Log missing” and “Put $80 in the TFSA”', await pg.evaluate("!!$('[data-mnmissing]') && /Put \\$80 in the TFSA/.test($('[data-mntfsa]').textContent)"))
+  await pg.click('[data-mnmissing]'); await pg.wait_for_timeout(300)
+  check('…“Log missing” opens an expense on the month’s last day, New by default, with Used and Donated', await pg.evaluate("MF.kind === 'expense' && MF.r.date === '2026-10-31' && expSrc(MF.r) === 'new' && $$('#m2sheetBody [data-mfset=way]').length === 3"))
+  await pg.fill('#m2sheetBody [data-mfv=amount]', '20'); await pg.click('#m2sheetBody [data-mfset=way][data-v=used]'); await pg.click('#m2sheetBody [data-mfset=type][data-v=outings]')
+  check('…no “claimable” box for well-being items', not await pg.evaluate("!!$('#m2sheetBody [data-mfchk=claim]')"))
+  await pg.click('#m2sheetBody [data-mfdo=save]'); await pg.wait_for_timeout(300)
+  await pg.evaluate("UIM.m = '2026-10'; renderMoney()"); await pg.wait_for_timeout(200)
+  await pg.click('[data-mntfsa]'); await pg.wait_for_timeout(300)
+  r = await pg.evaluate("(e => [e.spent, e.tfsa, e.settled, tfsaTotals().todo])(enrichMonth('2026-10'))")
+  check('…the rest ($60) goes to the TFSA and the month is settled', r == [85, 60, True, 60], r)
+  check('…“accounted for” and “$60 to transfer”', await pg.evaluate("/October accounted for/.test($('#moneyRoot').textContent) && /\\$60 to transfer/.test($('#moneyRoot').textContent)"))
+  await pg.click('[data-mntransfer]'); await pg.wait_for_timeout(200)
+  check('…“Transferred” marks it done', await pg.evaluate("tfsaTotals().todo === 0 && /all transferred/.test($('#moneyRoot').textContent)"))
+  check('…no more month-end alert for October', not await pg.evaluate("moneyAlerts().some(a => /October/.test(a[1]) && a[0] === '💝')"))
+  await pg.evaluate("UIM.claim = { from: '2026-10-01', to: '2026-10-31', open: false, enrich: true }; renderMoney()"); await pg.wait_for_timeout(200)
+  t = await pg.inner_text('#claimDoc')
+  check('claim report: the well-being list shows receipt / used / donated and the TFSA, total $145', all(x in t for x in ['used, no receipt', 'donated', 'TFSA', 'Set aside for October 2026', '$145.00']), t[-500:])
+  await pg.evaluate("UIM.claim = null; UIM.m = null; renderMoney()"); await pg.wait_for_timeout(200)
+  t = await pg.evaluate("$('.mn-tile.next')?.textContent || ''")
+  check('“Next stipend” tile: the amount and when (prorated months say how many days)', '$2,400' in t and 'Dec 1' in t and 'November' in t, t)
+  check('no page errors', not errs, errs[:3]); await ctx.close()
+
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-    for t in (settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
+    for t in (money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
     await b.close()
   bad = [r for r in results if not r[1]]
   print(f'\n{len(results) - len(bad)} / {len(results)} checks passed' + (f' · FAILED: {", ".join(r[0] for r in bad)}' if bad else ''))

@@ -8,6 +8,13 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.1.0 — 2026-11-30 · CribSheets · Apps Script v1.14
+
+- **Item source** for expenses (`EXP_SRC`: new / used / donated, stored in the Money tab's Way column — no script change). Donated items are excluded from spending (`isDonated`); used items count. New categories: shoes, crafts, music, outdoor, keepsakes; basic care relabelled.
+- **Month-end tally** (`enrichOpen`, `monthEndHTML`): new record kind `tfsa` (amount, For = month, Claimed = transferred date). `enrichMonth` adds `tfsa`, `settled`, `ended`; the alert now asks to log what's missing or set the rest aside; `tfsaTotals` + “to transfer” alert.
+- **Claim report**: well-being table has a Receipt column and TFSA rows.
+- **Next stipend tile** (`nextStipTileHTML`).
+
 ## v3.0.6 — 2026-11-30 · CribSheets · Apps Script v1.14
 
 - **Settings fields lost focus on phones.** The keyboard resizes the window, and the resize handler re-placed the open section (moving DOM nodes blurs the input). `placeSetPane` now returns early when the section is already in place, and the resize handler skips while a field in Settings has focus.

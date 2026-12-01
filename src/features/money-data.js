@@ -21,11 +21,19 @@ const amt = r => num$(r.amount) || 0;
 /* ── types of expenses: icon, name, counts toward the $5/day, claimable by default ── */
 const EXP_TYPES = [
   ['toys', '🧸', 'Toys', 'Jouets', 1, 0], ['clothes', '👕', 'Clothes', 'Vêtements', 1, 0], ['books', '📚', 'Books', 'Livres', 1, 0],
-  ['activities', '🎨', 'Activities', 'Activités', 1, 0], ['outings', '🎟️', 'Outings', 'Sorties', 1, 0], ['gear', '🛏️', 'Gear', 'Équipement', 1, 0],
-  ['care', '🧴', 'Care & supplies', 'Soins et fournitures', 0, 0], ['health', '💊', 'Health', 'Santé', 0, 0],
+  ['shoes', '👟', 'Shoes', 'Chaussures', 1, 0], ['activities', '🎨', 'Activities & classes', 'Activités et cours', 1, 0], ['crafts', '🖍️', 'Arts & crafts', 'Bricolage', 1, 0],
+  ['music', '🎵', 'Music', 'Musique', 1, 0], ['outings', '🎟️', 'Outings', 'Sorties', 1, 0], ['outdoor', '⛄', 'Outdoor & sports', 'Plein air et sports', 1, 0],
+  ['gear', '🛏️', 'Gear & furniture', 'Équipement et meubles', 1, 0], ['keepsakes', '📸', 'Photos & keepsakes', 'Photos et souvenirs', 1, 0],
+  ['care', '🧴', 'Basic care (diapers, food…)', 'Soins de base (couches, nourriture…)', 0, 0], ['health', '💊', 'Health', 'Santé', 0, 0],
   ['parking', '🅿️', 'Parking', 'Stationnement', 0, 1], ['meal', '🍽️', 'Meal', 'Repas', 0, 1], ['other', '➕', 'Other', 'Autre', 1, 0],
 ].map(([id, ic, en, fr, enrich, claim]) => ({ id, ic, n: () => L(en, fr), enrich: !!enrich, claim: !!claim }));
 const expType = id => EXP_TYPES.find(t => t.id === id) || EXP_TYPES.at(-1);
+/** 3.1.0: how an item came: new (with a receipt), used (e.g. Marketplace, no receipt), donated (listed, not counted). Kept in the Way column. */
+const EXP_SRC = [['new', '🧾', 'New', 'Neuf', 'receipt', 'reçu'], ['used', '♻️', 'Used', 'Usagé', 'no receipt', 'sans reçu'], ['donated', '🎁', 'Donated', 'Donné', 'not counted', 'non compté']]
+  .map(([id, ic, en, fr, sen, sfr]) => ({ id, ic, n: () => L(en, fr), sub: () => L(sen, sfr) }));
+const expSrc = r => r.kind === 'expense' && ['used', 'donated'].includes(r.way) ? r.way : 'new';
+const expSrcOf = id => EXP_SRC.find(x => x.id === id) || EXP_SRC[0];
+const isDonated = r => expSrc(r) === 'donated';
 const isEnrich = r => r.kind === 'expense' && (r.enrich === '0' || r.enrich === false ? false : expType(r.type).enrich);
 
 /* ── dates ── */
@@ -77,12 +85,26 @@ function enrichMonth(m){
   const M = MS(), per = num$(M.perDay) || 0, first = monthFirst(m), days = monthDays(m), last = first + days - 1, T0 = todayIdx();
   const since = M.since ? parseDate(M.since) : null, until = M.until ? parseDate(M.until) : null, from = since != null && since > first ? since : first, to = until != null && until < last ? until : last;
   const counted = Math.max(0, to - from + 1), soFar = T0 < from ? 0 : Math.max(0, Math.min(T0, to) - from + 1);
-  const rows = moneyRows().filter(r => isEnrich(r) && monthOf(r.date) === m && forKid(r));
-  const spent = rows.reduce((s, r) => s + amt(r), 0), by = {};
-  rows.forEach(r => by[r.type || 'other'] = (by[r.type || 'other'] || 0) + amt(r));
-  const left = Math.max(0, per * counted - spent), daysLeft = Math.max(0, to - Math.max(T0, from) + 1);   // today counts
-  return { m, target: per * counted, toDate: per * soFar, spent, rows, by, left, daysLeft, current: T0 >= first && T0 <= last, future: T0 < first, counted };
+  const rows = moneyRows().filter(r => isEnrich(r) && monthOf(r.date) === m && forKid(r)), paid = rows.filter(r => !isDonated(r));
+  const spent = paid.reduce((s, r) => s + amt(r), 0), by = {};
+  paid.forEach(r => by[r.type || 'other'] = (by[r.type || 'other'] || 0) + amt(r));
+  // 3.1.0: what's left at the end of the month can be set aside in the child's TFSA; spent + set aside = the month is settled
+  const tfsaRows = moneyRows().filter(r => r.kind === 'tfsa' && r.for === m && forKid(r)), tfsa = tfsaRows.reduce((s, r) => s + amt(r), 0);
+  const target = per * counted, left = Math.max(0, target - spent - tfsa), daysLeft = Math.max(0, to - Math.max(T0, from) + 1);   // today counts
+  const ended = T0 > to, settled = target > 0 && spent + tfsa >= target - 0.5;
+  return { m, target, toDate: per * soFar, spent, rows, by, left, daysLeft, current: T0 >= first && T0 <= last, future: T0 < first, counted, tfsa, tfsaRows, ended, settled,
+    donated: rows.filter(isDonated), used: paid.filter(r => expSrc(r) === 'used').reduce((s, r) => s + amt(r), 0) };
 }
+
+/** Months that ended below the target and aren't settled yet (most recent first), for the month-end tally. */
+function enrichOpen(){
+  const out = [], cur = monthOf(isoOf(todayIdx()));
+  for (let k = 1; k <= 6; k++) { const m = monthAdd(cur, -k), e = enrichMonth(m); if (e.target > 0 && e.ended && !e.settled) out.push(e); }
+  const c = enrichMonth(cur); if (c.target > 0 && c.daysLeft <= 3 && !c.settled) out.unshift(c);   // the last days of this month too
+  return out;
+}
+/** The child's TFSA: everything set aside, and what still has to be transferred. */
+function tfsaTotals(){ const rows = moneyRows().filter(r => r.kind === 'tfsa' && forKid(r)); return { rows, total: rows.reduce((s, r) => s + amt(r), 0), todo: rows.filter(r => !r.claimed).reduce((s, r) => s + amt(r), 0) }; }
 
 /* ── mileage ── */
 const placeOf = id => MS().places.find(p => p.id === id);
@@ -166,7 +188,8 @@ function moneyAlerts(){
     const e = enrichMonth(cur), gap = e.toDate - e.spent;
     if (e.toDate > 0 && gap > Math.max(15, e.toDate * 0.25)) out.push(['💝', L(`${fmt$(gap, false)} behind on the $${num$(MS().perDay) || 5} a day this month: ${fmt$(e.left, false)} to spend in ${e.daysLeft} days`, `${fmt$(gap, false)} de retard sur les ${num$(MS().perDay) || 5} $ par jour ce mois-ci : ${fmt$(e.left, false)} à dépenser en ${e.daysLeft} jours`)]);
     const pm = monthAdd(cur, -1), p = enrichMonth(pm);
-    if (p.target > 0 && p.spent < p.target - 0.5 && p.rows.length + moneyRows().length > 0) out.push(['💝', L(`${monthName(pm, { month: 'long' })} ended ${fmt$(p.target - p.spent, false)} short of the $${num$(MS().perDay) || 5} a day`, `${monthName(pm, { month: 'long' })} s’est terminé ${fmt$(p.target - p.spent, false)} sous les ${num$(MS().perDay) || 5} $ par jour`)]);
+    if (p.target > 0 && !p.settled) out.push(['💝', L(`${monthName(pm, { month: 'long' })}: ${fmt$(p.left, false)} of the $${num$(MS().perDay) || 5} a day not accounted for: log what's missing or put it in the TFSA`, `${monthName(pm, { month: 'long' })} : ${fmt$(p.left, false)} des ${num$(MS().perDay) || 5} $ par jour pas encore justifiés : notez ce qui manque ou placez-les dans le CELI`)]);
+    { const t = tfsaTotals(); if (t.todo > 0.5) out.push(['🏦', L(`${fmt$(t.todo, false)} to transfer to the TFSA`, `${fmt$(t.todo, false)} à transférer dans le CELI`)]); }
     [monthAdd(cur, -3), monthAdd(cur, -2), monthAdd(cur, -1)].forEach(m => { const s = stipMonth(m); if (s.expected == null || stipSched()[0]?.from.slice(0, 7) > m || s.pay + 3 > T0) return;   // flagged 3 days after its payment date
       if (!s.got) out.push(['🏛️', L(`No stipend logged for ${monthName(m, { month: 'long' })} (${fmt$(s.expected)} expected)`, `Aucune allocation notée pour ${monthName(m, { month: 'long' })} (${fmt$(s.expected)} prévus)`)]);
       else if (s.got < s.expected - 0.5) out.push(['🏛️', L(`${monthName(m, { month: 'long' })} stipend ${fmt$(s.expected - s.got)} short`, `Allocation de ${monthName(m, { month: 'long' })} : ${fmt$(s.expected - s.got)} de moins`)]); });
@@ -185,7 +208,7 @@ function moneySeries(toMonth, n = 12){
 /* ── month overview ── */
 function moneyMonth(m){
   const rows = moneyRows().filter(r => monthOf(r.date) === m);
-  const inc = rows.filter(r => ['stipend', 'qpip', 'income'].includes(r.kind)), out = rows.filter(r => r.kind === 'expense');
+  const inc = rows.filter(r => ['stipend', 'qpip', 'income'].includes(r.kind)), out = rows.filter(r => r.kind === 'expense' && !isDonated(r));   // donated: listed, no money out
   const trips = rows.filter(r => r.kind === 'trip'), km = trips.reduce((s, r) => s + tripKm(r), 0);
   return { inc: inc.reduce((s, r) => s + amt(r), 0), out: out.reduce((s, r) => s + amt(r), 0), trips, km, kmMoney: rate() == null ? null : km * rate(),
     unclaimed: moneyRows().filter(r => claimable(r) && !r.claimed).reduce((s, r) => s + (r.kind === 'trip' ? tripMoney(r) || 0 : amt(r)), 0) };
