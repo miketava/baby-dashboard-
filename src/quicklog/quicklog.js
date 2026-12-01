@@ -233,6 +233,10 @@ async function submitQuickLog0(form, fd){
   const mk = measureKind({ k: catKind(row['Category']), cat: row['Category'] });
   if (mk && row['Value'] && parseMeasure(row['Value'], mk) == null) return toast(`Couldn't read “${row['Value']}” — try e.g. ${{ weight:'4.2 kg or 9 lb 4 oz', length:'54 cm or 21 in', head:'35 cm', temp:'37.6 °C or 99.7 °F', volume:'90 ml or 3 oz' }[mk]}`, true);
   if (mk && mk !== 'volume' && !row['Value']) return toast('Enter the measurement', true);
+  if (MEAS_TOL[mk] && row['Value'] && QL.wokVal !== row['Value']) {   // 3.3.0: impossible or out-of-line: fix, change, or confirm
+    const w = measSanity(mk, parseMeasure(row['Value'], mk), parseDate(row['Date']), row['Value'], QL.op === 'update' ? QL.ev?.id : undefined);
+    if (w) { QL.warn = w; $('#qlForm .mwarn')?.remove(); $('#qlForm .qlactions')?.insertAdjacentHTML('beforebegin', measWarnHTML(w, 'data-qlw').replace('class="callout', 'class="full callout')); haptic(20); $('#qlForm .mwarn')?.scrollIntoView({ block: 'nearest' }); return; }
+  }
   row['Duration (min)'] = st != null && en != null ? (en > st ? en - st : en + DAY - st) : '';
   if (row['Asleep At']) { const a = parseTime(row['Asleep At']), span = row['Duration (min)'] || DAY, off = a == null || st == null ? null : (a - st + DAY) % DAY;
     if (off == null || off >= span || off > 180) return toast(L('“Asleep at” has to be between going up and the end time', '« Endormi·e à » doit être entre le début et la fin'), true); }

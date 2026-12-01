@@ -1,6 +1,15 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.3.0', date:'2026-12-01',
+    en:['Growth: measurements that look off (out of line with the ones before and after, or a jump too big for the days between) are flagged in red, with a “Did you mean…?” fix for a likely typo or wrong unit (22.4 in between 20.1 and 20.6 → 20.4 in). One tap fixes the entry, or mark it as right.',
+      'Growth: tap a point on the chart to jump to it in the table.',
+      'Measurements: an impossible value (a 43.5 in head) or one out of line stops the save: use the suggested fix, change it, or save it anyway.',
+      'Tapping an entry from a day outside the tracked days (a measurement from last year) now opens it to edit, instead of doing nothing.'],
+    fr:['Croissance : les mesures qui semblent erronées (incohérentes avec celles d’avant et d’après, ou un écart trop grand pour les jours écoulés) sont signalées en rouge, avec un « Vouliez-vous dire… ? » pour une faute de frappe ou une mauvaise unité probable (22,4 po entre 20,1 et 20,6 → 20,4 po). Un toucher corrige l’entrée, ou indiquez qu’elle est exacte.',
+      'Croissance : touchez un point du graphique pour le retrouver dans le tableau.',
+      'Mesures : une valeur impossible (une tête de 43,5 po) ou incohérente bloque l’enregistrement : utilisez la correction proposée, modifiez-la ou enregistrez quand même.',
+      'Toucher une entrée d’un jour hors des jours suivis (une mesure de l’an dernier) l’ouvre maintenant pour la modifier, au lieu de ne rien faire.'] },
   { v:'3.2.3', date:'2026-12-01',
     en:['Measurements: swiping up on the sheet no longer swaps it for a Milk entry and loses what you typed (same for the money forms).', 'Sheets and dialogs: taps can no longer reach buttons hidden behind them (e.g. Quick Log’s Milk behind the Measurements sheet). The page behind an open sheet also stays put instead of scrolling.'],
     fr:['Mesures : glisser vers le haut sur la feuille ne la remplace plus par une entrée Lait en perdant ce qui était saisi (même chose pour les formulaires d’argent).', 'Feuilles et fenêtres : un toucher ne peut plus atteindre les boutons cachés derrière (p. ex. Lait de l’Entrée rapide derrière la feuille Mesures). La page derrière une feuille ouverte ne défile plus.'] },

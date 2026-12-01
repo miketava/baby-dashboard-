@@ -1280,6 +1280,45 @@ async def money(b):
   check('…and the distance is remembered for next time', await pg.evaluate("knownKm('h', 'hp')") == 15.1)
   check('no page errors', not errs, errs[:3]); await ctx.close()
 
+async def growth_check(b):
+  print('3.3.0: growth values that look off')
+  ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True, at='2026-11-30T12:00:00-05:00')
+  t = await pg.evaluate("""(() => { S.profile.units = 'imperial'; const cm = i => i * 2.54, x = measDrift('length', [{id:1,d:100,mv:cm(20.1)},{id:2,d:103,mv:cm(22.4)},{id:3,d:106,mv:cm(20.6)}]).get(2);
+    const w = measDrift('weight', [{id:1,d:1,mv:3},{id:2,d:10,mv:8},{id:3,d:15,mv:3.4},{id:4,d:20,mv:3.6}]);
+    return [!!x, measSuggest('length', '22.4 in', x)?.raw, [...w.keys()].join()]; })()""")
+  check('22.4 in between 20.1 and 20.6 is flagged, "did you mean 20.4 in?"; only the 8 kg in 3 · 8 · 3.4 · 3.6', t == [True, '20.4 in', '2'], t)
+  await pg.evaluate("setView('health'); UI.growthMk = 'length'; renderView()"); await pg.wait_for_timeout(400)
+  ids = await pg.evaluate("(() => { const l = DATA.events.filter(e => e.mk === 'length' && e.mv != null).sort((a, b) => a.s - b.s); if (l.length < 3) return null; const e = l[Math.floor(l.length / 2)]; e.mv *= 1.15; renderGrowth(); return [e.id, l.length]; })()")
+  if not ids: check('demo has length measurements', False); await ctx.close(); return
+  t = await pg.evaluate("id => [!!$('#growthBox .gflags'), [...$$('#growthBox tr.gbad')].map(t => +t.dataset.ev).join() == id, !!$('#growthBox .gflags [data-gact=edit]')]", ids[0])
+  check('growth table: the odd value is listed and its row marked', t == [True, True, True], t)
+  await pg.evaluate("$('#chGrowth').closest('.card').classList.add('open'); renderGrowth()"); await pg.wait_for_timeout(300)
+  xy = await pg.evaluate("id => { const ch = CH.chGrowth; ch.canvas.scrollIntoView({ block: 'center' }); const p = ch.data.datasets[0].data.find(p => p.e.id === id), r = ch.canvas.getBoundingClientRect(); return [r.x + ch.scales.x.getPixelForValue(p.x) + 6, r.y + ch.scales.y.getPixelForValue(p.y) + 4]; }", ids[0])
+  await pg.mouse.click(*xy); await pg.wait_for_timeout(300)
+  check('tap a point on the chart: its row flashes in the table', await pg.evaluate("id => $(`#growthBox tr[data-ev=\"${id}\"]`).classList.contains('flash')", ids[0]))
+  t = await pg.evaluate("(() => { const e = DATA.events.find(e => e.mk === 'length'), o = openEdit; let got = null; openEdit = x => { got = x.id; }; openDrawer(-5, e.id); openEdit = o; return got === e.id; })()")
+  check('a row from a day outside the tracked days opens the entry to edit', t)
+  await pg.evaluate("closeQuickLog(); openMeasure(['Head Circumference'])"); await pg.wait_for_timeout(300)
+  await pg.fill('#m2sheetBody [data-mval]', '43.5 in'); await pg.click('#m2sheetBody .m2save'); await pg.wait_for_timeout(250)
+  t = await pg.evaluate("[$('#m2sheet').classList.contains('on'), $('#m2sheetBody .mwarn')?.innerText || '']")
+  check('saving a 43.5 in head stops: "not a possible head size"', t[0] and 'not a possible head size' in t[1], t)
+  await pg.click('#m2sheetBody [data-mact^=wchange]'); await pg.wait_for_timeout(200)
+  check('…"Change it" puts the cursor back in the field', await pg.evaluate("document.activeElement?.dataset?.mval === 'Head Circumference' && !$('#m2sheetBody .mwarn')"))
+  last = await pg.evaluate("(() => { const h = DATA.events.filter(e => e.mk === 'head' && e.mv != null).sort((a, b) => a.s - b.s).at(-1); return (h.mv / 2.54).toFixed(1); })()")
+  await pg.fill('#m2sheetBody [data-mval]', last + ' cm'); await pg.click('#m2sheetBody .m2save'); await pg.wait_for_timeout(250)
+  t = await pg.evaluate("$('#m2sheetBody .mwarn')?.innerText || ''")
+  check(f'{last} cm (meant inches) → "did you mean {last} in?"', f'{last} in' in t, t)
+  await pg.click('#m2sheetBody [data-mact^=wfix]'); await pg.wait_for_timeout(300)
+  t = await pg.evaluate("[$('#m2sheet').classList.contains('on'), QUEUE.at(-1)?.row?.Value]")
+  check('…"Yes, use" saves it fixed', t == [False, last + ' in'], t)
+  await pg.evaluate("openQuickLogWith({ 'Category': 'Head Circumference', 'Value': '43.5 in' })"); await pg.wait_for_timeout(300)
+  n = await pg.evaluate("QUEUE.length"); await pg.click('#qlForm button[type=submit]'); await pg.wait_for_timeout(250)
+  t = await pg.evaluate("[!!$('#qlForm .mwarn'), QUEUE.length]")
+  check('the full form stops on it too', t == [True, n], t)
+  await pg.click('#qlForm [data-qlw=ok]'); await pg.wait_for_timeout(300)
+  check('…"It’s right, save" saves it as typed', await pg.evaluate("QUEUE.at(-1)?.row?.Value") == '43.5 in')
+  check('no page errors', not errs, errs[:3]); await ctx.close()
+
 async def measure_swipe(b):
   print('3.2.3: swiping up on the Measurements sheet keeps it')
   ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True, at='2026-11-30T12:00:00-05:00')
@@ -1435,7 +1474,7 @@ async def money_auto_claims(b):
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-    for t in (measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
+    for t in (growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
     await b.close()
   bad = [r for r in results if not r[1]]
   print(f'\n{len(results) - len(bad)} / {len(results)} checks passed' + (f' · FAILED: {", ".join(r[0] for r in bad)}' if bad else ''))

@@ -8,6 +8,14 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.3.0 — 2026-12-01 · CribSheets · Apps Script v1.15
+
+- **Growth checks** (`features/growth-check.js`): `measDrift` flags a value out of line with its neighbours (the worst one is taken out first, so a typo doesn't make its neighbours look wrong) or a jump / drop too big for the days between (per-day growth and noise limits for weight, length and head). Flagged values are red triangles on the chart and red rows in the table, with a list above it: **Yes, fix it** (writes the suggested value to that row, with undo), **Edit**, **It's right** (remembered).
+- **Did you mean…?** (`measSuggest`): one wrong / extra / swapped digit, a slipped decimal, or the other unit, whichever lands in range closest to the expected value.
+- **Before saving** (`measSanity`): impossible for the age (beyond ±4 SD of the WHO curve, or human limits past 2 years / without a birth date) or out of line → the Measurements sheet and the full form stop with: use the fix, change it, or save anyway.
+- Tap a point on the growth chart → its row scrolls into view and flashes.
+- `openDrawer` on a day outside the tracked days opens the entry to edit (it used to close silently).
+
 ## v3.2.3 — 2026-12-01 · CribSheets · Apps Script v1.15
 
 - Measurements: swiping up on the sheet opened the full log form with **Milk** (the fallback for sheets without a full form) and lost the typed values. Swipe-up now only works on sheets that have a full form (diaper, milk, water, meal, meds, feed); Measurements and the money forms ignore it.

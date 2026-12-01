@@ -301,6 +301,10 @@ table.dt tr.clickable{cursor:pointer}
 .callout{border-radius:10px;padding:8px 11px;font-size:13px;background:var(--warn-soft);border-left:3px solid var(--warn);margin-top:8px}
 .callout.info{background:var(--accent-soft);border-left-color:var(--accent)}
 .callout.bad{background:var(--bad-soft);border-left-color:var(--bad)}
+.gflags ul{margin:6px 0 0;padding-left:18px}.gflags li{margin:6px 0}
+#growthBox tr.gbad td{background:var(--bad-soft)}#growthBox tr.gbad td b{color:var(--bad)}
+@keyframes rowflash{0%,40%{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}100%{background:transparent}}
+#growthBox tr.flash td{animation:rowflash 1.8s ease-out}
 .budget{display:flex;flex-direction:column;gap:8px}
 .bpill{background:var(--panel2);border-radius:10px;padding:8px 11px}
 .bpill .row{justify-content:space-between;font-size:12.5px}
@@ -1929,7 +1933,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.2.3';
+const APP_VERSION = '3.3.0';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -1939,6 +1943,15 @@ const REQUIRED_SCRIPT = '1.15';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.3.0', date:'2026-12-01',
+    en:['Growth: measurements that look off (out of line with the ones before and after, or a jump too big for the days between) are flagged in red, with a “Did you mean…?” fix for a likely typo or wrong unit (22.4 in between 20.1 and 20.6 → 20.4 in). One tap fixes the entry, or mark it as right.',
+      'Growth: tap a point on the chart to jump to it in the table.',
+      'Measurements: an impossible value (a 43.5 in head) or one out of line stops the save: use the suggested fix, change it, or save it anyway.',
+      'Tapping an entry from a day outside the tracked days (a measurement from last year) now opens it to edit, instead of doing nothing.'],
+    fr:['Croissance : les mesures qui semblent erronées (incohérentes avec celles d’avant et d’après, ou un écart trop grand pour les jours écoulés) sont signalées en rouge, avec un « Vouliez-vous dire… ? » pour une faute de frappe ou une mauvaise unité probable (22,4 po entre 20,1 et 20,6 → 20,4 po). Un toucher corrige l’entrée, ou indiquez qu’elle est exacte.',
+      'Croissance : touchez un point du graphique pour le retrouver dans le tableau.',
+      'Mesures : une valeur impossible (une tête de 43,5 po) ou incohérente bloque l’enregistrement : utilisez la correction proposée, modifiez-la ou enregistrez quand même.',
+      'Toucher une entrée d’un jour hors des jours suivis (une mesure de l’an dernier) l’ouvre maintenant pour la modifier, au lieu de ne rien faire.'] },
   { v:'3.2.3', date:'2026-12-01',
     en:['Measurements: swiping up on the sheet no longer swaps it for a Milk entry and loses what you typed (same for the money forms).', 'Sheets and dialogs: taps can no longer reach buttons hidden behind them (e.g. Quick Log’s Milk behind the Measurements sheet). The page behind an open sheet also stays put instead of scrolling.'],
     fr:['Mesures : glisser vers le haut sur la feuille ne la remplace plus par une entrée Lait en perdant ce qui était saisi (même chose pour les formulaires d’argent).', 'Feuilles et fenêtres : un toucher ne peut plus atteindre les boutons cachés derrière (p. ex. Lait de l’Entrée rapide derrière la feuille Mesures). La page derrière une feuille ouverte ne défile plus.'] },
@@ -5684,7 +5697,9 @@ function hideTip(){ tip.classList.remove('on'); }
    13. DAY DRAWER (click-to-inspect)
    ════════════════════════════════════════════════════════════════════════════ */
 let drawerDay = null, drawerEv = null;
-function openDrawer(D, evId=null){ drawerDay = D; drawerEv = evId; renderDrawer(); $('#drawer').classList.add('on'); $('#scrim').classList.add('on'); }
+function openDrawer(D, evId=null){
+  if (!DAYS.get(D)) { const ev = evId != null ? evById(evId) : null; return ev ? openEdit(ev) : toast(L('That day isn’t in the loaded data', 'Ce jour n’est pas dans les données chargées'), true); }   // 3.3.0: a day outside the tracked days (a measurement from last year) opens the entry itself
+  drawerDay = D; drawerEv = evId; renderDrawer(); $('#drawer').classList.add('on'); $('#scrim').classList.add('on'); }
 function closeDrawer(){ drawerDay = null; $('#drawer').classList.remove('on'); if (!$('.modal.on') && !$('.sheet.on')) $('#scrim').classList.remove('on'); }
 function renderDrawer(){ setTimeout(syncDrawerArrows, 0);
   const m = DAYS.get(drawerDay); if (!m) return closeDrawer();
@@ -6844,15 +6859,22 @@ function renderGrowth(){
   const age = e => dob == null ? null : e.d - dob;
   const xs = evs.map(e => dob == null ? e.d : age(e));
   const xmax = dob == null ? Math.max(...xs) : clamp(Math.max(...xs) + 30, 91, 730), xmin = dob == null ? Math.min(...xs) : 0;
-  const ds = [{ label: S.profile.name || 'Child', data: evs.map((e, i) => ({ x: xs[i], y: +growthDisp(mk, e.mv).toFixed(2), e })), borderColor: cssVar('--accent'), backgroundColor: cssVar('--accent'), pointRadius:5, pointHoverRadius:7, borderWidth:2.5, showLine:true, order:0 }];
+  const fl = growthFlags(mk, evs), bad = cssVar('--bad') || '#dc2626';   // 3.3.0: values out of line are red triangles
+  const ds = [{ label: S.profile.name || 'Child', data: evs.map((e, i) => ({ x: xs[i], y: +growthDisp(mk, e.mv).toFixed(2), e })), borderColor: cssVar('--accent'), backgroundColor: cssVar('--accent'),
+    pointBackgroundColor: evs.map(e => fl.has(e.id) ? bad : cssVar('--accent')), pointBorderColor: evs.map(e => fl.has(e.id) ? bad : cssVar('--accent')), pointStyle: evs.map(e => fl.has(e.id) ? 'triangle' : 'circle'),
+    pointRadius: evs.map(e => fl.has(e.id) ? 7 : 5), pointHoverRadius:8, borderWidth:2.5, showLine:true, order:0 }];
   if (dob != null && sex) {
     const Z = [[-1.881, '3rd'], [-1.036, '15th'], [0, '50th'], [1.036, '85th'], [1.881, '97th']], step = xmax <= 120 ? 3 : 7;
     Z.forEach(([z, lbl]) => ds.push({ label: lbl, data: [...Array(Math.floor((xmax - xmin) / step) + 1)].map((_, i) => { const d = Math.min(730, xmin + i * step); return { x: d, y: +growthDisp(mk, whoVal(lmsAt(tbl, d), z)).toFixed(2) }; }),
       borderColor: z === 0 ? cssVar('--good') : cssVar('--faint'), borderWidth: z === 0 ? 1.5 : 1, borderDash: Math.abs(z) > 1.5 ? [4, 4] : [], pointRadius:0, showLine:true, fill:false, order:1 }));
   }
   const xTick = v => dob == null ? fmtDayShort(v) : xmax <= 120 ? (v % 7 === 0 ? v / 7 + ' wk' : '') : (Math.round(v / 30.44) + ' mo');
+  const near = (evt, ch) => { let best = null, bd = 1e9;   // a tap near a point (fingers are wide) → that row in the table
+    ch.data.datasets[0].data.forEach((p, i) => { const d = Math.hypot(ch.scales.x.getPixelForValue(p.x) - evt.x, ch.scales.y.getPixelForValue(p.y) - evt.y); if (d < bd) { bd = d; best = i; } }); return bd <= 36 ? best : null; };
   mkChart('chGrowth', { type:'scatter', data:{ datasets: ds },
-    options:{ scales:{ x:{ min:xmin, max:xmax, ticks:{ stepSize: dob == null ? 1 : xmax <= 120 ? 7 : 30.44, callback: xTick }, title:{ display:true, text: dob == null ? 'date' : 'age' } },
+    options:{ onClick: (evt, _, ch) => { const i = near(evt, ch); if (i != null) growthJump(ch.data.datasets[0].data[i].e.id); },
+      onHover: (evt, _, ch) => { if (evt.native?.target) evt.native.target.style.cursor = near(evt, ch) != null ? 'pointer' : ''; },
+      scales:{ x:{ min:xmin, max:xmax, ticks:{ stepSize: dob == null ? 1 : xmax <= 120 ? 7 : 30.44, callback: xTick }, title:{ display:true, text: dob == null ? 'date' : 'age' } },
         y:{ title:{ display:true, text: growthUnit(mk) } } },
       plugins:{ legend:{ labels:{ filter: i => i.datasetIndex === 0 || ['3rd','50th','97th'].includes(i.text) } },
         tooltip:{ filter: i => i.datasetIndex === 0, callbacks:{ label: c => { const e = c.raw.e; const p = dob != null ? percentileOf(mk, age(e), e.mv) : null; return `${fmtDay(e.d)}${dob != null ? ' · ' + ageLabel(age(e)) : ''} — ${fmtMeasure(mk, e.mv)}${p ? ' · ' + p + ' percentile (WHO)' : ''}`; } } } } } });
@@ -6866,9 +6888,9 @@ function renderGrowth(){
       summary = `<p class="hint">Birth weight ${fmtWeight(birth.mv)}${low !== birth ? ` · lowest ${fmtWeight(low.mv)} on day ${age(low)} (${((low.mv / birth.mv - 1) * 100).toFixed(1)}%)${back ? ` · back to birth weight by day ${age(back)}` : ' · not yet back to birth weight in the logged measurements'}` : ''}.</p>`;
     }
   }
-  $('#growthBox').innerHTML = summary + `<div class="tbl-wrap" style="max-height:260px;margin-top:8px"><table class="dt"><thead><tr><th>Date</th>${dob != null ? '<th>Age</th>' : ''}<th>${mk === 'head' ? 'Head' : mk[0].toUpperCase() + mk.slice(1)}</th><th>Change</th>${dob != null && sex ? '<th>WHO percentile</th>' : ''}<th>Notes</th></tr></thead><tbody>${
+  $('#growthBox').innerHTML = summary + growthFlagsHTML(mk, evs, fl) + `<div class="tbl-wrap" style="max-height:260px;margin-top:8px"><table class="dt"><thead><tr><th>Date</th>${dob != null ? '<th>Age</th>' : ''}<th>${mk === 'head' ? 'Head' : mk[0].toUpperCase() + mk.slice(1)}</th><th>Change</th>${dob != null && sex ? '<th>WHO percentile</th>' : ''}<th>Notes</th></tr></thead><tbody>${
     evs.slice().reverse().map((e, i, arr) => { const prev = arr[i + 1], a = age(e);
-      return `<tr class="clickable" data-day="${e.d}" data-ev="${e.id}"><td>${fmtDay(e.d)}</td>${dob != null ? `<td>${ageLabel(a)}</td>` : ''}<td><b>${fmtMeasure(mk, e.mv)}</b></td><td>${prev ? (e.mv >= prev.mv ? '+' : '−') + fmtMeasure(mk, Math.abs(e.mv - prev.mv)).replace(/^0 lb /, '') : ''}</td>${dob != null && sex ? `<td>${a <= 730 ? percentileOf(mk, a, e.mv) || '—' : '<span class="faint">over 2 yrs</span>'}</td>` : ''}<td class="notes">${esc(e.notes)}</td></tr>`; }).join('')
+      return `<tr class="clickable${fl.has(e.id) ? ' gbad' : ''}" data-day="${e.d}" data-ev="${e.id}"${fl.has(e.id) ? ` title="${esc(fl.get(e.id).why)}"` : ''}><td>${fmtDay(e.d)}</td>${dob != null ? `<td>${ageLabel(a)}</td>` : ''}<td><b>${fl.has(e.id) ? '⚠ ' : ''}${fmtMeasure(mk, e.mv)}</b></td><td>${prev ? (e.mv >= prev.mv ? '+' : '−') + fmtMeasure(mk, Math.abs(e.mv - prev.mv)).replace(/^0 lb /, '') : ''}</td>${dob != null && sex ? `<td>${a <= 730 ? percentileOf(mk, a, e.mv) || '—' : '<span class="faint">over 2 yrs</span>'}</td>` : ''}<td class="notes">${esc(e.notes)}</td></tr>`; }).join('')
   }</tbody></table></div>`;
 }
 
@@ -6955,6 +6977,134 @@ function renderTemps(days){
   mkChart('chTemp', { type:'line', data:{ labels: ev.map(e => fmtDayShort(e.d) + ' ' + fmtTime(e.st)), datasets:[{ label:'Temperature', data: ev.map(e => +(metric() ? e.mv : e.mv * 9 / 5 + 32).toFixed(1)), borderColor:'#ef4444', backgroundColor:'#ef4444', pointRadius:4, tension:.2 }] },
     options:{ plugins:{ legend:{ display:false }, tooltip:{ callbacks:{ label: c => fmtTemp(ev[c.dataIndex].mv) + (ev[c.dataIndex].notes ? ' · ' + ev[c.dataIndex].notes : '') } } }, scales:{ y:{ title:{ display:true, text: metric() ? '°C' : '°F' } }, x:{ grid:{ display:false } } } } });
 }
+/* ── 3.3.0: growth measurements that look off ──
+   • measDrift: a value out of line with the ones around it (day 1: 3, day 10: 8, day 15: 5), or a jump / drop
+     too big for the days between, is flagged with the range it should have been in.
+   • measSuggest: "did you mean…?" — one-digit typos (22.4 → 20.4), a slipped decimal, or the wrong unit,
+     whichever lands closest to what was expected.
+   • measSanity: checked before saving — impossible for a human of that age (43.5 in for a head), or out of line. */
+const MEAS_TOL = {   // kg / cm: noise allowed, growth per day allowed, drop allowed
+  weight: { rel: .08, abs: .15, rate: .07, drop: v => Math.max(.2, v * .1) },
+  length: { rel: .025, abs: 1.2, rate: .2, drop: () => 1.5 },
+  head:   { rel: .025, abs: .8, rate: .12, drop: () => 1 },
+};
+const measTol = (mk, v) => Math.max(MEAS_TOL[mk].abs, MEAS_TOL[mk].rel * v);
+/** pts: [{ id, d, mv }] in any order → Map id → { why, lo, hi, exp, near: [pts] } */
+function measDrift(mk, pts){
+  const T = MEAS_TOL[mk], out = new Map(); if (!T) return out;
+  const P = pts.filter(p => p.mv != null && p.d != null).sort((a, b) => a.d - b.d || a.mv - b.mv), n = P.length;
+  if (n < 2) return out;
+  const day = p => fmtDayShort(p.d), f = v => fmtMeasure(mk, v);
+  // 1. a point out of line with its neighbours: take out the worst one, then look again (so a typo doesn't make its neighbours look wrong)
+  for (;;) { const R = P.filter(p => !out.has(p.id)); let worst = null;
+    for (let i = 1; i < R.length - 1; i++) {
+      const a = R[i - 1], b = R[i + 1], x = R[i];
+      const lo = Math.min(a.mv, b.mv) - measTol(mk, Math.min(a.mv, b.mv)), hi = Math.max(a.mv, b.mv) + measTol(mk, Math.max(a.mv, b.mv));
+      if (x.mv >= lo && x.mv <= hi) continue;
+      const score = (x.mv > hi ? x.mv - hi : lo - x.mv) / measTol(mk, x.mv);
+      if (!worst || score > worst.score) worst = { score, x, a, b, lo, hi };
+    }
+    if (!worst) break;
+    const { x, a, b, lo, hi } = worst, exp = b.d === a.d ? (a.mv + b.mv) / 2 : a.mv + (b.mv - a.mv) * (x.d - a.d) / (b.d - a.d);
+    out.set(x.id, { lo, hi, exp, near: [a, b], why: L(`out of line with ${f(a.mv)} (${day(a)}) and ${f(b.mv)} (${day(b)})`, `incohérent avec ${f(a.mv)} (${day(a)}) et ${f(b.mv)} (${day(b)})`) });
+  }
+  const ok = p => !out.has(p.id);
+  const range = (ref, x) => { const dd = Math.abs(x.d - ref.d), up = T.rate * dd + measTol(mk, ref.mv), down = T.drop(ref.mv);
+    return x.d >= ref.d ? { lo: ref.mv - down, hi: ref.mv + up, exp: ref.mv + T.rate * dd * .4 } : { lo: ref.mv - up, hi: ref.mv + down, exp: ref.mv - T.rate * dd * .4 }; };
+  const pairWhy = (ref, x) => { const dd = Math.abs(x.d - ref.d), dv = x.mv - ref.mv, s = (dv > 0 ? '+' : '−') + f(Math.abs(dv)).replace(/^0 lb /, '');
+    return x.d >= ref.d ? L(`${s} in ${dd} day${dd === 1 ? '' : 's'} since ${f(ref.mv)} (${day(ref)})`, `${s} en ${dd} jour${dd > 1 ? 's' : ''} depuis ${f(ref.mv)} (${day(ref)})`)
+      : L(`doesn’t fit with ${f(ref.mv)} ${dd} day${dd === 1 ? '' : 's'} later (${day(ref)})`, `incohérent avec ${f(ref.mv)} ${dd} jour${dd > 1 ? 's' : ''} plus tard (${day(ref)})`); };
+  // 2. the first point, against the next two good ones that agree with each other
+  const good = P.filter(ok);
+  if (good.length >= 3 && good[0] === P[0]) { const [x, q, r] = good, rq = range(q, r), rx = range(q, x);
+    if (r.mv >= rq.lo && r.mv <= rq.hi && (x.mv < rx.lo || x.mv > rx.hi)) out.set(x.id, { ...rx, near: [q], why: pairWhy(q, x) }); }
+  // 3. walk forward from the last good value
+  let ref = P.find(ok);
+  for (const x of P) { if (x === ref || !ok(x) || x.d < ref.d) continue;
+    const rg = range(ref, x); if (x.mv < rg.lo || x.mv > rg.hi) out.set(x.id, { ...rg, near: [ref], why: pairWhy(ref, x) }); else ref = x; }
+  return out;
+}
+/** "Did you mean…?" Typos of the number as typed, a slipped decimal, or the other unit; closest to the expected value wins. */
+function measSuggest(mk, raw, fl, okFn = () => true){
+  raw = String(raw || '').trim(); if (!raw || !fl) return null;
+  const cands = new Map(), add = r => { if (r === raw || cands.has(r)) return; const v = parseMeasure(r, mk); if (v != null && v >= fl.lo && v <= fl.hi && okFn(v)) cands.set(r, v); };
+  for (const m of raw.matchAll(/\d+(?:[.,]\d+)?/g)) {
+    const t = m[0], put = s => s && /\d/.test(s) && !/^[.,]|[.,]$/.test(s) && add(raw.slice(0, m.index) + s + raw.slice(m.index + t.length));
+    for (let i = 0; i < t.length; i++) { if (!/\d/.test(t[i])) continue;
+      for (let k = 0; k <= 9; k++) put(t.slice(0, i) + k + t.slice(i + 1));                                  // one wrong digit
+      put(t.slice(0, i) + t.slice(i + 1));                                                                  // an extra digit
+      if (i + 1 < t.length && /\d/.test(t[i + 1])) put(t.slice(0, i) + t[i + 1] + t[i] + t.slice(i + 2)); }   // two swapped
+    const ip = t.replace(',', '.'), dot = ip.indexOf('.'), digits = ip.replace('.', '');
+    for (let p = 1; p < digits.length; p++) if (p !== dot) put(digits.slice(0, p) + '.' + digits.slice(p));   // the decimal in the wrong place
+  }
+  const swap = mk === 'weight' ? [[/\b(kg|kgs|kilo\w*)\b/i, 'lb'], [/\b(lb|lbs)\b/i, 'kg']] : [[/\bcm\b/i, 'in'], [/\b(in|inch\w*|")/i, 'cm']];
+  let swapped = false; for (const [re, u] of swap) if (re.test(raw)) { add(raw.replace(re, u)); swapped = true; break; }
+  if (!swapped && /^\d+(?:[.,]\d+)?$/.test(raw)) (mk === 'weight' ? ['kg', 'lb'] : ['cm', 'in']).forEach(u => add(`${raw} ${u}`));
+  let best = null; for (const [r, v] of cands) { const dv = Math.abs(v - fl.exp); if (!best || dv < best.dv) best = { raw: r, mv: v, dv }; }
+  return best && { raw: best.raw, mv: best.mv };
+}
+/** Before saving: is this value impossible, or out of line? → { msg, sug } or null. */
+function measSanity(mk, mv, D, raw, skipId){
+  if (!MEAS_TOL[mk] || mv == null) return null;
+  const f = v => fmtMeasure(mk, v), what = { weight: L('weight', 'poids'), length: L('length', 'taille'), head: L('head size', 'tour de tête') }[mk];
+  const dob = dobIdx(), age = dob != null && D != null ? D - dob : null, sex = childSex();
+  let band = null;
+  if (age != null && age >= 0 && age <= 730 && sex && WHO_KEY[mk]) {
+    const lms = lmsAt(WHO_LMS[`${WHO_KEY[mk]}-${sex === 'f' ? 'girls' : 'boys'}`], age);
+    if (lms) band = { lo: whoVal(lms, -4), hi: whoVal(lms, 4), tlo: whoVal(lms, -2), thi: whoVal(lms, 2), exp: lms[1], for: ageLabel(age) };
+  }
+  if (!band) { const B = { weight: [.4, 60, 2, 30, 10], length: [30, 180, 45, 130, 80], head: [25, 62, 32, 54, 46] }[mk];
+    band = { lo: B[0], hi: B[1], tlo: B[2], thi: B[3], exp: B[4], for: L('a child', 'un enfant') }; }
+  const pts = DATA.events.filter(e => e.mk === mk && e.mv != null && e.id !== skipId).map(e => ({ id: e.id, d: e.d, mv: e.mv }));
+  const driftOf = v => measDrift(mk, [...pts, { id: '__new', d: D, mv: v }]).get('__new');
+  const fine = v => v >= band.lo && v <= band.hi && !driftOf(v);   // a suggestion has to pass both checks
+  if (mv < band.lo || mv > band.hi) {
+    const near = driftOf(band.exp), fl = { lo: band.lo, hi: band.hi, exp: near ? near.exp : band.exp };
+    return { msg: L(`${f(mv)} is not a possible ${what} for ${band.for} (usually ${f(band.tlo)}–${f(band.thi)}).`, `${f(mv)} n’est pas un ${what} possible pour ${band.for} (habituellement ${f(band.tlo)} à ${f(band.thi)}).`), sug: measSuggest(mk, raw, fl, fine) };
+  }
+  const fl = driftOf(mv); if (!fl) return null;
+  return { msg: L(`${f(mv)} looks off: ${fl.why}.`, `${f(mv)} semble erroné : ${fl.why}.`), sug: measSuggest(mk, raw, fl, fine) };
+}
+/** The warning shown under the form before saving: fix it, save anyway, or change it. */
+const measWarnHTML = (w, attr, label = '') => `<div class="callout warn mwarn">⚠ ${label ? `<b>${esc(label)}</b> · ` : ''}${esc(w.msg)}${w.sug ? ` ${L('Did you mean', 'Vouliez-vous dire')} <b>${esc(fmtMeasureRaw(w))}</b>?` : ''}
+  <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">${w.sug ? `<button type="button" class="btn sm primary" ${attr}="fix">✓ ${L('Yes, use', 'Oui,')} ${esc(fmtMeasureRaw(w))}</button>` : ''}<button type="button" class="btn sm" ${attr}="change">✎ ${L('Change it', 'Modifier')}</button><button type="button" class="btn sm ghost" ${attr}="ok">${L('It’s right, save', 'C’est exact, enregistrer')}</button></div></div>`;
+const fmtMeasureRaw = w => w.sug.raw;
+
+/* Growth table: flagged rows, the fix-it list, and a tap on the chart jumps to the row. */
+const growthOkKey = e => `${e.cat}|${e.d}|${e.raw?.value ?? e.mv}`;
+function growthFlags(mk, evs){
+  const ok = new Set(S.growthOk || []), fl = measDrift(mk, evs.map(e => ({ id: e.id, d: e.d, mv: e.mv })));
+  for (const e of evs) if (ok.has(growthOkKey(e))) fl.delete(e.id);
+  return fl;
+}
+function growthFlagsHTML(mk, evs, fl){
+  if (!fl.size) return '';
+  const rows = evs.filter(e => fl.has(e.id)).reverse().map(e => { const x = fl.get(e.id), sug = measSuggest(mk, e.raw?.value || fmtMeasure(mk, e.mv), x);
+    return `<li data-gfix="${e.id}"${sug ? ` data-sug="${esc(sug.raw)}"` : ''}><b>${fmtDay(e.d)} · ${esc(fmtMeasure(mk, e.mv))}</b> <span class="faint">— ${esc(x.why)}</span>${sug ? `<br>${L('Did you mean', 'Vouliez-vous dire')} <b>${esc(sug.raw)}</b>?` : ''}
+      <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">${sug && !viewOnly() ? `<button type="button" class="btn sm primary" data-gact="fix">✓ ${L('Yes, fix it', 'Oui, corriger')}</button>` : ''}${viewOnly() ? '' : `<button type="button" class="btn sm" data-gact="edit">✎ ${L('Edit', 'Modifier')}</button><button type="button" class="btn sm ghost" data-gact="ok">${L('It’s right', 'C’est exact')}</button>`}</div></li>`; }).join('');
+  return `<div class="callout warn gflags"><b>⚠ ${plural(fl.size, 'measurement looks off', 'measurements look off', 'mesure semble erronée', 'mesures semblent erronées')}</b> <span class="faint">${L('— a typo or the wrong unit?', '— une faute de frappe ou la mauvaise unité?')}</span><ul>${rows}</ul></div>`;
+}
+function growthJump(id){
+  const tr = $(`#growthBox tr[data-ev="${id}"]`); if (!tr) return;
+  const wrap = tr.closest('.tbl-wrap'); if (wrap) wrap.scrollTop = tr.offsetTop - wrap.clientHeight / 2 + tr.offsetHeight / 2;
+  tr.closest('.card, section, #growthBox')?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+  tr.classList.remove('flash'); void tr.offsetWidth; tr.classList.add('flash');
+}
+async function growthFix(id, act, sugRaw){
+  const e = evById(id); if (!e) return;
+  if (act === 'edit') return openEdit(e);
+  if (act === 'ok') { S.growthOk = [...new Set([...(S.growthOk || []), growthOkKey(e)])].slice(-200); saveSettings(); return renderGrowth(); }
+  if (act !== 'fix' || !sugRaw) return;
+  const why = editBlock(e); if (why) return toast(why, true);
+  const old = e.raw?.value || fmtMeasure(e.mk, e.mv), opt = () => ({ rowNum: e.sheetRow, match: e.match, localId: e.local ? e.localId : null });
+  await saveQuickOp('update', { 'Value': sugRaw }, opt());
+  snack(L(`✓ ${fmtDay(e.d)}: ${old} → ${sugRaw}`, `✓ ${fmtDay(e.d)} : ${old} → ${sugRaw}`), { undo: async () => { const n = DATA.events.find(x => x.sheetRow === e.sheetRow && x.cat === e.cat) || e;
+    await saveQuickOp('update', { 'Value': old }, { rowNum: n.sheetRow, match: n.match, localId: n.local ? n.localId : null }); } });
+}
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('#growthBox [data-gact]'); if (!b) return; ev.stopPropagation();
+  const li = b.closest('[data-gfix]'); growthFix(+li.dataset.gfix, b.dataset.gact, li.dataset.sug);
+}, true);
 /* ════════════════════════════════════════════════════════════════════════════
    MULTIPLE CHILDREN — one Sheet with a “Child” column, one profile per child
    S.kids = [] → single-child mode (no Child column needed). With 2+ children:
@@ -9536,6 +9686,10 @@ async function submitQuickLog0(form, fd){
   const mk = measureKind({ k: catKind(row['Category']), cat: row['Category'] });
   if (mk && row['Value'] && parseMeasure(row['Value'], mk) == null) return toast(`Couldn't read “${row['Value']}” — try e.g. ${{ weight:'4.2 kg or 9 lb 4 oz', length:'54 cm or 21 in', head:'35 cm', temp:'37.6 °C or 99.7 °F', volume:'90 ml or 3 oz' }[mk]}`, true);
   if (mk && mk !== 'volume' && !row['Value']) return toast('Enter the measurement', true);
+  if (MEAS_TOL[mk] && row['Value'] && QL.wokVal !== row['Value']) {   // 3.3.0: impossible or out-of-line: fix, change, or confirm
+    const w = measSanity(mk, parseMeasure(row['Value'], mk), parseDate(row['Date']), row['Value'], QL.op === 'update' ? QL.ev?.id : undefined);
+    if (w) { QL.warn = w; $('#qlForm .mwarn')?.remove(); $('#qlForm .qlactions')?.insertAdjacentHTML('beforebegin', measWarnHTML(w, 'data-qlw').replace('class="callout', 'class="full callout')); haptic(20); $('#qlForm .mwarn')?.scrollIntoView({ block: 'nearest' }); return; }
+  }
   row['Duration (min)'] = st != null && en != null ? (en > st ? en - st : en + DAY - st) : '';
   if (row['Asleep At']) { const a = parseTime(row['Asleep At']), span = row['Duration (min)'] || DAY, off = a == null || st == null ? null : (a - st + DAY) % DAY;
     if (off == null || off >= span || off > 180) return toast(L('“Asleep at” has to be between going up and the end time', '« Endormi·e à » doit être entre le début et la fin'), true); }
@@ -11946,6 +12100,11 @@ async function saveMeasures(){
     if (parseMeasure(val, m.mk) == null) return toast(L(`Couldn’t read “${raw}”: try e.g. ${m.ph.join(' or ')}`, `Lecture impossible de « ${raw} » : essayez p. ex. ${m.ph.join(' ou ')}`), true);
     rows.push({ ...blankRow(), 'Date': D, 'Start Time': '', 'Category': m.cat, 'Value': val, 'Notes': s.note || '' }); }
   if (!rows.length) return;
+  if (!s.wok) {   // 3.3.0: impossible or out-of-line values: fix, change, or confirm before saving
+    const warn = on.map((m, i) => { const w = measSanity(m.mk, parseMeasure(rows[i]['Value'], m.mk), parseDate(D), rows[i]['Value']); return w && { ...w, cat: m.cat, n: m.n() }; }).filter(Boolean);
+    if (warn.length) { s.warn = warn; haptic(20); renderMini(); $('#m2sheetBody .mwarn')?.scrollIntoView({ block: 'nearest' }); return; }
+  }
+  s.wok = false; s.warn = null;
   S.lastMeasures = on.map(m => m.cat); saveSettings(); closeMini(); haptic(10);
   const before = new Set(QUEUE.map(q => q.id)), prs = rows.map(r => saveQuickOp('append', r, { batch: true })), qs = QUEUE.filter(x => !before.has(x.id));
   snack(`✓ ${on.map((m, i) => `${m.n()} ${rows[i]['Value']}`).join(' · ')}`, {
@@ -11995,6 +12154,7 @@ function renderMini(){
       ${on.length ? `<p class="m2hint faint">${L('Pick the unit, or type it with the number (4200 g, 21 lb 6 oz, 760 mm…).', 'Choisissez l’unité, ou écrivez-la avec le nombre (4200 g, 21 lb 6 oz, 760 mm…).')}</p>` : ''}
       <label class="m2field">${L('Date', 'Date')}<input type="date" data-mdate value="${esc(s.date || isoOf(todayIdx()))}" max="${isoOf(todayIdx())}" data-cx="1"></label>
       <label class="m2field">${L('Notes (optional)', 'Notes (facultatif)')}<input type="text" data-mnote value="${esc(s.note || '')}" placeholder="${esc(L('e.g. 12-month checkup', 'p. ex. visite des 12 mois'))}"></label>
+      ${(s.warn || []).map(w => measWarnHTML(w, 'data-mw', w.n).replace(/data-mw="(\w+)"/g, `data-mact="w$1:${w.cat}"`)).join('')}
       <button type="button" class="m2big m2save" data-mact="measure"${on.length ? '' : ' disabled'}><b>✓ ${on.length > 1 ? L(`Save ${on.length} measurements`, `Enregistrer ${on.length} mesures`) : L('Save', 'Enregistrer')}</b></button>`;
   } else if (k === 'milk' || k === 'water') {
     const water = k === 'water', chips = water ? waterChips() : milkChips();
@@ -12024,7 +12184,7 @@ function renderMini(){
   $('#m2sheetTitle').textContent = title; box.innerHTML = body;
 }
 document.addEventListener('input', e => { if (M2S?.kind !== 'measure') return; const t = e.target;   // keep what's typed across re-draws
-  if (t.dataset?.mval) (M2S.sel.v ||= {})[t.dataset.mval] = t.value; else if (t.dataset && 'mdate' in t.dataset) M2S.sel.date = t.value; else if (t.dataset && 'mnote' in t.dataset) M2S.sel.note = t.value; });
+  if (t.dataset?.mval) { (M2S.sel.v ||= {})[t.dataset.mval] = t.value; M2S.sel.wok = false; } else if (t.dataset && 'mdate' in t.dataset) M2S.sel.date = t.value; else if (t.dataset && 'mnote' in t.dataset) M2S.sel.note = t.value; });
 document.addEventListener('change', e => { const i = e.target.closest?.('[data-mat]'); if (!i || !M2S) return; M2S.sel.when = i.value || null; haptic(5); renderMini(); });
 /** The full Quick Log form for what the mini sheet was about, with what's picked so far (start time now, end time, notes…). */
 /* 3.2.3: only these sheets have a full form to swipe up to. Others (Measurements, money…) used to fall back to Milk and lose what was typed. */
@@ -12052,6 +12212,9 @@ function onMini(e){
   const [act, arg] = b.dataset.mact.split(':'), s = M2S.sel, r = blankRow(), w = m2When(s), tile = $(`.m2tile[data-tile="${M2S.kind === 'feed' ? 'feed' : M2S.kind}"]`);
   if (act === 'detail') return miniDetail();
   if (act === 'measure') return saveMeasures();
+  if (act === 'wok') { s.wok = true; return saveMeasures(); }
+  if (act === 'wfix') { const w = s.warn?.find(x => x.cat === arg); if (w?.sug) { (s.v ||= {})[arg] = w.sug.raw; s.warn = s.warn.filter(x => x !== w); if (!s.warn.length) return saveMeasures(); renderMini(); } return; }
+  if (act === 'wchange') { s.warn = (s.warn || []).filter(x => x.cat !== arg); renderMini(); setTimeout(() => { const i = $(`#m2sheetBody [data-mval="${arg}"]`); i?.focus(); i?.select?.(); }, 40); return; }
   r['Date'] = isoOf(w.d); r['Start Time'] = fmtTime(w.t);
   closeMini();
   if (act === 'wet' || act === 'poop' || act === 'both') {
@@ -13930,6 +14093,11 @@ function wire(){
       $(`#qlForm .tchips[data-for="${nb.dataset.now}"]`)?.querySelectorAll('[data-ago]').forEach(b => b.classList.toggle('off', b.dataset.ago !== '0'));
       i.dispatchEvent(new Event('change', { bubbles:true })); return; }
     const mp = e.target.closest('[data-medpick]'); if (mp) { pickMedInForm(+mp.dataset.medpick); return; }
+    { const qw = e.target.closest('[data-qlw]'); if (qw && QL) { const a = qw.dataset.qlw, vi = $('#qlForm [name="Value"]'); $('#qlForm .mwarn')?.remove();   /* 3.3.0: measurement check */
+      if (a === 'fix' && QL.warn?.sug && vi) { vi.value = QL.warn.sug.raw; $('#qlForm').requestSubmit(); }
+      else if (a === 'ok' && vi) { QL.wokVal = vi.value; $('#qlForm').requestSubmit(); }
+      else if (vi) { vi.focus(); vi.select?.(); }
+      return; } }
     if (e.target.closest('[data-cattype]') && QL) { /* 3.2.2: "Other…" — type a category by hand */ const fd = Object.fromEntries(new FormData($('#qlForm')).entries()); if (fd['Milk (oz)'] !== '' && fd['Milk (oz)'] != null) fd['Milk (oz)'] = fromDisp(+fd['Milk (oz)']); QL.row = { ...QL.row, ...fd }; QL.catType = true; renderQuickLog(); const ci = $('#qlForm [name="Category"]'); if (ci) { ci.focus(); ci.select?.(); } return; }
     const sv = e.target.closest('[data-set-v]'); if (sv) { const grp = sv.closest('[data-for]'), fld = grp.dataset.for, i = $(`#qlForm [name="${fld}"]`); i.value = sv.dataset.setV; grp.querySelectorAll('[data-set-v]').forEach(b => b.classList.toggle('off', b !== sv));
       if (fld === 'Category') {   // meal type: an earlier meal logged later takes its planned time (unless the start time was changed by hand)

@@ -17,6 +17,10 @@
 .callout{border-radius:10px;padding:8px 11px;font-size:13px;background:var(--warn-soft);border-left:3px solid var(--warn);margin-top:8px}
 .callout.info{background:var(--accent-soft);border-left-color:var(--accent)}
 .callout.bad{background:var(--bad-soft);border-left-color:var(--bad)}
+.gflags ul{margin:6px 0 0;padding-left:18px}.gflags li{margin:6px 0}
+#growthBox tr.gbad td{background:var(--bad-soft)}#growthBox tr.gbad td b{color:var(--bad)}
+@keyframes rowflash{0%,40%{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}100%{background:transparent}}
+#growthBox tr.flash td{animation:rowflash 1.8s ease-out}
 .budget{display:flex;flex-direction:column;gap:8px}
 .bpill{background:var(--panel2);border-radius:10px;padding:8px 11px}
 .bpill .row{justify-content:space-between;font-size:12.5px}

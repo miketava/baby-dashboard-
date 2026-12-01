@@ -49,6 +49,7 @@ features/upcoming.js
 features/split-nights.js
 features/sleep-music.js
 features/baby-growth-teeth.js
+features/growth-check.js
 features/kids.js
 features/family-contact.js
 features/family-data.js

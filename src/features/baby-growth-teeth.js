@@ -135,15 +135,22 @@ function renderGrowth(){
   const age = e => dob == null ? null : e.d - dob;
   const xs = evs.map(e => dob == null ? e.d : age(e));
   const xmax = dob == null ? Math.max(...xs) : clamp(Math.max(...xs) + 30, 91, 730), xmin = dob == null ? Math.min(...xs) : 0;
-  const ds = [{ label: S.profile.name || 'Child', data: evs.map((e, i) => ({ x: xs[i], y: +growthDisp(mk, e.mv).toFixed(2), e })), borderColor: cssVar('--accent'), backgroundColor: cssVar('--accent'), pointRadius:5, pointHoverRadius:7, borderWidth:2.5, showLine:true, order:0 }];
+  const fl = growthFlags(mk, evs), bad = cssVar('--bad') || '#dc2626';   // 3.3.0: values out of line are red triangles
+  const ds = [{ label: S.profile.name || 'Child', data: evs.map((e, i) => ({ x: xs[i], y: +growthDisp(mk, e.mv).toFixed(2), e })), borderColor: cssVar('--accent'), backgroundColor: cssVar('--accent'),
+    pointBackgroundColor: evs.map(e => fl.has(e.id) ? bad : cssVar('--accent')), pointBorderColor: evs.map(e => fl.has(e.id) ? bad : cssVar('--accent')), pointStyle: evs.map(e => fl.has(e.id) ? 'triangle' : 'circle'),
+    pointRadius: evs.map(e => fl.has(e.id) ? 7 : 5), pointHoverRadius:8, borderWidth:2.5, showLine:true, order:0 }];
   if (dob != null && sex) {
     const Z = [[-1.881, '3rd'], [-1.036, '15th'], [0, '50th'], [1.036, '85th'], [1.881, '97th']], step = xmax <= 120 ? 3 : 7;
     Z.forEach(([z, lbl]) => ds.push({ label: lbl, data: [...Array(Math.floor((xmax - xmin) / step) + 1)].map((_, i) => { const d = Math.min(730, xmin + i * step); return { x: d, y: +growthDisp(mk, whoVal(lmsAt(tbl, d), z)).toFixed(2) }; }),
       borderColor: z === 0 ? cssVar('--good') : cssVar('--faint'), borderWidth: z === 0 ? 1.5 : 1, borderDash: Math.abs(z) > 1.5 ? [4, 4] : [], pointRadius:0, showLine:true, fill:false, order:1 }));
   }
   const xTick = v => dob == null ? fmtDayShort(v) : xmax <= 120 ? (v % 7 === 0 ? v / 7 + ' wk' : '') : (Math.round(v / 30.44) + ' mo');
+  const near = (evt, ch) => { let best = null, bd = 1e9;   // a tap near a point (fingers are wide) → that row in the table
+    ch.data.datasets[0].data.forEach((p, i) => { const d = Math.hypot(ch.scales.x.getPixelForValue(p.x) - evt.x, ch.scales.y.getPixelForValue(p.y) - evt.y); if (d < bd) { bd = d; best = i; } }); return bd <= 36 ? best : null; };
   mkChart('chGrowth', { type:'scatter', data:{ datasets: ds },
-    options:{ scales:{ x:{ min:xmin, max:xmax, ticks:{ stepSize: dob == null ? 1 : xmax <= 120 ? 7 : 30.44, callback: xTick }, title:{ display:true, text: dob == null ? 'date' : 'age' } },
+    options:{ onClick: (evt, _, ch) => { const i = near(evt, ch); if (i != null) growthJump(ch.data.datasets[0].data[i].e.id); },
+      onHover: (evt, _, ch) => { if (evt.native?.target) evt.native.target.style.cursor = near(evt, ch) != null ? 'pointer' : ''; },
+      scales:{ x:{ min:xmin, max:xmax, ticks:{ stepSize: dob == null ? 1 : xmax <= 120 ? 7 : 30.44, callback: xTick }, title:{ display:true, text: dob == null ? 'date' : 'age' } },
         y:{ title:{ display:true, text: growthUnit(mk) } } },
       plugins:{ legend:{ labels:{ filter: i => i.datasetIndex === 0 || ['3rd','50th','97th'].includes(i.text) } },
         tooltip:{ filter: i => i.datasetIndex === 0, callbacks:{ label: c => { const e = c.raw.e; const p = dob != null ? percentileOf(mk, age(e), e.mv) : null; return `${fmtDay(e.d)}${dob != null ? ' · ' + ageLabel(age(e)) : ''} — ${fmtMeasure(mk, e.mv)}${p ? ' · ' + p + ' percentile (WHO)' : ''}`; } } } } } });
@@ -157,9 +164,9 @@ function renderGrowth(){
       summary = `<p class="hint">Birth weight ${fmtWeight(birth.mv)}${low !== birth ? ` · lowest ${fmtWeight(low.mv)} on day ${age(low)} (${((low.mv / birth.mv - 1) * 100).toFixed(1)}%)${back ? ` · back to birth weight by day ${age(back)}` : ' · not yet back to birth weight in the logged measurements'}` : ''}.</p>`;
     }
   }
-  $('#growthBox').innerHTML = summary + `<div class="tbl-wrap" style="max-height:260px;margin-top:8px"><table class="dt"><thead><tr><th>Date</th>${dob != null ? '<th>Age</th>' : ''}<th>${mk === 'head' ? 'Head' : mk[0].toUpperCase() + mk.slice(1)}</th><th>Change</th>${dob != null && sex ? '<th>WHO percentile</th>' : ''}<th>Notes</th></tr></thead><tbody>${
+  $('#growthBox').innerHTML = summary + growthFlagsHTML(mk, evs, fl) + `<div class="tbl-wrap" style="max-height:260px;margin-top:8px"><table class="dt"><thead><tr><th>Date</th>${dob != null ? '<th>Age</th>' : ''}<th>${mk === 'head' ? 'Head' : mk[0].toUpperCase() + mk.slice(1)}</th><th>Change</th>${dob != null && sex ? '<th>WHO percentile</th>' : ''}<th>Notes</th></tr></thead><tbody>${
     evs.slice().reverse().map((e, i, arr) => { const prev = arr[i + 1], a = age(e);
-      return `<tr class="clickable" data-day="${e.d}" data-ev="${e.id}"><td>${fmtDay(e.d)}</td>${dob != null ? `<td>${ageLabel(a)}</td>` : ''}<td><b>${fmtMeasure(mk, e.mv)}</b></td><td>${prev ? (e.mv >= prev.mv ? '+' : '−') + fmtMeasure(mk, Math.abs(e.mv - prev.mv)).replace(/^0 lb /, '') : ''}</td>${dob != null && sex ? `<td>${a <= 730 ? percentileOf(mk, a, e.mv) || '—' : '<span class="faint">over 2 yrs</span>'}</td>` : ''}<td class="notes">${esc(e.notes)}</td></tr>`; }).join('')
+      return `<tr class="clickable${fl.has(e.id) ? ' gbad' : ''}" data-day="${e.d}" data-ev="${e.id}"${fl.has(e.id) ? ` title="${esc(fl.get(e.id).why)}"` : ''}><td>${fmtDay(e.d)}</td>${dob != null ? `<td>${ageLabel(a)}</td>` : ''}<td><b>${fl.has(e.id) ? '⚠ ' : ''}${fmtMeasure(mk, e.mv)}</b></td><td>${prev ? (e.mv >= prev.mv ? '+' : '−') + fmtMeasure(mk, Math.abs(e.mv - prev.mv)).replace(/^0 lb /, '') : ''}</td>${dob != null && sex ? `<td>${a <= 730 ? percentileOf(mk, a, e.mv) || '—' : '<span class="faint">over 2 yrs</span>'}</td>` : ''}<td class="notes">${esc(e.notes)}</td></tr>`; }).join('')
   }</tbody></table></div>`;
 }
 

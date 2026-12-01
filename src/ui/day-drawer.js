@@ -2,7 +2,9 @@
    13. DAY DRAWER (click-to-inspect)
    ════════════════════════════════════════════════════════════════════════════ */
 let drawerDay = null, drawerEv = null;
-function openDrawer(D, evId=null){ drawerDay = D; drawerEv = evId; renderDrawer(); $('#drawer').classList.add('on'); $('#scrim').classList.add('on'); }
+function openDrawer(D, evId=null){
+  if (!DAYS.get(D)) { const ev = evId != null ? evById(evId) : null; return ev ? openEdit(ev) : toast(L('That day isn’t in the loaded data', 'Ce jour n’est pas dans les données chargées'), true); }   // 3.3.0: a day outside the tracked days (a measurement from last year) opens the entry itself
+  drawerDay = D; drawerEv = evId; renderDrawer(); $('#drawer').classList.add('on'); $('#scrim').classList.add('on'); }
 function closeDrawer(){ drawerDay = null; $('#drawer').classList.remove('on'); if (!$('.modal.on') && !$('.sheet.on')) $('#scrim').classList.remove('on'); }
 function renderDrawer(){ setTimeout(syncDrawerArrows, 0);
   const m = DAYS.get(drawerDay); if (!m) return closeDrawer();
