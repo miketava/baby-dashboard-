@@ -211,4 +211,4 @@ The files share one global scope and run top to bottom in `BUILD_ORDER`, so a ne
 
 ## License
 
-Copyright © 2026 miketava. All rights reserved: see [LICENSE.md](LICENSE.md). The source is public to view, not to reuse. Third-party components (Chart.js, Papa Parse: MIT) and data (WHO Child Growth Standards) keep their own terms: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Copyright © 2026 Michael Tavares. All rights reserved: see [LICENSE.md](LICENSE.md). The source is public to view, not to reuse. Third-party components (Chart.js, Papa Parse: MIT) and data (WHO Child Growth Standards) keep their own terms: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

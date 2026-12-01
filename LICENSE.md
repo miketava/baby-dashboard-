@@ -1,6 +1,6 @@
 # CribSheets — License
 
-Copyright © 2026 miketava (https://github.com/miketava). All rights reserved.
+Copyright © 2026 Michael Tavares (GitHub: miketava). All rights reserved.
 
 CribSheets, including its source code, Apps Script, documentation, design, text and icons (the "Software"), is
 proprietary. The source is published so it can be viewed; publishing it does not grant any license.

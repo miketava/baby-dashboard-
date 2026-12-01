@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.4.3 — 2026-12-01 · CribSheets · Apps Script v1.15
+
+- The theme is set by a tiny inline script at the top of `<head>` (reads the saved Theme; Auto follows the device), before the chart libraries and the app load. The page used to start as `data-theme="light"` until the app script ran, so dark mode flashed light on every reload and update.
+
 ## v3.4.2 — 2026-12-01 · CribSheets · Apps Script v1.15
 
 - **Health & Growth tabs** (`next/health-tabs.js`): a tab bar over the view (Milestones, Growth, Health, Teeth, Meds, Vaccines, Care, All); tabs for switched-off modules are left out. One section at a time, full width; on phones the shown card isn't folded. `UI.healthTab` remembers the choice.

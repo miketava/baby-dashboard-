@@ -1387,6 +1387,19 @@ async def growth_check(b):
   check('…"It’s right, save" saves it as typed', await pg.evaluate("QUEUE.at(-1)?.row?.Value") == '43.5 in')
   check('no page errors', not errs, errs[:3]); await ctx.close()
 
+async def theme_early(b):
+  print('3.4.3: the theme is set before anything loads')
+  html = open(PAGE.replace('file://', '')).read() if PAGE.startswith('file://') else ''
+  i, j = html.find('the theme before anything is drawn'), html.find('chart.umd.js')
+  check('the theme script comes before the libraries and the app', 0 < i < j, (i, j))
+  ctx = await b.new_context(viewport={'width': 390, 'height': 844}, color_scheme='light')
+  await ctx.add_init_script("localStorage.setItem('bld.settings.v1', JSON.stringify({ theme: 'dark', seenVersion: '%s' }))" % VERSION)
+  await ctx.route('**/*', lambda r: r.abort() if 'cdn.jsdelivr' in r.request.url else r.continue_())
+  pg = await ctx.new_page(); await pg.goto(PAGE, wait_until='commit')
+  t = await pg.evaluate("document.documentElement.dataset.theme")
+  check('dark stays dark from the first paint (no light flash on reload)', t == 'dark', t)
+  await ctx.close()
+
 async def health_tabs(b):
   print('3.4.2: Health & Growth in tabs')
   for name, vp, touch in (('phone', PHONE, True), ('computer', DESKTOP, False)):
@@ -1558,7 +1571,7 @@ async def money_auto_claims(b):
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-    for t in (health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
+    for t in (theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
     await b.close()
   bad = [r for r in results if not r[1]]
   print(f'\n{len(results) - len(bad)} / {len(results)} checks passed' + (f' · FAILED: {", ".join(r[0] for r in bad)}' if bad else ''))
