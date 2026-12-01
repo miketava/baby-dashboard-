@@ -78,7 +78,7 @@ function renderSettings(){
       <label class="field">Subtitle (optional)<input type="text" data-set="title" value="${esc(S.title)}" placeholder="e.g. Maya's Routine"><span class="faint">Shown next to CribSheets on a computer, in the browser tab and on reports</span></label>
       <label class="field">Theme<select data-set="theme">${['auto','light','dark'].map(v => `<option ${S.theme === v ? 'selected' : ''} value="${v}">${v[0].toUpperCase() + v.slice(1)}</option>`).join('')}</select></label>
     </div>
-    <div style="margin-top:8px">${chk('swipeNav', L('Phones: swipe left / right to move between sections (Today → Timeline → … → Data) and between Settings pages', 'Téléphones : glisser à gauche / à droite pour passer d’une section à l’autre (Aujourd’hui → Chronologie → … → Données) et d’une page de Réglages à l’autre'))}</div>${storyTurnSetHTML()}
+    <div style="margin-top:8px">${chk('swipeNav', L('Phones: swipe left / right to move between sections (Today → Timeline → … → Data) and between Settings pages', 'Téléphones : glisser à gauche / à droite pour passer d’une section à l’autre (Aujourd’hui → Chronologie → … → Données) et d’une page de Réglages à l’autre'))}</div>${storyTurnSetHTML()}${pplSetHTML()}
     ${viewOnly() ? '' : sleepMusicSettingsHTML()}
     <h4>🌐 ${L('Notes in the app’s language', 'Notes dans la langue de l’app')}</h4>
     <div>${chk('translateNotes', L('Translate notes written in the other language (English ⇄ French)', 'Traduire les notes écrites dans l’autre langue (anglais ⇄ français)'))}</div>

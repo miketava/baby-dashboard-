@@ -409,6 +409,12 @@
 .sp-flip .sp-face .sp-page{box-shadow:0 0 22px rgba(0,0,0,.22)}
 .sp-shade{position:absolute;inset:0;pointer-events:none;opacity:0;border-radius:6px;background:linear-gradient(90deg,rgba(0,0,0,.35),rgba(0,0,0,0) 45%,rgba(255,255,255,.12) 70%,rgba(0,0,0,.2));backface-visibility:hidden}
 .sp-still{position:absolute;top:0;z-index:2}
+/* 3.4.0: who was there */
+.pplbox{display:flex;flex-direction:column;gap:6px}.pplchips{display:flex;flex-wrap:wrap;gap:6px}.pplchips .chip{min-height:36px;padding:6px 12px;font-size:14px;text-decoration:none}
+.pladdrow{display:inline-flex;gap:6px;align-items:center}.pladdin{min-width:170px;height:36px}
+.vppl{margin-top:3px;font-size:13px;color:var(--muted);line-height:1.5}.vppl .linkbtn{all:unset;cursor:pointer;color:var(--accent);font-weight:600}
+.dvlink.dvvisit{background:#ec4899;opacity:.55;width:3px}
+.whot .wrs{color:var(--bad)}.whot .btr{color:var(--good,#16a34a)}
 .sp-mark{position:absolute;top:-4px;right:22px;width:16px;height:46px;background:var(--accent);clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%);box-shadow:0 2px 4px rgba(0,0,0,.25);opacity:.92;pointer-events:none}
 @media (max-width:720px){ body[data-view=story]{overflow:hidden;overscroll-behavior:none} html:has(body[data-view=story]){overflow:hidden;overscroll-behavior:none} }
 .sp-back{background:linear-gradient(90deg,color-mix(in srgb,var(--paper) 88%,#000),var(--paper) 30%)}

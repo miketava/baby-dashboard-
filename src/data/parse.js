@@ -21,9 +21,10 @@ const FIELD_RULES = [
   ['by',      k => k === 'loggedby' || k === 'enteredby' || k === 'by' || k === 'notépar' || k === 'notepar'],
   ['qtype',   k => k === 'questiontype' || k === 'typeofquestion'],
   ['asleep',  k => k === 'asleepat' || k === 'asleep' || k === 'fellasleep' || k === 'fellasleepat' || k.startsWith('endormi')],
+  ['present', k => k === 'present' || k === 'attendance' || k === 'whowasthere' || k === 'presents' || k === 'présents' || k === 'people'],   // 3.4.0: who was at a visit
   ['kid',     k => k === 'child' || k === 'kid' || k === 'baby' || k === 'enfant' || k === 'childname' || k === 'children'],
 ];
-const FIELD_CANON = { date:'Date', start:'Start Time', end:'End Time', dur:'Duration (min)', cat:'Category', milk:'Milk (oz)', notes:'Notes', priv:'Private Notes', water:'Water (ml)', tags:'Tags', outcome:'Outcome / Rating', logged:'Logged At', noted:'Noted At', value:'Value', asleep:'Asleep At', kid:'Child', edited:'Edited At', mood:'Mood', qtype:'Question Type', by:'Logged By' };
+const FIELD_CANON = { date:'Date', start:'Start Time', end:'End Time', dur:'Duration (min)', cat:'Category', milk:'Milk (oz)', notes:'Notes', priv:'Private Notes', water:'Water (ml)', tags:'Tags', outcome:'Outcome / Rating', logged:'Logged At', noted:'Noted At', value:'Value', asleep:'Asleep At', kid:'Child', edited:'Edited At', mood:'Mood', qtype:'Question Type', by:'Logged By', present:'Present' };
 function mapHeaders(headers){
   const map = {}, extras = [];
   headers.forEach(h => {
@@ -92,7 +93,7 @@ function parseRecords(records, headers){
       notes: raw.notes, priv: String(raw.priv || '').trim(), extra, cross: t != null && t > (d+1)*DAY, allDay,
       open: t == null && !allDay && !raw.end && DURATIONAL.has(info.kind) && !(isFinite(durN) && durN > 0), local: !!rec._local, localId: rec._localId };
     // v4b: measurements in the Value column (standardised to kg / cm / °C / oz)
-    ev.kidNames = splitKids(raw.kid); ev.raw = raw; ev.sheetRow = rec._row; ev.editedAt = parseDateTime(raw.edited);
+    ev.kidNames = splitKids(raw.kid); ev.present = String(raw.present || '').split(/\s*[,;]\s*/).map(x => x.trim()).filter(Boolean); ev.raw = raw; ev.sheetRow = rec._row; ev.editedAt = parseDateTime(raw.edited);
     ev.match = Object.fromEntries(['date', 'cat', 'start'].filter(f => map[f]).map(f => [map[f], String(rec[map[f]] ?? '')]));
     ev.mk = measureKind(ev);
     if (ev.mk && raw.value) { ev.mv = parseMeasure(raw.value, ev.mk); if (ev.mv == null) warnings.push({ row, msg:`Couldn't read the ${ev.mk} value "${raw.value}" — try e.g. ${{ weight:'3.4 kg or 7 lb 8 oz', length:'52 cm or 20.5 in', head:'35 cm', temp:'37.6 °C or 99.7 °F', volume:'90 ml or 3 oz' }[ev.mk]}` }); }

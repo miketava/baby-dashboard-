@@ -64,7 +64,9 @@ function qlPresets(){
   P.push({ e:'🍼', label:L('Milk', 'Lait'), cat:'Milk' });   // v1.23.6: one button; the amounts are chips in the form
   if (mod('hydration')) P.push({ e:'🚰', label:'Water', cat:'Milk', water:true });
   if (mod('food')) P.push({ e:'🍽', label:L('Meal', 'Repas'), cat: mealByTime(now), meal:true });   // v1.24.2: one button; breakfast / lunch / snack / dinner are picked in the form
-  if (mod('visits')) P.push({ e:'👋', label:'Drop-off', cat:'Handover', tags:'drop-off', notes:'Drop-off' }, { e:'🤗', label:'Pick-up', cat:'Handover', tags:'pick-up', notes:'Pick-up' },);
+  if (mod('visits')) { const od = openDrop();   // 3.4.0: like bedtime: while a visit is on, Quick Log offers its pick-up (with the same people)
+    if (od) P.push({ e:'🤗', label:'Pick-up', sub:`${L('visit', 'visite')} · ${fmtDur(nowAbs() - od.s)}`, live:true, cat:'Handover', tags:'pick-up', notes:'Pick-up', present: pplOf(od).join(', ') });
+    else P.push({ e:'👋', label:'Drop-off', cat:'Handover', tags:'drop-off', notes:'Drop-off' }, { e:'🤗', label:'Pick-up', cat:'Handover', tags:'pick-up', notes:'Pick-up' }); }
   P.push({ e:'🙂', label:'Reaction / mood', cat:'Behaviour' });
   if (mod('diapers')) P.push({ e:'💧', label:'Diaper - Wet', cat:'Diaper - Wet' }, { e:'💩', label:'Diaper - Poop', cat:'Diaper - Poop' }, { e:'💧💩', label:L('Wet + poop', 'Pipi + caca'), cat:'Diaper - Wet + Poop', sub:L('one change, counts as both', 'un change, compte pour les deux') }, { e:'💊', label:'Meds', cat:'Meds' });
   if (mod('milestones')) P.push({ e:'⭐', label:'Add Milestone', cat:'Milestone', allDay:true });
@@ -145,6 +147,7 @@ function renderQuickLog(){
       ${['pump','growth','temp','meds'].includes(catKindNow) ? `<label class="field">${catKindNow === 'meds' ? L('Dose', 'Dose') : catKindNow === 'pump' ? 'Amount pumped' : catKindNow === 'temp' ? 'Temperature' : 'Measurement'}<input type="text" name="Value" value="${v('Value')}" placeholder="${catKindNow === 'meds' ? L('e.g. 2 ml', 'p. ex. 2 ml') : catKindNow === 'pump' ? (metric() ? 'e.g. 90 ml' : 'e.g. 3 oz') : catKindNow === 'temp' ? (metric() ? 'e.g. 37.6 °C' : 'e.g. 99.7 °F') : /head/i.test(f.row['Category']) ? (metric() ? 'e.g. 35.2 cm' : 'e.g. 13.9 in') : /height|length/i.test(f.row['Category']) ? (metric() ? 'e.g. 54 cm' : 'e.g. 21.3 in') : (metric() ? 'e.g. 4.2 kg' : 'e.g. 9 lb 4 oz')}"></label>` : ''}
       ${showWater ? `<label class="field">Water (ml)<input type="number" step="5" min="0" name="Water (ml)" value="${v('Water (ml)')}"></label>` : ''}
       ${catKindNow === 'water' ? `<div class="full tchips" data-for="Water (ml)">${waterChips().map(a => `<button type="button" class="chip" data-set-v="${a}">${a} ml</button>`).join('')}</div>` : ''}
+      ${PPL_KINDS.has(catKindNow) ? pplChipsHTML(f.row, catKindNow) : ''}
       <label class="field">Tags <span class="faint">(comma-separated)</span><input type="text" name="Tags" value="${v('Tags')}" placeholder="${catKindNow === 'meal' ? 'eggs, toast, new-food' : catKindNow === 'milestone' ? 'motor, speech, feeding' : 'tags'}"></label>
       ${catKindNow === 'meds' ? medPickHTML(f.row) : ''}
       ${isWetCat(f.row['Category']) && /diaper|couche/i.test(f.row['Category']) ? peeChipsHTML(f.row['Tags']) : ''}${isPoopCat(f.row['Category']) ? stoolChipsHTML(f.row['Tags']) : ''}
@@ -205,6 +208,7 @@ async function pickPreset(i){
   if (p.allDay) row['Start Time'] = '';
   if (p.tags) row['Tags'] = p.tags;
   if (p.notes) row['Notes'] = p.notes;
+  if (p.present) row['Present'] = p.present;
   row['Value'] = '';
   QL = { op:'append', row, both: !!p.both, autoStart: row['Start Time'], nowStart: row['Start Time'] }; renderQuickLog();
   setTimeout(() => $('#qlForm button[type=submit]')?.focus(), 50);

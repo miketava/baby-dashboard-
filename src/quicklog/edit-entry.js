@@ -16,7 +16,7 @@ function openEdit(ev){
   if ($('.modal.on')) closeModals();
   const r = ev.raw || {}, en = ev.t != null ? fmtTime(ev.t % DAY) : (r.end || '');
   QL = { op:'update', ev, row: { 'Date': isoOf(ev.d), 'Start Time': ev.allDay ? '' : fmtTime(ev.st), 'End Time': ev.t != null ? en : '', 'Duration (min)': '', 'Category': ev.cat,
-    'Milk (oz)': ev.milk ?? '', 'Notes': ev.notes || '', 'Water (ml)': ev.water ?? '', 'Tags': ev.tags.join(', '), 'Outcome / Rating': ev.outcome || '', 'Value': r.value || '', ...(r.kid ? { 'Child': r.kid } : {}) } };
+    'Milk (oz)': ev.milk ?? '', 'Notes': ev.notes || '', 'Water (ml)': ev.water ?? '', 'Tags': ev.tags.join(', '), 'Outcome / Rating': ev.outcome || '', 'Value': r.value || '', 'Present': r.present || '', ...(r.kid ? { 'Child': r.kid } : {}) } };
   hideTip(); renderQuickLog(); $('#qlog').classList.add('on'); $('#scrim').classList.add('on');
 }
 async function deleteEdited(){

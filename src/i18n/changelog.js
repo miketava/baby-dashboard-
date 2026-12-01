@@ -1,6 +1,15 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.4.0', date:'2026-12-01',
+    en:['👥 Who was there: drop-offs, pick-ups, visits and guests have pills for the people present (Mom, Dad, grandparents, social workers, educators…). Tap several; “＋ Someone else” adds a new pill that stays for next time. Edit an old visit to fill it in.',
+      'Settings → General → People at visits: rename “Social worker 1” and the others to real names (past entries follow), add or remove people.',
+      'A drop-off and its pick-up are one visit: one row with the pick-up time, the length and the state at each end, and a line joining them on the timeline. While a visit is on, Quick Log offers the pick-up (with the same people) instead of the drop-off.',
+      'Patterns → Visits: a “Who was there” table compares the days with each person against the other visit days: that night awake, next-day score, difficult reactions, upset at pick-up.'],
+    fr:['👥 Qui était là : les départs, retours, visites et invités ont des pastilles pour les personnes présentes (maman, papa, grands-parents, intervenantes, éducatrices…). Touchez-en plusieurs; « ＋ Quelqu’un d’autre » ajoute une pastille qui reste pour la prochaine fois. Modifiez une ancienne visite pour la compléter.',
+      'Réglages → Général → Personnes aux visites : remplacez « Intervenante 1 » et les autres par les vrais noms (les entrées passées suivent), ajoutez ou retirez des personnes.',
+      'Un départ et son retour forment une seule visite : une ligne avec l’heure du retour, la durée et l’état à chaque bout, et un trait qui les relie dans la chronologie. Pendant une visite, l’Entrée rapide propose le retour (avec les mêmes personnes) au lieu du départ.',
+      'Habitudes → Visites : un tableau « Qui était là » compare les jours avec chaque personne aux autres jours de visite : éveil la nuit suivante, score du lendemain, réactions difficiles, contrariée au retour.'] },
   { v:'3.3.3', date:'2026-12-01',
     en:['Settings → Display: a “Story page turns” slider, from Gentle to Quick. Gentler turns are slower and need a longer swipe; Normal is how it was.'],
     fr:['Réglages → Affichage : un curseur « Pages de l’histoire », de Douce à Rapide. Plus doux, la page tourne plus lentement et demande un glissement plus long; Normale correspond au réglage précédent.'] },

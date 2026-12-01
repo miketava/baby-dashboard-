@@ -64,6 +64,7 @@ features/reports.js
 features/reports-doctor.js
 quicklog/quicklog.js
 quicklog/edit-entry.js
+features/visit-people.js
 features/smart.js
 features/meds.js
 features/appointments.js

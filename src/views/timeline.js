@@ -119,11 +119,12 @@ function dayRowHTML(m, { vert=false, today=false } = {}){
     const dot = (x, end) => `<div class="mk mklink${end ? ' reply' : ''}${dim}" data-ev="${e.id}" title="${tip}" style="${vert ? `top:${x/14.4}%;left:${end ? 3 : 1}px` : `left:${x/14.4}%;top:${end ? 3 : 1}px`};${end ? `border:2px solid ${col};background:var(--panel)` : `background:${col}`}">${end ? '' : cat(e.cat).icon}</div>`;
     return `<div class="lnkline${dim}" style="${line};background:${col}"></div>${cl ? '' : dot(x0)}${cr ? '' : dot(x1, true)}`;
   }).join('');
+  const vsl = visitSpans(m.D).map(k => `<div class="lnkline vline" style="${vert ? `top:${k.x0/14.4}%;height:${(k.x1-k.x0)/14.4}%;left:6px;width:2px` : `left:${k.x0/14.4}%;width:${(k.x1-k.x0)/14.4}%;top:6px;height:2px`};background:${catColor('Visit')}"></div>`).join('');   // 3.4.0: drop-off → pick-up
   const nowL = m.D === todayIdx() ? `<div class="now-line" style="${vert ? `top:${nowMin()/14.4}%;left:0;right:0;width:auto;height:2px;bottom:auto` : `left:${nowMin()/14.4}%`}" title="Now ${fmtTime(nowMin())}"></div>` : '';
   const lab = `<div class="tl-lab"><div class="d">${fmtDay(m.D)}</div><div class="pills">${dayPills(m)}${tlCompact() ? ribbonStackHTML(m) : ribbonHTML(m)}</div></div>`;
-  if (vert) return `<div class="col" data-day="${m.D}">${lab}<div class="tl-track" style="height:var(--vt)">${shade}${overlayHTML(m, true)}${blocks}${mks}${lnk}${nowL}</div></div>`;
+  if (vert) return `<div class="col" data-day="${m.D}">${lab}<div class="tl-track" style="height:var(--vt)">${shade}${overlayHTML(m, true)}${blocks}${vsl}${mks}${lnk}${nowL}</div></div>`;
   const h = MK + lanes*LH + 2;
-  return `<div class="tl-row" data-day="${m.D}">${today ? '<div class="tl-lab"></div>' : lab}<div class="tl-track" style="height:${Math.max(h, 40)}px">${shade}${overlayHTML(m, false)}${blocks}${mks}${lnk}${nowL}</div></div>`;
+  return `<div class="tl-row" data-day="${m.D}">${today ? '<div class="tl-lab"></div>' : lab}<div class="tl-track" style="height:${Math.max(h, 40)}px">${shade}${overlayHTML(m, false)}${blocks}${vsl}${mks}${lnk}${nowL}</div></div>`;
 }
 function renderTimeline(){
   const days = visibleDays(); const vert = S.orientation === 'v';

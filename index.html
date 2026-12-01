@@ -1302,6 +1302,12 @@ main{overflow-x:clip}
 .sp-flip .sp-face .sp-page{box-shadow:0 0 22px rgba(0,0,0,.22)}
 .sp-shade{position:absolute;inset:0;pointer-events:none;opacity:0;border-radius:6px;background:linear-gradient(90deg,rgba(0,0,0,.35),rgba(0,0,0,0) 45%,rgba(255,255,255,.12) 70%,rgba(0,0,0,.2));backface-visibility:hidden}
 .sp-still{position:absolute;top:0;z-index:2}
+/* 3.4.0: who was there */
+.pplbox{display:flex;flex-direction:column;gap:6px}.pplchips{display:flex;flex-wrap:wrap;gap:6px}.pplchips .chip{min-height:36px;padding:6px 12px;font-size:14px;text-decoration:none}
+.pladdrow{display:inline-flex;gap:6px;align-items:center}.pladdin{min-width:170px;height:36px}
+.vppl{margin-top:3px;font-size:13px;color:var(--muted);line-height:1.5}.vppl .linkbtn{all:unset;cursor:pointer;color:var(--accent);font-weight:600}
+.dvlink.dvvisit{background:#ec4899;opacity:.55;width:3px}
+.whot .wrs{color:var(--bad)}.whot .btr{color:var(--good,#16a34a)}
 .sp-mark{position:absolute;top:-4px;right:22px;width:16px;height:46px;background:var(--accent);clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%);box-shadow:0 2px 4px rgba(0,0,0,.25);opacity:.92;pointer-events:none}
 @media (max-width:720px){ body[data-view=story]{overflow:hidden;overscroll-behavior:none} html:has(body[data-view=story]){overflow:hidden;overscroll-behavior:none} }
 .sp-back{background:linear-gradient(90deg,color-mix(in srgb,var(--paper) 88%,#000),var(--paper) 30%)}
@@ -1941,7 +1947,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.3.3';
+const APP_VERSION = '3.4.0';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -1951,6 +1957,15 @@ const REQUIRED_SCRIPT = '1.15';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.4.0', date:'2026-12-01',
+    en:['👥 Who was there: drop-offs, pick-ups, visits and guests have pills for the people present (Mom, Dad, grandparents, social workers, educators…). Tap several; “＋ Someone else” adds a new pill that stays for next time. Edit an old visit to fill it in.',
+      'Settings → General → People at visits: rename “Social worker 1” and the others to real names (past entries follow), add or remove people.',
+      'A drop-off and its pick-up are one visit: one row with the pick-up time, the length and the state at each end, and a line joining them on the timeline. While a visit is on, Quick Log offers the pick-up (with the same people) instead of the drop-off.',
+      'Patterns → Visits: a “Who was there” table compares the days with each person against the other visit days: that night awake, next-day score, difficult reactions, upset at pick-up.'],
+    fr:['👥 Qui était là : les départs, retours, visites et invités ont des pastilles pour les personnes présentes (maman, papa, grands-parents, intervenantes, éducatrices…). Touchez-en plusieurs; « ＋ Quelqu’un d’autre » ajoute une pastille qui reste pour la prochaine fois. Modifiez une ancienne visite pour la compléter.',
+      'Réglages → Général → Personnes aux visites : remplacez « Intervenante 1 » et les autres par les vrais noms (les entrées passées suivent), ajoutez ou retirez des personnes.',
+      'Un départ et son retour forment une seule visite : une ligne avec l’heure du retour, la durée et l’état à chaque bout, et un trait qui les relie dans la chronologie. Pendant une visite, l’Entrée rapide propose le retour (avec les mêmes personnes) au lieu du départ.',
+      'Habitudes → Visites : un tableau « Qui était là » compare les jours avec chaque personne aux autres jours de visite : éveil la nuit suivante, score du lendemain, réactions difficiles, contrariée au retour.'] },
   { v:'3.3.3', date:'2026-12-01',
     en:['Settings → Display: a “Story page turns” slider, from Gentle to Quick. Gentler turns are slower and need a longer swipe; Normal is how it was.'],
     fr:['Réglages → Affichage : un curseur « Pages de l’histoire », de Douce à Rapide. Plus doux, la page tourne plus lentement et demande un glissement plus long; Normale correspond au réglage précédent.'] },
@@ -4426,9 +4441,10 @@ const FIELD_RULES = [
   ['by',      k => k === 'loggedby' || k === 'enteredby' || k === 'by' || k === 'notépar' || k === 'notepar'],
   ['qtype',   k => k === 'questiontype' || k === 'typeofquestion'],
   ['asleep',  k => k === 'asleepat' || k === 'asleep' || k === 'fellasleep' || k === 'fellasleepat' || k.startsWith('endormi')],
+  ['present', k => k === 'present' || k === 'attendance' || k === 'whowasthere' || k === 'presents' || k === 'présents' || k === 'people'],   // 3.4.0: who was at a visit
   ['kid',     k => k === 'child' || k === 'kid' || k === 'baby' || k === 'enfant' || k === 'childname' || k === 'children'],
 ];
-const FIELD_CANON = { date:'Date', start:'Start Time', end:'End Time', dur:'Duration (min)', cat:'Category', milk:'Milk (oz)', notes:'Notes', priv:'Private Notes', water:'Water (ml)', tags:'Tags', outcome:'Outcome / Rating', logged:'Logged At', noted:'Noted At', value:'Value', asleep:'Asleep At', kid:'Child', edited:'Edited At', mood:'Mood', qtype:'Question Type', by:'Logged By' };
+const FIELD_CANON = { date:'Date', start:'Start Time', end:'End Time', dur:'Duration (min)', cat:'Category', milk:'Milk (oz)', notes:'Notes', priv:'Private Notes', water:'Water (ml)', tags:'Tags', outcome:'Outcome / Rating', logged:'Logged At', noted:'Noted At', value:'Value', asleep:'Asleep At', kid:'Child', edited:'Edited At', mood:'Mood', qtype:'Question Type', by:'Logged By', present:'Present' };
 function mapHeaders(headers){
   const map = {}, extras = [];
   headers.forEach(h => {
@@ -4497,7 +4513,7 @@ function parseRecords(records, headers){
       notes: raw.notes, priv: String(raw.priv || '').trim(), extra, cross: t != null && t > (d+1)*DAY, allDay,
       open: t == null && !allDay && !raw.end && DURATIONAL.has(info.kind) && !(isFinite(durN) && durN > 0), local: !!rec._local, localId: rec._localId };
     // v4b: measurements in the Value column (standardised to kg / cm / °C / oz)
-    ev.kidNames = splitKids(raw.kid); ev.raw = raw; ev.sheetRow = rec._row; ev.editedAt = parseDateTime(raw.edited);
+    ev.kidNames = splitKids(raw.kid); ev.present = String(raw.present || '').split(/\s*[,;]\s*/).map(x => x.trim()).filter(Boolean); ev.raw = raw; ev.sheetRow = rec._row; ev.editedAt = parseDateTime(raw.edited);
     ev.match = Object.fromEntries(['date', 'cat', 'start'].filter(f => map[f]).map(f => [map[f], String(rec[map[f]] ?? '')]));
     ev.mk = measureKind(ev);
     if (ev.mk && raw.value) { ev.mv = parseMeasure(raw.value, ev.mk); if (ev.mv == null) warnings.push({ row, msg:`Couldn't read the ${ev.mk} value "${raw.value}" — try e.g. ${{ weight:'3.4 kg or 7 lb 8 oz', length:'52 cm or 20.5 in', head:'35 cm', temp:'37.6 °C or 99.7 °F', volume:'90 ml or 3 oz' }[ev.mk]}` }); }
@@ -5552,11 +5568,12 @@ function dayRowHTML(m, { vert=false, today=false } = {}){
     const dot = (x, end) => `<div class="mk mklink${end ? ' reply' : ''}${dim}" data-ev="${e.id}" title="${tip}" style="${vert ? `top:${x/14.4}%;left:${end ? 3 : 1}px` : `left:${x/14.4}%;top:${end ? 3 : 1}px`};${end ? `border:2px solid ${col};background:var(--panel)` : `background:${col}`}">${end ? '' : cat(e.cat).icon}</div>`;
     return `<div class="lnkline${dim}" style="${line};background:${col}"></div>${cl ? '' : dot(x0)}${cr ? '' : dot(x1, true)}`;
   }).join('');
+  const vsl = visitSpans(m.D).map(k => `<div class="lnkline vline" style="${vert ? `top:${k.x0/14.4}%;height:${(k.x1-k.x0)/14.4}%;left:6px;width:2px` : `left:${k.x0/14.4}%;width:${(k.x1-k.x0)/14.4}%;top:6px;height:2px`};background:${catColor('Visit')}"></div>`).join('');   // 3.4.0: drop-off → pick-up
   const nowL = m.D === todayIdx() ? `<div class="now-line" style="${vert ? `top:${nowMin()/14.4}%;left:0;right:0;width:auto;height:2px;bottom:auto` : `left:${nowMin()/14.4}%`}" title="Now ${fmtTime(nowMin())}"></div>` : '';
   const lab = `<div class="tl-lab"><div class="d">${fmtDay(m.D)}</div><div class="pills">${dayPills(m)}${tlCompact() ? ribbonStackHTML(m) : ribbonHTML(m)}</div></div>`;
-  if (vert) return `<div class="col" data-day="${m.D}">${lab}<div class="tl-track" style="height:var(--vt)">${shade}${overlayHTML(m, true)}${blocks}${mks}${lnk}${nowL}</div></div>`;
+  if (vert) return `<div class="col" data-day="${m.D}">${lab}<div class="tl-track" style="height:var(--vt)">${shade}${overlayHTML(m, true)}${blocks}${vsl}${mks}${lnk}${nowL}</div></div>`;
   const h = MK + lanes*LH + 2;
-  return `<div class="tl-row" data-day="${m.D}">${today ? '<div class="tl-lab"></div>' : lab}<div class="tl-track" style="height:${Math.max(h, 40)}px">${shade}${overlayHTML(m, false)}${blocks}${mks}${lnk}${nowL}</div></div>`;
+  return `<div class="tl-row" data-day="${m.D}">${today ? '<div class="tl-lab"></div>' : lab}<div class="tl-track" style="height:${Math.max(h, 40)}px">${shade}${overlayHTML(m, false)}${blocks}${vsl}${mks}${lnk}${nowL}</div></div>`;
 }
 function renderTimeline(){
   const days = visibleDays(); const vert = S.orientation === 'v';
@@ -6433,7 +6450,7 @@ function renderPatterns(){
   const st = cycleStats(days);
   const recs = CYCLE_METRICS.filter(M => M.better).map(M => [M, recovery(M, st)]).filter(([, r]) => r);
   $('#cycleBox').innerHTML = cycleTableHTML(st) + `<div class="hint">${L('Each cell = average (n = days). <span class="cyc-k worse">red</span> / <span class="cyc-k better">green</span> = differs from baseline by more than a small tolerance, shown only when both have 2+ days. “Day before” and “+2/+3” can overlap when visits are close together. Baseline = days 3+ after a visit (or with no recent visit).', 'Chaque case = moyenne (n = jours). <span class="cyc-k worse">rouge</span> / <span class="cyc-k better">vert</span> = écart avec la référence au-delà d’une petite tolérance, seulement quand chaque case a 2 jours ou plus. « Veille » et « +2/+3 » peuvent se chevaucher quand les visites sont rapprochées. Référence = 3 jours ou plus après une visite.')}${recs.length ? '<br>' + recs.map(([M, r]) => `<b>${mL(M)}</b>: ${r}`).join(' · ') : ''}</div>`;
-  $('#visitBox').innerHTML = visitTableHTML(visitRows(days)) + `<div class="hint">${L('“Score back to baseline” = days until the routine score returned to within 5 points of the baseline average', '« Retour à la normale » = nombre de jours avant que le score revienne à 5 points de la moyenne de référence')} (${Math.round(mean([...DAYS.values()].filter(d => !d.isToday && (d.since == null || d.since >= 3)).map(d => d.score?.score)) || 0)}), ${L('counting only days before the next visit.', 'en comptant seulement les jours avant la visite suivante.')}</div>`;
+  $('#visitBox').innerHTML = visitTableHTML(visitRows(days)) + `<div class="hint">${L('“Score back to baseline” = days until the routine score returned to within 5 points of the baseline average', '« Retour à la normale » = nombre de jours avant que le score revienne à 5 points de la moyenne de référence')} (${Math.round(mean([...DAYS.values()].filter(d => !d.isToday && (d.since == null || d.since >= 3)).map(d => d.score?.score)) || 0)}), ${L('counting only days before the next visit.', 'en comptant seulement les jours avant la visite suivante.')}</div>` + whoTableHTML(days);
 }
 
 /* ── Cocooning: outings and guests during a quiet settling-in period ── */
@@ -9540,7 +9557,9 @@ function qlPresets(){
   P.push({ e:'🍼', label:L('Milk', 'Lait'), cat:'Milk' });   // v1.23.6: one button; the amounts are chips in the form
   if (mod('hydration')) P.push({ e:'🚰', label:'Water', cat:'Milk', water:true });
   if (mod('food')) P.push({ e:'🍽', label:L('Meal', 'Repas'), cat: mealByTime(now), meal:true });   // v1.24.2: one button; breakfast / lunch / snack / dinner are picked in the form
-  if (mod('visits')) P.push({ e:'👋', label:'Drop-off', cat:'Handover', tags:'drop-off', notes:'Drop-off' }, { e:'🤗', label:'Pick-up', cat:'Handover', tags:'pick-up', notes:'Pick-up' },);
+  if (mod('visits')) { const od = openDrop();   // 3.4.0: like bedtime: while a visit is on, Quick Log offers its pick-up (with the same people)
+    if (od) P.push({ e:'🤗', label:'Pick-up', sub:`${L('visit', 'visite')} · ${fmtDur(nowAbs() - od.s)}`, live:true, cat:'Handover', tags:'pick-up', notes:'Pick-up', present: pplOf(od).join(', ') });
+    else P.push({ e:'👋', label:'Drop-off', cat:'Handover', tags:'drop-off', notes:'Drop-off' }, { e:'🤗', label:'Pick-up', cat:'Handover', tags:'pick-up', notes:'Pick-up' }); }
   P.push({ e:'🙂', label:'Reaction / mood', cat:'Behaviour' });
   if (mod('diapers')) P.push({ e:'💧', label:'Diaper - Wet', cat:'Diaper - Wet' }, { e:'💩', label:'Diaper - Poop', cat:'Diaper - Poop' }, { e:'💧💩', label:L('Wet + poop', 'Pipi + caca'), cat:'Diaper - Wet + Poop', sub:L('one change, counts as both', 'un change, compte pour les deux') }, { e:'💊', label:'Meds', cat:'Meds' });
   if (mod('milestones')) P.push({ e:'⭐', label:'Add Milestone', cat:'Milestone', allDay:true });
@@ -9621,6 +9640,7 @@ function renderQuickLog(){
       ${['pump','growth','temp','meds'].includes(catKindNow) ? `<label class="field">${catKindNow === 'meds' ? L('Dose', 'Dose') : catKindNow === 'pump' ? 'Amount pumped' : catKindNow === 'temp' ? 'Temperature' : 'Measurement'}<input type="text" name="Value" value="${v('Value')}" placeholder="${catKindNow === 'meds' ? L('e.g. 2 ml', 'p. ex. 2 ml') : catKindNow === 'pump' ? (metric() ? 'e.g. 90 ml' : 'e.g. 3 oz') : catKindNow === 'temp' ? (metric() ? 'e.g. 37.6 °C' : 'e.g. 99.7 °F') : /head/i.test(f.row['Category']) ? (metric() ? 'e.g. 35.2 cm' : 'e.g. 13.9 in') : /height|length/i.test(f.row['Category']) ? (metric() ? 'e.g. 54 cm' : 'e.g. 21.3 in') : (metric() ? 'e.g. 4.2 kg' : 'e.g. 9 lb 4 oz')}"></label>` : ''}
       ${showWater ? `<label class="field">Water (ml)<input type="number" step="5" min="0" name="Water (ml)" value="${v('Water (ml)')}"></label>` : ''}
       ${catKindNow === 'water' ? `<div class="full tchips" data-for="Water (ml)">${waterChips().map(a => `<button type="button" class="chip" data-set-v="${a}">${a} ml</button>`).join('')}</div>` : ''}
+      ${PPL_KINDS.has(catKindNow) ? pplChipsHTML(f.row, catKindNow) : ''}
       <label class="field">Tags <span class="faint">(comma-separated)</span><input type="text" name="Tags" value="${v('Tags')}" placeholder="${catKindNow === 'meal' ? 'eggs, toast, new-food' : catKindNow === 'milestone' ? 'motor, speech, feeding' : 'tags'}"></label>
       ${catKindNow === 'meds' ? medPickHTML(f.row) : ''}
       ${isWetCat(f.row['Category']) && /diaper|couche/i.test(f.row['Category']) ? peeChipsHTML(f.row['Tags']) : ''}${isPoopCat(f.row['Category']) ? stoolChipsHTML(f.row['Tags']) : ''}
@@ -9681,6 +9701,7 @@ async function pickPreset(i){
   if (p.allDay) row['Start Time'] = '';
   if (p.tags) row['Tags'] = p.tags;
   if (p.notes) row['Notes'] = p.notes;
+  if (p.present) row['Present'] = p.present;
   row['Value'] = '';
   QL = { op:'append', row, both: !!p.both, autoStart: row['Start Time'], nowStart: row['Start Time'] }; renderQuickLog();
   setTimeout(() => $('#qlForm button[type=submit]')?.focus(), 50);
@@ -9741,7 +9762,7 @@ function openEdit(ev){
   if ($('.modal.on')) closeModals();
   const r = ev.raw || {}, en = ev.t != null ? fmtTime(ev.t % DAY) : (r.end || '');
   QL = { op:'update', ev, row: { 'Date': isoOf(ev.d), 'Start Time': ev.allDay ? '' : fmtTime(ev.st), 'End Time': ev.t != null ? en : '', 'Duration (min)': '', 'Category': ev.cat,
-    'Milk (oz)': ev.milk ?? '', 'Notes': ev.notes || '', 'Water (ml)': ev.water ?? '', 'Tags': ev.tags.join(', '), 'Outcome / Rating': ev.outcome || '', 'Value': r.value || '', ...(r.kid ? { 'Child': r.kid } : {}) } };
+    'Milk (oz)': ev.milk ?? '', 'Notes': ev.notes || '', 'Water (ml)': ev.water ?? '', 'Tags': ev.tags.join(', '), 'Outcome / Rating': ev.outcome || '', 'Value': r.value || '', 'Present': r.present || '', ...(r.kid ? { 'Child': r.kid } : {}) } };
   hideTip(); renderQuickLog(); $('#qlog').classList.add('on'); $('#scrim').classList.add('on');
 }
 async function deleteEdited(){
@@ -9750,6 +9771,129 @@ async function deleteEdited(){
   closeQuickLog(); saveQuickOp('delete', {}, { rowNum: ev.sheetRow, match: ev.match, localId: ev.local ? ev.localId : null });
 }
 const evById = id => DATA.events.find(e => e.id === +id);
+/* ───────────── 👥 Who was there (3.4.0) ─────────────
+   Visits (drop-off / pick-up, off-site visits) and guests at home get pills for the people present: a list you name
+   once (Settings → General → People at visits), plus anyone added on the spot. Saved in a "Present" column, so old
+   entries can be filled in later by editing them. Renaming someone in Settings renames them in past entries too.
+   A drop-off and its pick-up are one visit: shown together, and Quick Log offers the pick-up while a visit is on.
+   Patterns → Visits compares visits with and without each person (that night, the next day, reactions). */
+const PPL_KINDS = new Set(['handover', 'visit', 'guest', 'homevisit']);
+const PPL_DEFAULT = () => FRL() ? ['Maman', 'Papa', 'Grand-maman', 'Grand-papa', 'Intervenante 1', 'Intervenante 2', 'Éducatrice 1', 'Éducatrice 2']
+  : ['Mom', 'Dad', 'Grandma', 'Grandpa', 'Social worker 1', 'Social worker 2', 'Educator 1', 'Educator 2'];
+function pplList(){ if (!Array.isArray(S.people) || !S.people.length) S.people = PPL_DEFAULT(); return S.people; }
+/** Renamed people: old name → new name (so past entries follow a rename) */
+const pplAlias = n => { let k = 0; while (S.peopleAlias?.[n] && k++ < 8) n = S.peopleAlias[n]; return n; };
+const pplOf = e => [...new Set((e.present || []).map(pplAlias))];
+const pplSplit = s => [...new Set(String(s || '').split(/\s*[,;]\s*/).map(x => pplAlias(x.trim())).filter(Boolean))];
+/** The list, the people seen most often with this kind of entry first. */
+function pplOrdered(kind){
+  const n = {}; DATA.events.forEach(e => { if (PPL_KINDS.has(e.k)) pplOf(e).forEach(p => n[p] = (n[p] || 0) + (e.k === kind ? 3 : 1)); });
+  const list = pplList(), extra = Object.keys(n).filter(p => !list.includes(p));
+  return [...list, ...extra].map((p, i) => [p, n[p] || 0, i]).sort((a, b) => (b[1] > 0) - (a[1] > 0) || (b[1] ? b[1] - a[1] : 0) || a[2] - b[2]).map(x => x[0]);
+}
+function pplChipsHTML(row, kind){
+  const cur = pplSplit(row['Present']), list = pplOrdered(kind), all = [...list, ...cur.filter(p => !list.includes(p))];
+  return `<div class="full pplbox"><input type="hidden" name="Present" value="${esc(cur.join(', '))}"><span class="faint">👥 ${L('Who was there', 'Qui était là')}</span>
+    <div class="chips pplchips">${all.map(p => `<button type="button" class="chip ${cur.includes(p) ? '' : 'off'}" data-ppl="${esc(p)}">${esc(p)}</button>`).join('')}<button type="button" class="chip off pladd" data-ppladd>＋ ${L('Someone else', 'Quelqu’un d’autre')}</button></div></div>`;
+}
+function pplSync(){ const box = $('#qlForm .pplbox'); if (!box) return; const on = [...box.querySelectorAll('[data-ppl]:not(.off)')].map(b => b.dataset.ppl); box.querySelector('[name=Present]').value = on.join(', '); if (QL) QL.dirty = true; }
+function pplAdd(name){
+  name = String(name || '').trim().replace(/[,;]/g, ' ').replace(/\s+/g, ' ').slice(0, 40); if (!name) return;
+  const list = pplList(); if (!list.some(p => p.toLowerCase() === name.toLowerCase())) { list.push(name); saveSettings(); }
+  const box = $('#qlForm .pplbox .pplchips'); if (!box) return;
+  let b = [...box.querySelectorAll('[data-ppl]')].find(x => x.dataset.ppl.toLowerCase() === name.toLowerCase());
+  if (!b) { box.querySelector('.pladd, .pladdrow')?.insertAdjacentHTML('beforebegin', `<button type="button" class="chip" data-ppl="${esc(name)}">${esc(name)}</button>`); }
+  else b.classList.remove('off');
+  box.querySelector('.pladdrow')?.replaceWith(Object.assign(document.createElement('span'), { innerHTML: `<button type="button" class="chip off pladd" data-ppladd>＋ ${L('Someone else', 'Quelqu’un d’autre')}</button>` }).firstChild);
+  pplSync();
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('#qlForm [data-ppl], #qlForm [data-ppladd], #qlForm [data-ppladdok]'); if (!t) return;
+  e.preventDefault(); e.stopPropagation();
+  if (t.dataset.ppl != null) { t.classList.toggle('off'); haptic?.(4); return pplSync(); }
+  if (t.dataset.ppladd != null) { t.outerHTML = `<span class="pladdrow"><input type="text" class="pladdin" maxlength="40" placeholder="${esc(L('Name, e.g. Alex (friend)', 'Nom, p. ex. Alex (ami)'))}" enterkeyhint="done"><button type="button" class="chip" data-ppladdok>✓</button></span>`;
+    setTimeout(() => $('#qlForm .pladdin')?.focus(), 30); return; }
+  pplAdd($('#qlForm .pladdin')?.value);
+}, true);
+document.addEventListener('keydown', e => { if (e.target.matches?.('#qlForm .pladdin') && e.key === 'Enter') { e.preventDefault(); pplAdd(e.target.value); } }, true);
+
+/* ── Settings → General: name the people once; renaming carries past entries along ── */
+function pplSetHTML(){
+  if (!mod('visits') || viewOnly()) return '';
+  return `<h4>👥 ${L('People at visits', 'Personnes aux visites')}</h4>
+    <p class="hint">${L('These are the pills for drop-offs, pick-ups, visits and guests. Rename “Social worker 1” and the like to real names; renaming here renames past entries too. People added on the spot from a visit show up here.', 'Ce sont les pastilles des départs, retours, visites et invités. Remplacez « Intervenante 1 » et les autres par les vrais noms; un nom changé ici est changé dans les entrées passées aussi. Les personnes ajoutées depuis une visite apparaissent ici.')}</p>
+    <div class="ppllist">${pplList().map((p, i) => `<div class="row" style="gap:6px;margin:4px 0"><input type="text" data-pplset="${i}" value="${esc(p)}" maxlength="40" style="flex:1"><button type="button" class="btn sm ghost" data-ppldel="${i}" aria-label="${esc(L('Remove', 'Retirer'))}">✕</button></div>`).join('')}</div>
+    <button type="button" class="btn sm" data-pplnew>＋ ${L('Add someone', 'Ajouter quelqu’un')}</button>`;
+}
+document.addEventListener('change', e => {
+  const i = e.target.dataset?.pplset; if (i == null) return;
+  const list = pplList(), old = list[+i], nu = e.target.value.trim().replace(/[,;]/g, ' ').slice(0, 40);
+  if (!nu || nu === old) { e.target.value = old; return; }
+  list[+i] = nu; if (old) { S.peopleAlias = { ...(S.peopleAlias || {}), [old]: nu }; delete S.peopleAlias[nu]; }
+  saveSettings(); flashSaved?.(); renderAll();
+});
+document.addEventListener('click', e => {
+  const d = e.target.closest('[data-ppldel]'), n = e.target.closest('[data-pplnew]'); if (!d && !n) return;
+  const list = pplList();
+  if (d) list.splice(+d.dataset.ppldel, 1); else list.push(L('New person', 'Nouvelle personne'));
+  saveSettings(); renderSettings();
+  if (n) setTimeout(() => { const x = $$('#setPane [data-pplset]').at(-1); x?.focus(); x?.select(); }, 40);
+});
+
+/* ── a drop-off and its pick-up are one visit ── */
+const hoSide = e => e.k !== 'handover' ? null : e.tags.includes('pick-up') || /\bpick|retour/i.test(e.notes || '') ? 'pick' : e.tags.includes('drop-off') || /\bdrop|départ|depart/i.test(e.notes || '') ? 'drop' : null;
+let VP_MEMO = null;
+/** id → { drop, pick }: each drop-off with the next pick-up within 12 h (before another drop-off). */
+function VPAIR(){
+  if (VP_MEMO && VP_MEMO.ev === DATA.events && VP_MEMO.n === DATA.events.length) return VP_MEMO.m;
+  const m = new Map(); let open = null;
+  DATA.events.filter(e => hoSide(e)).sort((a, b) => a.s - b.s).forEach(e => {
+    if (hoSide(e) === 'drop') { open = e; return; }
+    if (open && e.s - open.s <= 12 * 60 && e.s >= open.s) { const p = { drop: open, pick: e }; m.set(open.id, p); m.set(e.id, p); open = null; }
+  });
+  VP_MEMO = { ev: DATA.events, n: DATA.events.length, m }; return m;
+}
+/** A drop-off in the last 12 h with no pick-up yet. */
+function openDrop(){ const now = nowAbs(); return DATA.events.filter(e => hoSide(e) === 'drop' && e.s <= now && now - e.s <= 12 * 60 && !VPAIR().has(e.id)).sort((a, b) => b.s - a.s)[0] || null; }
+{ const base = evLi; evLi = function(e, D, cont, hitId){
+    const pr = PPL_KINDS.has(e.k) ? VPAIR().get(e.id) : null;
+    if (pr && pr.pick === e && pr.drop.d === e.d) return '';                 // shown on its drop-off's row
+    let h = base(e, D, cont, hitId); const bits = [];
+    if (pr && pr.drop === e) { const p = pr.pick, st = [e.outcome, p.outcome].map(o => o ? ocL(o) : '—');
+      bits.push(`🤗 <button type="button" class="linkbtn" data-ev="${p.id}">${L('Pick-up', 'Retour')} ${fmtTime(p.st)}</button> · ${L('visit', 'visite')} ${fmtDur(p.s - e.s)}${e.outcome || p.outcome ? ` · ${esc(st.join(' → '))}` : ''}`); }
+    const pp = pplOf(e); if (pp.length) bits.push(`👥 ${esc(pp.join(', '))}`);
+    return bits.length ? h.replace(/<\/li>\s*$/, `<div class="vppl">${bits.join('<br>')}</div></li>`) : h;
+  }; }
+/** Day view / timeline: a line joining a drop-off to its pick-up. */
+function visitSpans(D){ const a = D * DAY, b = a + DAY, out = [];
+  for (const [id, p] of VPAIR()) if (p.drop.id === id && p.drop.s < b && p.pick.s > a) out.push({ e: p.drop, x0: Math.max(p.drop.s, a) - a, x1: Math.min(p.pick.s, b) - a });
+  return out; }
+
+/* ── Patterns → Visits: with and without each person ── */
+function whoStats(days){
+  const set = new Set(days.filter(d => !d.isToday).map(d => d.D)), per = new Map(), seen = [];
+  [...DAYS.values()].filter(m => set.has(m.D)).forEach(m => {
+    const ppl = [...new Set(m.evs.filter(e => PPL_KINDS.has(e.k)).flatMap(pplOf))]; if (!ppl.length) return;
+    const n = nightAfter(m.D), next = DAYS.get(m.D + 1), pick = m.evs.filter(e => hoSide(e) === 'pick' && e.outcome).map(e => e.outcome);
+    const row = { D: m.D, ppl, night: n?.nightKnown ? n.overnightAwake : null, next: next?.score?.score ?? null, react: (m.reactNeg || 0) + (next?.reactNeg || 0), upset: pick.length ? pick.some(o => o !== 'Calm') : null };
+    seen.push(row); ppl.forEach(p => per.set(p, [...(per.get(p) || []), row]));
+  });
+  const avg = (rs, k) => { const v = rs.map(r => r[k]).filter(x => x != null); return v.length ? v.reduce((s, x) => s + (x === true ? 1 : x === false ? 0 : x), 0) / v.length : null; };
+  return { days: seen.length, rows: [...per].map(([p, rs]) => { const other = seen.filter(r => !r.ppl.includes(p));
+    return { p, n: rs.length, other: other.length, night: [avg(rs, 'night'), avg(other, 'night')], next: [avg(rs, 'next'), avg(other, 'next')], react: [avg(rs, 'react'), avg(other, 'react')], upset: [avg(rs, 'upset'), avg(other, 'upset')] }; })
+    .sort((a, b) => b.n - a.n) };
+}
+function whoTableHTML(days){
+  const w = whoStats(days); if (!w.rows.length) return '';
+  const f = (pair, fmt, worse) => { const [a, b] = pair; if (a == null) return '<span class="faint">—</span>'; const d = b == null ? 0 : a - b, bad = worse(d);
+    return `<b class="${bad > 0 ? 'wrs' : bad < 0 ? 'btr' : ''}">${fmt(a)}</b>${b != null ? ` <span class="faint">${L('vs', 'c.')} ${fmt(b)}</span>` : ''}`; };
+  const pct = x => Math.round(x * 100) + '%', num = x => (Math.round(x * 10) / 10).toString(), dur = x => fmtDur(Math.round(x)), sc = x => Math.round(x).toString();
+  const sig = (d, t) => Math.abs(d) < t ? 0 : Math.sign(d);
+  return `<h3 style="margin:18px 0 6px">👥 ${L('Who was there', 'Qui était là')}</h3>
+    <div class="tbl-wrap"><table class="dt whot"><thead><tr><th>${L('Person', 'Personne')}</th><th>${L('Days', 'Jours')}</th><th>${L('That night awake', 'Éveil la nuit suivante')}</th><th>${L('Next-day score', 'Score du lendemain')}</th><th>${L('Difficult reactions', 'Réactions difficiles')}</th><th>${L('Upset at pick-up', 'Contrariée au retour')}</th></tr></thead><tbody>
+    ${w.rows.map(r => `<tr><td><b>${esc(r.p)}</b></td><td>${r.n}${r.other ? ` <span class="faint">/ ${r.n + r.other}</span>` : ''}</td><td>${f(r.night, dur, d => sig(d, 10))}</td><td>${f(r.next, sc, d => -sig(d, 4))}</td><td>${f(r.react, num, d => sig(d, .5))}</td><td>${f(r.upset, pct, d => sig(d, .15))}</td></tr>`).join('')}</tbody></table></div>
+    <div class="hint">${L(`Each row: the days that person was at a visit or visiting, against the other ${w.days > 1 ? 'days with someone there' : 'days'} (“vs”). Reactions count the day and the next. Small numbers of days are only a hint, not a finding.`, `Chaque ligne : les jours où cette personne était à une visite ou en visite, comparés aux autres jours avec quelqu’un (« c. »). Les réactions comptent le jour et le lendemain. Avec peu de jours, c’est un indice, pas une conclusion.`)}</div>`;
+}
 
 /* ════════════════════════════════════════════════════════════════════════════
    v1.16 — features that read only what is already logged:
@@ -10810,7 +10954,7 @@ function achDetail(id){
    ════════════════════════════════════════════════════════════════════════════ */
 const LS_CFGSYNC = 'bld.cfgsync.v1';
 const CFG_CHILD_KEYS = KID_KEYS.filter(k => k !== 'meds');
-const CFG_GLOBAL_KEYS = ['kids', 'blankKid', 'title', 'dayBoundary', 'foodWords', 'presets', 'catColors', 'checkinAt', 'contactRules', 'vaxSchedule', 'todayTpl', 'apptFor', 'apptIgnoreCals', 'libSeen', 'share', 'trendAck', 'trendFrom', 'dupKeep', 'badges', 'privateNotes', 'music', 'musicTipOff', 'musicTipLater', 'money'];   // V9: money settings (places, rates, stipend amounts, leave weeks)   // share: viewer keys, so “Copy script” has them on every device
+const CFG_GLOBAL_KEYS = ['people', 'kids', 'blankKid', 'title', 'dayBoundary', 'foodWords', 'presets', 'catColors', 'checkinAt', 'contactRules', 'vaxSchedule', 'todayTpl', 'apptFor', 'apptIgnoreCals', 'libSeen', 'share', 'trendAck', 'trendFrom', 'dupKeep', 'badges', 'privateNotes', 'music', 'musicTipOff', 'musicTipLater', 'money'];   // V9: money settings (places, rates, stipend amounts, leave weeks)   // share: viewer keys, so “Copy script” has them on every device
 const MED_SHEET_COLS = ['Child', 'Name', 'Dose', 'Times', 'From', 'Until', 'Note'];
 let CFGS = lsGet(LS_CFGSYNC, null) || { hash: {}, at: null };
 let cfgApplying = false, cfgPushTimer = null, cfgReady = false;
@@ -11893,7 +12037,7 @@ function renderSettings(){
       <label class="field">Subtitle (optional)<input type="text" data-set="title" value="${esc(S.title)}" placeholder="e.g. Maya's Routine"><span class="faint">Shown next to CribSheets on a computer, in the browser tab and on reports</span></label>
       <label class="field">Theme<select data-set="theme">${['auto','light','dark'].map(v => `<option ${S.theme === v ? 'selected' : ''} value="${v}">${v[0].toUpperCase() + v.slice(1)}</option>`).join('')}</select></label>
     </div>
-    <div style="margin-top:8px">${chk('swipeNav', L('Phones: swipe left / right to move between sections (Today → Timeline → … → Data) and between Settings pages', 'Téléphones : glisser à gauche / à droite pour passer d’une section à l’autre (Aujourd’hui → Chronologie → … → Données) et d’une page de Réglages à l’autre'))}</div>${storyTurnSetHTML()}
+    <div style="margin-top:8px">${chk('swipeNav', L('Phones: swipe left / right to move between sections (Today → Timeline → … → Data) and between Settings pages', 'Téléphones : glisser à gauche / à droite pour passer d’une section à l’autre (Aujourd’hui → Chronologie → … → Données) et d’une page de Réglages à l’autre'))}</div>${storyTurnSetHTML()}${pplSetHTML()}
     ${viewOnly() ? '' : sleepMusicSettingsHTML()}
     <h4>🌐 ${L('Notes in the app’s language', 'Notes dans la langue de l’app')}</h4>
     <div>${chk('translateNotes', L('Translate notes written in the other language (English ⇄ French)', 'Traduire les notes écrites dans l’autre langue (anglais ⇄ français)'))}</div>
@@ -12569,6 +12713,7 @@ function renderDayView(){
   const mk = marks.slice().sort((a, b) => a.x - b.x).map(k => { const py = k.x / 60 * DV_H; slot = py - lastY < 26 ? slot + 1 : 0; if (!slot) lastY = py;
     return `<button type="button" class="dvm" data-dvev="${k.e.id}" style="top:${(py - 13).toFixed(1)}px;--s:${Math.min(slot, 2)}" title="${esc(catL(k.e.cat) + ' ' + fmtTime(k.x))}">${cat(k.e.cat).icon}</button>`; }).join('');
   const lk = links.map(k => `<i class="dvlink" style="top:${y(k.x0)}px;height:${Math.max(2, (k.x1 - k.x0) / 60 * DV_H).toFixed(1)}px"></i><button type="button" class="dvm" data-dvev="${k.e.id}" style="top:${(k.x0 / 60 * DV_H - 13).toFixed(1)}px;--s:0">💬</button>`).join('');
+  const vs = visitSpans(D).map(k => `<i class="dvlink dvvisit" style="top:${y(k.x0)}px;height:${Math.max(2, (k.x1 - k.x0) / 60 * DV_H).toFixed(1)}px" title="${esc(L('Visit', 'Visite') + ' ' + fmtTime(k.x0) + '–' + fmtTime(k.x1))}"></i>`).join('');   // 3.4.0: drop-off → pick-up
   const now = D === T0 ? `<div class="dvnow" style="top:${y(nowMin())}px"><span>${fmtTime(nowMin())}</span></div>` : '';
   const sc = m?.score?.score ?? (D === T0 && m && mod('schedule') ? scoreDay(m)?.score : null);
   const chip = (v, l) => v ? `<span class="dvc"><b>${v}</b><small>${l}</small></span>` : '';
@@ -12587,7 +12732,7 @@ function renderDayView(){
     card.querySelector('[data-dvgo="-1"]').disabled = D <= first; card.querySelector('[data-dvgo="1"]').disabled = D >= T0;
     let ch = card.querySelector('.dvchips'); if (!ch) { card.querySelector('.dvnav').insertAdjacentHTML('afterend', '<div class="dvchips"></div>'); ch = card.querySelector('.dvchips'); }
     ch.innerHTML = chips; ch.hidden = !chips;
-    const ag = card.querySelector('.dvag'); ag.innerHTML = `${hours}${blocks}${lk}${mk}${now}${segs.length || marks.length ? '' : `<p class="dvempty">${L('Nothing logged this day', 'Rien de noté ce jour-là')}</p>`}`;
+    const ag = card.querySelector('.dvag'); ag.innerHTML = `${hours}${blocks}${vs}${lk}${mk}${now}${segs.length || marks.length ? '' : `<p class="dvempty">${L('Nothing logged this day', 'Rien de noté ce jour-là')}</p>`}`;
     return dvFirstScroll(D, segs);
   }
   box.innerHTML = `${mode}
@@ -12597,7 +12742,7 @@ function renderDayView(){
         <button type="button" class="dvdate" data-dvday="${D}">${esc(fmtDay(D, { weekday: 'short', month: 'long', day: 'numeric' }))}</button>
         <button type="button" class="btn" data-dvgo="1" ${D >= T0 ? 'disabled' : ''} aria-label="${esc(L('Next day', 'Jour suivant'))}">›</button></div>
       ${chips ? `<div class="dvchips">${chips}</div>` : ''}
-      <div class="dvag" style="height:${y(24 * 60)}px">${hours}${blocks}${lk}${mk}${now}${segs.length || marks.length ? '' : `<p class="dvempty">${L('Nothing logged this day', 'Rien de noté ce jour-là')}</p>`}</div>
+      <div class="dvag" style="height:${y(24 * 60)}px">${hours}${blocks}${vs}${lk}${mk}${now}${segs.length || marks.length ? '' : `<p class="dvempty">${L('Nothing logged this day', 'Rien de noté ce jour-là')}</p>`}</div>
     </div>`;
   dvFirstScroll(D, segs);
 }

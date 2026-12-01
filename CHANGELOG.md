@@ -8,6 +8,13 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.4.0 — 2026-12-01 · CribSheets · Apps Script v1.15 (no script change: the new column is added on first save)
+
+- **Who was there** (`features/visit-people.js`): Handover, Visit, Guest and Home Visit entries get people pills in the full form, saved as names in a new **Present** column (parsed as `e.present`; header aliases Attendance / Who was there / Présents). The list is `S.people` (synced through Config); defaults Mom, Dad, Grandma, Grandpa, Social worker 1–2, Educator 1–2 (French equivalents); most-used people first. "＋ Someone else" adds a pill on the spot. Settings → General → **People at visits** renames (kept as `S.peopleAlias` so past entries follow), adds and removes.
+- **Drop-off + pick-up = one visit**: each drop-off pairs with the next pick-up within 12 h (`VPAIR`). Today's list and the day drawer show one row (pick-up time as a link to edit it, visit length, state at drop-off → pick-up, people); the timeline and the phone day view draw a line between them. While a drop-off is open, Quick Log shows a live **Pick-up** button (prefilled with the same people) instead of Drop-off / Pick-up. Data stays as two rows, so past visits merge without changing the Sheet.
+- **Patterns → Visits → Who was there**: for each person, their days (visit or guest) against the other days with someone there: that night awake, next-day score, difficult reactions (day + next), upset at pick-up; worse / better in red / green past a small threshold.
+- Note: the Present column is an ordinary column, so a viewer key (caseworker) sees it like the Notes.
+
 ## v3.3.3 — 2026-12-01 · CribSheets · Apps Script v1.15
 
 - Settings → Display → **Story page turns** slider (`S.storyTurn`, 1 Gentle … 5 Quick, default 3 = 3.3.2's feel). It sets how far the finger drags for a full turn (100 % → 42 % of the page), when a swipe takes (40 % → 10 %), the flick speed, and the turn's length (720 → 210 ms). Shown once there are day summaries.

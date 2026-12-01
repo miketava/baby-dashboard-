@@ -34,6 +34,7 @@ function renderDayView(){
   const mk = marks.slice().sort((a, b) => a.x - b.x).map(k => { const py = k.x / 60 * DV_H; slot = py - lastY < 26 ? slot + 1 : 0; if (!slot) lastY = py;
     return `<button type="button" class="dvm" data-dvev="${k.e.id}" style="top:${(py - 13).toFixed(1)}px;--s:${Math.min(slot, 2)}" title="${esc(catL(k.e.cat) + ' ' + fmtTime(k.x))}">${cat(k.e.cat).icon}</button>`; }).join('');
   const lk = links.map(k => `<i class="dvlink" style="top:${y(k.x0)}px;height:${Math.max(2, (k.x1 - k.x0) / 60 * DV_H).toFixed(1)}px"></i><button type="button" class="dvm" data-dvev="${k.e.id}" style="top:${(k.x0 / 60 * DV_H - 13).toFixed(1)}px;--s:0">💬</button>`).join('');
+  const vs = visitSpans(D).map(k => `<i class="dvlink dvvisit" style="top:${y(k.x0)}px;height:${Math.max(2, (k.x1 - k.x0) / 60 * DV_H).toFixed(1)}px" title="${esc(L('Visit', 'Visite') + ' ' + fmtTime(k.x0) + '–' + fmtTime(k.x1))}"></i>`).join('');   // 3.4.0: drop-off → pick-up
   const now = D === T0 ? `<div class="dvnow" style="top:${y(nowMin())}px"><span>${fmtTime(nowMin())}</span></div>` : '';
   const sc = m?.score?.score ?? (D === T0 && m && mod('schedule') ? scoreDay(m)?.score : null);
   const chip = (v, l) => v ? `<span class="dvc"><b>${v}</b><small>${l}</small></span>` : '';
@@ -52,7 +53,7 @@ function renderDayView(){
     card.querySelector('[data-dvgo="-1"]').disabled = D <= first; card.querySelector('[data-dvgo="1"]').disabled = D >= T0;
     let ch = card.querySelector('.dvchips'); if (!ch) { card.querySelector('.dvnav').insertAdjacentHTML('afterend', '<div class="dvchips"></div>'); ch = card.querySelector('.dvchips'); }
     ch.innerHTML = chips; ch.hidden = !chips;
-    const ag = card.querySelector('.dvag'); ag.innerHTML = `${hours}${blocks}${lk}${mk}${now}${segs.length || marks.length ? '' : `<p class="dvempty">${L('Nothing logged this day', 'Rien de noté ce jour-là')}</p>`}`;
+    const ag = card.querySelector('.dvag'); ag.innerHTML = `${hours}${blocks}${vs}${lk}${mk}${now}${segs.length || marks.length ? '' : `<p class="dvempty">${L('Nothing logged this day', 'Rien de noté ce jour-là')}</p>`}`;
     return dvFirstScroll(D, segs);
   }
   box.innerHTML = `${mode}
@@ -62,7 +63,7 @@ function renderDayView(){
         <button type="button" class="dvdate" data-dvday="${D}">${esc(fmtDay(D, { weekday: 'short', month: 'long', day: 'numeric' }))}</button>
         <button type="button" class="btn" data-dvgo="1" ${D >= T0 ? 'disabled' : ''} aria-label="${esc(L('Next day', 'Jour suivant'))}">›</button></div>
       ${chips ? `<div class="dvchips">${chips}</div>` : ''}
-      <div class="dvag" style="height:${y(24 * 60)}px">${hours}${blocks}${lk}${mk}${now}${segs.length || marks.length ? '' : `<p class="dvempty">${L('Nothing logged this day', 'Rien de noté ce jour-là')}</p>`}</div>
+      <div class="dvag" style="height:${y(24 * 60)}px">${hours}${blocks}${vs}${lk}${mk}${now}${segs.length || marks.length ? '' : `<p class="dvempty">${L('Nothing logged this day', 'Rien de noté ce jour-là')}</p>`}</div>
     </div>`;
   dvFirstScroll(D, segs);
 }

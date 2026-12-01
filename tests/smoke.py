@@ -1304,6 +1304,37 @@ async def money(b):
   check('…and the distance is remembered for next time', await pg.evaluate("knownKm('h', 'hp')") == 15.1)
   check('no page errors', not errs, errs[:3]); await ctx.close()
 
+async def visit_people(b):
+  print('3.4.0: who was there; a drop-off and its pick-up are one visit')
+  ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True, at='2026-11-30T11:00:00-05:00')
+  t = await pg.evaluate("(() => { const p = [...VPAIR().values()].filter(x => x.drop.d < todayIdx()); return [p.length > 0, p.every(x => x.pick.s > x.drop.s && x.pick.s - x.drop.s < 720)]; })()")
+  check('past drop-offs pair with their pick-ups', t == [True, True], t)
+  await pg.evaluate("openQuickLogWith({ 'Category': 'Handover', 'Tags': 'drop-off', 'Notes': 'Drop-off', 'Start Time': '10:00' })"); await pg.wait_for_timeout(300)
+  t = await pg.evaluate("[...$$('#qlForm .pplchips [data-ppl]')].map(b => b.dataset.ppl)")
+  check('drop-off form: pills for who was there (mom, dad, grandparents, workers, educators)', all(x in t for x in ['Mom', 'Dad', 'Grandma', 'Social worker 1', 'Educator 2']), t)
+  await pg.click('#qlForm [data-ppl="Mom"]'); await pg.click('#qlForm [data-ppl="Social worker 1"]')
+  await pg.click('#qlForm [data-ppladd]'); await pg.fill('#qlForm .pladdin', 'Alex (friend)'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(150)
+  t = await pg.evaluate("[$('#qlForm [name=Present]').value, S.people.includes('Alex (friend)'), !!$('#qlForm [data-ppl=\"Alex (friend)\"]:not(.off)')]")
+  check('tap several; “＋ Someone else” adds a pill for next time too', t == ['Mom, Social worker 1, Alex (friend)', True, True], t)
+  await pg.click('#qlForm button[type=submit]'); await pg.wait_for_timeout(500)
+  check('…saved in a Present column', await pg.evaluate("QUEUE.at(-1)?.row?.Present") == 'Mom, Social worker 1, Alex (friend)')
+  t = await pg.evaluate("(() => { const d = openDrop(); return d && [d.tags.includes('drop-off'), pplOf(d)]; })()")
+  check('a visit is on: Quick Log offers the pick-up, with the same people', t and t[0] and t[1] == ['Mom', 'Social worker 1', 'Alex (friend)'], t)
+  await pg.evaluate("openQuickLog()"); await pg.wait_for_timeout(250)
+  t = await pg.evaluate("[...$$('#qlog [data-p], #qlog button')].map(b => b.textContent).filter(x => /Pick-up|Drop-off/.test(x)).map(x => x.trim().slice(0, 30))")
+  check('…instead of Drop-off (like bedtime / wake)', any('Pick-up' in x for x in t) and not any('Drop-off' in x for x in t), t)
+  await pg.evaluate("closeQuickLog(); openQuickLogWith({ 'Category': 'Handover', 'Tags': 'pick-up', 'Notes': 'Pick-up', 'Start Time': '11:30', 'Present': pplOf(openDrop()).join(', '), 'Outcome / Rating': 'Unsettled' })"); await pg.wait_for_timeout(250)
+  await pg.click('#qlForm button[type=submit]'); await pg.wait_for_timeout(500)
+  await pg.evaluate("setView('today'); renderAll()"); await pg.wait_for_timeout(300)
+  t = await pg.evaluate("(() => { const li = [...$$('#todayEv li')].filter(l => /Handover/.test(l.textContent)); return [li.length, li[0]?.querySelector('.vppl')?.textContent || '']; })()")
+  check('today’s list: one row for the visit, with the pick-up, its length and who was there', t[0] == 1 and 'Pick-up 11:30' in t[1] and '1h 30' in t[1].replace('1h30', '1h 30') and 'Alex (friend)' in t[1], t)
+  t = await pg.evaluate("(() => { S.people[S.people.indexOf('Mom')] = 'Mom'; const i = S.people.indexOf('Social worker 1'); openSettings('general'); const x = $(`#setPane [data-pplset=\"${i}\"]`); x.value = 'Julie (SW)'; x.dispatchEvent(new Event('change', { bubbles: true })); closeModals(); return pplOf(openDrop() || DATA.events.filter(e => e.k === 'handover' && e.present.length).at(-1)); })()")
+  check('renaming “Social worker 1” in Settings renames past entries too', 'Julie (SW)' in t and 'Social worker 1' not in t, t)
+  await pg.evaluate("(() => { const p = [...new Set(VPAIR().values())].filter(x => x.drop.d < todayIdx()); p.forEach((x, i) => x.drop.present = i % 2 ? ['Dad', 'Julie (SW)'] : ['Julie (SW)']); setView('patterns'); })()"); await pg.wait_for_timeout(400)
+  t = await pg.evaluate("$('#visitBox .whot')?.innerText || ''")
+  check('Patterns → Visits: who was there, with vs without each person', 'Julie (SW)' in t and 'Dad' in t and 'vs' in t, t[:300])
+  check('no page errors', not errs, errs[:3]); await ctx.close()
+
 async def growth_check(b):
   print('3.3.0: growth values that look off')
   ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True, at='2026-11-30T12:00:00-05:00')
@@ -1498,7 +1529,7 @@ async def money_auto_claims(b):
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-    for t in (growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
+    for t in (visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
     await b.close()
   bad = [r for r in results if not r[1]]
   print(f'\n{len(results) - len(bad)} / {len(results)} checks passed' + (f' · FAILED: {", ".join(r[0] for r in bad)}' if bad else ''))
