@@ -11,7 +11,7 @@
     const panel = sh.querySelector('.m2panel'); let y0 = null, dy = 0, grab = false, drag = false;
     panel.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; dy = 0; drag = false; grab = !!e.target.closest('[data-m2grab]') || panel.scrollTop <= 0; }, { passive: true });
     panel.addEventListener('touchmove', e => { if (y0 == null) return; dy = e.touches[0].clientY - y0;
-      const up = dy < 0 && panel.scrollTop <= 0 && M2S?.kind !== 'html', down = dy > 0 && grab;
+      const up = dy < 0 && panel.scrollTop <= 0 && miniHasFull(), down = dy > 0 && grab;
       if (!drag && Math.abs(dy) > 10 && (up || down)) drag = true;
       if (!drag) return;
       panel.style.transition = 'none'; panel.style.transform = `translateY(${dy > 0 ? dy : dy * .35}px)`;

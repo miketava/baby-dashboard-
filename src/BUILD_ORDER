@@ -101,4 +101,5 @@ next/wiring.js
 boot/event-wiring.js
 boot/boot.js
 ui/back-button.js
+ui/overlay-inert.js
 shell/end.html

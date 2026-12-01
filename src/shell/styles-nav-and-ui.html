@@ -191,7 +191,7 @@ main .card-head > .fbtn{position:absolute;top:0;right:34px;margin:0}
 main .card-head:not(:has(> .ibtn)) > .fbtn, main .card-head:has(.sub.sub-i:empty) > .fbtn{right:0}
 main .card-head:has(.sub.sub-i:empty):has(> .fbtn){padding-right:36px}
 /* v1.23.6 — while Quick Log, a dialog, the day panel or the filter panel is open, the page behind can't scroll */
-html:has(.scrim.on), html:has(.sheet.on), html:has(.filterbar.open){overflow:hidden}
+html:has(.scrim.on), html:has(.sheet.on), html:has(.m2sheet.on), html:has(.filterbar.open){overflow:hidden}
 .sheet, .sheet .body, .drawer .body, .modal .box, .filterbar.open{overscroll-behavior:contain}
 .scrim{touch-action:none}
 .qlgrp h5{display:flex;align-items:center;gap:8px;margin:14px 0 6px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}

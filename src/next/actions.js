@@ -189,11 +189,14 @@ document.addEventListener('input', e => { if (M2S?.kind !== 'measure') return; c
   if (t.dataset?.mval) (M2S.sel.v ||= {})[t.dataset.mval] = t.value; else if (t.dataset && 'mdate' in t.dataset) M2S.sel.date = t.value; else if (t.dataset && 'mnote' in t.dataset) M2S.sel.note = t.value; });
 document.addEventListener('change', e => { const i = e.target.closest?.('[data-mat]'); if (!i || !M2S) return; M2S.sel.when = i.value || null; haptic(5); renderMini(); });
 /** The full Quick Log form for what the mini sheet was about, with what's picked so far (start time now, end time, notes…). */
+/* 3.2.3: only these sheets have a full form to swipe up to. Others (Measurements, money…) used to fall back to Milk and lose what was typed. */
+const M2_FULL = { milk: 'Milk', water: 'Water', meds: 'Meds', feed: 'Breastfeed', diaper: 1, meal: 1 };
+const miniHasFull = () => !!M2S && !!M2_FULL[M2S.kind];
 function miniDetail(){
-  if (!M2S || M2S.kind === 'html') return;
+  if (!miniHasFull()) return;
   const k = M2S.kind, s = M2S.sel, w = m2When(s), row = { 'Date': isoOf(w.d), 'Start Time': fmtTime(w.t) };
   if (k === 'diaper') { row['Category'] = s.pee && s.stool ? 'Diaper - Wet + Poop' : s.stool ? 'Diaper - Poop' : 'Diaper - Wet'; row['Tags'] = [s.pee, s.stool].filter(Boolean).join(', '); }
-  else row['Category'] = { milk: 'Milk', water: 'Water', meal: s.meal, meds: 'Meds', feed: 'Breastfeed' }[k] || 'Milk';
+  else row['Category'] = k === 'meal' ? s.meal : M2_FULL[k];
   haptic(10); closeMini(); openQuickLogWith(row);
 }
 function onMini(e){

@@ -8,6 +8,11 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.2.3 — 2026-12-01 · CribSheets · Apps Script v1.15
+
+- Measurements: swiping up on the sheet opened the full log form with **Milk** (the fallback for sheets without a full form) and lost the typed values. Swipe-up now only works on sheets that have a full form (diaper, milk, water, meal, meds, feed); Measurements and the money forms ignore it.
+- Sheets and dialogs: everything below the topmost open layer is made `inert`, so a tap can't reach a hidden button (Quick Log's Milk behind the Measurements sheet, once the phone keyboard had scrolled the page). The page behind a mini sheet no longer scrolls either.
+
 ## v3.2.2 — 2026-12-01 · CribSheets · Apps Script v1.15
 
 - Log form: the Category field is a row of big tiles for the same family as the current entry (diaper: Wet / Poop / Wet + poop; meals; sleeps; health…) instead of a text box with a list. On phones this stops the keyboard popping up and the text getting selected. **Other…** brings back the text box for a custom category.

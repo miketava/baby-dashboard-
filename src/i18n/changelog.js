@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.2.3', date:'2026-12-01',
+    en:['Measurements: swiping up on the sheet no longer swaps it for a Milk entry and loses what you typed (same for the money forms).', 'Sheets and dialogs: taps can no longer reach buttons hidden behind them (e.g. Quick Log’s Milk behind the Measurements sheet). The page behind an open sheet also stays put instead of scrolling.'],
+    fr:['Mesures : glisser vers le haut sur la feuille ne la remplace plus par une entrée Lait en perdant ce qui était saisi (même chose pour les formulaires d’argent).', 'Feuilles et fenêtres : un toucher ne peut plus atteindre les boutons cachés derrière (p. ex. Lait de l’Entrée rapide derrière la feuille Mesures). La page derrière une feuille ouverte ne défile plus.'] },
   { v:'3.2.2', date:'2026-12-01',
     en:['Log form: the category is now a row of big tiles from the same family (e.g. Wet / Poop / Wet + poop for a diaper, the meals, the sleeps) instead of a text box, so phones no longer pop the keyboard or select the text. “Other…” brings the text box back for a custom category.'],
     fr:['Formulaire d’entrée : la catégorie est maintenant une rangée de grandes tuiles de la même famille (p. ex. Pipi / Caca / Pipi + caca pour une couche, les repas, les sommeils) au lieu d’une zone de texte; sur téléphone, le clavier ne s’ouvre plus et le texte n’est plus sélectionné. « Autre… » ramène la zone de texte pour une catégorie personnalisée.'] },

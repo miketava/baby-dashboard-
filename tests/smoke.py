@@ -93,6 +93,16 @@ async def quick_log(b):
   await pg.wait_for_timeout(600)
   check('…and opens the last thing logged here, ready to save', await pg.evaluate("$('#qlog').classList.contains('on') && !!$('#qlForm') && $('#qlForm [name=Category]').value === 'Breakfast' || $('#qlForm [name=Category]').value === 'Milk'"), await pg.evaluate("$('#qlForm [name=Category]')?.value"))
   await pg.evaluate("$('#bbar [data-ql]').dispatchEvent(new PointerEvent('pointerup', { bubbles: true }))")
+  # 3.2.3: nothing under an open sheet can be tapped (Quick Log's Milk behind the Measurements sheet)
+  await pg.evaluate("closeQuickLog?.(); openQuickLog()"); await pg.wait_for_timeout(200)
+  t = await pg.evaluate("[$('main').inert, $('#bbar').inert, $('#qlog').inert]")
+  check('Quick Log open: the page behind is inert, the sheet is not', t == [True, True, False], t)
+  await pg.evaluate("openMeasure()"); await pg.wait_for_timeout(300)
+  t = await pg.evaluate("[$('#qlog').inert, $('main').inert, $('#m2sheet').inert]")
+  check('…a sheet on top makes Quick Log inert too', t == [True, True, False], t)
+  await pg.evaluate("closeMini(); closeQuickLog()"); await pg.wait_for_timeout(200)
+  t = await pg.evaluate("[...document.body.children].filter(e => e.inert).map(e => e.id || e.tagName)")
+  check('…and everything is live again once they close', t == [], t)
   # 2.9.8: one Measurements button: tick weight / length / head, one field each, one entry each
   await pg.evaluate("closeQuickLog?.(); openQuickLog()"); await pg.wait_for_timeout(150)
   check('one 📏 Measurements button (no separate Weight / Length)', await pg.evaluate("[...$$('#qlog .qlgrp[data-g=health] .preset')].map(b => b.textContent).filter(t => /Measurements|Weight|Length/.test(t)).length") == 1)
@@ -1270,6 +1280,21 @@ async def money(b):
   check('…and the distance is remembered for next time', await pg.evaluate("knownKm('h', 'hp')") == 15.1)
   check('no page errors', not errs, errs[:3]); await ctx.close()
 
+async def measure_swipe(b):
+  print('3.2.3: swiping up on the Measurements sheet keeps it')
+  ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True, at='2026-11-30T12:00:00-05:00')
+  await pg.evaluate("openMeasure(['Weight'])"); await pg.wait_for_timeout(400)
+  await pg.fill('#m2sheetBody [data-mval]', '7.5')
+  t = await pg.evaluate("""(async () => { const p = $('#m2sheet .m2panel'), r = p.getBoundingClientRect(), x = r.x + r.width / 2;
+    const ev = (type, y) => { const t = new Touch({ identifier: 1, target: p, clientX: x, clientY: y }); p.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === 'touchend' ? [] : [t], changedTouches: [t] })); };
+    ev('touchstart', r.y + 120); for (let i = 1; i <= 6; i++) ev('touchmove', r.y + 120 - i * 25); ev('touchend', r.y - 30);
+    await new Promise(z => setTimeout(z, 400));
+    return [$('#m2sheet').classList.contains('on'), M2S?.kind, $('#m2sheetBody [data-mval]')?.value, $('#qlog').classList.contains('on')]; })()""")
+  check('swipe up on Measurements: sheet stays, value kept, no Milk form', t == [True, 'measure', '7.5', False], t)
+  t = await pg.evaluate("(async () => { closeMini(); openMini('milk'); await new Promise(z => setTimeout(z, 300)); miniDetail(); await new Promise(z => setTimeout(z, 300)); return $('#qlForm [name=Category]')?.value; })()")
+  check('…Milk still swipes up to its full form', t == 'Milk', t)
+  await ctx.close()
+
 async def teeth_tap(b):
   print('3.0.3: tooth chart on phones')
   ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True, at='2026-11-30T12:00:00-05:00')
@@ -1410,7 +1435,7 @@ async def money_auto_claims(b):
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-    for t in (money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
+    for t in (measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
     await b.close()
   bad = [r for r in results if not r[1]]
   print(f'\n{len(results) - len(bad)} / {len(results)} checks passed' + (f' · FAILED: {", ".join(r[0] for r in bad)}' if bad else ''))
