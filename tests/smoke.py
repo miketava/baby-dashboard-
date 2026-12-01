@@ -1132,8 +1132,16 @@ async def story_book(b):
     await pg.evaluate("storyGo(1)"); await pg.wait_for_timeout(200)
     # a swipe that doesn't go far enough lets the page fall back
     if touch:
-      await pg.evaluate("""(() => { const el = $('#spBook'), t = (type, x) => el.dispatchEvent(new TouchEvent(type, { bubbles: true, touches: type === 'touchend' ? [] : [new Touch({ identifier: 1, target: el, clientX: x, clientY: 300 })], changedTouches: [new Touch({ identifier: 1, target: el, clientX: x, clientY: 300 })] })); t('touchstart', 300); t('touchmove', 285); t('touchmove', 260); setTimeout(() => t('touchend', 258), 400); })()"""); await pg.wait_for_timeout(1100)
-      check('phone: a short, slow swipe lets the page fall back', await pg.evaluate("BOOK.i === 1 && !$('#spBook .sp-flip')"))
+      await pg.evaluate("""(() => { const el = $('#spBook'), t = (type, x) => el.dispatchEvent(new TouchEvent(type, { bubbles: true, touches: type === 'touchend' ? [] : [new Touch({ identifier: 1, target: el, clientX: x, clientY: 300 })], changedTouches: [new Touch({ identifier: 1, target: el, clientX: x, clientY: 300 })] })); t('touchstart', 300); t('touchmove', 290); t('touchmove', 282); setTimeout(() => t('touchend', 281), 400); })()"""); await pg.wait_for_timeout(1100)
+      t = await pg.evaluate("[BOOK.i, !!$('#spBook .sp-flip'), !!FLIP]")
+      check('phone: a short, slow swipe lets the page fall back', t == [1, False, False], t)
+    # 3.3.2: reopening goes back to where you left off, with a 🔖 ribbon on that page
+    t = await pg.evaluate("(() => { S.storyMark = { t: 'day', D: todayIdx() - 11, p: 1 }; BOOK.mark = undefined; BOOK.at = null; BOOK.key = ''; renderStory(); const x = BOOK.pages[BOOK.i], y = BOOK.pages[BOOK.i + 1]; return [[x, y].some(z => z?.t === 'day' && z.D === todayIdx() - 11 && z.p === 1), $$('#spBook .sp-mark').length]; })()")
+    check(f'{name}: reopening the book goes back to the page you left off, with a bookmark ribbon', t == [True, 1], t)
+    if touch:
+      t = await pg.evaluate("(() => { scrollTo(0, 0); const r = $('#spBook .sp-page').getBoundingClientRect(), bb = $('#bbar').getBoundingClientRect(); return [getComputedStyle(document.documentElement).overflowY, Math.round(r.bottom), Math.round(bb.top)]; })()")
+      check('phone: the book page doesn’t scroll, and the page ends above the bottom bar', t[0] == 'hidden' and t[1] <= t[2], t)
+    await pg.evaluate("storyGo(1)"); await pg.wait_for_timeout(200)
     await pg.evaluate("$$('#spBook [data-sgo]')[1].click()"); await pg.wait_for_timeout(200)
     check(f'{name}: the contents jump to a chapter', await pg.evaluate("BOOK.pages[BOOK.i].t === 'ch' && BOOK.pages[BOOK.i].c.n === 2 || (BOOK.g.two && BOOK.pages[BOOK.i + 1]?.c?.n === 2)"))
     lng = await pg.evaluate("isoOf(todayIdx() - 11)")

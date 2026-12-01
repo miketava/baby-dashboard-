@@ -4,7 +4,7 @@
    Texts load a few days ahead as you read (French made by the script two at a time, English shown meanwhile).
    Never shown to viewer keys, like the summaries themselves. */
 const SUM = {};                       // iso → { text, fr } read this session (on top of the texts kept on the device)
-let BOOK = { at: null, pages: [], i: 0, counts: {}, key: '' };   // at: the page to keep in view after a rebuild
+let BOOK = { at: null, pages: [], i: 0, counts: {}, key: '', mark: undefined };   // at: the page to keep in view after a rebuild
 const storyOn = () => dsOn() && dsDates().length > 0;
 const sumOf = k => SUM[k] || (DS.txt[k]?.text != null ? { text: DS.txt[k].text, fr: DS.txt[k].fr || '' } : null);
 const sumText = k => { const s = sumOf(k); if (!s) return null; return FRL() && s.fr ? s.fr : s.text; };
@@ -34,7 +34,10 @@ const sRange = (a, b) => `${fmtDay(a, { month: 'short', day: 'numeric' })} – $
 /* ── page geometry and measuring ── */
 function storyGeom(){
   const root = $('#storyRoot'), w = Math.max(280, (root?.clientWidth || innerWidth) - 4), two = w >= 860;
-  const pw = Math.min(two ? (w - 28) / 2 : w, 560), ph = Math.round(Math.min(Math.max(innerHeight - (innerWidth <= 720 ? 300 : 200), 380), 820));   // 3.3.1: phones have no page buttons now: the page takes the room
+  const pw = Math.min(two ? (w - 28) / 2 : w, 560), phone = innerWidth <= 720;
+  // 3.3.2: on phones the page fills exactly the room between the title bar and the bottom bar, so nothing scrolls
+  const top = root ? root.getBoundingClientRect().top + scrollY : 120, bar = ($('#storyRoot .sp-bar')?.offsetHeight || 40) + 12, bb = phone ? ($('#bbar')?.getBoundingClientRect().height || 80) : 0;
+  const ph = Math.round(Math.min(Math.max(phone ? innerHeight - top - bar - bb - 18 : innerHeight - 200, 360), 820));
   return { two, pw: Math.floor(pw), ph, iw: Math.floor(pw) - 56, ih: ph - 110 };
 }
 const dayFlowHTML = (D, txt) => `<h3 class="sp-day">${esc(sDay(D))}</h3>${txt == null ? `<p class="faint">${L('Loading…', 'Chargement…')}</p>` : dsHTML(txt)}`;
@@ -51,16 +54,20 @@ function storyBuild(){
   weeks.forEach(c => { pages.push({ t: 'ch', c }); c.days.forEach(D => { const n = storyMeasure(D, g); for (let p = 0; p < n; p++) pages.push({ t: 'day', D, p, n, c }); }); });
   BOOK.pages = pages; BOOK.g = g; BOOK.weeks = weeks;
   // keep the same page in view (by what it shows, not its number)
+  if (BOOK.mark === undefined) { BOOK.mark = S.storyMark || null; if (!BOOK.at && BOOK.mark) BOOK.at = { ...BOOK.mark }; }   // 3.3.2: reopen where you left off
   const at = BOOK.at; let i = 0;
   if (at) { i = pages.findIndex(x => x.t === at.t && (at.t !== 'day' || (x.D === at.D && x.p === Math.min(at.p, x.n - 1))) && (at.t !== 'ch' || x.c.mon === at.mon)); if (i < 0) i = 0; }
   BOOK.i = g.two ? i - (i % 2) : i;
 }
+/** 🔖 Where you are, kept on this device; the ribbon shows on the page you'd left off at (moves when you leave the book). */
+function storyRemember(){ const a = BOOK.at; if (a && JSON.stringify(a) !== JSON.stringify(S.storyMark)) { S.storyMark = a; saveSettings(); } }
+const isMark = x => { const m = BOOK.mark; return !!(m && x && m.t === x.t && (m.t !== 'day' || (m.D === x.D && m.p === x.p)) && (m.t !== 'ch' || m.mon === x.c?.mon)); };
 const pageOf = x => x.t === 'day' ? { t: 'day', D: x.D, p: x.p } : x.t === 'ch' ? { t: 'ch', mon: x.c.mon } : { t: x.t };
 
 /* ── drawing ── */
 function storyPageHTML(x, n, g){
   if (!x) return `<div class="sp-page sp-blank" style="width:${g.pw}px;height:${g.ph}px"></div>`;
-  const foot = `<div class="sp-foot">${n + 1}</div>`, wrap = (cls, body, run = '') => `<div class="sp-page ${cls}" style="width:${g.pw}px;height:${g.ph}px"><div class="sp-run">${run}</div>${body}${foot}</div>`;
+  const foot = `<div class="sp-foot">${n + 1}</div>${isMark(x) && x.t !== 'cover' ? `<div class="sp-mark" title="${esc(L('Where you left off', 'Là où vous étiez'))}"></div>` : ''}`, wrap = (cls, body, run = '') => `<div class="sp-page ${cls}" style="width:${g.pw}px;height:${g.ph}px"><div class="sp-run">${run}</div>${body}${foot}</div>`;
   if (x.t === 'cover') { const w = BOOK.weeks, a = w[0]?.days[0], b = w.at(-1)?.days.at(-1), nd = w.reduce((s, c) => s + c.days.length, 0), kid = S.profile?.name || S.kids?.[kidIdx()]?.name || '';
     return `<div class="sp-page sp-cover" style="width:${g.pw}px;height:${g.ph}px"><div class="sp-cv"><div class="sp-cvi">📖</div><h2>${L('The story so far', 'L’histoire jusqu’ici')}</h2>${kid ? `<div class="sp-cvk">${esc(kid)}</div>` : ''}<div class="sp-cvd">${a != null ? esc(sRange(a, b)) : ''}</div><div class="sp-cvn">${L(`${nd} day${nd > 1 ? 's' : ''} · ${w.length} chapter${w.length > 1 ? 's' : ''}`, `${nd} jour${nd > 1 ? 's' : ''} · ${w.length} chapitre${w.length > 1 ? 's' : ''}`)}</div></div></div>`; }
   if (x.t === 'toc') return wrap('sp-toc', `<h3 class="sp-h">${L('Contents', 'Table des matières')}</h3><ol class="sp-tocl">${BOOK.weeks.map(c => { const pi = BOOK.pages.findIndex(y => y.t === 'ch' && y.c === c);
@@ -79,7 +86,7 @@ function renderStory(){
   if (!storyOn()) { root.innerHTML = `<div class="card"><div class="empty"><b>${L('No day summaries yet', 'Aucun résumé de journée')}</b>${L('Add one from a day (📝 Day summary) or import them from Google Keep: they’ll read here as a book, one chapter per week.', 'Ajoutez-en un depuis une journée (📝 Résumé de la journée) ou importez-les depuis Google Keep : ils se liront ici comme un livre, un chapitre par semaine.')}</div></div>`; return; }
   const key = [S.lang, innerWidth, innerHeight, dsDates().length].join('|'); if (key !== BOOK.key || !BOOK.pages.length) { BOOK.key = key; storyBuild(); }
   const g = BOOK.g, P = BOOK.pages, i = Math.min(BOOK.i, P.length - 1), last = P.length - 1, x = P[i];
-  BOOK.at = pageOf(x);
+  BOOK.at = pageOf(x); storyRemember();
   const chap = x.c || (x.t === 'ch' ? x.c : null);
   root.innerHTML = `<div class="sp-bar"><b class="sp-title">📖 ${L('The story so far', 'L’histoire jusqu’ici')}</b>
       <select id="spChap" aria-label="${esc(L('Chapter', 'Chapitre'))}"><option value="0">${L('Cover', 'Couverture')}</option><option value="1">${L('Contents', 'Table des matières')}</option>${BOOK.weeks.map(c => `<option value="${P.findIndex(y => y.t === 'ch' && y.c === c)}"${chap === c ? ' selected' : ''}>${L('Chapter', 'Chapitre')} ${c.n} · ${esc(fmtDay(c.days[0], { month: 'short', day: 'numeric' }))}</option>`).join('')}</select>
@@ -153,17 +160,21 @@ function wireStory(){
   root.addEventListener('change', e => { if (e.target.id === 'spChap') storyGo(+e.target.value); });
   // swipe: the page follows your finger; let go past a third (or flick) to turn it, else it falls back
   let T = null;
-  root.addEventListener('touchstart', e => { if (!e.target.closest('#spBook') || e.touches.length > 1 || FLIP) return; T = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), f: null, d: 0 }; }, { passive: true });
-  root.addEventListener('touchmove', e => { if (!T) return; const dx = e.touches[0].clientX - T.x, dy = e.touches[0].clientY - T.y;
-    if (!T.d) { if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.2) { if (Math.abs(dy) > 14) T = null; return; }
-      T.d = dx < 0 ? 1 : -1; T.f = flipSetup(T.d); T.t = Date.now(); T.x0 = e.touches[0].clientX; }
-    if (T.f) T.f.set((T.d > 0 ? -dx : dx) / ((BOOK.g?.pw || 320) * .95)); }, { passive: true });
-  const end = e => { if (!T) return; const t = T; T = null;
+  // 3.3.2: the move / end listeners sit on the touched element itself: turning forward redraws the book under the finger,
+  // and a touch whose element left the page no longer reached the book (the page lifted, then needed a second swipe).
+  const move = e => { if (!T) return; const dx = e.touches[0].clientX - T.x, dy = e.touches[0].clientY - T.y;
+    if (!T.d) { if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy)) { if (Math.abs(dy) > 16) T = null; return; }
+      T.d = dx < 0 ? 1 : -1; T.f = flipSetup(T.d); T.x0 = e.touches[0].clientX; T.lx = T.x0; T.lt = e.timeStamp; }
+    const now = e.timeStamp; T.v = (e.touches[0].clientX - T.lx) / Math.max(1, now - T.lt); T.lx = e.touches[0].clientX; T.lt = now;
+    if (T.f) T.f.set((T.d > 0 ? -dx : dx) / ((BOOK.g?.pw || 320) * .6)); };
+  const end = e => { if (!T) return; const t = T; T = null; t.el?.removeEventListener('touchmove', move); t.el?.removeEventListener('touchend', end); t.el?.removeEventListener('touchcancel', end);
     const x = e.changedTouches?.[0]?.clientX ?? t.x, dx = x - t.x, dy = (e.changedTouches?.[0]?.clientY ?? t.y) - t.y;
-    if (!t.d) { if (e.type === 'touchend' && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) storyTurn(dx < 0 ? 1 : -1); return; }
-    const v = (x - t.x0) / Math.max(1, Date.now() - t.t), flick = (t.d > 0 ? -v : v) > .35;
-    if (t.f) t.f.done(e.type === 'touchend' && (t.f.p > .33 || flick)); else if (Math.abs(dx) > 50) storyTurn(t.d); };
-  root.addEventListener('touchend', end, { passive: true }); root.addEventListener('touchcancel', end, { passive: true });
+    if (!t.d) { if (e.type === 'touchend' && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) storyTurn(dx < 0 ? 1 : -1); return; }
+    const v = e.timeStamp - (t.lt || 0) > 120 ? 0 : (t.v ?? 0), flick = (t.d > 0 ? -v : v) > .2, back = (t.d > 0 ? v : -v) > .3;
+    if (t.f) t.f.done(e.type === 'touchend' && !back && (t.f.p > .18 || flick), 320); else if (Math.abs(dx) > 40) storyTurn(t.d); };
+  root.addEventListener('touchstart', e => { if (!e.target.closest('#spBook') || e.touches.length > 1 || FLIP) return;
+    const el = e.target; T = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), f: null, d: 0, el };
+    el.addEventListener('touchmove', move, { passive: true }); el.addEventListener('touchend', end, { passive: true }); el.addEventListener('touchcancel', end, { passive: true }); }, { passive: true });
   // tap the outer edges of the page to turn (like an e-reader); the middle is for reading and links
   root.addEventListener('click', e => { const bk = e.target.closest('#spBook'); if (!bk || e.target.closest('button, a, select, input, [data-sgo]')) return;
     const r = bk.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width; if (fx > .72) storyTurn(1); else if (fx < .28) storyTurn(-1); });
@@ -171,6 +182,9 @@ function wireStory(){
     if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); storyTurn(1); } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); storyTurn(-1); } });
   let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (VIEW === 'story') renderStory(); }, 200); });
 }
+
+{ const base = setView; setView = function(v, o){ if (VIEW === 'story' && v !== 'story') BOOK.mark = BOOK.at ? { ...BOOK.at } : BOOK.mark; return base(v, o); }; }
+document.addEventListener('visibilitychange', () => { if (document.hidden && VIEW === 'story' && BOOK.at) BOOK.mark = { ...BOOK.at }; });
 
 /* ── search: summaries count too (2.9.7) ── */
 let SUM_ALL = null;   // null: not loaded; a Promise while loading; true when every summary is in SUM

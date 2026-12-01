@@ -1,6 +1,13 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.3.2', date:'2026-12-01',
+    en:['The story so far: swiping to the next page works in one go (the page used to lift and need a second swipe), and a short swipe or a flick is enough.',
+      'The story so far: reopening the book goes back to where you left off, with a 🔖 ribbon on that page.',
+      'The story so far on phones: the page fits the screen exactly and nothing scrolls.'],
+    fr:['L’histoire jusqu’ici : glisser vers la page suivante fonctionne du premier coup (la page se soulevait et demandait un deuxième glissement), et un court glissement ou un coup sec suffit.',
+      'L’histoire jusqu’ici : en rouvrant le livre, vous reprenez là où vous étiez, avec un signet 🔖 sur cette page.',
+      'L’histoire jusqu’ici sur téléphone : la page tient exactement dans l’écran et rien ne défile.'] },
   { v:'3.3.1', date:'2026-12-01',
     en:['The story so far: pages now turn like paper. The page curls over the spine and follows your finger as you swipe; let go past a third (or flick) to turn it, or it falls back. Tap the right or left edge of the page to turn too.',
       'The story so far on phones: the ‹ › buttons are gone and the page is taller.'],

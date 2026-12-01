@@ -409,6 +409,8 @@
 .sp-flip .sp-face .sp-page{box-shadow:0 0 22px rgba(0,0,0,.22)}
 .sp-shade{position:absolute;inset:0;pointer-events:none;opacity:0;border-radius:6px;background:linear-gradient(90deg,rgba(0,0,0,.35),rgba(0,0,0,0) 45%,rgba(255,255,255,.12) 70%,rgba(0,0,0,.2));backface-visibility:hidden}
 .sp-still{position:absolute;top:0;z-index:2}
+.sp-mark{position:absolute;top:-4px;right:22px;width:16px;height:46px;background:var(--accent);clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%);box-shadow:0 2px 4px rgba(0,0,0,.25);opacity:.92;pointer-events:none}
+@media (max-width:720px){ body[data-view=story]{overflow:hidden;overscroll-behavior:none} html:has(body[data-view=story]){overflow:hidden;overscroll-behavior:none} }
 .sp-back{background:linear-gradient(90deg,color-mix(in srgb,var(--paper) 88%,#000),var(--paper) 30%)}
 .sp-book.two .sp-spread .sp-page:first-child{border-radius:6px 0 0 6px;box-shadow:inset -14px 0 18px -14px rgba(0,0,0,.25)}
 .sp-book.two .sp-spread .sp-page:last-child{border-radius:0 6px 6px 0;box-shadow:inset 14px 0 18px -14px rgba(0,0,0,.25)}

@@ -8,6 +8,13 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.3.2 — 2026-12-01 · CribSheets · Apps Script v1.15
+
+- Story page turns: turning forward redraws the book under the finger, and the touch's element left the page, so `touchmove` / `touchend` never reached the book (the page lifted and stuck until a second swipe). The move / end listeners now sit on the touched element itself.
+- More responsive: the page follows the finger faster (60 % of the page width is a full turn), commits past 18 % or on a flick (velocity from the last move, ignored after 120 ms still), and falls back on a flick the other way. Turn 320 ms.
+- 🔖 Bookmark: the page you're on is kept on the device (`S.storyMark`); reopening the book goes there, and a ribbon marks it (it moves when you leave the book).
+- Phones: the page height is measured to fit between the title bar and the bottom bar, and the page doesn't scroll in the story view.
+
 ## v3.3.1 — 2026-12-01 · CribSheets · Apps Script v1.15
 
 - **Page turns** in the story so far (`flipSetup` in `next/story.js`): a 3D sheet (front and back faces, `rotateY` around the spine, a shade that deepens mid-turn) laid over the book. Facing pages on a computer: the right page turns over to become the new left page (and back). One page on a phone: the page turns away to the left, or the previous one comes back over it.
