@@ -208,3 +208,7 @@ The files share one global scope and run top to bottom in `BUILD_ORDER`, so a ne
 - **No notifications:** they need the page served over `https://` (GitHub Pages works). On iPhone, add it to the Home Screen first.
 - **Times off by a few hours:** set the time zone in Apps Script *Project Settings* and in the Sheet (*File → Settings*).
 - **A ⚠ badge in the header:** click it to see rows that couldn't be read cleanly (missing date, typos, unknown child names). **Duplicates** (a copy that adds nothing) are listed side by side, with a button to delete the extra copy (or all suggested extras) from the Sheet. Entries **logged twice** with different details (e.g. both of you noting dinner) are both kept and can be merged into one, keeping both notes.
+
+## License
+
+Copyright © 2026 miketava. All rights reserved: see [LICENSE.md](LICENSE.md). The source is public to view, not to reuse. Third-party components (Chart.js, Papa Parse: MIT) and data (WHO Child Growth Standards) keep their own terms: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
