@@ -34,6 +34,8 @@ function smartRowHTML(P){
 }
 
 /* ── #3 Forgotten-entry nudges (banner) ── */
+/* 3.4.4: any nap counts as the nap (a car nap, a stroller nap…), not only the usual "Sleep - Nap" category; meals stay by name */
+const NUDGE_NAP = '\u0000nap', nudgeKey = e => e.k === 'nap' ? NUDGE_NAP : e.cat;
 function nudgeCallouts(m, D){
   if (D !== todayIdx() || viewOnly() || DATA.source === 'demo') return [];
   const out = [], nowA = nowAbs(), now = nowMin();
@@ -43,12 +45,13 @@ function nudgeCallouts(m, D){
   });
   // usual entries not logged yet: a category logged on 10+ of the last 14 days, typically by now
   const usual = new Map();
-  for (let d = D - 14; d < D; d++) { const firsts = new Map(); DATA.events.filter(e => e.d === d && e.st != null && ['meal', 'nap'].includes(e.k)).forEach(e => { if (!firsts.has(e.cat) || e.st < firsts.get(e.cat)) firsts.set(e.cat, e.st); });
+  for (let d = D - 14; d < D; d++) { const firsts = new Map(); DATA.events.filter(e => e.d === d && e.st != null && ['meal', 'nap'].includes(e.k)).forEach(e => { const k = nudgeKey(e); if (!firsts.has(k) || e.st < firsts.get(k)) firsts.set(k, e.st); });
     firsts.forEach((st, c) => { const u = usual.get(c) || []; u.push(st); usual.set(c, u); }); }
   [...usual].filter(([c, sts]) => sts.length >= 10).forEach(([c, sts]) => {
     const typ = medianOf(sts); if (typ == null || now < typ + 90 || now > typ + 300) return;
-    if (DATA.events.some(e => e.d === D && e.cat === c)) return;
-    out.push({ cls:'info', html:L(`📝 No <b>${esc(catL(c))}</b> logged yet today (usually around ${fmtTime(Math.round(typ))}).`, `📝 Pas encore de <b>${esc(catL(c))}</b> aujourd’hui (d’habitude vers ${fmtTime(Math.round(typ))}).`) });
+    if (DATA.events.some(e => e.d === D && nudgeKey(e) === c)) return;
+    const what = c === NUDGE_NAP ? L('nap', 'sieste') : catL(c);
+    out.push({ cls:'info', html:L(`📝 No <b>${esc(what)}</b> logged yet today (usually around ${fmtTime(Math.round(typ))}).`, `📝 Pas encore de <b>${esc(what)}</b> aujourd’hui (d’habitude vers ${fmtTime(Math.round(typ))}).`) });
   });
   return out.slice(0, 2);
 }

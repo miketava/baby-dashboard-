@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.4.4 — 2026-12-01 · CribSheets · Apps Script v1.15
+
+- Forgotten-entry nudge (`nudgeCallouts`): naps are grouped by kind, not by category, so a day with only car naps no longer says "No Sleep - Nap logged yet today". Meals still go by name (Lunch, Dinner…).
+
 ## v3.4.3 — 2026-12-01 · CribSheets · Apps Script v1.15
 
 - The theme is set by a tiny inline script at the top of `<head>` (reads the saved Theme; Auto follows the device), before the chart libraries and the app load. The page used to start as `data-theme="light"` until the app script ran, so dark mode flashed light on every reload and update.

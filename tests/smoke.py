@@ -1387,6 +1387,18 @@ async def growth_check(b):
   check('…"It’s right, save" saves it as typed', await pg.evaluate("QUEUE.at(-1)?.row?.Value") == '43.5 in')
   check('no page errors', not errs, errs[:3]); await ctx.close()
 
+async def nap_nudge(b):
+  print('3.4.4: a car nap counts as the day’s nap for the “not logged yet” nudge')
+  ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, at='2026-11-30T13:30:00-05:00')
+  t = await pg.evaluate("""(() => { const T = todayIdx(), iso = isoOf(T), src = DATA.source; DATA.source = 'local';
+    const strip = () => { DATA.base.records = DATA.base.records.filter(r => !(String(r['Date']).startsWith(iso) && /Sleep - (Nap|Car)/.test(r['Category']))); ingest(DATA.base, 'local', ''); };
+    const typical = (() => { const n = []; for (let d = T - 14; d < T; d++) { const f = DATA.events.filter(e => e.d === d && e.k === 'nap').sort((a, b) => a.st - b.st)[0]; if (f) n.push(f.st); } return n.length; })();
+    strip(); DATA.source = 'local'; const a = nudgeCallouts(DAYS.get(T), T).map(x => x.html).filter(h => /nap/i.test(h));
+    DATA.base.records.push({ 'Date': iso, 'Start Time': '09:48', 'End Time': '10:15', 'Category': 'Sleep - Car Nap', 'Notes': '' }); ingest(DATA.base, 'local', ''); DATA.source = 'local';
+    const b = nudgeCallouts(DAYS.get(T), T).map(x => x.html).filter(h => /nap/i.test(h)); DATA.source = src; return [typical, a.length, b.length, a[0] || '']; })()""")
+  check('no nap yet → the nudge; a car nap logged → no nudge', t[0] >= 10 and t[1] == 1 and t[2] == 0 and 'No <b>nap</b>' in t[3], t)
+  await ctx.close()
+
 async def theme_early(b):
   print('3.4.3: the theme is set before anything loads')
   html = open(PAGE.replace('file://', '')).read() if PAGE.startswith('file://') else ''
@@ -1571,7 +1583,7 @@ async def money_auto_claims(b):
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-    for t in (theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
+    for t in (nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
     await b.close()
   bad = [r for r in results if not r[1]]
   print(f'\n{len(results) - len(bad)} / {len(results)} checks passed' + (f' · FAILED: {", ".join(r[0] for r in bad)}' if bad else ''))

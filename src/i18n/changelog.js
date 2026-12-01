@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.4.4', date:'2026-12-01',
+    en:['The “No nap logged yet today” reminder counts any nap: car naps (or any other nap) logged today now stop it, not only the usual Sleep - Nap.'],
+    fr:['Le rappel « Pas encore de sieste aujourd’hui » compte toutes les siestes : une sieste en auto (ou toute autre sieste) notée aujourd’hui l’arrête, pas seulement l’habituelle Sommeil - Sieste.'] },
   { v:'3.4.3', date:'2026-12-01',
     en:['Dark mode no longer flashes light for a moment when the page reloads or a new version arrives.'],
     fr:['Le mode sombre ne s’affiche plus en clair un instant quand la page se recharge ou qu’une nouvelle version arrive.'] },
