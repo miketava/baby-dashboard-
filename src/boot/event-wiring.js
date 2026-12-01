@@ -147,6 +147,7 @@ function wire(){
       $(`#qlForm .tchips[data-for="${nb.dataset.now}"]`)?.querySelectorAll('[data-ago]').forEach(b => b.classList.toggle('off', b.dataset.ago !== '0'));
       i.dispatchEvent(new Event('change', { bubbles:true })); return; }
     const mp = e.target.closest('[data-medpick]'); if (mp) { pickMedInForm(+mp.dataset.medpick); return; }
+    if (e.target.closest('[data-cattype]') && QL) { /* 3.2.2: "Other…" — type a category by hand */ const fd = Object.fromEntries(new FormData($('#qlForm')).entries()); if (fd['Milk (oz)'] !== '' && fd['Milk (oz)'] != null) fd['Milk (oz)'] = fromDisp(+fd['Milk (oz)']); QL.row = { ...QL.row, ...fd }; QL.catType = true; renderQuickLog(); const ci = $('#qlForm [name="Category"]'); if (ci) { ci.focus(); ci.select?.(); } return; }
     const sv = e.target.closest('[data-set-v]'); if (sv) { const grp = sv.closest('[data-for]'), fld = grp.dataset.for, i = $(`#qlForm [name="${fld}"]`); i.value = sv.dataset.setV; grp.querySelectorAll('[data-set-v]').forEach(b => b.classList.toggle('off', b !== sv));
       if (fld === 'Category') {   // meal type: an earlier meal logged later takes its planned time (unless the start time was changed by hand)
         const st = $('#qlForm [name="Start Time"]'), pl = plannedMealStart(sv.dataset.setV);

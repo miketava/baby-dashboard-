@@ -71,8 +71,18 @@ async def quick_log(b):
   row = await pg.evaluate("QUEUE.at(-1)?.row")
   check('milk saved with amount and Logged By', row and row['Category'] == 'Milk' and float(row['Milk (oz)']) == 4 and row.get('Logged By') == 'Test', row)
   await pg.evaluate("openQuickLog()"); await pg.locator('.preset', has_text=re.compile('Meal')).click(); await pg.wait_for_timeout(150)
-  await pg.locator('.mealchips .chip').first.click(); await pg.wait_for_timeout(200)
+  await pg.locator('.cattiles [data-set-v="Breakfast"]').click(); await pg.wait_for_timeout(200)
   check('meal picker switches to Breakfast', await pg.input_value('#qlForm [name=Category]') == 'Breakfast')
+  # 3.2.2: the category is big tiles on phones, not a text box that opens the keyboard
+  await pg.evaluate("openQuickLogWith({ 'Category': 'Diaper - Wet' })"); await pg.wait_for_timeout(250)
+  t = await pg.evaluate("[[...$$('#qlForm .cattiles [data-set-v]')].map(b => b.dataset.setV), $('#qlForm [name=Category]').type, Math.round($('#qlForm .cattile').getBoundingClientRect().height)]")
+  check('diaper form: category is tiles (wet / poop / both), no text box', t[0] == ['Diaper - Wet', 'Diaper - Poop', 'Diaper - Wet + Poop'] and t[1] == 'hidden' and t[2] >= 44, t)
+  await pg.locator('.cattiles [data-set-v="Diaper - Poop"]').click(); await pg.wait_for_timeout(250)
+  t = await pg.evaluate("[$('#qlForm [name=Category]').value, $('#qlForm .cattile:not(.off)')?.dataset.setV]")
+  check('…a tap switches to Poop', t == ['Diaper - Poop', 'Diaper - Poop'], t)
+  await pg.locator('.cattiles [data-cattype]').click(); await pg.wait_for_timeout(250)
+  t = await pg.evaluate("[$('#qlForm [name=Category]').type, $('#qlForm [name=Category]').value, document.activeElement?.name]")
+  check('…"Other…" brings back the text box, focused', t == ['text', 'Diaper - Poop', 'Category'], t)
   # 3.0.2: hold ＋ Log in the bottom bar: the last thing logged again, without the phone's copy / select menu
   await pg.evaluate("closeQuickLog?.()"); await pg.wait_for_timeout(150)
   t = await pg.evaluate("""(() => { const b = $('#bbar [data-ql]'), cs = getComputedStyle(b), ev = new MouseEvent('contextmenu', { bubbles: true, cancelable: true }); b.dispatchEvent(ev);

@@ -133,8 +133,7 @@ function renderQuickLog(){
       ${agoChips('End Time', L('Ended', 'Fin'))}
       ${isSleep({ k: catKindNow }) && !/car/i.test(f.row['Category']) ? asleepFieldHTML(f.row, fmtTime(f.target.st)) : ''}
       ${isSleep({ k: catKindNow }) || catKindNow === 'awake' ? `<label class="field">Tags <span class="faint">(comma-separated)</span><input type="text" name="Tags" value="${v('Tags')}"></label>${soothChipsHTML(f.row['Tags'], catKindNow === 'awake' ? 'awake' : 'sleep')}` : ''}`
-    : `<label class="field full">Category<input type="text" name="Category" list="qlCats" value="${v('Category')}" required placeholder="e.g. Lunch, Sleep - Nap, Milestone"><datalist id="qlCats">${known.map(c => `<option value="${esc(c)}">`).join('')}</datalist></label>
-      ${catKindNow === 'meal' && f.op !== 'end' ? `<div class="full tchips mealchips" data-for="Category"><span class="faint">${L('Meal', 'Repas')}</span>${['Breakfast', 'Lunch', 'Snack', 'Dinner'].map(c => `<button type="button" class="chip ${f.row['Category'] === c ? '' : 'off'}" data-set-v="${c}">${esc(catL(c))}</button>`).join('')}</div>` : ''}
+    : `${catTilesHTML(f, known, catKindNow, v)}
       <label class="field tfield">Date<input type="date" name="Date" value="${v('Date')}" required></label>
       <label class="field tfield">Start time ${catKindNow === 'milestone' || catKindNow === 'incident' ? '<span class="faint">(optional)</span>' : ''}<input type="time" name="Start Time" value="${v('Start Time')}"></label>
       ${agoChips('Start Time', L('Started', 'Début'))}
@@ -162,6 +161,17 @@ function renderQuickLog(){
     w.insertAdjacentHTML('beforeend', `<button type="button" class="btn sm nowbtn" data-now="${esc(i.name)}" data-noi18n>${L('Now', 'Maint.')}</button>`); });
 }
 /** “−10 · −5 · −1 · +1 · +5 · +10 min” buttons nudge whatever is in the field, so taps add up (v1.27). “Now” is the button beside the field (v1.37.1). */
+/* 3.2.2: the category is picked from big tiles (same family as the current one: diaper, meal, sleep…) instead of a text
+   box with a list, which on phones opened the keyboard and selected the text. "Other…" brings the text box back. */
+function catTilesHTML(f, known, kNow, v){
+  const cur = f.row['Category'] || '', grpOf = c => CATS.get(c)?.group || KIND_GROUP[catKind(c)] || 'Other';
+  const same = c => kNow === 'meal' || kNow === 'diaper' ? catKind(c) === kNow : grpOf(c) === grpOf(cur) && ['checkin', 'meal'].every(k => (catKind(c) === k) === (kNow === k));
+  const sib = cur && kNow && kNow !== 'other' && !QL.catType ? known.filter(same) : [];
+  if (sib.length < 2) return `<label class="field full">Category<input type="text" name="Category" list="qlCats" value="${v('Category')}" required placeholder="e.g. Lunch, Sleep - Nap, Milestone"><datalist id="qlCats">${known.map(c => `<option value="${esc(c)}">`).join('')}</datalist></label>`;
+  if (!sib.includes(cur)) sib.unshift(cur);
+  const ic = c => CATS.get(c)?.icon || DEFAULT_CATS[c]?.icon || '•';
+  return `<input type="hidden" name="Category" value="${v('Category')}"><div class="full tchips cattiles" data-for="Category"><span class="faint">${L('Category', 'Catégorie')}</span>${sib.slice(0, 12).map(c => `<button type="button" class="chip cattile ${c === cur ? '' : 'off'}" data-set-v="${esc(c)}"><span class="ce">${ic(c)}</span>${esc(catL(c).replace(/^[^-]+ - /, ''))}</button>`).join('')}<button type="button" class="chip cattile off" data-cattype="1"><span class="ce">✎</span>${L('Other…', 'Autre…')}</button></div>`;
+}
 const agoChips = (field, label) => `<div class="full tchips" data-for="${field}"><span class="faint">${label}</span>${[-10, -5, -1, 1, 5, 10].map(d => `<button type="button" class="chip nudge" data-nudge="${d}">${d < 0 ? '−' + -d : '+' + d}</button>`).join('')}</div>`;
 const milkChips = () => metric() ? [60, 90, 120, 150] : [2, 3, 4, 5];
 function waterChips(){ return String(T().waterChips || '').split(/[\s,;]+/).map(Number).filter(n => n > 0 && n < 2000).slice(0, 8); }

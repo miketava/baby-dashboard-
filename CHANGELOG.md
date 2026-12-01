@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.2.2 — 2026-12-01 · CribSheets · Apps Script v1.15
+
+- Log form: the Category field is a row of big tiles for the same family as the current entry (diaper: Wet / Poop / Wet + poop; meals; sleeps; health…) instead of a text box with a list. On phones this stops the keyboard popping up and the text getting selected. **Other…** brings back the text box for a custom category.
+
 ## v3.2.1 — 2026-12-01 · CribSheets · Apps Script v1.15
 
 - **Duplicate summary bars in the Day timeline.** Changing day updates the day card in place, but the summary bar was inserted again each time; the old bar is now removed first (same guard in the drawer).

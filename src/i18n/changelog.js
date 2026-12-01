@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.2.2', date:'2026-12-01',
+    en:['Log form: the category is now a row of big tiles from the same family (e.g. Wet / Poop / Wet + poop for a diaper, the meals, the sleeps) instead of a text box, so phones no longer pop the keyboard or select the text. “Other…” brings the text box back for a custom category.'],
+    fr:['Formulaire d’entrée : la catégorie est maintenant une rangée de grandes tuiles de la même famille (p. ex. Pipi / Caca / Pipi + caca pour une couche, les repas, les sommeils) au lieu d’une zone de texte; sur téléphone, le clavier ne s’ouvre plus et le texte n’est plus sélectionné. « Autre… » ramène la zone de texte pour une catégorie personnalisée.'] },
   { v:'3.2.1', date:'2026-12-01',
     en:['Timeline (Day): changing days no longer stacks up extra “Day summary” and “Copy for AI” bars.'],
     fr:['Chronologie (Jour) : changer de jour n’empile plus de barres « Résumé de la journée » et « Copier pour l’IA » en double.'] },
