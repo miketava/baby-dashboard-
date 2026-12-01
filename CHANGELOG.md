@@ -8,6 +8,11 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.0.6 — 2026-11-30 · CribSheets · Apps Script v1.14
+
+- **Settings fields lost focus on phones.** The keyboard resizes the window, and the resize handler re-placed the open section (moving DOM nodes blurs the input). `placeSetPane` now returns early when the section is already in place, and the resize handler skips while a field in Settings has focus.
+- **QPIP gross per week** field restored (`weekly`): when filled it wins over the salary estimate; its placeholder shows the salary-based figure.
+
 ## v3.0.5 — 2026-11-30 · CribSheets · Apps Script v1.14
 
 - **QPIP salary estimate.** Per parent `salary` and `pct` (default 75); gross = min(salary, maximum insurable earnings of the leave's first year: 2024 $94,000, 2025 $98,000, 2026 $103,000) ÷ 52 × rate (`qpipGross`); approximate net after Québec and federal withholding with basic personal credits and the Québec abatement, 2026 brackets (`qpipNetEst`). Used for the estimate until real deposits give a net per week. The typed weekly amount is replaced.

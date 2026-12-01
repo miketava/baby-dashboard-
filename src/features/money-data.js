@@ -127,10 +127,10 @@ const qpipMie = y => { const ys = Object.keys(QPIP_MIE).map(Number).sort((a, b) 
 const qpipYear = p => +(([...(p.weeks || [])].sort()[0] || isoOf(todayIdx())).slice(0, 4));
 /** Gross weekly benefit: salary (capped at that year's maximum) ÷ 52 × the rate (75% by default). Else a weekly amount typed in. */
 function qpipGross(p){
-  const sal = num$(p.salary), pct = num$(p.pct) ?? 75;
-  if (sal) return Math.min(sal, qpipMie(qpipYear(p))) / 52 * pct / 100;
-  return num$(p.weekly);
+  const typed = num$(p.weekly); if (typed) return typed;   // 3.0.6: a gross typed in wins
+  return qpipGrossFromSalary(p);
 }
+function qpipGrossFromSalary(p){ const sal = num$(p.salary), pct = num$(p.pct) ?? 75; return sal ? Math.min(sal, qpipMie(qpipYear(p))) / 52 * pct / 100 : null; }
 /** Approximate net per week: QPIP withholds Québec and federal income tax from each payment, using the basic personal
     credits. Rough 2026 brackets, annualized from the weekly benefit (no QPP / EI / QPIP premiums on benefits). */
 function qpipNetEst(gross){

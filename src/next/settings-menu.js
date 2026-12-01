@@ -39,6 +39,8 @@ function placeSetPane(){
   const acc = setPhone();
   m.classList.toggle('setacc', acc); m.classList.toggle('secopen', acc && SET_OPEN);
   let w = $('#setSec');
+  // 3.0.6: already in place (e.g. the phone keyboard opening resized the window): moving the nodes would drop the cursor
+  if (acc && SET_OPEN && w && w.querySelector(`:scope > button[data-p="${setPane}"]`) && pane.parentElement === w) return;
   if (w) { const b = w.querySelector(':scope > button[data-p]'); if (b) w.before(b); }   // put the previous row back in the list
   if (SET_OPEN && $('#setNav')) $('#setNav').style.paddingBottom = '';
   if (!acc || !SET_OPEN) { if (w) w.remove(); if (pane.parentElement !== nav.parentElement) nav.after(pane); SET_LAST = null; return; }
@@ -69,7 +71,7 @@ function setFold(){
     if (SET_OPEN && b.dataset.p === setPane) { e.stopPropagation(); setFold(); return; }
     SET_OPEN = true;
   }, true);
-  addEventListener('resize', debounce(() => { if ($('#mSettings')?.classList.contains('on')) { placeSetPane(); decorateSetNav(); } }, 200));
+  addEventListener('resize', debounce(() => { if ($('#mSettings')?.classList.contains('on') && !$('#mSettings').contains(document.activeElement?.matches?.('input,textarea,select') ? document.activeElement : null)) { placeSetPane(); decorateSetNav(); } }, 200));   // not while typing (the keyboard resizes the window)
 })();
 { const base = openSettings; openSettings = function(p){ SET_OPEN = !!p; SET_LAST = null; if ($('#setNav')) $('#setNav').style.paddingBottom = ''; base(p); }; }
 { const base = renderSettings; renderSettings = function(){ base(); if (setPhone()) { decorateSetNav(); placeSetPane(); } }; }

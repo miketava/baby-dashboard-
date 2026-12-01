@@ -247,6 +247,7 @@ function settingsHTML(inSheet = true){
     <h4>👶 ${L('QPIP parental leave', 'Congé parental RQAP')}</h4>
     ${parents().map(p => `<div class="mn-parset"><div class="mn-place"><input type="text" data-mspar="${p.id}" data-k="name" value="${esc(p.name || '')}" placeholder="${esc(L('Parent', 'Parent'))}"><button type="button" class="btn sm ghost" data-mspardel="${p.id}" aria-label="${esc(L('Remove', 'Retirer'))}">✕</button></div>
       <div class="mn-place"><label class="mn-sal">${L('Salary / year', 'Salaire / an')}<input type="text" inputmode="decimal" data-mspar="${p.id}" data-k="salary" value="${esc(p.salary || '')}" placeholder="${esc(L('optional', 'facultatif'))}"></label><label class="mn-sal">×<input type="text" inputmode="decimal" data-mspar="${p.id}" data-k="pct" value="${esc(p.pct || '75')}" class="mn-pct">%</label></div>
+      <div class="mn-place"><label class="mn-sal mn-gross">${L('Gross / week', 'Brut / semaine')}<input type="text" inputmode="decimal" data-mspar="${p.id}" data-k="weekly" value="${esc(p.weekly || '')}" placeholder="${esc(qpipGrossFromSalary(p) ? (Math.round(qpipGrossFromSalary(p) * 100) / 100).toFixed(2) : L('from your QPIP notice', 'selon votre avis RQAP'))}"></label></div>
       <p class="m2hint faint" data-qest="${p.id}">${qpipEstText(p)}</p>
       <div class="mn-actions"><button type="button" class="btn sm" data-mnweeks="${p.id}">📅 ${L(`Leave weeks (${(p.weeks || []).length})`, `Semaines de congé (${(p.weeks || []).length})`)}</button></div></div>`).join('')}
     <p class="m2hint faint">${L('The salary is only for the estimate: QPIP pays the rate you chose (75%, 70% or 55%) of your insurable salary, capped each year ($103,000 in 2026), and withholds Québec and federal income tax. Log what actually lands in your account; once deposits come in, the estimate uses them instead.', 'Le salaire ne sert qu’à l’estimation : le RQAP verse le taux choisi (75 %, 70 % ou 55 %) du salaire assurable, plafonné chaque année (103 000 $ en 2026), et retient l’impôt du Québec et fédéral. Notez ce qui arrive vraiment dans votre compte; dès les premiers dépôts, l’estimation les utilise.')}</p>
@@ -255,9 +256,9 @@ function settingsHTML(inSheet = true){
 }
 /** Under a parent's salary: the gross (with the cap when it applies) and the estimated net per week. */
 function qpipEstText(p){
-  const g = qpipGross(p), sal = num$(p.salary), mie = qpipMie(qpipYear(p));
-  if (!g) return L('Add the salary to estimate the weekly benefit.', 'Ajoutez le salaire pour estimer la prestation hebdomadaire.');
-  return L(`≈ ${fmt$(g)} gross, about ${fmt$(qpipNetEst(g))} net a week${sal && sal > mie ? ` (salary capped at ${fmt$(mie, false)} for ${qpipYear(p)})` : ''}`, `≈ ${fmt$(g)} brut, environ ${fmt$(qpipNetEst(g))} net par semaine${sal && sal > mie ? ` (salaire plafonné à ${fmt$(mie, false)} pour ${qpipYear(p)})` : ''}`);
+  const g = qpipGross(p), sal = num$(p.salary), mie = qpipMie(qpipYear(p)), typed = !!num$(p.weekly);
+  if (!g) return L('Add the salary, or the gross per week from your QPIP notice, to estimate the net.', 'Ajoutez le salaire, ou le brut par semaine de votre avis RQAP, pour estimer le net.');
+  return L(`${typed ? '' : '≈ '}${fmt$(g)} gross${typed ? ' (as entered)' : ''}, about ${fmt$(qpipNetEst(g))} net a week${!typed && sal && sal > mie ? ` (salary capped at ${fmt$(mie, false)} for ${qpipYear(p)})` : ''}`, `${typed ? '' : '≈ '}${fmt$(g)} brut${typed ? ' (tel qu’entré)' : ''}, environ ${fmt$(qpipNetEst(g))} net par semaine${!typed && sal && sal > mie ? ` (salaire plafonné à ${fmt$(mie, false)} pour ${qpipYear(p)})` : ''}`);
 }
 /** 3.0.4: the same settings in Settings → 💰 Money. */
 const moneySetPaneHTML = () => `<p class="hint" style="margin-top:0">${L('Used by the 💰 Money section. Saved in the Sheet’s Config tab, so both phones share them.', 'Utilisés par la section 💰 Argent. Enregistrés dans l’onglet Config de la feuille, partagés par les deux téléphones.')}</p><div id="mnSetPane">${settingsHTML(false)}</div>`;
@@ -422,7 +423,8 @@ function wireMoneySettings(box){
     if (t.dataset.msp) { M.places = M.places.map(p => p.id === t.dataset.msp ? { ...p, [t.dataset.k]: t.value } : p); saveSettings(); }
     if (t.dataset.mst && t.dataset.k) { M.stipend = stipRows().map(x => x.id === t.dataset.mst ? { ...x, [t.dataset.k]: t.value } : x); saveSettings(); }   // 3.0.5: by id (rows were mixed up by index)
     if (t.dataset.mspar) { setParent(t.dataset.mspar, p => ({ ...p, [t.dataset.k]: t.value })); }
-    if (t.dataset.mspar && (t.dataset.k === 'salary' || t.dataset.k === 'pct')) { const p = parentOf(t.dataset.mspar), el = box.querySelector(`[data-qest="${t.dataset.mspar}"]`); if (p && el) el.textContent = qpipEstText(p); }
+    if (t.dataset.mspar && ['salary', 'pct', 'weekly'].includes(t.dataset.k)) { const p = parentOf(t.dataset.mspar), el = box.querySelector(`[data-qest="${t.dataset.mspar}"]`); if (p && el) el.textContent = qpipEstText(p);
+      const gi = box.querySelector(`[data-mspar="${t.dataset.mspar}"][data-k=weekly]`), gs = p && qpipGrossFromSalary(p); if (gi && t.dataset.k !== 'weekly') gi.placeholder = gs ? (Math.round(gs * 100) / 100).toFixed(2) : L('from your QPIP notice', 'selon votre avis RQAP'); }
     if (VIEW === 'money' && !t.dataset.mss) renderMoney(); });
   box.addEventListener('change', e => { const t = e.target; if (t.dataset.mshome) { MS().home = t.dataset.mshome; saveSettings(); }
     if (t.dataset.mst && t.dataset.k) { MS().stipend = stipRows().map(x => x.id === t.dataset.mst ? { ...x, [t.dataset.k]: t.value } : x); saveSettings(); if (VIEW === 'money') renderMoney(); }   // some date pickers only send “change”

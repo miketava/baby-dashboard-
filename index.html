@@ -1380,7 +1380,8 @@ main{overflow-x:clip}
 .mn-place{display:flex;gap:6px;align-items:center;margin-top:8px} .mn-place input{min-width:0;flex:1;font-size:15px;padding:9px 10px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text)}
 .mn-place .mn-pic{flex:none;width:44px;text-align:center} .mn-place .mn-addr{flex:2} .mn-home{display:flex;align-items:center;gap:2px;font-size:15px;white-space:nowrap} .mn-home input{width:18px;height:18px}
 .mn-wkly{flex:1;display:flex} .mn-wkly input{width:100%}
-.mn-sal{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--muted);flex-wrap:wrap} .mn-sal input{width:96px;padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text)} .mn-sal .mn-pct{width:44px}
+.mn-sal{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--muted);flex-wrap:wrap} .mn-gross{flex:1} .mn-gross input{flex:1;width:auto!important}
+.mn-sal input{width:96px;padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text)} .mn-sal .mn-pct{width:44px}
 .mn-parset{padding:6px 0 8px;border-bottom:1px solid var(--border)}
 @media (max-width:520px){ .mn-place{flex-wrap:wrap} .mn-place .mn-addr{flex-basis:100%;order:5} }
 .mn-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin:4px 0 8px} .mn-legend span{display:flex;gap:5px;align-items:center}
@@ -1919,7 +1920,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.0.5';
+const APP_VERSION = '3.0.6';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -1929,6 +1930,11 @@ const REQUIRED_SCRIPT = '1.14';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.0.6', date:'2026-11-30',
+    en:['Settings on phones: text fields no longer lose the cursor the moment you tap them (the keyboard opening made Settings rearrange itself).',
+        'QPIP: the “Gross / week” field is back under each parent in Settings → 💰 Money. Type the amount from your QPIP notice and it’s used as is; leave it empty to estimate it from the salary.'],
+    fr:['Paramètres sur téléphone : les champs ne perdent plus le curseur dès qu’on les touche (l’ouverture du clavier faisait se réorganiser les Paramètres).',
+        'RQAP : le champ « Brut / semaine » est de retour sous chaque parent dans Paramètres → 💰 Argent. Entrez le montant de votre avis du RQAP et il est utilisé tel quel; laissez-le vide pour l’estimer à partir du salaire.'] },
   { v:'3.0.5', date:'2026-11-30',
     en:['QPIP leave weeks: tapping a week no longer jumps the grid back to the top; it just turns that week on or off. The grid opens at the current week.',
         'QPIP estimate: enter each parent’s salary and rate (75% by default) in Settings → 💰 Money. The salary is capped at the year’s maximum insurable earnings ($103,000 in 2026), and the app shows the gross and an approximate net per week after the Québec and federal tax QPIP withholds. Once deposits come in, “still to come” uses what actually landed instead.',
@@ -8097,10 +8103,10 @@ const qpipMie = y => { const ys = Object.keys(QPIP_MIE).map(Number).sort((a, b) 
 const qpipYear = p => +(([...(p.weeks || [])].sort()[0] || isoOf(todayIdx())).slice(0, 4));
 /** Gross weekly benefit: salary (capped at that year's maximum) ÷ 52 × the rate (75% by default). Else a weekly amount typed in. */
 function qpipGross(p){
-  const sal = num$(p.salary), pct = num$(p.pct) ?? 75;
-  if (sal) return Math.min(sal, qpipMie(qpipYear(p))) / 52 * pct / 100;
-  return num$(p.weekly);
+  const typed = num$(p.weekly); if (typed) return typed;   // 3.0.6: a gross typed in wins
+  return qpipGrossFromSalary(p);
 }
+function qpipGrossFromSalary(p){ const sal = num$(p.salary), pct = num$(p.pct) ?? 75; return sal ? Math.min(sal, qpipMie(qpipYear(p))) / 52 * pct / 100 : null; }
 /** Approximate net per week: QPIP withholds Québec and federal income tax from each payment, using the basic personal
     credits. Rough 2026 brackets, annualized from the weekly benefit (no QPP / EI / QPIP premiums on benefits). */
 function qpipNetEst(gross){
@@ -8409,6 +8415,7 @@ function settingsHTML(inSheet = true){
     <h4>👶 ${L('QPIP parental leave', 'Congé parental RQAP')}</h4>
     ${parents().map(p => `<div class="mn-parset"><div class="mn-place"><input type="text" data-mspar="${p.id}" data-k="name" value="${esc(p.name || '')}" placeholder="${esc(L('Parent', 'Parent'))}"><button type="button" class="btn sm ghost" data-mspardel="${p.id}" aria-label="${esc(L('Remove', 'Retirer'))}">✕</button></div>
       <div class="mn-place"><label class="mn-sal">${L('Salary / year', 'Salaire / an')}<input type="text" inputmode="decimal" data-mspar="${p.id}" data-k="salary" value="${esc(p.salary || '')}" placeholder="${esc(L('optional', 'facultatif'))}"></label><label class="mn-sal">×<input type="text" inputmode="decimal" data-mspar="${p.id}" data-k="pct" value="${esc(p.pct || '75')}" class="mn-pct">%</label></div>
+      <div class="mn-place"><label class="mn-sal mn-gross">${L('Gross / week', 'Brut / semaine')}<input type="text" inputmode="decimal" data-mspar="${p.id}" data-k="weekly" value="${esc(p.weekly || '')}" placeholder="${esc(qpipGrossFromSalary(p) ? (Math.round(qpipGrossFromSalary(p) * 100) / 100).toFixed(2) : L('from your QPIP notice', 'selon votre avis RQAP'))}"></label></div>
       <p class="m2hint faint" data-qest="${p.id}">${qpipEstText(p)}</p>
       <div class="mn-actions"><button type="button" class="btn sm" data-mnweeks="${p.id}">📅 ${L(`Leave weeks (${(p.weeks || []).length})`, `Semaines de congé (${(p.weeks || []).length})`)}</button></div></div>`).join('')}
     <p class="m2hint faint">${L('The salary is only for the estimate: QPIP pays the rate you chose (75%, 70% or 55%) of your insurable salary, capped each year ($103,000 in 2026), and withholds Québec and federal income tax. Log what actually lands in your account; once deposits come in, the estimate uses them instead.', 'Le salaire ne sert qu’à l’estimation : le RQAP verse le taux choisi (75 %, 70 % ou 55 %) du salaire assurable, plafonné chaque année (103 000 $ en 2026), et retient l’impôt du Québec et fédéral. Notez ce qui arrive vraiment dans votre compte; dès les premiers dépôts, l’estimation les utilise.')}</p>
@@ -8417,9 +8424,9 @@ function settingsHTML(inSheet = true){
 }
 /** Under a parent's salary: the gross (with the cap when it applies) and the estimated net per week. */
 function qpipEstText(p){
-  const g = qpipGross(p), sal = num$(p.salary), mie = qpipMie(qpipYear(p));
-  if (!g) return L('Add the salary to estimate the weekly benefit.', 'Ajoutez le salaire pour estimer la prestation hebdomadaire.');
-  return L(`≈ ${fmt$(g)} gross, about ${fmt$(qpipNetEst(g))} net a week${sal && sal > mie ? ` (salary capped at ${fmt$(mie, false)} for ${qpipYear(p)})` : ''}`, `≈ ${fmt$(g)} brut, environ ${fmt$(qpipNetEst(g))} net par semaine${sal && sal > mie ? ` (salaire plafonné à ${fmt$(mie, false)} pour ${qpipYear(p)})` : ''}`);
+  const g = qpipGross(p), sal = num$(p.salary), mie = qpipMie(qpipYear(p)), typed = !!num$(p.weekly);
+  if (!g) return L('Add the salary, or the gross per week from your QPIP notice, to estimate the net.', 'Ajoutez le salaire, ou le brut par semaine de votre avis RQAP, pour estimer le net.');
+  return L(`${typed ? '' : '≈ '}${fmt$(g)} gross${typed ? ' (as entered)' : ''}, about ${fmt$(qpipNetEst(g))} net a week${!typed && sal && sal > mie ? ` (salary capped at ${fmt$(mie, false)} for ${qpipYear(p)})` : ''}`, `${typed ? '' : '≈ '}${fmt$(g)} brut${typed ? ' (tel qu’entré)' : ''}, environ ${fmt$(qpipNetEst(g))} net par semaine${!typed && sal && sal > mie ? ` (salaire plafonné à ${fmt$(mie, false)} pour ${qpipYear(p)})` : ''}`);
 }
 /** 3.0.4: the same settings in Settings → 💰 Money. */
 const moneySetPaneHTML = () => `<p class="hint" style="margin-top:0">${L('Used by the 💰 Money section. Saved in the Sheet’s Config tab, so both phones share them.', 'Utilisés par la section 💰 Argent. Enregistrés dans l’onglet Config de la feuille, partagés par les deux téléphones.')}</p><div id="mnSetPane">${settingsHTML(false)}</div>`;
@@ -8584,7 +8591,8 @@ function wireMoneySettings(box){
     if (t.dataset.msp) { M.places = M.places.map(p => p.id === t.dataset.msp ? { ...p, [t.dataset.k]: t.value } : p); saveSettings(); }
     if (t.dataset.mst && t.dataset.k) { M.stipend = stipRows().map(x => x.id === t.dataset.mst ? { ...x, [t.dataset.k]: t.value } : x); saveSettings(); }   // 3.0.5: by id (rows were mixed up by index)
     if (t.dataset.mspar) { setParent(t.dataset.mspar, p => ({ ...p, [t.dataset.k]: t.value })); }
-    if (t.dataset.mspar && (t.dataset.k === 'salary' || t.dataset.k === 'pct')) { const p = parentOf(t.dataset.mspar), el = box.querySelector(`[data-qest="${t.dataset.mspar}"]`); if (p && el) el.textContent = qpipEstText(p); }
+    if (t.dataset.mspar && ['salary', 'pct', 'weekly'].includes(t.dataset.k)) { const p = parentOf(t.dataset.mspar), el = box.querySelector(`[data-qest="${t.dataset.mspar}"]`); if (p && el) el.textContent = qpipEstText(p);
+      const gi = box.querySelector(`[data-mspar="${t.dataset.mspar}"][data-k=weekly]`), gs = p && qpipGrossFromSalary(p); if (gi && t.dataset.k !== 'weekly') gi.placeholder = gs ? (Math.round(gs * 100) / 100).toFixed(2) : L('from your QPIP notice', 'selon votre avis RQAP'); }
     if (VIEW === 'money' && !t.dataset.mss) renderMoney(); });
   box.addEventListener('change', e => { const t = e.target; if (t.dataset.mshome) { MS().home = t.dataset.mshome; saveSettings(); }
     if (t.dataset.mst && t.dataset.k) { MS().stipend = stipRows().map(x => x.id === t.dataset.mst ? { ...x, [t.dataset.k]: t.value } : x); saveSettings(); if (VIEW === 'money') renderMoney(); }   // some date pickers only send “change”
@@ -12816,6 +12824,8 @@ function placeSetPane(){
   const acc = setPhone();
   m.classList.toggle('setacc', acc); m.classList.toggle('secopen', acc && SET_OPEN);
   let w = $('#setSec');
+  // 3.0.6: already in place (e.g. the phone keyboard opening resized the window): moving the nodes would drop the cursor
+  if (acc && SET_OPEN && w && w.querySelector(`:scope > button[data-p="${setPane}"]`) && pane.parentElement === w) return;
   if (w) { const b = w.querySelector(':scope > button[data-p]'); if (b) w.before(b); }   // put the previous row back in the list
   if (SET_OPEN && $('#setNav')) $('#setNav').style.paddingBottom = '';
   if (!acc || !SET_OPEN) { if (w) w.remove(); if (pane.parentElement !== nav.parentElement) nav.after(pane); SET_LAST = null; return; }
@@ -12846,7 +12856,7 @@ function setFold(){
     if (SET_OPEN && b.dataset.p === setPane) { e.stopPropagation(); setFold(); return; }
     SET_OPEN = true;
   }, true);
-  addEventListener('resize', debounce(() => { if ($('#mSettings')?.classList.contains('on')) { placeSetPane(); decorateSetNav(); } }, 200));
+  addEventListener('resize', debounce(() => { if ($('#mSettings')?.classList.contains('on') && !$('#mSettings').contains(document.activeElement?.matches?.('input,textarea,select') ? document.activeElement : null)) { placeSetPane(); decorateSetNav(); } }, 200));   // not while typing (the keyboard resizes the window)
 })();
 { const base = openSettings; openSettings = function(p){ SET_OPEN = !!p; SET_LAST = null; if ($('#setNav')) $('#setNav').style.paddingBottom = ''; base(p); }; }
 { const base = renderSettings; renderSettings = function(){ base(); if (setPhone()) { decorateSetNav(); placeSetPane(); } }; }

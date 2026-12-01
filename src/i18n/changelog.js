@@ -1,6 +1,11 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.0.6', date:'2026-11-30',
+    en:['Settings on phones: text fields no longer lose the cursor the moment you tap them (the keyboard opening made Settings rearrange itself).',
+        'QPIP: the “Gross / week” field is back under each parent in Settings → 💰 Money. Type the amount from your QPIP notice and it’s used as is; leave it empty to estimate it from the salary.'],
+    fr:['Paramètres sur téléphone : les champs ne perdent plus le curseur dès qu’on les touche (l’ouverture du clavier faisait se réorganiser les Paramètres).',
+        'RQAP : le champ « Brut / semaine » est de retour sous chaque parent dans Paramètres → 💰 Argent. Entrez le montant de votre avis du RQAP et il est utilisé tel quel; laissez-le vide pour l’estimer à partir du salaire.'] },
   { v:'3.0.5', date:'2026-11-30',
     en:['QPIP leave weeks: tapping a week no longer jumps the grid back to the top; it just turns that week on or off. The grid opens at the current week.',
         'QPIP estimate: enter each parent’s salary and rate (75% by default) in Settings → 💰 Money. The salary is capped at the year’s maximum insurable earnings ($103,000 in 2026), and the app shows the gross and an approximate net per week after the Québec and federal tax QPIP withholds. Once deposits come in, “still to come” uses what actually landed instead.',
