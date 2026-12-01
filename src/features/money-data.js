@@ -6,7 +6,7 @@
 const LS_MONEY = 'bld.money.v1';
 let MONEY = (() => { const m = lsGet(LS_MONEY, null) || {}; return { rows: m.rows || [], dirty: m.dirty || {} }; })();
 const moneyRows = () => MONEY.rows.filter(r => !r.del);
-const MONEY_DEF = { perDay: 5, rate: '', since: '', places: [], home: '', dist: {}, stipend: [], parents: [], lastTrip: null };
+const MONEY_DEF = { perDay: 5, rate: '', since: '', until: '', places: [], home: '', dist: {}, stipend: [], parents: [], lastTrip: null };
 /** The money settings, with defaults filled in place (the same object every time, so changes made through it stick). */
 const MS = () => { if (!S.money || typeof S.money !== 'object') S.money = {}; for (const k in MONEY_DEF) if (S.money[k] === undefined) S.money[k] = JSON.parse(JSON.stringify(MONEY_DEF[k])); return S.money; };
 const moneyOn = () => mod('money') && !viewOnly();
@@ -75,12 +75,12 @@ function moneyFromServer(list){ const ch = moneyMerge(list); if (Object.keys(MON
 /** Spending toward the child's well-being in a month: target, target so far (pace), spent, by type. */
 function enrichMonth(m){
   const M = MS(), per = num$(M.perDay) || 0, first = monthFirst(m), days = monthDays(m), last = first + days - 1, T0 = todayIdx();
-  const since = M.since ? parseDate(M.since) : null, from = since != null && since > first ? since : first;
-  const counted = Math.max(0, last - from + 1), soFar = T0 < from ? 0 : Math.max(0, Math.min(T0, last) - from + 1);
+  const since = M.since ? parseDate(M.since) : null, until = M.until ? parseDate(M.until) : null, from = since != null && since > first ? since : first, to = until != null && until < last ? until : last;
+  const counted = Math.max(0, to - from + 1), soFar = T0 < from ? 0 : Math.max(0, Math.min(T0, to) - from + 1);
   const rows = moneyRows().filter(r => isEnrich(r) && monthOf(r.date) === m && forKid(r));
   const spent = rows.reduce((s, r) => s + amt(r), 0), by = {};
   rows.forEach(r => by[r.type || 'other'] = (by[r.type || 'other'] || 0) + amt(r));
-  const left = Math.max(0, per * counted - spent), daysLeft = Math.max(0, last - Math.max(T0, from) + 1);   // today counts
+  const left = Math.max(0, per * counted - spent), daysLeft = Math.max(0, to - Math.max(T0, from) + 1);   // today counts
   return { m, target: per * counted, toDate: per * soFar, spent, rows, by, left, daysLeft, current: T0 >= first && T0 <= last, future: T0 < first, counted };
 }
 
@@ -102,12 +102,44 @@ async function lookupKm(a, b){
 }
 
 /* ── stipend: a schedule of monthly amounts with “from” dates; the latest one that has started is the baseline ── */
+/** Every stipend amount as entered (each with an id, in date order; incomplete ones too, for editing). */
+function stipRows(){ const M = MS(); let ch = false; M.stipend = (M.stipend || []).map(x => x.id ? x : (ch = true, { ...x, id: moneyNewId() }));
+  if (ch) saveSettings(); return [...M.stipend].sort((a, b) => (a.from || '9') < (b.from || '9') ? -1 : (a.from || '9') > (b.from || '9') ? 1 : 0); }
 const stipSched = () => [...(MS().stipend || [])].filter(x => x.from && num$(x.amount) != null).sort((a, b) => a.from < b.from ? -1 : 1);
-function stipExpected(m){ let v = null; stipSched().forEach(x => { if (monthOf(x.from) <= m) v = num$(x.amount); }); return v; }
-function stipMonth(m){ const rows = moneyRows().filter(r => r.kind === 'stipend' && (r.for || monthOf(r.date)) === m && forKid(r));
-  return { m, expected: stipExpected(m), got: rows.reduce((s, r) => s + amt(r), 0), rows }; }
+/** The full monthly amount in force for a month. */
+function stipBase(m){ let v = null; stipSched().forEach(x => { if (monthOf(x.from) <= m) v = num$(x.amount); }); return v; }
+/** Days of a month the child is placed (from the placement start to its end, if set). */
+function placedDays(m){ const M = MS(), first = monthFirst(m), last = first + monthDays(m) - 1, a = M.since ? parseDate(M.since) : null, b = M.until ? parseDate(M.until) : null;
+  return Math.max(0, Math.min(last, b ?? last) - Math.max(first, a ?? first) + 1); }
+/** 3.0.5: what the month should pay: the monthly amount, prorated for a partial first or last month of the placement. */
+function stipExpected(m){ const base = stipBase(m); if (base == null) return null; const dp = placedDays(m), days = monthDays(m);
+  if (!dp) return null; return Math.round(base * dp / days * 100) / 100; }
+/** Paid on the 1st of the following month, or the next weekday when the 1st is a weekend. */
+function stipPayDate(m){ const D = monthFirst(monthAdd(m, 1)), w = dsJS(D).getDay(); return D + (w === 6 ? 2 : w === 0 ? 1 : 0); }
+function stipMonth(m){ const rows = moneyRows().filter(r => r.kind === 'stipend' && (r.for || monthOf(r.date)) === m && forKid(r)), dp = placedDays(m), days = monthDays(m);
+  return { m, expected: stipExpected(m), base: stipBase(m), dp, days, partial: dp > 0 && dp < days, pay: stipPayDate(m), got: rows.reduce((s, r) => s + amt(r), 0), rows }; }
 
 /* ── QPIP: leave weeks per parent, deposits matched to the weeks they pay ── */
+/** Maximum insurable earnings by year (Revenu Québec); later years use the latest known until updated. */
+const QPIP_MIE = { 2024: 94000, 2025: 98000, 2026: 103000 };
+const qpipMie = y => { const ys = Object.keys(QPIP_MIE).map(Number).sort((a, b) => a - b); let v = QPIP_MIE[ys[0]]; ys.forEach(k => { if (k <= y) v = QPIP_MIE[k]; }); return v; };
+/** The benefit year: when the parent's leave starts (its first week), else this year. */
+const qpipYear = p => +(([...(p.weeks || [])].sort()[0] || isoOf(todayIdx())).slice(0, 4));
+/** Gross weekly benefit: salary (capped at that year's maximum) ÷ 52 × the rate (75% by default). Else a weekly amount typed in. */
+function qpipGross(p){
+  const sal = num$(p.salary), pct = num$(p.pct) ?? 75;
+  if (sal) return Math.min(sal, qpipMie(qpipYear(p))) / 52 * pct / 100;
+  return num$(p.weekly);
+}
+/** Approximate net per week: QPIP withholds Québec and federal income tax from each payment, using the basic personal
+    credits. Rough 2026 brackets, annualized from the weekly benefit (no QPP / EI / QPIP premiums on benefits). */
+function qpipNetEst(gross){
+  if (!gross) return null; const A = gross * 52;
+  const band = (x, rows) => rows.reduce((t, [from, to, r]) => t + Math.max(0, Math.min(x, to) - from) * r, 0);
+  const fed = Math.max(0, band(A, [[0, 58523, .14], [58523, 117045, .205], [117045, 181440, .26], [181440, 258482, .29], [258482, 1e12, .33]]) - 16452 * .14) * (1 - .165);   // Québec abatement
+  const qc = Math.max(0, band(A, [[0, 54345, .14], [54345, 108680, .19], [108680, 132245, .24], [132245, 1e12, .2575]]) - 18952 * .14);
+  return Math.max(0, gross - (fed + qc) / 52);
+}
 const parents = () => MS().parents || [];
 const parentOf = id => parents().find(p => p.id === id);
 function qpipStatus(p){
@@ -115,14 +147,14 @@ function qpipStatus(p){
   const paid = new Set(deps.flatMap(r => String(r.for || '').split(',').map(s => s.trim()).filter(Boolean)));
   const T0 = todayIdx(), st = w => { const D = parseDate(w); return paid.has(w) ? 'paid' : D + 6 < T0 ? 'due' : D <= T0 ? 'now' : 'later'; };
   const list = weeks.map(w => ({ w, D: parseDate(w), s: st(w) })), got = deps.reduce((s, r) => s + amt(r), 0), nPaid = list.filter(x => x.s === 'paid').length;
-  const netWeek = nPaid ? got / nPaid : null, gross = num$(p.weekly);
-  return { p, list, deps, got, nPaid, due: list.filter(x => x.s === 'due'), later: list.filter(x => x.s === 'later' || x.s === 'now'), netWeek, gross,
-    expectedLeft: (list.length - nPaid) * (netWeek ?? gross ?? 0) };
+  const netWeek = nPaid ? got / nPaid : null, gross = qpipGross(p), netEst = qpipNetEst(gross);
+  return { p, list, deps, got, nPaid, due: list.filter(x => x.s === 'due'), later: list.filter(x => x.s === 'later' || x.s === 'now'), netWeek, gross, netEst,
+    expectedLeft: (list.length - nPaid) * (netWeek ?? netEst ?? 0) };
 }
 /** For a new deposit: the unpaid weeks it most likely pays (oldest first), by its amount. */
 function qpipGuess(p, amount, dateIso){
   const q = qpipStatus(p), D = parseDate(dateIso) ?? todayIdx(), open = q.list.filter(x => x.s !== 'paid' && x.D + 6 < D + 7).map(x => x.w);
-  const per = q.netWeek || (q.gross ? q.gross * 0.82 : null);   // net of tax withheld, about
+  const per = q.netWeek || q.netEst;   // what actually lands, else the estimated net
   const n = per && amount && q.nPaid >= 2 ? Math.max(1, Math.min(open.length, Math.round(amount / per))) : Math.min(1, open.length);   // deposits are usually weekly: one week unless history says otherwise
   return open.slice(0, n);
 }
@@ -135,7 +167,7 @@ function moneyAlerts(){
     if (e.toDate > 0 && gap > Math.max(15, e.toDate * 0.25)) out.push(['💝', L(`${fmt$(gap, false)} behind on the $${num$(MS().perDay) || 5} a day this month: ${fmt$(e.left, false)} to spend in ${e.daysLeft} days`, `${fmt$(gap, false)} de retard sur les ${num$(MS().perDay) || 5} $ par jour ce mois-ci : ${fmt$(e.left, false)} à dépenser en ${e.daysLeft} jours`)]);
     const pm = monthAdd(cur, -1), p = enrichMonth(pm);
     if (p.target > 0 && p.spent < p.target - 0.5 && p.rows.length + moneyRows().length > 0) out.push(['💝', L(`${monthName(pm, { month: 'long' })} ended ${fmt$(p.target - p.spent, false)} short of the $${num$(MS().perDay) || 5} a day`, `${monthName(pm, { month: 'long' })} s’est terminé ${fmt$(p.target - p.spent, false)} sous les ${num$(MS().perDay) || 5} $ par jour`)]);
-    [monthAdd(cur, -2), monthAdd(cur, -1)].forEach(m => { const s = stipMonth(m); if (s.expected == null || stipSched()[0]?.from.slice(0, 7) > m || (MS().since && monthOf(MS().since) >= m)) return;   // the placement's first (partial) month isn't flagged
+    [monthAdd(cur, -3), monthAdd(cur, -2), monthAdd(cur, -1)].forEach(m => { const s = stipMonth(m); if (s.expected == null || stipSched()[0]?.from.slice(0, 7) > m || s.pay + 3 > T0) return;   // flagged 3 days after its payment date
       if (!s.got) out.push(['🏛️', L(`No stipend logged for ${monthName(m, { month: 'long' })} (${fmt$(s.expected)} expected)`, `Aucune allocation notée pour ${monthName(m, { month: 'long' })} (${fmt$(s.expected)} prévus)`)]);
       else if (s.got < s.expected - 0.5) out.push(['🏛️', L(`${monthName(m, { month: 'long' })} stipend ${fmt$(s.expected - s.got)} short`, `Allocation de ${monthName(m, { month: 'long' })} : ${fmt$(s.expected - s.got)} de moins`)]); });
   }

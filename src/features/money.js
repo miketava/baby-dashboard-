@@ -84,11 +84,12 @@ function tripCardHTML(m){
     <div class="mn-actions"><button type="button" class="btn primary" data-mnadd="trip">＋ ${L('Trip', 'Trajet')}</button><button type="button" class="btn" data-mnadd="expense" data-mntype="parking">🅿️ ${L('Parking', 'Stationnement')}</button><button type="button" class="btn" data-mnadd="expense" data-mntype="meal">🍽️ ${L('Meal', 'Repas')}</button></div></div>`;
 }
 function stipCardHTML(m){
-  const s = stipMonth(m), base = stipExpected(monthOf(isoOf(todayIdx()))), sched = stipSched();
+  const s = stipMonth(m), base = stipBase(monthOf(isoOf(todayIdx()))), sched = stipSched(), T0 = todayIdx();
+  const payTxt = fmtDay(s.pay, { weekday: 'short', month: 'short', day: 'numeric' });
   const hist = [5, 4, 3, 2, 1, 0].map(k => stipMonth(monthAdd(m, -k))).filter(x => x.expected != null || x.got);
-  const mark = x => x.expected == null ? '' : x.got >= x.expected - 0.005 ? '✓' : x.got ? '⚠' : monthAdd(x.m, 1) <= monthOf(isoOf(todayIdx())) ? '⏳' : '';
-  return `<div class="card mn-card"><div class="card-head"><div><h2>🏛️ ${L('Monthly stipend', 'Allocation mensuelle')}</h2><div class="sub">${base != null ? L(`Now ${fmt$(base)} a month`, `Actuellement ${fmt$(base)} par mois`) : L('Set the amount in ⚙ or with your first deposit', 'Indiquez le montant dans ⚙ ou au premier dépôt')}</div></div></div>
-    <p class="mn-status">${monthName(m)} : ${s.got ? `<b>${fmt$(s.got)}</b> ${L('received', 'reçu')}` : L('not received yet', 'pas encore reçu')}${s.expected != null ? ` · ${L('expected', 'prévu')} ${fmt$(s.expected)}` : ''}${s.expected != null && s.got && Math.abs(s.got - s.expected) > 0.005 ? ` · <span class="mn-behind">${L('different', 'différent')}</span>` : ''}</p>
+  const mark = x => x.expected == null ? '' : x.got >= x.expected - 0.005 ? '✓' : x.got ? '⚠' : x.pay <= T0 ? '⏳' : '';
+  return `<div class="card mn-card"><div class="card-head"><div><h2>🏛️ ${L('Monthly stipend', 'Allocation mensuelle')}</h2><div class="sub">${base != null ? L(`Now ${fmt$(base)} a month, paid on the 1st of the next month`, `Actuellement ${fmt$(base)} par mois, versés le 1er du mois suivant`) : L('Set the amount in ⚙ or with your first deposit', 'Indiquez le montant dans ⚙ ou au premier dépôt')}</div></div></div>
+    <p class="mn-status">${esc(monthName(m))} : ${s.expected != null ? `${L('expected', 'prévu')} <b>${fmt$(s.expected)}</b>${s.partial ? ` <span class="faint">(${L(`${s.dp} of ${s.days} days`, `${s.dp} jours sur ${s.days}`)})</span>` : ''} · ` : ''}${s.got ? `<b>${fmt$(s.got)}</b> ${L('received', 'reçu')}` : s.pay > T0 ? L(`paid ${payTxt}`, `versé le ${payTxt}`) : L(`due ${payTxt}, not logged yet`, `prévu le ${payTxt}, pas encore noté`)}${s.expected != null && s.got && Math.abs(s.got - s.expected) > 0.005 ? ` · <span class="mn-behind">${L('different', 'différent')}</span>` : ''}</p>
     ${hist.length > 1 ? `<table class="mn-tbl"><tbody>${hist.map(x => `<tr${x.m === m ? ' class="on"' : ''}><td>${esc(monthName(x.m, { month: 'short', year: 'numeric' }))}</td><td>${x.got ? fmt$(x.got) : '—'}</td><td class="faint">${x.expected != null ? fmt$(x.expected) : ''}</td><td>${mark(x)}</td></tr>`).join('')}</tbody></table>` : ''}
     ${sched.length > 1 ? `<p class="faint mn-sched">${L('Amounts', 'Montants')}: ${sched.map(x => `${fmt$(num$(x.amount), false)} ${L('from', 'dès')} ${esc(dayShort(x.from))}`).join(' → ')}</p>` : ''}
     <div class="mn-list">${s.rows.map(r => mnRow(r, `🏛️ ${L('Deposit', 'Dépôt')}${r.note ? ' · ' + esc(r.note) : ''}`, fmt$(amt(r)), dayShort(r.date))).join('')}</div>
@@ -102,7 +103,7 @@ function qpipCardHTML(m){
     ${ps.map(p => { const q = qpipStatus(p), mdeps = q.deps.filter(r => monthOf(r.date) === m);
       return `<div class="mn-par"><div class="mn-ph"><b>${esc(p.name || '?')}</b><span class="faint">${L(`${q.nPaid} of ${q.list.length} weeks paid`, `${q.nPaid} semaines payées sur ${q.list.length}`)}${q.due.length ? ` · <span class="mn-behind">${L(`${q.due.length} waiting`, `${q.due.length} en attente`)}</span>` : ''}${q.later.length ? ' · ' + L(`${q.later.length} to come`, `${q.later.length} à venir`) : ''}</span></div>
         <button type="button" class="mn-strip" data-mnweeks="${p.id}" aria-label="${esc(L('Edit leave weeks', 'Modifier les semaines'))}">${q.list.map(x => `<i class="${x.s}" title="${esc(L('Week of ', 'Semaine du ') + fmtDay(x.D, { month: 'short', day: 'numeric' }))}"></i>`).join('') || `<span class="faint">${L('No weeks picked yet: tap to pick them', 'Aucune semaine choisie : touchez pour les choisir')}</span>`}</button>
-        <p class="faint mn-qs">${L('Received', 'Reçu')} ${fmt$(q.got)}${q.netWeek ? ` · ${L('about', 'environ')} ${fmt$(q.netWeek)} ${L('net / week', 'net / semaine')}` : q.gross ? ` · ${fmt$(q.gross)} ${L('gross / week', 'brut / semaine')}` : ''}${q.list.length - q.nPaid > 0 && (q.netWeek || q.gross) ? ` · ${L('still to come about', 'encore environ')} ${fmt$(q.expectedLeft, false)}` : ''}</p>
+        <p class="faint mn-qs">${L('Received', 'Reçu')} ${fmt$(q.got)}${q.netWeek ? ` · ${L('about', 'environ')} ${fmt$(q.netWeek)} ${L('net / week (from deposits)', 'net / semaine (selon les dépôts)')}` : q.gross ? ` · ${fmt$(q.gross)} ${L('gross', 'brut')}, ${L('about', 'environ')} ${fmt$(q.netEst)} ${L('net / week (estimate)', 'net / semaine (estimation)')}` : ''}${q.list.length - q.nPaid > 0 && (q.netWeek || q.netEst) ? ` · ${L('still to come about', 'encore environ')} ${fmt$(q.expectedLeft, false)}` : ''}</p>
         <div class="mn-list">${mdeps.map(r => mnRow(r, `💵 ${L('Deposit', 'Dépôt')}`, fmt$(amt(r)), `${dayShort(r.date)} · ${String(r.for || '').split(',').filter(Boolean).map(dayShort).join(', ') || L('weeks not set', 'semaines non indiquées')}`)).join('')}</div></div>`; }).join('')}
     <div class="mn-actions"><button type="button" class="btn primary" data-mnadd="qpip">＋ ${L('Deposit', 'Dépôt')}</button></div></div>`;
 }
@@ -126,7 +127,8 @@ function mfOpen(kind, r = null, extra = {}){
   if (!moneyOn() || !canLog()) return;
   const M = MS(), base = { date: today(), child: moneyKid() };
   if (kind === 'trip' && !r) { const lt = M.lastTrip || {}; base.from = lt.from || M.home || M.places[0]?.id || ''; base.to = lt.to || M.places.find(p => p.id !== base.from)?.id || ''; base.way = '2'; }
-  if (kind === 'stipend' && !r) { base.for = monthOf(today()); const ex = stipExpected(base.for); if (ex != null) base.amount = String(ex); }
+  if (kind === 'stipend' && !r) { const t = today(); base.for = +t.slice(8) <= 15 ? monthAdd(monthOf(t), -1) : monthOf(t);   // paid on the 1st for the month before
+    const ex = stipExpected(base.for); if (ex != null) base.amount = String(ex); }
   if (kind === 'qpip' && !r) base.who = parents()[0]?.id || '';
   if (kind === 'expense' && !r) base.type = extra.type || '';
   MF = { kind, r: r ? { ...r } : { kind, ...base, ...(extra.type ? { type: extra.type, claim: expType(extra.type).claim ? '1' : '' } : {}) }, edit: !!r, ...extra };
@@ -166,10 +168,10 @@ function mfPaint(){
       ${purposes.length ? `<div class="m2lbl">${L('Purpose', 'Motif')}</div><div class="m2pills">${purposes.map(p => `<button type="button" class="m2pill${r.note === p ? ' on' : ''}" data-mfset="note" data-v="${esc(p)}">${esc(p)}</button>`).join('')}</div>` : ''}
       ${mfIn('note', L('Purpose / note', 'Motif / note'), 'text', `placeholder="${esc(L('e.g. Supervised visit', 'p. ex. Visite supervisée'))}"`)}${mfSave()}`;
   } else if (MF.kind === 'stipend') {
-    const ex = stipExpected(r.for || monthOf(r.date)), a = num$(r.amount), diff = ex != null && a != null && Math.abs(a - ex) > 0.005;
+    const ex = stipExpected(r.for || monthOf(r.date)), a = num$(r.amount), diff = ex != null && a != null && Math.abs(a - ex) > 0.005 && !stipMonth(r.for || monthOf(r.date)).partial;
     h = mfAmt() + mfIn('date', L('Deposited on', 'Déposé le'), 'date', `max="${today()}" data-cx="1"`)
-      + `<div class="m2lbl">${L('For the month of', 'Pour le mois de')}</div><div class="m2pills">${[-1, 0, 1].map(k => monthAdd(monthOf(r.date || today()), k)).map(mm => `<button type="button" class="m2pill${(r.for || monthOf(r.date)) === mm ? ' on' : ''}" data-mfset="for" data-v="${mm}">${esc(monthName(mm, { month: 'long' }))}</button>`).join('')}</div>`
-      + (ex != null ? `<p class="m2hint faint">${L('Expected', 'Prévu')} ${fmt$(ex)}</p>` : '')
+      + `<div class="m2lbl">${L('For the month of', 'Pour le mois de')}</div><div class="m2pills">${[-2, -1, 0].map(k => monthAdd(monthOf(r.date || today()), k)).map(mm => `<button type="button" class="m2pill${(r.for || monthOf(r.date)) === mm ? ' on' : ''}" data-mfset="for" data-v="${mm}">${esc(monthName(mm, { month: 'long' }))}</button>`).join('')}</div>`
+      + (ex != null ? `<p class="m2hint faint">${L('Expected', 'Prévu')} ${fmt$(ex)}${(sm => sm.partial ? ` (${L(`${sm.dp} of ${sm.days} days of ${fmt$(sm.base)}`, `${sm.dp} jours sur ${sm.days} de ${fmt$(sm.base)}`)})` : '')(stipMonth(r.for || monthOf(r.date)))}</p>` : '')
       + (ex == null || diff ? `<label class="mn-chk"><input type="checkbox" data-mfchk="newbase"${MF.newbase ? ' checked' : ''}> ${ex == null ? L('Use this as the monthly amount from now on', 'Utiliser ce montant comme montant mensuel à partir de maintenant') : L(`It changed: make ${a != null ? fmt$(a) : 'this'} the monthly amount from ${monthName(r.for || monthOf(r.date), { month: 'long' })}`, `Il a changé : ${a != null ? fmt$(a) : 'ce montant'} devient le montant mensuel dès ${monthName(r.for || monthOf(r.date), { month: 'long' })}`)}</label>` : '')
       + mfIn('note', L('Note (optional)', 'Note (facultatif)')) + mfSave();
   } else if (MF.kind === 'qpip') {
@@ -187,7 +189,11 @@ function mfPaint(){
     h = mfAmt(L('New monthly amount', 'Nouveau montant mensuel')) + `<div class="m2lbl">${L('From the month of', 'À partir du mois de')}</div><div class="m2pills">${[0, 1, 2].map(k => monthAdd(monthOf(today()), k)).map(mm => `<button type="button" class="m2pill${MF.r.for === mm ? ' on' : ''}" data-mfset="for" data-v="${mm}">${esc(monthName(mm, { month: 'long' }))}</button>`).join('')}</div>` + mfSave();
   } else if (MF.kind === 'settings') h = settingsHTML();
   else if (MF.kind === 'weeks') h = weeksHTML();
-  box.innerHTML = h;
+  const pan = box.closest('.m2panel'), wk = box.querySelector('.mn-weeks'), keep = [pan?.scrollTop, wk?.scrollTop, MF.kind + (MF.pid || '')], same = mfPaint.last === keep[2];
+  box.innerHTML = h; mfPaint.last = keep[2];
+  // 3.0.5: a redraw (e.g. adding a range of weeks) keeps where you were; the week grid opens at this week
+  if (same) { if (pan && keep[0] != null) pan.scrollTop = keep[0]; const w2 = box.querySelector('.mn-weeks'); if (w2 && keep[1] != null) w2.scrollTop = keep[1]; }
+  else { const w2 = box.querySelector('.mn-weeks'), now = w2?.querySelector('.mn-w.now'); if (w2 && now) w2.scrollTop = now.closest('.mn-wm').offsetTop - w2.offsetTop - 40; }
 }
 /** Purposes for a trip on a day: that day's visits and appointments (calendar and log). */
 function tripPurposes(D){
@@ -210,12 +216,12 @@ function mfValidate(){
 function mfDoSave(){
   const bad = mfValidate(); if (bad) return toast(bad, true);
   const r = { ...MF.r }, M = MS();
-  if (MF.kind === 'stipchange') { M.stipend = [...(M.stipend || []).filter(x => monthOf(x.from) !== r.for), { from: r.for + '-01', amount: String(num$(r.amount)) }]; saveSettings(); closeMini(); MF = null; renderMoney(); return toast(L('New monthly amount saved', 'Nouveau montant mensuel enregistré')); }
+  if (MF.kind === 'stipchange') { M.stipend = [...(M.stipend || []).filter(x => monthOf(x.from) !== r.for), { id: moneyNewId(), from: r.for + '-01', amount: String(num$(r.amount)) }]; saveSettings(); closeMini(); MF = null; renderMoney(); return toast(L('New monthly amount saved', 'Nouveau montant mensuel enregistré')); }
   if (r.amount != null) r.amount = String(num$(r.amount) ?? '');
   if (r.km != null && r.km !== '') r.km = String(num$(r.km));
   if (MF.kind === 'trip') { r.claim = '1'; M.lastTrip = { from: r.from, to: r.to }; if (num$(r.km) != null && !knownKm(r.from, r.to)) M.dist = { ...(M.dist || {}), [distKey(r.from, r.to)]: num$(r.km) }; saveSettings(); }
   if (MF.kind === 'stipend') { r.for = r.for || monthOf(r.date);
-    if (MF.newbase) { M.stipend = [...(M.stipend || []).filter(x => monthOf(x.from) !== r.for), { from: r.for + '-01', amount: r.amount }]; saveSettings(); } }
+    if (MF.newbase) { M.stipend = [...(M.stipend || []).filter(x => monthOf(x.from) !== r.for), { id: moneyNewId(), from: r.for + '-01', amount: r.amount }]; saveSettings(); } }
   if (r.claim === true) r.claim = '1'; if (r.claim === false) r.claim = '';
   const before = MF.edit ? MONEY.rows.find(x => x.id === r.id) : null, prev = before ? { ...before } : null;
   const saved = moneyPut(r); closeMini(); MF = null;
@@ -227,23 +233,31 @@ function settingsHTML(inSheet = true){
   const M = MS();
   return `<div class="mn-set">
     ${placeMoneyOn() ? `<h4>💝 ${L('For the child’s well-being', 'Pour le bien-être de l’enfant')}</h4>
-      <div class="mn-2"><label class="m2field">${L('Per day', 'Par jour')}<input type="text" inputmode="decimal" data-mss="perDay" value="${esc(M.perDay ?? 5)}"></label><label class="m2field">${L('Counting from', 'À partir du')}<input type="date" data-mss="since" value="${esc(M.since || '')}" data-cx="1"></label></div>
-      <p class="m2hint faint">${L('The month’s target is this × the days in the month (about $150). Set the placement date so the first month counts from there.', 'L’objectif du mois est ce montant × les jours du mois (environ 150 $). Indiquez la date du placement pour que le premier mois compte à partir de là.')}</p>
+      <div class="mn-2"><label class="m2field">${L('Per day', 'Par jour')}<input type="text" inputmode="decimal" data-mss="perDay" value="${esc(M.perDay ?? 5)}"></label><label class="m2field">${L('Placement start', 'Début du placement')}<input type="date" data-mss="since" value="${esc(M.since || '')}" data-cx="1"></label></div>
+      <div class="mn-2"><span></span><label class="m2field">${L('Placement end (if any)', 'Fin du placement (s’il y a lieu)')}<input type="date" data-mss="until" value="${esc(M.until || '')}"></label></div>
+      <p class="m2hint faint">${L('The month’s target is this × the days in the month (about $150). The placement dates also prorate the first and last month, here and for the stipend.', 'L’objectif du mois est ce montant × les jours du mois (environ 150 $). Les dates du placement calculent aussi au prorata le premier et le dernier mois, ici et pour l’allocation.')}</p>
       <h4>🚗 ${L('Mileage', 'Kilométrage')}</h4>
       <label class="m2field">${L('Reimbursed per km ($)', 'Remboursé par km ($)')}<input type="text" inputmode="decimal" data-mss="rate" value="${esc(M.rate ?? '')}" placeholder="0.50"></label>
       <div class="m2lbl">${L('Places', 'Endroits')}</div>
       ${M.places.map(p => `<div class="mn-place"><input type="text" class="mn-pic" data-msp="${p.id}" data-k="ic" value="${esc(p.ic || '📍')}" maxlength="4" aria-label="icon"><input type="text" data-msp="${p.id}" data-k="name" value="${esc(p.name)}" placeholder="${esc(L('Name', 'Nom'))}"><input type="text" class="mn-addr" data-msp="${p.id}" data-k="addr" value="${esc(p.addr || '')}" placeholder="${esc(L('Address', 'Adresse'))}"><label class="mn-home" title="${esc(L('Home: where trips start', 'Maison : où les trajets commencent'))}"><input type="radio" name="mnhome" data-mshome="${p.id}"${M.home === p.id ? ' checked' : ''}>🏠</label><button type="button" class="btn sm ghost" data-msdel="${p.id}" aria-label="${esc(L('Remove', 'Retirer'))}">✕</button></div>`).join('')}
       <div class="mn-actions">${M.places.length ? '' : `<button type="button" class="btn" data-msdo="starter">${L('Start with Home, Youth centre, Hospital', 'Commencer avec Maison, Centre jeunesse, Hôpital')}</button>`}<button type="button" class="btn" data-msdo="place">＋ ${L('Place', 'Endroit')}</button></div>
       <h4>🏛️ ${L('Monthly stipend', 'Allocation mensuelle')}</h4>
-      ${stipSched().map((x, i) => `<div class="mn-place"><input type="date" data-mst="${i}" data-k="from" value="${esc(x.from)}" data-cx="1"><input type="text" inputmode="decimal" data-mst="${i}" data-k="amount" value="${esc(x.amount)}" placeholder="2400"><button type="button" class="btn sm ghost" data-mstdel="${i}">✕</button></div>`).join('')}
+      ${stipRows().map(x => `<div class="mn-place"><input type="date" data-mst="${x.id}" data-k="from" value="${esc(x.from || '')}" data-cx="1" aria-label="${esc(L('From', 'À partir du'))}"><input type="text" inputmode="decimal" data-mst="${x.id}" data-k="amount" value="${esc(x.amount ?? '')}" placeholder="2400" aria-label="${esc(L('Amount per month', 'Montant par mois'))}"><button type="button" class="btn sm ghost" data-mstdel="${x.id}" aria-label="${esc(L('Remove', 'Retirer'))}">✕</button></div>`).join('')}
       <div class="mn-actions"><button type="button" class="btn" data-msdo="stip">＋ ${L('Amount from a date', 'Montant à partir d’une date')}</button></div>` : ''}
     <h4>👶 ${L('QPIP parental leave', 'Congé parental RQAP')}</h4>
-    ${parents().map(p => `<div class="mn-parset"><div class="mn-place"><input type="text" data-mspar="${p.id}" data-k="name" value="${esc(p.name || '')}" placeholder="${esc(L('Parent', 'Parent'))}"><label class="mn-wkly"><input type="text" inputmode="decimal" data-mspar="${p.id}" data-k="weekly" value="${esc(p.weekly || '')}" placeholder="${esc(L('$ / week (optional)', '$ / sem. (facultatif)'))}"></label><button type="button" class="btn sm ghost" data-mspardel="${p.id}">✕</button></div>
-      <div class="mn-actions"><button type="button" class="btn sm" data-mnweeks="${p.id}">📅 ${L(`Leave weeks (${(p.weeks || []).length})`, `Semaines de congé (${(p.weeks || []).length})`)}</button>
-      <label class="mn-sal">${L('From salary', 'À partir du salaire')} <input type="text" inputmode="decimal" data-mssal="${p.id}" placeholder="${esc(L('$ / year', '$ / an'))}"> × <input type="text" inputmode="decimal" data-mspct="${p.id}" value="75" class="mn-pct">%</label></div></div>`).join('')}
-    <p class="m2hint faint">${L('Optional: a rough weekly benefit, only for the “still to come” estimate. Log what actually lands in your account; after a few deposits the estimate uses those instead.', 'Facultatif : une prestation hebdomadaire approximative, seulement pour l’estimation « encore à venir ». Notez ce qui arrive vraiment dans votre compte; après quelques dépôts, l’estimation utilise ceux-ci.')}</p>
+    ${parents().map(p => `<div class="mn-parset"><div class="mn-place"><input type="text" data-mspar="${p.id}" data-k="name" value="${esc(p.name || '')}" placeholder="${esc(L('Parent', 'Parent'))}"><button type="button" class="btn sm ghost" data-mspardel="${p.id}" aria-label="${esc(L('Remove', 'Retirer'))}">✕</button></div>
+      <div class="mn-place"><label class="mn-sal">${L('Salary / year', 'Salaire / an')}<input type="text" inputmode="decimal" data-mspar="${p.id}" data-k="salary" value="${esc(p.salary || '')}" placeholder="${esc(L('optional', 'facultatif'))}"></label><label class="mn-sal">×<input type="text" inputmode="decimal" data-mspar="${p.id}" data-k="pct" value="${esc(p.pct || '75')}" class="mn-pct">%</label></div>
+      <p class="m2hint faint" data-qest="${p.id}">${qpipEstText(p)}</p>
+      <div class="mn-actions"><button type="button" class="btn sm" data-mnweeks="${p.id}">📅 ${L(`Leave weeks (${(p.weeks || []).length})`, `Semaines de congé (${(p.weeks || []).length})`)}</button></div></div>`).join('')}
+    <p class="m2hint faint">${L('The salary is only for the estimate: QPIP pays the rate you chose (75%, 70% or 55%) of your insurable salary, capped each year ($103,000 in 2026), and withholds Québec and federal income tax. Log what actually lands in your account; once deposits come in, the estimate uses them instead.', 'Le salaire ne sert qu’à l’estimation : le RQAP verse le taux choisi (75 %, 70 % ou 55 %) du salaire assurable, plafonné chaque année (103 000 $ en 2026), et retient l’impôt du Québec et fédéral. Notez ce qui arrive vraiment dans votre compte; dès les premiers dépôts, l’estimation les utilise.')}</p>
     <div class="mn-actions"><button type="button" class="btn" data-msdo="parent">＋ ${L('Parent', 'Parent')}</button></div>
     ${inSheet ? `<div class="mn-fa"><button type="button" class="m2big m2save" data-msdo="done"><b>✓ ${L('Done', 'Terminé')}</b></button></div>` : ''}</div>`;
+}
+/** Under a parent's salary: the gross (with the cap when it applies) and the estimated net per week. */
+function qpipEstText(p){
+  const g = qpipGross(p), sal = num$(p.salary), mie = qpipMie(qpipYear(p));
+  if (!g) return L('Add the salary to estimate the weekly benefit.', 'Ajoutez le salaire pour estimer la prestation hebdomadaire.');
+  return L(`≈ ${fmt$(g)} gross, about ${fmt$(qpipNetEst(g))} net a week${sal && sal > mie ? ` (salary capped at ${fmt$(mie, false)} for ${qpipYear(p)})` : ''}`, `≈ ${fmt$(g)} brut, environ ${fmt$(qpipNetEst(g))} net par semaine${sal && sal > mie ? ` (salaire plafonné à ${fmt$(mie, false)} pour ${qpipYear(p)})` : ''}`);
 }
 /** 3.0.4: the same settings in Settings → 💰 Money. */
 const moneySetPaneHTML = () => `<p class="hint" style="margin-top:0">${L('Used by the 💰 Money section. Saved in the Sheet’s Config tab, so both phones share them.', 'Utilisés par la section 💰 Argent. Enregistrés dans l’onglet Config de la feuille, partagés par les deux téléphones.')}</p><div id="mnSetPane">${settingsHTML(false)}</div>`;
@@ -255,7 +269,7 @@ function weeksHTML(){
   const q = qpipStatus(p), on = new Set(p.weeks || []), st = new Map(q.list.map(x => [x.w, x.s])), T0 = todayIdx();
   const first = Math.min(weekOf(T0) - 7 * 26, ...q.list.map(x => x.D)), last = Math.max(weekOf(T0) + 7 * 60, ...q.list.map(x => x.D + 7 * 8));
   const months = new Map(); for (let D = weekOf(first); D <= last; D += 7) { const m = monthOf(isoOf(D)); if (!months.has(m)) months.set(m, []); months.get(m).push(D); }
-  return `<p class="m2hint faint" style="margin-top:0">${L(`${esc(p.name)}: ${on.size} week${on.size === 1 ? '' : 's'} picked. Tap a week (Sunday’s date) to add or remove it.`, `${esc(p.name)} : ${on.size} semaine${on.size === 1 ? '' : 's'} choisie${on.size === 1 ? '' : 's'}. Touchez une semaine (date du dimanche) pour l’ajouter ou la retirer.`)}</p>
+  return `<p class="m2hint faint" style="margin-top:0">${esc(p.name)} : <b data-wkcount>${L(`${on.size} week${on.size === 1 ? '' : 's'} picked`, `${on.size} semaine${on.size === 1 ? '' : 's'} choisie${on.size === 1 ? '' : 's'}`)}</b>. ${L('Tap a week (Sunday’s date) to add or remove it.', 'Touchez une semaine (date du dimanche) pour l’ajouter ou la retirer.')}</p>
     <div class="mn-legend"><span><i class="sel"></i>${L('On leave', 'En congé')}</span><span><i class="paid"></i>${L('Paid', 'Payée')}</span><span><i class="due"></i>${L('Waiting for payment', 'En attente')}</span></div>
     <div class="mn-weeks">${[...months].map(([m, ds]) => `<div class="mn-wm"><b>${esc(monthName(m, { month: 'short', year: '2-digit' }))}</b>${ds.map(D => { const w = isoOf(D), s = st.get(w);
       return `<button type="button" class="mn-w${on.has(w) ? ' sel' : ''}${s === 'paid' ? ' paid' : s === 'due' ? ' due' : ''}${D <= T0 && T0 < D + 7 ? ' now' : ''}" data-mfwk="${w}" aria-pressed="${on.has(w)}">${+w.slice(8)}</button>`; }).join('')}</div>`).join('')}</div>
@@ -326,7 +340,7 @@ function wireMoney(){
     const b = e.target.closest('[data-mn]'), add = e.target.closest('[data-mnadd]'), ed = e.target.closest('[data-mnedit]'), wk = e.target.closest('[data-mnweeks]'), cm = e.target.closest('[data-mncm]');
     if (add) return mfOpen(add.dataset.mnadd, null, add.dataset.mntype ? { type: add.dataset.mntype } : {});
     if (ed) { const r = MONEY.rows.find(x => x.id === ed.dataset.mnedit); if (r) mfOpen(r.kind, r); return; }
-    if (wk) { MF = { kind: 'weeks', pid: wk.dataset.mnweeks, r: {} }; openSheet(mfTitle(), ''); return mfPaint(); }
+    if (wk) { mfPaint.last = null; MF = { kind: 'weeks', pid: wk.dataset.mnweeks, r: {} }; openSheet(mfTitle(), ''); return mfPaint(); }
     if (cm) { const mm = monthAdd(monthOf(today()), +cm.dataset.mncm); UIM.claim.from = mm + '-01'; UIM.claim.to = `${mm}-${String(monthDays(mm)).padStart(2, '0')}`; return renderMoney(); }
     if (!b) return; const a = b.dataset.mn;
     if (a === 'prev' || a === 'next') { UIM.m = monthAdd(UIM.m, a === 'prev' ? -1 : 1); return renderMoney(); }
@@ -355,11 +369,15 @@ function wireMoney(){
     if (set) { const k = set.dataset.mfset, v = set.dataset.v; MF.r[k] = k === 'note' && MF.r.note === v ? '' : v; MF['other_' + k] = false;
       if (k === 'type' && placeMoneyOn()) MF.r.claim = expType(v).claim ? '1' : '';
       if (k === 'who' && MF.kind === 'qpip') MF.r.for = '';
+      if (k === 'for' && MF.kind === 'stipend' && !MF.amtTouched) { const ex = stipExpected(v); if (ex != null) MF.r.amount = String(ex); }
       if ((k === 'from' || k === 'to') && MF.kind === 'trip') { const km = knownKm(MF.r.from, MF.r.to); if (km != null) MF.r.km = String(km); else if (MF.r.from && MF.r.to && placeAddr(MF.r.from) && placeAddr(MF.r.to) && moneyCanSync()) setTimeout(() => mfKm(), 0); }
       haptic(5); return mfPaint(); }
     if (oth) { const k = oth.dataset.mfother; MF['other_' + k] = true; if (placeOf(MF.r[k])) MF.r[k] = ''; mfPaint(); setTimeout(() => $(`#m2sheetBody [data-mfv="${k}"]`)?.focus(), 30); return; }
     if (wk) { const sel = new Set(String(MF.r.for || '').split(',').filter(Boolean)); sel.has(wk.dataset.mfweek) ? sel.delete(wk.dataset.mfweek) : sel.add(wk.dataset.mfweek); MF.r.for = [...sel].sort().join(','); MF.touchedWeeks = true; haptic(5); return mfPaint(); }
-    if (gw) { setParent(MF.pid, p => { const s = new Set(p.weeks || []); s.has(gw.dataset.mfwk) ? s.delete(gw.dataset.mfwk) : s.add(gw.dataset.mfwk); p.weeks = [...s].sort(); return p; }); haptic(5); mfPaint(); const sp = $('#mnSetPane'); if (sp) sp.innerHTML = settingsHTML(false); return renderMoney(); }
+    if (gw) { const w = gw.dataset.mfwk; let on = false; setParent(MF.pid, p => { const s = new Set(p.weeks || []); s.has(w) ? s.delete(w) : s.add(w); on = s.has(w); p.weeks = [...s].sort(); return p; });
+      gw.classList.toggle('sel', on); gw.setAttribute('aria-pressed', String(on)); haptic(5);   // 3.0.5: just that week (a redraw lost the scroll position)
+      const n = (parentOf(MF.pid)?.weeks || []).length, c = $('#m2sheetBody [data-wkcount]'); if (c) c.textContent = L(`${n} week${n === 1 ? '' : 's'} picked`, `${n} semaine${n === 1 ? '' : 's'} choisie${n === 1 ? '' : 's'}`);
+      const sp = $('#mnSetPane'); if (sp) sp.innerHTML = settingsHTML(false); if (VIEW === 'money') renderMoney(); return; }
     if (rng) { const a = parseDate($('#m2sheetBody [data-mfr=a]')?.value), b = parseDate($('#m2sheetBody [data-mfr=b]')?.value); if (a == null || b == null || b < a) return toast(L('Pick both dates', 'Choisissez les deux dates'), true);
       setParent(MF.pid, p => { const s = new Set(p.weeks || []); for (let D = weekOf(a); D <= b; D += 7) rng.dataset.mfrng === 'add' ? s.add(isoOf(D)) : s.delete(isoOf(D)); p.weeks = [...s].sort(); return p; }); mfPaint(); return renderMoney(); }
     if (wd) { closeMini(); MF = null; return moneySetRepaint(); }
@@ -372,7 +390,7 @@ function wireMoney(){
     if (t.dataset.mfv) { MF.r[t.dataset.mfv] = t.value;
       if (MF.kind === 'qpip' && t.dataset.mfv === 'amount' && !MF.touchedWeeks) { const p = parentOf(MF.r.who); if (p) MF.r.for = qpipGuess(p, num$(t.value), MF.r.date).join(','); clearTimeout(MF.pt); MF.pt = setTimeout(() => { const pos = t.selectionStart; mfPaint(); const i = $('#m2sheetBody [data-mfv=amount]'); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch {} } }, 500); }
       if (MF.kind === 'trip' && t.dataset.mfv === 'km') { const p = $('#m2sheetBody .mn-prev'); const km = num$(t.value); if (p && km != null) { const tot = km * (String(MF.r.way) === '2' ? 2 : 1); p.innerHTML = `<b>${fmtKm(tot)}</b>${rate() != null ? ` × ${fmt$(rate())}/km = <b>${fmt$(tot * rate())}</b>` : ''}`; } }
-      if (MF.kind === 'stipend' && t.dataset.mfv === 'amount') { clearTimeout(MF.pt); MF.pt = setTimeout(() => { const pos = t.selectionStart; mfPaint(); const i = $('#m2sheetBody [data-mfv=amount]'); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch {} } }, 600); }
+      if (MF.kind === 'stipend' && t.dataset.mfv === 'amount') { MF.amtTouched = true; clearTimeout(MF.pt); MF.pt = setTimeout(() => { const pos = t.selectionStart; mfPaint(); const i = $('#m2sheetBody [data-mfv=amount]'); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch {} } }, 600); }
       return; }
   });
   sb?.addEventListener('change', e => { if (!MF) return; const t = e.target;
@@ -386,28 +404,29 @@ function wireMoneySettings(box){
     const ms = t.closest('[data-msdo]'), del = t.closest('[data-msdel]'), sdel = t.closest('[data-mstdel]'), pdel = t.closest('[data-mspardel]'), pw = t.closest('[data-mnweeks]');
     if (!ms && !del && !sdel && !pdel && !pw) return; if (ms?.dataset.msdo === 'weeksdone') return;
     e.stopPropagation(); const M = MS();
-    if (pw) { MF = { kind: 'weeks', pid: pw.dataset.mnweeks, r: {} }; if (!$('#m2sheet')?.classList.contains('on')) openSheet(mfTitle(), ''); return mfPaint(); }
+    if (pw) { mfPaint.last = null; MF = { kind: 'weeks', pid: pw.dataset.mnweeks, r: {} }; if (!$('#m2sheet')?.classList.contains('on')) openSheet(mfTitle(), ''); return mfPaint(); }
     if (del) { M.places = M.places.filter(p => p.id !== del.dataset.msdel); if (M.home === del.dataset.msdel) M.home = ''; saveSettings(); return moneySetRepaint(); }
-    if (sdel) { const keep = stipSched(); keep.splice(+sdel.dataset.mstdel, 1); M.stipend = keep; saveSettings(); return moneySetRepaint(); }
+    if (sdel) { M.stipend = stipRows().filter(x => x.id !== sdel.dataset.mstdel); saveSettings(); return moneySetRepaint(); }
     if (pdel) { const p = parentOf(pdel.dataset.mspardel); if (p && (p.weeks || []).length && !confirm(L(`Remove ${p.name || 'this parent'} and their leave weeks? Deposits stay.`, `Retirer ${p.name || 'ce parent'} et ses semaines de congé? Les dépôts restent.`))) return;
       M.parents = parents().filter(x => x.id !== pdel.dataset.mspardel); saveSettings(); return moneySetRepaint(); }
     const a = ms.dataset.msdo;
     if (a === 'place') { M.places = [...M.places, { id: moneyNewId(), ic: '📍', name: '', addr: '' }]; saveSettings(); moneySetRepaint(); return setTimeout(() => [...box.querySelectorAll('[data-k=name]')].at(-1)?.focus(), 30); }
     if (a === 'starter') { M.places = [['🏠', L('Home', 'Maison')], ['🏢', L('Youth centre', 'Centre jeunesse')], ['🏥', L('Hospital', 'Hôpital')]].map(([ic, name]) => ({ id: moneyNewId(), ic, name, addr: '' })); M.home = M.places[0].id; saveSettings(); return moneySetRepaint(); }
-    if (a === 'stip') { M.stipend = [...stipSched(), { from: today(), amount: '' }]; saveSettings(); return moneySetRepaint(); }
+    if (a === 'stip') { const id = moneyNewId(); M.stipend = [...stipRows(), { id, from: today(), amount: '' }]; saveSettings(); moneySetRepaint(); return setTimeout(() => box.querySelector(`[data-mst="${id}"][data-k=amount]`)?.focus(), 30); }
     if (a === 'parent') { M.parents = [...parents(), { id: moneyNewId(), name: '', weekly: '', weeks: [] }]; saveSettings(); return moneySetRepaint(); }
-    if (a === 'done') { M.stipend = stipSched(); saveSettings(); closeMini(); MF = null; return renderMoney(); }
+    if (a === 'done') { saveSettings(); closeMini(); MF = null; return renderMoney(); }
   }, true);
   box.addEventListener('input', e => { const t = e.target; if (t.dataset.mfv) return;
     const M = MS();
     if (t.dataset.mss) { M[t.dataset.mss] = t.value; saveSettings(); renderMoney(); }
     if (t.dataset.msp) { M.places = M.places.map(p => p.id === t.dataset.msp ? { ...p, [t.dataset.k]: t.value } : p); saveSettings(); }
-    if (t.dataset.mst != null && t.dataset.k) { const l = [...(M.stipend || [])].sort((a, b) => a.from < b.from ? -1 : 1); if (l[+t.dataset.mst]) l[+t.dataset.mst] = { ...l[+t.dataset.mst], [t.dataset.k]: t.value }; M.stipend = l; saveSettings(); }
+    if (t.dataset.mst && t.dataset.k) { M.stipend = stipRows().map(x => x.id === t.dataset.mst ? { ...x, [t.dataset.k]: t.value } : x); saveSettings(); }   // 3.0.5: by id (rows were mixed up by index)
     if (t.dataset.mspar) { setParent(t.dataset.mspar, p => ({ ...p, [t.dataset.k]: t.value })); }
-    if (t.dataset.mssal || t.dataset.mspct) { const id = t.dataset.mssal || t.dataset.mspct, sal = num$(box.querySelector(`[data-mssal="${id}"]`)?.value), pct = num$(box.querySelector(`[data-mspct="${id}"]`)?.value) ?? 75;
-      if (sal) { const w = (sal / 52 * pct / 100).toFixed(2); setParent(id, p => ({ ...p, weekly: w })); const i = box.querySelector(`[data-mspar="${id}"][data-k=weekly]`); if (i) i.value = w; } }
+    if (t.dataset.mspar && (t.dataset.k === 'salary' || t.dataset.k === 'pct')) { const p = parentOf(t.dataset.mspar), el = box.querySelector(`[data-qest="${t.dataset.mspar}"]`); if (p && el) el.textContent = qpipEstText(p); }
     if (VIEW === 'money' && !t.dataset.mss) renderMoney(); });
-  box.addEventListener('change', e => { const t = e.target; if (t.dataset.mshome) { MS().home = t.dataset.mshome; saveSettings(); } });
+  box.addEventListener('change', e => { const t = e.target; if (t.dataset.mshome) { MS().home = t.dataset.mshome; saveSettings(); }
+    if (t.dataset.mst && t.dataset.k) { MS().stipend = stipRows().map(x => x.id === t.dataset.mst ? { ...x, [t.dataset.k]: t.value } : x); saveSettings(); if (VIEW === 'money') renderMoney(); }   // some date pickers only send “change”
+    if (t.dataset.mss) { MS()[t.dataset.mss] = t.value; saveSettings(); if (VIEW === 'money') renderMoney(); } });
 }
 async function mfKm(){
   if (!MF || MF.kind !== 'trip' || MF.busy) return; const r = MF.r;

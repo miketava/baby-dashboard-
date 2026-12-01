@@ -1188,6 +1188,10 @@ async def money(b):
   r = await pg.evaluate("[stipExpected('2026-10'), stipExpected('2026-11'), stipExpected('2026-12'), stipMonth('2026-11').got]")
   check('…a different amount can become the new monthly amount from that month on', r == [2400, 2310, 2310, 2310], r)
   check('…October with no deposit is flagged', await pg.evaluate("moneyAlerts().some(a => /No stipend logged for October/.test(a[1]))"))
+  r = await pg.evaluate("""(() => { const keep = { ...S.money }; S.money.since = '2026-11-11'; S.money.until = '2027-03-15'; S.money.stipend = [{ id: 's1', from: '2026-11-01', amount: '2400' }];
+    const out = [stipExpected('2026-10'), stipExpected('2026-11'), stipExpected('2026-12'), stipExpected('2027-03'), stipExpected('2027-04'), isoOf(stipPayDate('2026-10')), isoOf(stipPayDate('2026-11')), isoOf(stipPayDate('2027-01')), enrichMonth('2027-03').target];
+    Object.assign(S.money, keep); return out; })()""")
+  check('stipend: prorated for the first and last month of the placement, paid on the 1st of the next month (next weekday if a weekend)', r == [None, 1600, 2400, 1161.29, None, '2026-11-02', '2026-12-01', '2027-02-01', 75], r)
   # QPIP
   await pg.evaluate("""S.money.parents = [{ id: 'p1', name: 'Tracey', weekly: '', weeks: ['2026-10-25', '2026-11-01', '2026-11-08', '2026-11-15', '2026-11-22'] }]; saveSettings(); renderMoney()""")
   check('QPIP: weeks run Sunday to Saturday', await pg.evaluate("weekIso(parseDate('2026-11-20'))") == '2026-11-15')
@@ -1202,6 +1206,10 @@ async def money(b):
   await pg.click('[data-mnweeks=p1]'); await pg.wait_for_timeout(300)
   await pg.click('#m2sheetBody [data-mfwk="2026-11-29"]'); await pg.wait_for_timeout(150)
   check('leave-week grid: tap a week to add it', '2026-11-29' in await pg.evaluate("parents()[0].weeks"))
+  r = await pg.evaluate("""(async () => { const g = $('#m2sheetBody .mn-weeks'), pan = $('#m2sheetBody').closest('.m2panel'); g.scrollTop = 120; pan.scrollTop = 60;
+    const before = [g.scrollTop, pan.scrollTop]; $('#m2sheetBody [data-mfwk="2027-01-03"]').click(); await new Promise(r => setTimeout(r, 100));
+    return [before[0] === g.scrollTop, $('#m2sheetBody .mn-weeks') === g, $('#m2sheetBody [data-mfwk="2027-01-03"]').classList.contains('sel'), /7 weeks picked/.test($('#m2sheetBody [data-wkcount]').textContent)]; })()""")
+  check('…tapping a week keeps the grid where it was (no jump to the top), and the count updates', r == [True, True, True, True], r)
   await pg.fill('#m2sheetBody [data-mfr=a]', '2026-12-01'); await pg.fill('#m2sheetBody [data-mfr=b]', '2026-12-31'); await pg.click('#m2sheetBody [data-mfrng=add]'); await pg.wait_for_timeout(150)
   check('…or add a range (Tracey’s 33 weeks in one go)', await pg.evaluate("parents()[0].weeks.filter(w => w.startsWith('2026-12')).join()") == '2026-12-06,2026-12-13,2026-12-20,2026-12-27')
   await pg.evaluate("closeMini()")
@@ -1278,6 +1286,26 @@ async def settings_back_money(b):
   await pg.fill(f'#mnSetPane [data-mspar="{pid}"][data-k=name]', 'Tracey')
   r = await pg.evaluate("[S.money.rate, S.money.places.map(p => p.name).join(), parents().at(-1).name]")
   check('…edits save as you type', r == ['0.55', 'Home,Youth centre,Hospital', 'Tracey'], r)
+  await pg.fill(f'#mnSetPane [data-mspar="{pid}"][data-k=salary]', '120000'); await pg.wait_for_timeout(100)
+  r = await pg.evaluate("id => [Math.round(qpipGross(parentOf(id)) * 100) / 100, Math.round(qpipNetEst(qpipGross(parentOf(id)))), $('#mnSetPane [data-qest=\"' + id + '\"]').textContent]", pid)
+  check('QPIP: 75% of the salary capped at the year’s maximum ($103,000 in 2026), with an estimated net after Québec and federal tax', r[0] == 1485.58 and 1080 < r[1] < 1220 and '1,485.58' in r[2] and 'capped at $103,000' in r[2], r)
+  await pg.fill(f'#mnSetPane [data-mspar="{pid}"][data-k=salary]', '60000'); await pg.fill(f'#mnSetPane [data-mspar="{pid}"][data-k=pct]', '55'); await pg.wait_for_timeout(100)
+  r = await pg.evaluate("id => [Math.round(qpipGross(parentOf(id)) * 100) / 100, qpipNetEst(qpipGross(parentOf(id))) < qpipGross(parentOf(id)), /capped/.test($('#mnSetPane [data-qest=\"' + id + '\"]').textContent)]", pid)
+  check('…under the cap, and another rate (55%)', r == [634.62, True, False], r)
+  # 3.0.5: stipend amounts with from-dates
+  await pg.click('#mnSetPane [data-msdo=stip]'); await pg.wait_for_timeout(200)
+  sid = await pg.evaluate("stipRows().at(-1).id")
+  check('stipend: ＋ Amount adds a row you can see and fill in', await pg.evaluate("id => !!$('#mnSetPane [data-mst=\"' + id + '\"][data-k=amount]')", sid))
+  await pg.fill(f'#mnSetPane [data-mst="{sid}"][data-k=from]', '2026-09-01'); await pg.fill(f'#mnSetPane [data-mst="{sid}"][data-k=amount]', '2400')
+  await pg.click('#mnSetPane [data-msdo=stip]'); await pg.wait_for_timeout(200)
+  sid2 = await pg.evaluate("stipRows().find(x => !x.amount).id")
+  await pg.fill(f'#mnSetPane [data-mst="{sid2}"][data-k=amount]', '2210'); await pg.fill(f'#mnSetPane [data-mst="{sid2}"][data-k=from]', '2027-03-01')
+  r = await pg.evaluate("[stipExpected('2026-08'), stipExpected('2026-11'), stipExpected('2027-02'), stipExpected('2027-03'), stipRows().map(x => x.from).join()]")
+  check('…the from-dates and amounts stick: $2,400 from Sept, $2,210 from March', r == [None, 2400, 2400, 2210, '2026-09-01,2027-03-01'], r)
+  await pg.fill(f'#mnSetPane [data-mst="{sid}"][data-k=from]', '2026-10-01')
+  check('…changing the first date changes that row only', await pg.evaluate("[stipExpected('2026-09'), stipExpected('2026-10'), stipRows().map(x => x.amount).join()]") == [None, 2400, '2400,2210'])
+  await pg.click(f'#mnSetPane [data-mstdel="{sid2}"]'); await pg.wait_for_timeout(150)
+  check('…and ✕ removes the right one', await pg.evaluate("stipRows().map(x => x.amount).join()") == '2400')
   await pg.click(f'#mnSetPane [data-mnweeks="{pid}"]'); await pg.wait_for_timeout(400)
   check('…“Leave weeks” opens the week grid on top of Settings', await pg.evaluate("$('#m2sheet').classList.contains('on') && MF?.kind === 'weeks' && !!$('#m2sheetBody [data-mfwk]')"))
   await pg.click('#m2sheetBody [data-mfwk="2026-11-22"]'); await pg.wait_for_timeout(150)

@@ -8,6 +8,12 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.0.5 — 2026-11-30 · CribSheets · Apps Script v1.14
+
+- **QPIP salary estimate.** Per parent `salary` and `pct` (default 75); gross = min(salary, maximum insurable earnings of the leave's first year: 2024 $94,000, 2025 $98,000, 2026 $103,000) ÷ 52 × rate (`qpipGross`); approximate net after Québec and federal withholding with basic personal credits and the Québec abatement, 2026 brackets (`qpipNetEst`). Used for the estimate until real deposits give a net per week. The typed weekly amount is replaced.
+- **Stipend schedule fixed and prorated.** Schedule rows now have ids (`stipRows`): rows were rendered from the filtered list but edited by index in the unfiltered one, so new rows never appeared and a date edit could hit another row. `placedDays` (placement start `since` and new optional end `until`) prorates `stipExpected` and the $5-a-day target; `stipPayDate` = 1st of the next month (Mon if a weekend); alerts 3 days after it; deposits default to the previous month when logged by the 15th.
+- **Leave-week grid keeps its place.** A tap toggles only that cell (class + count) instead of redrawing the sheet; any other redraw of the same form restores the sheet's and grid's scroll; the grid opens scrolled to the current week.
+
 ## v3.0.4 — 2026-11-30 · CribSheets · Apps Script v1.14
 
 - **Settings → 💰 Money** (`setPane === 'money'`, `moneySetPaneHTML`): the money settings move into Settings; handlers split into `wireMoneySettings(box)` used by both the Settings pane and the sheet; ⚙ in Money opens it; leave weeks open the week grid on top (the mini sheet now sits before dialogs in the Back order).
