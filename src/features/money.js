@@ -10,6 +10,7 @@ function renderMoney(){
   const root = $('#moneyRoot'); if (!root) return;
   if (!moneyOn()) { root.innerHTML = ''; return; }
   if (!UIM.m) UIM.m = monthOf(isoOf(todayIdx()));
+  autoTrips();   // 3.2.0: visit days → round trips
   if (UIM.claim) return renderClaim(root);
   const m = UIM.m, M = MS(), cur = monthOf(isoOf(todayIdx())), o = moneyMonth(m), place = placeMoneyOn();
   const live = DATA?.source === 'live' && S.endpoint;
@@ -99,8 +100,9 @@ function tripCardHTML(m){
   const o = moneyMonth(m), rt = rate();
   return `<div class="card mn-card"><div class="card-head"><div><h2>🚗 ${L('Mileage & claims', 'Kilométrage et réclamations')}</h2><div class="sub">${o.trips.length} ${L(o.trips.length === 1 ? 'trip' : 'trips', o.trips.length === 1 ? 'trajet' : 'trajets')} · ${fmtKm(o.km)}${o.kmMoney != null ? ' · ' + fmt$(o.kmMoney) : ''}${o.unclaimed ? ` · <b>${L(`${fmt$(o.unclaimed)} not claimed yet`, `${fmt$(o.unclaimed)} pas encore réclamés`)}</b>` : ''}</div></div></div>
     ${rt == null ? `<div class="callout info">${L('Set your rate per km in ⚙ to see the reimbursement.', 'Indiquez votre taux par km dans ⚙ pour voir le remboursement.')}</div>` : ''}
+    <p class="faint mn-due">📄 ${(c => c ? L(`${monthName(c.m, { month: 'long' })} to claim by ${fmtDay(c.due, { month: 'short', day: 'numeric' })}: ${fmt$(c.total)}`, `${monthName(c.m, { month: 'long' })} à réclamer d’ici le ${fmtDay(c.due, { month: 'short', day: 'numeric' })} : ${fmt$(c.total)}`) : L(`Each month is claimed by the 15th of the next (${monthName(m, { month: 'long' })}: by ${fmtDay(claimDue(m), { month: 'short', day: 'numeric' })})`, `Chaque mois se réclame d’ici le 15 du mois suivant (${monthName(m, { month: 'long' })} : d’ici le ${fmtDay(claimDue(m), { month: 'short', day: 'numeric' })})`))(claimMonths()[0])}</p>
     <div class="mn-list">${rows.map(r => r.kind === 'trip'
-      ? mnRow(r, `${esc(placeName(r.from))} → ${esc(placeName(r.to))}${String(r.way) === '2' ? ' ⇄' : ''}`, `${fmtKm(tripKm(r))}${tripMoney(r) != null ? `<small>${fmt$(tripMoney(r))}</small>` : ''}`, `${dayShort(r.date)}${r.note ? ' · ' + esc(r.note) : ''}${r.claimed ? ' · ✓ ' + L('claimed', 'réclamé') : ''}`)
+      ? mnRow(r, `${r.type === 'auto' ? '🔁 ' : ''}${esc(placeName(r.from))} → ${esc(placeName(r.to))}${String(r.way) === '2' ? ' ⇄' : ''}`, `${fmtKm(tripKm(r))}${tripMoney(r) != null ? `<small>${fmt$(tripMoney(r))}</small>` : ''}`, `${dayShort(r.date)}${r.note ? ' · ' + esc(r.note) : ''}${r.claimed ? ' · ✓ ' + L('claimed', 'réclamé') : ''}`)
       : mnRow(r, `${expType(r.type).ic} ${esc(r.note || expType(r.type).n())}`, fmt$(amt(r)), `${dayShort(r.date)}${r.claimed ? ' · ✓ ' + L('claimed', 'réclamé') : ''}`)).join('') || `<p class="faint mn-none">${L('No trips this month.', 'Aucun trajet ce mois-ci.')}</p>`}</div>
     <div class="mn-actions"><button type="button" class="btn primary" data-mnadd="trip">＋ ${L('Trip', 'Trajet')}</button><button type="button" class="btn" data-mnadd="expense" data-mntype="parking">🅿️ ${L('Parking', 'Stationnement')}</button><button type="button" class="btn" data-mnadd="expense" data-mntype="meal">🍽️ ${L('Meal', 'Repas')}</button></div></div>`;
 }
@@ -187,6 +189,8 @@ function mfPaint(){
       + `<div class="m2lbl">${L('From', 'Départ')}</div>${tiles('from')}<div class="m2lbl">${L('To', 'Arrivée')}</div>${tiles('to')}
       <div class="m2pills mn-way">${[['1', L('One way', 'Aller simple')], ['2', L('Round trip', 'Aller-retour')]].map(([v, n]) => `<button type="button" class="m2pill${String(r.way || '1') === v ? ' on' : ''}" data-mfset="way" data-v="${v}">${n}</button>`).join('')}</div>
       <div class="mn-kmrow"><label class="m2field">${L('Distance one way (km)', 'Distance aller (km)')}<input type="text" inputmode="decimal" data-mfv="km" value="${esc(r.km ?? '')}" placeholder="—"></label><button type="button" class="btn mn-kmb" data-mfdo="km"${MF.busy ? ' disabled' : ''} title="${esc(L('Driving distance from Google Maps', 'Distance en auto selon Google Maps'))}">${MF.busy ? '…' : '📍 ' + L('Look up', 'Calculer')}</button></div>
+      ${MF.look ? `<p class="mn-match faint">📍 ${L('Google matched', 'Google a trouvé')} <b>${esc(MF.look.from)}</b> → <b>${esc(MF.look.to)}</b>. ${L('Not the right place? Add the city or postal code to the address in ⚙.', 'Pas le bon endroit? Ajoutez la ville ou le code postal à l’adresse dans ⚙.')}</p>
+        ${(MF.look.routes || []).length > 1 ? `<div class="m2pills mn-routes">${MF.look.routes.map(x => `<button type="button" class="m2pill${num$(r.km) === x.km ? ' on' : ''}" data-mfroute="${x.km}">${esc(fmtKm(x.km))} · ${x.min} min${x.via ? ` · ${esc(x.via)}` : ''}</button>`).join('')}</div>` : ''}` : ''}
       ${total != null ? `<p class="mn-prev"><b>${fmtKm(total)}</b>${rate() != null ? ` × ${fmt$(rate())}/km = <b>${fmt$(total * rate())}</b>` : ''}</p>` : ''}
       ${mfIn('date', L('Date', 'Date'), 'date', `max="${today()}" data-cx="1"`)}
       ${purposes.length ? `<div class="m2lbl">${L('Purpose', 'Motif')}</div><div class="m2pills">${purposes.map(p => `<button type="button" class="m2pill${r.note === p ? ' on' : ''}" data-mfset="note" data-v="${esc(p)}">${esc(p)}</button>`).join('')}</div>` : ''}
@@ -265,6 +269,9 @@ function settingsHTML(inSheet = true){
       <p class="m2hint faint">${L('The month’s target is this × the days in the month (about $150). The placement dates also prorate the first and last month, here and for the stipend.', 'L’objectif du mois est ce montant × les jours du mois (environ 150 $). Les dates du placement calculent aussi au prorata le premier et le dernier mois, ici et pour l’allocation.')}</p>
       <h4>🚗 ${L('Mileage', 'Kilométrage')}</h4>
       <label class="m2field">${L('Reimbursed per km ($)', 'Remboursé par km ($)')}<input type="text" inputmode="decimal" data-mss="rate" value="${esc(M.rate ?? '')}" placeholder="0.50"></label>
+      <label class="mn-chk"><input type="checkbox" data-msauto="on"${M.autoVisit?.on ? ' checked' : ''}> ${L('Log a round trip from home for every visit day', 'Noter un aller-retour depuis la maison pour chaque jour de visite')}</label>
+      ${M.autoVisit?.on ? `<div class="mn-2"><label class="m2field">${L('To', 'Vers')}<select data-msauto="to"><option value="">—</option>${M.places.filter(p => p.id !== M.home).map(p => `<option value="${p.id}"${M.autoVisit.to === p.id ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label><label class="m2field">${L('From the day', 'À partir du')}<input type="date" data-msauto="from" value="${esc(M.autoVisit.from || M.since || '')}" data-cx="1"></label></div>
+        <p class="m2hint faint">${L('Visit days come from the calendar and from logged drop-offs. Each trip can be edited or deleted like any other; a deleted one isn’t added again.', 'Les jours de visite viennent du calendrier et des dépôts notés. Chaque trajet se modifie ou se supprime comme les autres; un trajet supprimé n’est pas rajouté.')}</p>` : ''}
       <div class="m2lbl">${L('Places', 'Endroits')}</div>
       ${M.places.map(p => `<div class="mn-place"><input type="text" class="mn-pic" data-msp="${p.id}" data-k="ic" value="${esc(p.ic || '📍')}" maxlength="4" aria-label="icon"><input type="text" data-msp="${p.id}" data-k="name" value="${esc(p.name)}" placeholder="${esc(L('Name', 'Nom'))}"><input type="text" class="mn-addr" data-msp="${p.id}" data-k="addr" value="${esc(p.addr || '')}" placeholder="${esc(L('Address', 'Adresse'))}"><label class="mn-home" title="${esc(L('Home: where trips start', 'Maison : où les trajets commencent'))}"><input type="radio" name="mnhome" data-mshome="${p.id}"${M.home === p.id ? ' checked' : ''}>🏠</label><button type="button" class="btn sm ghost" data-msdel="${p.id}" aria-label="${esc(L('Remove', 'Retirer'))}">✕</button></div>`).join('')}
       <div class="mn-actions">${M.places.length ? '' : `<button type="button" class="btn" data-msdo="starter">${L('Start with Home, Youth centre, Hospital', 'Commencer avec Maison, Centre jeunesse, Hôpital')}</button>`}<button type="button" class="btn" data-msdo="place">＋ ${L('Place', 'Endroit')}</button></div>
@@ -386,7 +393,7 @@ function wireMoney(){
     if (a === 'settings') return openSettings('money');   // 3.0.4: its own section in Settings
     if (a === 'addparent') { const M = MS(); M.parents = [...parents(), { id: moneyNewId(), name: ME.name || '', weekly: '', weeks: [] }]; saveSettings(); return openSettings('money'); }
     if (a === 'stipchange') { MF = { kind: 'stipchange', r: { for: monthOf(today()), amount: '' } }; openSheet(mfTitle(), ''); return mfPaint(); }
-    if (a === 'claim') { const m = UIM.m; UIM.claim = { from: m + '-01', to: `${m}-${String(monthDays(m)).padStart(2, '0')}`, open: true, enrich: false }; return renderMoney(); }
+    if (a === 'claim') { const m = claimMonths()[0]?.m || UIM.m; /* 3.2.0: the oldest month still to claim */ UIM.claim = { from: m + '-01', to: `${m}-${String(monthDays(m)).padStart(2, '0')}`, open: true, enrich: false }; return renderMoney(); }
     if (a === 'claimclose') { UIM.claim = null; return renderMoney(); }
     if (a === 'print') { document.body.classList.add('print-claim'); setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove('print-claim'), 400); }, 50); return; }
     if (a === 'copy') { if (await copyText(claimText())) toast(L('Copied', 'Copié')); return; }
@@ -407,9 +414,10 @@ function wireMoney(){
       if (k === 'type' && placeMoneyOn()) MF.r.claim = expType(v).claim ? '1' : '';
       if (k === 'who' && MF.kind === 'qpip') MF.r.for = '';
       if (k === 'for' && MF.kind === 'stipend' && !MF.amtTouched) { const ex = stipExpected(v); if (ex != null) MF.r.amount = String(ex); }
-      if ((k === 'from' || k === 'to') && MF.kind === 'trip') { const km = knownKm(MF.r.from, MF.r.to); if (km != null) MF.r.km = String(km); else if (MF.r.from && MF.r.to && placeAddr(MF.r.from) && placeAddr(MF.r.to) && moneyCanSync()) setTimeout(() => mfKm(), 0); }
+      if ((k === 'from' || k === 'to') && MF.kind === 'trip') { MF.look = null; const km = knownKm(MF.r.from, MF.r.to); if (km != null) MF.r.km = String(km); else if (MF.r.from && MF.r.to && placeAddr(MF.r.from) && placeAddr(MF.r.to) && moneyCanSync()) setTimeout(() => mfKm(), 0); }
       haptic(5); return mfPaint(); }
     if (oth) { const k = oth.dataset.mfother; MF['other_' + k] = true; if (placeOf(MF.r[k])) MF.r[k] = ''; mfPaint(); setTimeout(() => $(`#m2sheetBody [data-mfv="${k}"]`)?.focus(), 30); return; }
+    const rt = t.closest('[data-mfroute]'); if (rt && MF.kind === 'trip') { MF.r.km = rt.dataset.mfroute; const M = MS(); M.dist = { ...(M.dist || {}), [distKey(MF.r.from, MF.r.to)]: num$(rt.dataset.mfroute) }; saveSettings(); haptic(5); return mfPaint(); }   // the route you drove
     if (wk) { const sel = new Set(String(MF.r.for || '').split(',').filter(Boolean)); sel.has(wk.dataset.mfweek) ? sel.delete(wk.dataset.mfweek) : sel.add(wk.dataset.mfweek); MF.r.for = [...sel].sort().join(','); MF.touchedWeeks = true; haptic(5); return mfPaint(); }
     if (gw) { const w = gw.dataset.mfwk; let on = false; setParent(MF.pid, p => { const s = new Set(p.weeks || []); s.has(w) ? s.delete(w) : s.add(w); on = s.has(w); p.weeks = [...s].sort(); return p; });
       gw.classList.toggle('sel', on); gw.setAttribute('aria-pressed', String(on)); haptic(5);   // 3.0.5: just that week (a redraw lost the scroll position)
@@ -463,6 +471,8 @@ function wireMoneySettings(box){
       const gi = box.querySelector(`[data-mspar="${t.dataset.mspar}"][data-k=weekly]`), gs = p && qpipGrossFromSalary(p); if (gi && t.dataset.k !== 'weekly') gi.placeholder = gs ? (Math.round(gs * 100) / 100).toFixed(2) : L('from your QPIP notice', 'selon votre avis RQAP'); }
     if (VIEW === 'money' && !t.dataset.mss) renderMoney(); });
   box.addEventListener('change', e => { const t = e.target; if (t.dataset.mshome) { MS().home = t.dataset.mshome; saveSettings(); }
+    if (t.dataset.msauto) { const M = MS(), a = { ...(M.autoVisit || {}) }; if (t.dataset.msauto === 'on') { a.on = t.checked; if (a.on && !a.to) a.to = M.places.find(p => p.id !== M.home && /jeunesse|youth|centre|center/i.test(p.name))?.id || M.places.find(p => p.id !== M.home)?.id || ''; if (a.on && !a.from) a.from = M.since || isoOf(todayIdx()); } else a[t.dataset.msauto] = t.value;
+      M.autoVisit = a; saveSettings(); moneySetRepaint(); return; }
     if (t.dataset.mst && t.dataset.k) { MS().stipend = stipRows().map(x => x.id === t.dataset.mst ? { ...x, [t.dataset.k]: t.value } : x); saveSettings(); if (VIEW === 'money') renderMoney(); }   // some date pickers only send “change”
     if (t.dataset.mss) { MS()[t.dataset.mss] = t.value; saveSettings(); if (VIEW === 'money') renderMoney(); } });
 }
@@ -470,7 +480,7 @@ async function mfKm(){
   if (!MF || MF.kind !== 'trip' || MF.busy) return; const r = MF.r;
   if (!r.from || !r.to) return toast(L('Pick where from and where to', 'Choisissez le départ et l’arrivée'), true);
   MF.busy = true; mfPaint();
-  try { const j = await lookupKm(r.from, r.to); if (MF?.kind === 'trip') { MF.r.km = String(j.km); toast(L(`${j.km} km by car${j.min ? `, about ${j.min} min` : ''}`, `${j.km} km en auto${j.min ? `, environ ${j.min} min` : ''}`)); } }
+  try { const j = await lookupKm(r.from, r.to); if (MF?.kind === 'trip') { MF.r.km = String(j.km); MF.look = j; } }   // 3.2.0: the matched addresses and the routes show under the field
   catch (e) { toast(String(e.message || e), true); }
   if (MF) { MF.busy = false; mfPaint(); }
 }

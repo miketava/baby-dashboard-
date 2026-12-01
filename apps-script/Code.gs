@@ -1,4 +1,4 @@
-// CribSheets — Apps Script v1.14 — private endpoint for your Google Sheet (read, quick-log, edits, timestamps)
+// CribSheets — Apps Script v1.15 — private endpoint for your Google Sheet (read, quick-log, edits, timestamps)
 // Nothing personal lives in this code. The secret and the viewer keys are kept in this project's Script Properties
 // (⚙ Project Settings → Script properties), set by the dashboard the first time it connects and by its Sharing screen.
 // To update the script: replace ALL of this file with the new version, then Deploy → Manage deployments → ✏️ → New version.
@@ -11,7 +11,7 @@ const SECRET_MIN = 16;
 // show a "Not included: …" line naming those categories. Each key: { label, exclude: [...], from, child, childName, blank }.
 const PRIVATE_COL = /^\s*priv(ate|é|e)/i;   // private columns, never sent to viewer keys (v1.8)
 const SHEET_NAME = 'Daily Log';                     // tab holding one row per event
-const SCRIPT_VERSION = '1.14';                       // the dashboard checks this to tell you when to redeploy
+const SCRIPT_VERSION = '1.15';                       // the dashboard checks this to tell you when to redeploy
 
 // Planned visits from your Google Calendar (optional). Timed events whose title matches VISIT_MATCH, from 60 days back
 // to 60 days ahead, let the dashboard pick the right day template before the visit is logged. Only the date, start and
@@ -120,16 +120,17 @@ function writeMoney_(rows) {
   if (vals.length) sh.getRange(2, 1, vals.length, MONEY_C.length).setNumberFormat('@').setValues(vals);
   return readMoney_();
 }
-// Driving distance (one way, km) between two addresses, from Google Maps (no API key needed). Cached for 6 hours here;
-// the dashboard remembers each pair of places, so the same trip isn't looked up again.
+// Driving distance (one way, km) between two addresses, from Google Maps (no API key needed). v1.15: addresses are looked up
+// in Canada first, and Google's alternative routes come back too (the first is the one Google recommends), with the
+// addresses it actually matched, so a wrong match shows. Cached for 6 hours; the dashboard remembers each pair of places.
 function distance_(from, to) {
   from = String(from || '').trim(); to = String(to || '').trim(); if (!from || !to) throw new Error('Two addresses are needed');
-  const key = 'km:' + hash_(from.toLowerCase() + '|' + to.toLowerCase()), cache = CacheService.getScriptCache(), hit = cache.get(key);
+  const key = 'km2:' + hash_(from.toLowerCase() + '|' + to.toLowerCase()), cache = CacheService.getScriptCache(), hit = cache.get(key);
   if (hit) return JSON.parse(hit);
-  const d = Maps.newDirectionFinder().setOrigin(from).setDestination(to).setMode(Maps.DirectionFinder.Mode.DRIVING).getDirections();
-  const leg = d && d.routes && d.routes[0] && d.routes[0].legs && d.routes[0].legs[0];
-  if (!leg) throw new Error('Google Maps found no route between those addresses');
-  const out = { km: Math.round(leg.distance.value / 100) / 10, from: leg.start_address || from, to: leg.end_address || to, min: Math.round((leg.duration && leg.duration.value || 0) / 60) };
+  const d = Maps.newDirectionFinder().setOrigin(from).setDestination(to).setMode(Maps.DirectionFinder.Mode.DRIVING).setRegion('ca').setAlternatives(true).getDirections();
+  const routes = ((d && d.routes) || []).map(r => { const leg = r.legs && r.legs[0]; return leg ? { km: Math.round(leg.distance.value / 100) / 10, min: Math.round((leg.duration && leg.duration.value || 0) / 60), via: String(r.summary || ''), from: leg.start_address || from, to: leg.end_address || to } : null; }).filter(Boolean);
+  if (!routes.length) throw new Error('Google Maps found no route between those addresses');
+  const out = { km: routes[0].km, min: routes[0].min, from: routes[0].from, to: routes[0].to, routes: routes.slice(0, 3) };
   cache.put(key, JSON.stringify(out), 21600); return out;
 }
 

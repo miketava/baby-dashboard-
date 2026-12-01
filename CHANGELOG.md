@@ -8,6 +8,12 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.2.0 — 2026-11-30 · CribSheets · Apps Script v1.15
+
+- **Distance lookup** (script v1.15): `setRegion('ca')` and `setAlternatives(true)`; returns the matched start / end addresses and up to 3 routes (Google's recommended first). The trip form shows the match and route chips; v1.14-era cached pairs are dropped once (`distV`). `REQUIRED_SCRIPT` 1.15.
+- **Automatic visit trips** (`autoTrips`): `S.money.autoVisit {on, to, from}`; one round trip per visit day (`DAYS.visit` or a planned calendar visit) with id `auto-YYYY-MM-DD`, so phones don't duplicate and deletions stick; waits for a known distance (alert otherwise).
+- **Claim cycle**: due the 15th of the next month (`claimDue`, `claimMonths`); alerts before / after; the mileage card shows what's due; the claim report opens on the oldest month to claim.
+
 ## v3.1.0 — 2026-11-30 · CribSheets · Apps Script v1.14
 
 - **Item source** for expenses (`EXP_SRC`: new / used / donated, stored in the Money tab's Way column — no script change). Donated items are excluded from spending (`isDonated`); used items count. New categories: shoes, crafts, music, outdoor, keepsakes; basic care relabelled.

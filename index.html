@@ -1369,7 +1369,8 @@ main{overflow-x:clip}
 .mn-amt .mn-amtw{position:relative;display:block} .mn-amt input{width:100%;box-sizing:border-box;font-size:28px!important;padding:12px 40px 12px 14px!important} .mn-amt i{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-style:normal;font-size:22px;color:var(--muted);font-weight:700}
 .mn-chk{display:flex;gap:10px;align-items:center;margin-top:12px;font-size:14.5px;line-height:1.35} .mn-chk input{width:22px;height:22px;flex:none}
 .mn-way{margin-top:12px} .mn-kmrow{display:flex;gap:8px;align-items:flex-end} .mn-kmrow .m2field{flex:1} .mn-kmrow .btn{min-height:50px}
-.mn-prev{margin:8px 0 0;font-size:15px} .mn-kmb{flex:none;white-space:nowrap;padding:0 12px}
+.mn-prev{margin:8px 0 0;font-size:15px} .mn-due{margin:2px 0 6px;font-size:13px} .mn-set select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:15px}
+.mn-match{margin:8px 0 0;font-size:12.5px;line-height:1.45} .mn-routes{margin-top:6px} .mn-routes .m2pill{font-size:13px} .mn-kmb{flex:none;white-space:nowrap;padding:0 12px}
 .mn-set .m2field input,.mn-2 .m2field input,#m2sheetBody .m2field input{width:100%;box-sizing:border-box;min-width:0} .mn-2>*{min-width:0}
 .mn-tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .mn-set .dx,.m2field .dx,.mn-2 .dx{display:flex;gap:4px;align-items:center;width:100%} .mn-set .dx input,.m2field .dx input{flex:1;min-width:0}
@@ -1925,16 +1926,23 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.1.0';
+const APP_VERSION = '3.2.0';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
 /** Apps Script version this dashboard expects (doGet reports its own SCRIPT_VERSION). */
-const REQUIRED_SCRIPT = '1.14';
+const REQUIRED_SCRIPT = '1.15';
 /** Newest first. Each entry: version, date, and what changed (English / French). */
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.2.0', date:'2026-11-30',
+    en:['Distance lookup fixed: addresses are now looked up in Canada, the trip shows which addresses Google matched (so a wrong place is easy to spot), and Google’s other routes are offered to tap. Distances saved by the old lookup are forgotten once. Needs the Apps Script update to v1.15.',
+        'Visit trips logged for you: in Settings → 💰 Money, turn on “Log a round trip from home for every visit day” and pick the place (e.g. the youth centre). Every visit day (from the calendar or a logged drop-off) gets a 🔁 round trip; edit or delete any of them, and a deleted one isn’t added back.',
+        'Claims follow the monthly cycle: each month’s mileage, parking and meals are claimed by the 15th of the next month. Money reminds you what’s to claim and by when, and the claim report opens on the month that’s due.'],
+    fr:['Calcul de distance corrigé : les adresses sont maintenant cherchées au Canada, le trajet montre les adresses trouvées par Google (un mauvais endroit se repère tout de suite), et les autres itinéraires de Google sont proposés. Les distances enregistrées par l’ancien calcul sont oubliées une fois. Demande la mise à jour de l’Apps Script à la v1.15.',
+        'Trajets de visite notés pour vous : dans Paramètres → 💰 Argent, activez « Noter un aller-retour depuis la maison pour chaque jour de visite » et choisissez l’endroit (p. ex. le centre jeunesse). Chaque jour de visite (du calendrier ou d’un dépôt noté) reçoit un aller-retour 🔁; modifiez-les ou supprimez-les, et un trajet supprimé n’est pas rajouté.',
+        'Les réclamations suivent le cycle mensuel : le kilométrage, le stationnement et les repas d’un mois se réclament d’ici le 15 du mois suivant. Argent rappelle quoi réclamer et pour quand, et la réclamation s’ouvre sur le mois dû.'] },
   { v:'3.1.0', date:'2026-11-30',
     en:['$5 a day: say how each item came: 🧾 New (receipt), ♻️ Used (e.g. Marketplace, no receipt) or 🎁 Donated (listed for the caseworker, not counted). More categories: shoes, arts & crafts, music, outdoor & sports, photos & keepsakes; basic care (diapers, food…) and health stay outside the $5 a day.',
         'Month-end tally: when a month ends below the target (about $150), its card offers “Log missing” (an expense on the month’s last day) or “Put $X in the TFSA”. Once spent + set aside reach the target, the month shows “accounted for”. The TFSA line shows what’s set aside and what’s left to transfer; tap Transferred when it’s done.',
@@ -3031,7 +3039,7 @@ const ALLERGENS = [
 /* ════════════════════════════════════════════════════════════════════════════
    APPS SCRIPT — read (doGet) + Quick Log append (doPost). Shown in Settings → Setup guide.
    ════════════════════════════════════════════════════════════════════════════ */
-const APPS_SCRIPT = `// CribSheets — Apps Script v1.14 — private endpoint for your Google Sheet (read, quick-log, edits, timestamps)
+const APPS_SCRIPT = `// CribSheets — Apps Script v1.15 — private endpoint for your Google Sheet (read, quick-log, edits, timestamps)
 // Nothing personal lives in this code. The secret and the viewer keys are kept in this project's Script Properties
 // (⚙ Project Settings → Script properties), set by the dashboard the first time it connects and by its Sharing screen.
 // To update the script: replace ALL of this file with the new version, then Deploy → Manage deployments → ✏️ → New version.
@@ -3044,7 +3052,7 @@ const SECRET_MIN = 16;
 // show a "Not included: …" line naming those categories. Each key: { label, exclude: [...], from, child, childName, blank }.
 const PRIVATE_COL = /^\\s*priv(ate|é|e)/i;   // private columns, never sent to viewer keys (v1.8)
 const SHEET_NAME = 'Daily Log';                     // tab holding one row per event
-const SCRIPT_VERSION = '1.14';                       // the dashboard checks this to tell you when to redeploy
+const SCRIPT_VERSION = '1.15';                       // the dashboard checks this to tell you when to redeploy
 
 // Planned visits from your Google Calendar (optional). Timed events whose title matches VISIT_MATCH, from 60 days back
 // to 60 days ahead, let the dashboard pick the right day template before the visit is logged. Only the date, start and
@@ -3153,16 +3161,17 @@ function writeMoney_(rows) {
   if (vals.length) sh.getRange(2, 1, vals.length, MONEY_C.length).setNumberFormat('@').setValues(vals);
   return readMoney_();
 }
-// Driving distance (one way, km) between two addresses, from Google Maps (no API key needed). Cached for 6 hours here;
-// the dashboard remembers each pair of places, so the same trip isn't looked up again.
+// Driving distance (one way, km) between two addresses, from Google Maps (no API key needed). v1.15: addresses are looked up
+// in Canada first, and Google's alternative routes come back too (the first is the one Google recommends), with the
+// addresses it actually matched, so a wrong match shows. Cached for 6 hours; the dashboard remembers each pair of places.
 function distance_(from, to) {
   from = String(from || '').trim(); to = String(to || '').trim(); if (!from || !to) throw new Error('Two addresses are needed');
-  const key = 'km:' + hash_(from.toLowerCase() + '|' + to.toLowerCase()), cache = CacheService.getScriptCache(), hit = cache.get(key);
+  const key = 'km2:' + hash_(from.toLowerCase() + '|' + to.toLowerCase()), cache = CacheService.getScriptCache(), hit = cache.get(key);
   if (hit) return JSON.parse(hit);
-  const d = Maps.newDirectionFinder().setOrigin(from).setDestination(to).setMode(Maps.DirectionFinder.Mode.DRIVING).getDirections();
-  const leg = d && d.routes && d.routes[0] && d.routes[0].legs && d.routes[0].legs[0];
-  if (!leg) throw new Error('Google Maps found no route between those addresses');
-  const out = { km: Math.round(leg.distance.value / 100) / 10, from: leg.start_address || from, to: leg.end_address || to, min: Math.round((leg.duration && leg.duration.value || 0) / 60) };
+  const d = Maps.newDirectionFinder().setOrigin(from).setDestination(to).setMode(Maps.DirectionFinder.Mode.DRIVING).setRegion('ca').setAlternatives(true).getDirections();
+  const routes = ((d && d.routes) || []).map(r => { const leg = r.legs && r.legs[0]; return leg ? { km: Math.round(leg.distance.value / 100) / 10, min: Math.round((leg.duration && leg.duration.value || 0) / 60), via: String(r.summary || ''), from: leg.start_address || from, to: leg.end_address || to } : null; }).filter(Boolean);
+  if (!routes.length) throw new Error('Google Maps found no route between those addresses');
+  const out = { km: routes[0].km, min: routes[0].min, from: routes[0].from, to: routes[0].to, routes: routes.slice(0, 3) };
   cache.put(key, JSON.stringify(out), 21600); return out;
 }
 
@@ -8067,7 +8076,7 @@ function moneyMerge(list){
   if (ch) lsSet(LS_MONEY, MONEY); return ch;
 }
 /** Every load from the Sheet. */
-function moneyFromServer(list){ const ch = moneyMerge(list); if (Object.keys(MONEY.dirty).length) moneyPushSoon(); return ch; }
+function moneyFromServer(list){ const ch = moneyMerge(list); setTimeout(() => { if (autoTrips() && VIEW === 'money') renderMoney(); }, 0); if (Object.keys(MONEY.dirty).length) moneyPushSoon(); return ch; }
 
 /* ── $5 a day ── */
 /** Spending toward the child's well-being in a month: target, target so far (pace), spent, by type. */
@@ -8105,12 +8114,36 @@ const rate = () => num$(MS().rate);
 const tripMoney = r => rate() == null ? null : tripKm(r) * rate();
 const claimable = r => r.kind === 'trip' || (r.kind === 'expense' && (r.claim === true || r.claim === '1' || r.claim === 'true'));
 const distKey = (a, b) => [placeAddr(a).trim().toLowerCase(), placeAddr(b).trim().toLowerCase()].join('|');
-function knownKm(a, b){ const d = MS().dist || {}; return d[distKey(a, b)] ?? d[distKey(b, a)] ?? null; }
+/** 3.2.0: distances saved by v1.14 lookups (no country bias, first route only) may be off: forget them once. */
+function distMigrate(){ const M = MS(); if (M.distV !== 2) { M.dist = {}; M.distV = 2; saveSettings(); } }
+function knownKm(a, b){ distMigrate(); const d = MS().dist || {}; return d[distKey(a, b)] ?? d[distKey(b, a)] ?? null; }
 async function lookupKm(a, b){
   const from = placeAddr(a), to = placeAddr(b); if (!from || !to) throw new Error(L('Both places need an address', 'Les deux endroits doivent avoir une adresse'));
   if (!moneyCanSync()) throw new Error(L('Distances come from your Sheet’s script (v1.14 or later)', 'Les distances viennent du script de votre feuille (v1.14 ou plus)'));
   const j = await cfgPost({ action: 'distance', from, to }); if (!j.ok) throw new Error(j.error || 'distance');
-  const M = MS(); M.dist = { ...(M.dist || {}), [distKey(a, b)]: j.km }; saveSettings(); return j;
+  distMigrate(); const M = MS(); M.dist = { ...(M.dist || {}), [distKey(a, b)]: j.km }; saveSettings(); return j;
+}
+
+/* ── 3.2.0: a round trip logged automatically for every visit day (home → the place you pick, e.g. the youth centre).
+   One per day, with a fixed id so both phones make the same record; deleting one keeps it deleted. ── */
+const autoVisitDays = (from, to) => { const out = []; for (let D = from; D <= to; D++) { const m = DAYS.get(D); if (m?.visit || (typeof plannedVisit === 'function' && plannedVisit(D))) out.push(D); } return out; };
+function autoTripsNeedKm(){ const M = MS(), a = M.autoVisit || {}; return !!(a.on && M.home && a.to && knownKm(M.home, a.to) == null); }
+function autoTrips(){
+  const M = MS(), a = M.autoVisit || {}; if (!a.on || !M.home || !a.to || !placeMoneyOn()) return 0;
+  const km = knownKm(M.home, a.to); if (km == null) return 0;
+  const T0 = todayIdx(), start = parseDate(a.from || M.since || isoOf(T0 - 30)) ?? T0 - 30; let n = 0;
+  const have = new Set(MONEY.rows.filter(r => r.kind === 'trip').map(r => r.id === 'auto-' + r.date ? r.date : (!r.del && r.to === a.to ? r.date : null)).filter(Boolean));
+  autoVisitDays(start, T0).forEach(D => { const iso = isoOf(D); if (have.has(iso)) return;
+    moneyPut({ id: 'auto-' + iso, kind: 'trip', date: iso, from: M.home, to: a.to, km: String(km), way: '2', note: L('Supervised visit', 'Visite supervisée'), type: 'auto', claim: '1' }); n++; });
+  return n;
+}
+
+/* ── 3.2.0: claims: a month's mileage and claimable expenses are claimed by the 15th of the next month ── */
+const claimDue = m => monthFirst(monthAdd(m, 1)) + 14;
+function claimMonths(){   // past months with something not claimed yet, oldest first
+  const cur = monthOf(isoOf(todayIdx())), by = {};
+  moneyRows().filter(r => claimable(r) && !r.claimed && monthOf(r.date) < cur).forEach(r => { const m = monthOf(r.date); by[m] = (by[m] || 0) + (r.kind === 'trip' ? tripMoney(r) || 0 : amt(r)); });
+  return Object.keys(by).sort().map(m => ({ m, total: by[m], due: claimDue(m) }));
 }
 
 /* ── stipend: a schedule of monthly amounts with “from” dates; the latest one that has started is the baseline ── */
@@ -8184,6 +8217,10 @@ function moneyAlerts(){
       if (!s.got) out.push(['🏛️', L(`No stipend logged for ${monthName(m, { month: 'long' })} (${fmt$(s.expected)} expected)`, `Aucune allocation notée pour ${monthName(m, { month: 'long' })} (${fmt$(s.expected)} prévus)`)]);
       else if (s.got < s.expected - 0.5) out.push(['🏛️', L(`${monthName(m, { month: 'long' })} stipend ${fmt$(s.expected - s.got)} short`, `Allocation de ${monthName(m, { month: 'long' })} : ${fmt$(s.expected - s.got)} de moins`)]); });
   }
+  if (placeMoneyOn()) claimMonths().forEach(c => { const due = fmtDay(c.due, { month: 'short', day: 'numeric' });
+    out.push(['📄', c.due >= T0 ? L(`${monthName(c.m, { month: 'long' })} mileage and expenses (${fmt$(c.total)}) to claim by ${due}`, `Kilométrage et dépenses de ${monthName(c.m, { month: 'long' })} (${fmt$(c.total)}) à réclamer d’ici le ${due}`)
+      : L(`${monthName(c.m, { month: 'long' })} claim (${fmt$(c.total)}) was due ${due}`, `La réclamation de ${monthName(c.m, { month: 'long' })} (${fmt$(c.total)}) était due le ${due}`)]); });
+  if (placeMoneyOn() && autoTripsNeedKm()) out.push(['🚗', L('Visit trips are on, but the distance from home to the visit place isn’t known yet: log one trip there (or tap Look up) and the rest fill in.', 'Les trajets de visite sont activés, mais la distance de la maison au lieu de visite n’est pas encore connue : notez un trajet (ou touchez Calculer) et le reste se remplit.')]);
   parents().forEach(p => { const q = qpipStatus(p), late = q.due.filter(x => x.D + 6 < T0 - 14);
     if (late.length) out.push(['👶', L(`${p.name || '?'}: ${late.length} leave week${late.length > 1 ? 's' : ''} not paid after 2 weeks (oldest from ${fmtDay(late[0].D, { month: 'short', day: 'numeric' })})`, `${p.name || '?'} : ${late.length} semaine${late.length > 1 ? 's' : ''} de congé non payée${late.length > 1 ? 's' : ''} après 2 semaines (la plus ancienne du ${fmtDay(late[0].D, { month: 'short', day: 'numeric' })})`)]); });
   return out;
@@ -8215,6 +8252,7 @@ function renderMoney(){
   const root = $('#moneyRoot'); if (!root) return;
   if (!moneyOn()) { root.innerHTML = ''; return; }
   if (!UIM.m) UIM.m = monthOf(isoOf(todayIdx()));
+  autoTrips();   // 3.2.0: visit days → round trips
   if (UIM.claim) return renderClaim(root);
   const m = UIM.m, M = MS(), cur = monthOf(isoOf(todayIdx())), o = moneyMonth(m), place = placeMoneyOn();
   const live = DATA?.source === 'live' && S.endpoint;
@@ -8304,8 +8342,9 @@ function tripCardHTML(m){
   const o = moneyMonth(m), rt = rate();
   return `<div class="card mn-card"><div class="card-head"><div><h2>🚗 ${L('Mileage & claims', 'Kilométrage et réclamations')}</h2><div class="sub">${o.trips.length} ${L(o.trips.length === 1 ? 'trip' : 'trips', o.trips.length === 1 ? 'trajet' : 'trajets')} · ${fmtKm(o.km)}${o.kmMoney != null ? ' · ' + fmt$(o.kmMoney) : ''}${o.unclaimed ? ` · <b>${L(`${fmt$(o.unclaimed)} not claimed yet`, `${fmt$(o.unclaimed)} pas encore réclamés`)}</b>` : ''}</div></div></div>
     ${rt == null ? `<div class="callout info">${L('Set your rate per km in ⚙ to see the reimbursement.', 'Indiquez votre taux par km dans ⚙ pour voir le remboursement.')}</div>` : ''}
+    <p class="faint mn-due">📄 ${(c => c ? L(`${monthName(c.m, { month: 'long' })} to claim by ${fmtDay(c.due, { month: 'short', day: 'numeric' })}: ${fmt$(c.total)}`, `${monthName(c.m, { month: 'long' })} à réclamer d’ici le ${fmtDay(c.due, { month: 'short', day: 'numeric' })} : ${fmt$(c.total)}`) : L(`Each month is claimed by the 15th of the next (${monthName(m, { month: 'long' })}: by ${fmtDay(claimDue(m), { month: 'short', day: 'numeric' })})`, `Chaque mois se réclame d’ici le 15 du mois suivant (${monthName(m, { month: 'long' })} : d’ici le ${fmtDay(claimDue(m), { month: 'short', day: 'numeric' })})`))(claimMonths()[0])}</p>
     <div class="mn-list">${rows.map(r => r.kind === 'trip'
-      ? mnRow(r, `${esc(placeName(r.from))} → ${esc(placeName(r.to))}${String(r.way) === '2' ? ' ⇄' : ''}`, `${fmtKm(tripKm(r))}${tripMoney(r) != null ? `<small>${fmt$(tripMoney(r))}</small>` : ''}`, `${dayShort(r.date)}${r.note ? ' · ' + esc(r.note) : ''}${r.claimed ? ' · ✓ ' + L('claimed', 'réclamé') : ''}`)
+      ? mnRow(r, `${r.type === 'auto' ? '🔁 ' : ''}${esc(placeName(r.from))} → ${esc(placeName(r.to))}${String(r.way) === '2' ? ' ⇄' : ''}`, `${fmtKm(tripKm(r))}${tripMoney(r) != null ? `<small>${fmt$(tripMoney(r))}</small>` : ''}`, `${dayShort(r.date)}${r.note ? ' · ' + esc(r.note) : ''}${r.claimed ? ' · ✓ ' + L('claimed', 'réclamé') : ''}`)
       : mnRow(r, `${expType(r.type).ic} ${esc(r.note || expType(r.type).n())}`, fmt$(amt(r)), `${dayShort(r.date)}${r.claimed ? ' · ✓ ' + L('claimed', 'réclamé') : ''}`)).join('') || `<p class="faint mn-none">${L('No trips this month.', 'Aucun trajet ce mois-ci.')}</p>`}</div>
     <div class="mn-actions"><button type="button" class="btn primary" data-mnadd="trip">＋ ${L('Trip', 'Trajet')}</button><button type="button" class="btn" data-mnadd="expense" data-mntype="parking">🅿️ ${L('Parking', 'Stationnement')}</button><button type="button" class="btn" data-mnadd="expense" data-mntype="meal">🍽️ ${L('Meal', 'Repas')}</button></div></div>`;
 }
@@ -8392,6 +8431,8 @@ function mfPaint(){
       + `<div class="m2lbl">${L('From', 'Départ')}</div>${tiles('from')}<div class="m2lbl">${L('To', 'Arrivée')}</div>${tiles('to')}
       <div class="m2pills mn-way">${[['1', L('One way', 'Aller simple')], ['2', L('Round trip', 'Aller-retour')]].map(([v, n]) => `<button type="button" class="m2pill${String(r.way || '1') === v ? ' on' : ''}" data-mfset="way" data-v="${v}">${n}</button>`).join('')}</div>
       <div class="mn-kmrow"><label class="m2field">${L('Distance one way (km)', 'Distance aller (km)')}<input type="text" inputmode="decimal" data-mfv="km" value="${esc(r.km ?? '')}" placeholder="—"></label><button type="button" class="btn mn-kmb" data-mfdo="km"${MF.busy ? ' disabled' : ''} title="${esc(L('Driving distance from Google Maps', 'Distance en auto selon Google Maps'))}">${MF.busy ? '…' : '📍 ' + L('Look up', 'Calculer')}</button></div>
+      ${MF.look ? `<p class="mn-match faint">📍 ${L('Google matched', 'Google a trouvé')} <b>${esc(MF.look.from)}</b> → <b>${esc(MF.look.to)}</b>. ${L('Not the right place? Add the city or postal code to the address in ⚙.', 'Pas le bon endroit? Ajoutez la ville ou le code postal à l’adresse dans ⚙.')}</p>
+        ${(MF.look.routes || []).length > 1 ? `<div class="m2pills mn-routes">${MF.look.routes.map(x => `<button type="button" class="m2pill${num$(r.km) === x.km ? ' on' : ''}" data-mfroute="${x.km}">${esc(fmtKm(x.km))} · ${x.min} min${x.via ? ` · ${esc(x.via)}` : ''}</button>`).join('')}</div>` : ''}` : ''}
       ${total != null ? `<p class="mn-prev"><b>${fmtKm(total)}</b>${rate() != null ? ` × ${fmt$(rate())}/km = <b>${fmt$(total * rate())}</b>` : ''}</p>` : ''}
       ${mfIn('date', L('Date', 'Date'), 'date', `max="${today()}" data-cx="1"`)}
       ${purposes.length ? `<div class="m2lbl">${L('Purpose', 'Motif')}</div><div class="m2pills">${purposes.map(p => `<button type="button" class="m2pill${r.note === p ? ' on' : ''}" data-mfset="note" data-v="${esc(p)}">${esc(p)}</button>`).join('')}</div>` : ''}
@@ -8470,6 +8511,9 @@ function settingsHTML(inSheet = true){
       <p class="m2hint faint">${L('The month’s target is this × the days in the month (about $150). The placement dates also prorate the first and last month, here and for the stipend.', 'L’objectif du mois est ce montant × les jours du mois (environ 150 $). Les dates du placement calculent aussi au prorata le premier et le dernier mois, ici et pour l’allocation.')}</p>
       <h4>🚗 ${L('Mileage', 'Kilométrage')}</h4>
       <label class="m2field">${L('Reimbursed per km ($)', 'Remboursé par km ($)')}<input type="text" inputmode="decimal" data-mss="rate" value="${esc(M.rate ?? '')}" placeholder="0.50"></label>
+      <label class="mn-chk"><input type="checkbox" data-msauto="on"${M.autoVisit?.on ? ' checked' : ''}> ${L('Log a round trip from home for every visit day', 'Noter un aller-retour depuis la maison pour chaque jour de visite')}</label>
+      ${M.autoVisit?.on ? `<div class="mn-2"><label class="m2field">${L('To', 'Vers')}<select data-msauto="to"><option value="">—</option>${M.places.filter(p => p.id !== M.home).map(p => `<option value="${p.id}"${M.autoVisit.to === p.id ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label><label class="m2field">${L('From the day', 'À partir du')}<input type="date" data-msauto="from" value="${esc(M.autoVisit.from || M.since || '')}" data-cx="1"></label></div>
+        <p class="m2hint faint">${L('Visit days come from the calendar and from logged drop-offs. Each trip can be edited or deleted like any other; a deleted one isn’t added again.', 'Les jours de visite viennent du calendrier et des dépôts notés. Chaque trajet se modifie ou se supprime comme les autres; un trajet supprimé n’est pas rajouté.')}</p>` : ''}
       <div class="m2lbl">${L('Places', 'Endroits')}</div>
       ${M.places.map(p => `<div class="mn-place"><input type="text" class="mn-pic" data-msp="${p.id}" data-k="ic" value="${esc(p.ic || '📍')}" maxlength="4" aria-label="icon"><input type="text" data-msp="${p.id}" data-k="name" value="${esc(p.name)}" placeholder="${esc(L('Name', 'Nom'))}"><input type="text" class="mn-addr" data-msp="${p.id}" data-k="addr" value="${esc(p.addr || '')}" placeholder="${esc(L('Address', 'Adresse'))}"><label class="mn-home" title="${esc(L('Home: where trips start', 'Maison : où les trajets commencent'))}"><input type="radio" name="mnhome" data-mshome="${p.id}"${M.home === p.id ? ' checked' : ''}>🏠</label><button type="button" class="btn sm ghost" data-msdel="${p.id}" aria-label="${esc(L('Remove', 'Retirer'))}">✕</button></div>`).join('')}
       <div class="mn-actions">${M.places.length ? '' : `<button type="button" class="btn" data-msdo="starter">${L('Start with Home, Youth centre, Hospital', 'Commencer avec Maison, Centre jeunesse, Hôpital')}</button>`}<button type="button" class="btn" data-msdo="place">＋ ${L('Place', 'Endroit')}</button></div>
@@ -8591,7 +8635,7 @@ function wireMoney(){
     if (a === 'settings') return openSettings('money');   // 3.0.4: its own section in Settings
     if (a === 'addparent') { const M = MS(); M.parents = [...parents(), { id: moneyNewId(), name: ME.name || '', weekly: '', weeks: [] }]; saveSettings(); return openSettings('money'); }
     if (a === 'stipchange') { MF = { kind: 'stipchange', r: { for: monthOf(today()), amount: '' } }; openSheet(mfTitle(), ''); return mfPaint(); }
-    if (a === 'claim') { const m = UIM.m; UIM.claim = { from: m + '-01', to: `${m}-${String(monthDays(m)).padStart(2, '0')}`, open: true, enrich: false }; return renderMoney(); }
+    if (a === 'claim') { const m = claimMonths()[0]?.m || UIM.m; /* 3.2.0: the oldest month still to claim */ UIM.claim = { from: m + '-01', to: `${m}-${String(monthDays(m)).padStart(2, '0')}`, open: true, enrich: false }; return renderMoney(); }
     if (a === 'claimclose') { UIM.claim = null; return renderMoney(); }
     if (a === 'print') { document.body.classList.add('print-claim'); setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove('print-claim'), 400); }, 50); return; }
     if (a === 'copy') { if (await copyText(claimText())) toast(L('Copied', 'Copié')); return; }
@@ -8612,9 +8656,10 @@ function wireMoney(){
       if (k === 'type' && placeMoneyOn()) MF.r.claim = expType(v).claim ? '1' : '';
       if (k === 'who' && MF.kind === 'qpip') MF.r.for = '';
       if (k === 'for' && MF.kind === 'stipend' && !MF.amtTouched) { const ex = stipExpected(v); if (ex != null) MF.r.amount = String(ex); }
-      if ((k === 'from' || k === 'to') && MF.kind === 'trip') { const km = knownKm(MF.r.from, MF.r.to); if (km != null) MF.r.km = String(km); else if (MF.r.from && MF.r.to && placeAddr(MF.r.from) && placeAddr(MF.r.to) && moneyCanSync()) setTimeout(() => mfKm(), 0); }
+      if ((k === 'from' || k === 'to') && MF.kind === 'trip') { MF.look = null; const km = knownKm(MF.r.from, MF.r.to); if (km != null) MF.r.km = String(km); else if (MF.r.from && MF.r.to && placeAddr(MF.r.from) && placeAddr(MF.r.to) && moneyCanSync()) setTimeout(() => mfKm(), 0); }
       haptic(5); return mfPaint(); }
     if (oth) { const k = oth.dataset.mfother; MF['other_' + k] = true; if (placeOf(MF.r[k])) MF.r[k] = ''; mfPaint(); setTimeout(() => $(`#m2sheetBody [data-mfv="${k}"]`)?.focus(), 30); return; }
+    const rt = t.closest('[data-mfroute]'); if (rt && MF.kind === 'trip') { MF.r.km = rt.dataset.mfroute; const M = MS(); M.dist = { ...(M.dist || {}), [distKey(MF.r.from, MF.r.to)]: num$(rt.dataset.mfroute) }; saveSettings(); haptic(5); return mfPaint(); }   // the route you drove
     if (wk) { const sel = new Set(String(MF.r.for || '').split(',').filter(Boolean)); sel.has(wk.dataset.mfweek) ? sel.delete(wk.dataset.mfweek) : sel.add(wk.dataset.mfweek); MF.r.for = [...sel].sort().join(','); MF.touchedWeeks = true; haptic(5); return mfPaint(); }
     if (gw) { const w = gw.dataset.mfwk; let on = false; setParent(MF.pid, p => { const s = new Set(p.weeks || []); s.has(w) ? s.delete(w) : s.add(w); on = s.has(w); p.weeks = [...s].sort(); return p; });
       gw.classList.toggle('sel', on); gw.setAttribute('aria-pressed', String(on)); haptic(5);   // 3.0.5: just that week (a redraw lost the scroll position)
@@ -8668,6 +8713,8 @@ function wireMoneySettings(box){
       const gi = box.querySelector(`[data-mspar="${t.dataset.mspar}"][data-k=weekly]`), gs = p && qpipGrossFromSalary(p); if (gi && t.dataset.k !== 'weekly') gi.placeholder = gs ? (Math.round(gs * 100) / 100).toFixed(2) : L('from your QPIP notice', 'selon votre avis RQAP'); }
     if (VIEW === 'money' && !t.dataset.mss) renderMoney(); });
   box.addEventListener('change', e => { const t = e.target; if (t.dataset.mshome) { MS().home = t.dataset.mshome; saveSettings(); }
+    if (t.dataset.msauto) { const M = MS(), a = { ...(M.autoVisit || {}) }; if (t.dataset.msauto === 'on') { a.on = t.checked; if (a.on && !a.to) a.to = M.places.find(p => p.id !== M.home && /jeunesse|youth|centre|center/i.test(p.name))?.id || M.places.find(p => p.id !== M.home)?.id || ''; if (a.on && !a.from) a.from = M.since || isoOf(todayIdx()); } else a[t.dataset.msauto] = t.value;
+      M.autoVisit = a; saveSettings(); moneySetRepaint(); return; }
     if (t.dataset.mst && t.dataset.k) { MS().stipend = stipRows().map(x => x.id === t.dataset.mst ? { ...x, [t.dataset.k]: t.value } : x); saveSettings(); if (VIEW === 'money') renderMoney(); }   // some date pickers only send “change”
     if (t.dataset.mss) { MS()[t.dataset.mss] = t.value; saveSettings(); if (VIEW === 'money') renderMoney(); } });
 }
@@ -8675,7 +8722,7 @@ async function mfKm(){
   if (!MF || MF.kind !== 'trip' || MF.busy) return; const r = MF.r;
   if (!r.from || !r.to) return toast(L('Pick where from and where to', 'Choisissez le départ et l’arrivée'), true);
   MF.busy = true; mfPaint();
-  try { const j = await lookupKm(r.from, r.to); if (MF?.kind === 'trip') { MF.r.km = String(j.km); toast(L(`${j.km} km by car${j.min ? `, about ${j.min} min` : ''}`, `${j.km} km en auto${j.min ? `, environ ${j.min} min` : ''}`)); } }
+  try { const j = await lookupKm(r.from, r.to); if (MF?.kind === 'trip') { MF.r.km = String(j.km); MF.look = j; } }   // 3.2.0: the matched addresses and the routes show under the field
   catch (e) { toast(String(e.message || e), true); }
   if (MF) { MF.busy = false; mfPaint(); }
 }

@@ -77,7 +77,7 @@ function moneyMerge(list){
   if (ch) lsSet(LS_MONEY, MONEY); return ch;
 }
 /** Every load from the Sheet. */
-function moneyFromServer(list){ const ch = moneyMerge(list); if (Object.keys(MONEY.dirty).length) moneyPushSoon(); return ch; }
+function moneyFromServer(list){ const ch = moneyMerge(list); setTimeout(() => { if (autoTrips() && VIEW === 'money') renderMoney(); }, 0); if (Object.keys(MONEY.dirty).length) moneyPushSoon(); return ch; }
 
 /* ── $5 a day ── */
 /** Spending toward the child's well-being in a month: target, target so far (pace), spent, by type. */
@@ -115,12 +115,36 @@ const rate = () => num$(MS().rate);
 const tripMoney = r => rate() == null ? null : tripKm(r) * rate();
 const claimable = r => r.kind === 'trip' || (r.kind === 'expense' && (r.claim === true || r.claim === '1' || r.claim === 'true'));
 const distKey = (a, b) => [placeAddr(a).trim().toLowerCase(), placeAddr(b).trim().toLowerCase()].join('|');
-function knownKm(a, b){ const d = MS().dist || {}; return d[distKey(a, b)] ?? d[distKey(b, a)] ?? null; }
+/** 3.2.0: distances saved by v1.14 lookups (no country bias, first route only) may be off: forget them once. */
+function distMigrate(){ const M = MS(); if (M.distV !== 2) { M.dist = {}; M.distV = 2; saveSettings(); } }
+function knownKm(a, b){ distMigrate(); const d = MS().dist || {}; return d[distKey(a, b)] ?? d[distKey(b, a)] ?? null; }
 async function lookupKm(a, b){
   const from = placeAddr(a), to = placeAddr(b); if (!from || !to) throw new Error(L('Both places need an address', 'Les deux endroits doivent avoir une adresse'));
   if (!moneyCanSync()) throw new Error(L('Distances come from your Sheet’s script (v1.14 or later)', 'Les distances viennent du script de votre feuille (v1.14 ou plus)'));
   const j = await cfgPost({ action: 'distance', from, to }); if (!j.ok) throw new Error(j.error || 'distance');
-  const M = MS(); M.dist = { ...(M.dist || {}), [distKey(a, b)]: j.km }; saveSettings(); return j;
+  distMigrate(); const M = MS(); M.dist = { ...(M.dist || {}), [distKey(a, b)]: j.km }; saveSettings(); return j;
+}
+
+/* ── 3.2.0: a round trip logged automatically for every visit day (home → the place you pick, e.g. the youth centre).
+   One per day, with a fixed id so both phones make the same record; deleting one keeps it deleted. ── */
+const autoVisitDays = (from, to) => { const out = []; for (let D = from; D <= to; D++) { const m = DAYS.get(D); if (m?.visit || (typeof plannedVisit === 'function' && plannedVisit(D))) out.push(D); } return out; };
+function autoTripsNeedKm(){ const M = MS(), a = M.autoVisit || {}; return !!(a.on && M.home && a.to && knownKm(M.home, a.to) == null); }
+function autoTrips(){
+  const M = MS(), a = M.autoVisit || {}; if (!a.on || !M.home || !a.to || !placeMoneyOn()) return 0;
+  const km = knownKm(M.home, a.to); if (km == null) return 0;
+  const T0 = todayIdx(), start = parseDate(a.from || M.since || isoOf(T0 - 30)) ?? T0 - 30; let n = 0;
+  const have = new Set(MONEY.rows.filter(r => r.kind === 'trip').map(r => r.id === 'auto-' + r.date ? r.date : (!r.del && r.to === a.to ? r.date : null)).filter(Boolean));
+  autoVisitDays(start, T0).forEach(D => { const iso = isoOf(D); if (have.has(iso)) return;
+    moneyPut({ id: 'auto-' + iso, kind: 'trip', date: iso, from: M.home, to: a.to, km: String(km), way: '2', note: L('Supervised visit', 'Visite supervisée'), type: 'auto', claim: '1' }); n++; });
+  return n;
+}
+
+/* ── 3.2.0: claims: a month's mileage and claimable expenses are claimed by the 15th of the next month ── */
+const claimDue = m => monthFirst(monthAdd(m, 1)) + 14;
+function claimMonths(){   // past months with something not claimed yet, oldest first
+  const cur = monthOf(isoOf(todayIdx())), by = {};
+  moneyRows().filter(r => claimable(r) && !r.claimed && monthOf(r.date) < cur).forEach(r => { const m = monthOf(r.date); by[m] = (by[m] || 0) + (r.kind === 'trip' ? tripMoney(r) || 0 : amt(r)); });
+  return Object.keys(by).sort().map(m => ({ m, total: by[m], due: claimDue(m) }));
 }
 
 /* ── stipend: a schedule of monthly amounts with “from” dates; the latest one that has started is the baseline ── */
@@ -194,6 +218,10 @@ function moneyAlerts(){
       if (!s.got) out.push(['🏛️', L(`No stipend logged for ${monthName(m, { month: 'long' })} (${fmt$(s.expected)} expected)`, `Aucune allocation notée pour ${monthName(m, { month: 'long' })} (${fmt$(s.expected)} prévus)`)]);
       else if (s.got < s.expected - 0.5) out.push(['🏛️', L(`${monthName(m, { month: 'long' })} stipend ${fmt$(s.expected - s.got)} short`, `Allocation de ${monthName(m, { month: 'long' })} : ${fmt$(s.expected - s.got)} de moins`)]); });
   }
+  if (placeMoneyOn()) claimMonths().forEach(c => { const due = fmtDay(c.due, { month: 'short', day: 'numeric' });
+    out.push(['📄', c.due >= T0 ? L(`${monthName(c.m, { month: 'long' })} mileage and expenses (${fmt$(c.total)}) to claim by ${due}`, `Kilométrage et dépenses de ${monthName(c.m, { month: 'long' })} (${fmt$(c.total)}) à réclamer d’ici le ${due}`)
+      : L(`${monthName(c.m, { month: 'long' })} claim (${fmt$(c.total)}) was due ${due}`, `La réclamation de ${monthName(c.m, { month: 'long' })} (${fmt$(c.total)}) était due le ${due}`)]); });
+  if (placeMoneyOn() && autoTripsNeedKm()) out.push(['🚗', L('Visit trips are on, but the distance from home to the visit place isn’t known yet: log one trip there (or tap Look up) and the rest fill in.', 'Les trajets de visite sont activés, mais la distance de la maison au lieu de visite n’est pas encore connue : notez un trajet (ou touchez Calculer) et le reste se remplit.')]);
   parents().forEach(p => { const q = qpipStatus(p), late = q.due.filter(x => x.D + 6 < T0 - 14);
     if (late.length) out.push(['👶', L(`${p.name || '?'}: ${late.length} leave week${late.length > 1 ? 's' : ''} not paid after 2 weeks (oldest from ${fmtDay(late[0].D, { month: 'short', day: 'numeric' })})`, `${p.name || '?'} : ${late.length} semaine${late.length > 1 ? 's' : ''} de congé non payée${late.length > 1 ? 's' : ''} après 2 semaines (la plus ancienne du ${fmtDay(late[0].D, { month: 'short', day: 'numeric' })})`)]); });
   return out;

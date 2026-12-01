@@ -43,8 +43,10 @@ function load({ secret = 'test-secret-0123456789', dailyLog, calendars = [], rem
   const g = {
     SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: n => tabs[n] || null, insertSheet: n => (tabs[n] = mkSheet(n, [])) }) },
     ContentService: { MimeType: { JSON: 'json', JAVASCRIPT: 'js' }, createTextOutput: t => ({ setMimeType: () => t }) },
-    Maps: { DirectionFinder: { Mode: { DRIVING: 'driving' } }, newDirectionFinder: () => { const q = {}; const f = { setOrigin: v => (q.o = v, f), setDestination: v => (q.d = v, f), setMode: () => f,
-      getDirections: () => { mapsCalls.push(q.o + '>' + q.d); return /nowhere/i.test(q.d) ? { routes: [] } : { routes: [{ legs: [{ distance: { value: 12345 }, duration: { value: 900 }, start_address: q.o + ', QC', end_address: q.d + ', QC' }] }] }; } }; return f; } },
+    Maps: { DirectionFinder: { Mode: { DRIVING: 'driving' } }, newDirectionFinder: () => { const q = {}; const f = { setOrigin: v => (q.o = v, f), setDestination: v => (q.d = v, f), setMode: () => f, setRegion: v => (q.region = v, f), setAlternatives: v => (q.alt = v, f),
+      getDirections: () => { mapsCalls.push(q.o + '>' + q.d + (q.region ? '@' + q.region : '') + (q.alt ? '+alt' : '')); if (/nowhere/i.test(q.d)) return { routes: [] };
+        const leg = (m, s) => ({ legs: [{ distance: { value: m }, duration: { value: s }, start_address: q.o + ', QC', end_address: q.d + ', QC' }] });
+        return { routes: [Object.assign(leg(12345, 900), { summary: 'A-15 S' }), ...(q.alt ? [Object.assign(leg(15020, 960), { summary: 'R-117' })] : [])] }; } }; return f; } },
     LanguageApp: { translate: (t, from, to) => { trCalls.push(t); return `[${to}] ${t}`; } },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     // calendars: [{ name, events: [{ title, start: Date, end: Date, allDay? }] }]
