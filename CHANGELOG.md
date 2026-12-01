@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.3.3 — 2026-12-01 · CribSheets · Apps Script v1.15
+
+- Settings → Display → **Story page turns** slider (`S.storyTurn`, 1 Gentle … 5 Quick, default 3 = 3.3.2's feel). It sets how far the finger drags for a full turn (100 % → 42 % of the page), when a swipe takes (40 % → 10 %), the flick speed, and the turn's length (720 → 210 ms). Shown once there are day summaries.
+
 ## v3.3.2 — 2026-12-01 · CribSheets · Apps Script v1.15
 
 - Story page turns: turning forward redraws the book under the finger, and the touch's element left the page, so `touchmove` / `touchend` never reached the book (the page lifted and stuck until a second swipe). The move / end listeners now sit on the touched element itself.

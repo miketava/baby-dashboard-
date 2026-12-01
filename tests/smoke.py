@@ -1141,6 +1141,10 @@ async def story_book(b):
     if touch:
       t = await pg.evaluate("(() => { scrollTo(0, 0); const r = $('#spBook .sp-page').getBoundingClientRect(), bb = $('#bbar').getBoundingClientRect(); return [getComputedStyle(document.documentElement).overflowY, Math.round(r.bottom), Math.round(bb.top)]; })()")
       check('phone: the book page doesn’t scroll, and the page ends above the bottom bar', t[0] == 'hidden' and t[1] <= t[2], t)
+    # 3.3.3: Settings → Display → page-turn speed
+    t = await pg.evaluate("(() => { openSettings('general'); const r = $('#setPane [data-set=storyTurn]'); if (!r) return null; const a = TURN().ms; r.value = '1'; r.dispatchEvent(new Event('input', { bubbles: true })); const b = [TURN().ms, TURN().drag, $('#storyTurnLbl').textContent, S.storyTurn]; closeModals(); return [a, b]; })()")
+    check(f'{name}: a page-turn slider in Settings → Display; Gentle makes turns slower and the swipe longer', t and t[0] == 320 and t[1] == [720, 1.0, 'Gentle', 1], t)
+    await pg.evaluate("S.storyTurn = 3; setView('story')"); await pg.wait_for_timeout(200)
     await pg.evaluate("storyGo(1)"); await pg.wait_for_timeout(200)
     await pg.evaluate("$$('#spBook [data-sgo]')[1].click()"); await pg.wait_for_timeout(200)
     check(f'{name}: the contents jump to a chapter', await pg.evaluate("BOOK.pages[BOOK.i].t === 'ch' && BOOK.pages[BOOK.i].c.n === 2 || (BOOK.g.two && BOOK.pages[BOOK.i + 1]?.c?.n === 2)"))

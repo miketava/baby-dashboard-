@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.3.3', date:'2026-12-01',
+    en:['Settings → Display: a “Story page turns” slider, from Gentle to Quick. Gentler turns are slower and need a longer swipe; Normal is how it was.'],
+    fr:['Réglages → Affichage : un curseur « Pages de l’histoire », de Douce à Rapide. Plus doux, la page tourne plus lentement et demande un glissement plus long; Normale correspond au réglage précédent.'] },
   { v:'3.3.2', date:'2026-12-01',
     en:['The story so far: swiping to the next page works in one go (the page used to lift and need a second swipe), and a short swipe or a flick is enough.',
       'The story so far: reopening the book goes back to where you left off, with a 🔖 ribbon on that page.',

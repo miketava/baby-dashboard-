@@ -219,6 +219,7 @@ function wire(){
       if (el.dataset.milk != null) v = +fromDisp(v).toFixed(2);
       setPath(el.dataset.set, v);
       const re = /^targets\.|dayBoundary|foodWords|^score\./.test(el.dataset.set);
+      if (el.dataset.set === 'storyTurn') { saveSettings(); const l = $('#storyTurnLbl'); if (l) l.textContent = turnLabel(); flashSaved(); return; }   /* 3.3.3 */
       if (el.dataset.set === 'theme') { saveSettings(); applyTheme(); renderAll(); return; }
       if (el.dataset.set.startsWith('profile.')) { saveSettings(); analyze(); renderAll(); if (el.type !== 'text') renderSettings(); return; }
       if (el.dataset.set === 'translateNotes') { saveSettings(); flashSaved(); renderAll(); if (v) ensureTranslations(); return; }

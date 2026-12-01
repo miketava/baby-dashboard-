@@ -112,7 +112,12 @@ async function storyPrefetch(){
   if (got && VIEW === 'story' && !FLIP) { BOOK.key = ''; renderStory(); }
 }
 /* ── turning pages (3.3.1): the page curls over like paper, following your finger; tap the page's edges or swipe ── */
-let FLIP = null;   // { set(p), done(commit) } while a page is turning
+let FLIP = null;
+/* 3.3.3: Settings → Display → page turns, 1 gentle … 5 quick: how far to drag, when a swipe takes, and how long a turn lasts */
+const TURN_LV = ['Gentle', 'Calm', 'Normal', 'Brisk', 'Quick'], TURN_LV_FR = ['Douce', 'Posée', 'Normale', 'Vive', 'Rapide'];
+const turnLvl = () => Math.max(1, Math.min(5, Math.round(+S.storyTurn || 3)));
+const TURN = () => { const k = turnLvl() - 1; return { drag: [1.0, .8, .6, .5, .42][k], commit: [.4, .28, .18, .14, .1][k], flick: [.5, .32, .2, .16, .12][k], ms: [720, 520, 320, 260, 210][k] }; };
+const turnLabel = () => (FRL() ? TURN_LV_FR : TURN_LV)[turnLvl() - 1];   // { set(p), done(commit) } while a page is turning
 const spReduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Lay a turning page over the book. d: 1 forward, -1 back. The flipper is a sheet of paper: its front, and its back
     (the next left page on a computer, plain paper on a phone), rotating around the spine. */
@@ -137,7 +142,7 @@ function flipSetup(d){
     fl.style.transform = `rotateY(${a}deg)`; sh.style.opacity = (k * .45).toFixed(3); };
   set(0);
   return FLIP = { get p(){ return cur; }, set,
-    done(commit, ms = 420){
+    done(commit, ms = TURN().ms){
       const p = commit ? 1 : 0; set(p, Math.round(ms * Math.max(.25, Math.abs(p - cur)))); haptic?.(commit ? 6 : 0);
       setTimeout(() => { FLIP = null;
         if (commit) { if (!underNew) { BOOK.i = ni; renderStory(); } else { fl.remove(); stillEl?.remove(); } }
@@ -166,12 +171,12 @@ function wireStory(){
     if (!T.d) { if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy)) { if (Math.abs(dy) > 16) T = null; return; }
       T.d = dx < 0 ? 1 : -1; T.f = flipSetup(T.d); T.x0 = e.touches[0].clientX; T.lx = T.x0; T.lt = e.timeStamp; }
     const now = e.timeStamp; T.v = (e.touches[0].clientX - T.lx) / Math.max(1, now - T.lt); T.lx = e.touches[0].clientX; T.lt = now;
-    if (T.f) T.f.set((T.d > 0 ? -dx : dx) / ((BOOK.g?.pw || 320) * .6)); };
+    if (T.f) T.f.set((T.d > 0 ? -dx : dx) / ((BOOK.g?.pw || 320) * TURN().drag)); };
   const end = e => { if (!T) return; const t = T; T = null; t.el?.removeEventListener('touchmove', move); t.el?.removeEventListener('touchend', end); t.el?.removeEventListener('touchcancel', end);
     const x = e.changedTouches?.[0]?.clientX ?? t.x, dx = x - t.x, dy = (e.changedTouches?.[0]?.clientY ?? t.y) - t.y;
     if (!t.d) { if (e.type === 'touchend' && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) storyTurn(dx < 0 ? 1 : -1); return; }
-    const v = e.timeStamp - (t.lt || 0) > 120 ? 0 : (t.v ?? 0), flick = (t.d > 0 ? -v : v) > .2, back = (t.d > 0 ? v : -v) > .3;
-    if (t.f) t.f.done(e.type === 'touchend' && !back && (t.f.p > .18 || flick), 320); else if (Math.abs(dx) > 40) storyTurn(t.d); };
+    const v = e.timeStamp - (t.lt || 0) > 120 ? 0 : (t.v ?? 0), K = TURN(), flick = (t.d > 0 ? -v : v) > K.flick, back = (t.d > 0 ? v : -v) > .3;
+    if (t.f) t.f.done(e.type === 'touchend' && !back && (t.f.p > K.commit || flick)); else if (Math.abs(dx) > 40) storyTurn(t.d); };
   root.addEventListener('touchstart', e => { if (!e.target.closest('#spBook') || e.touches.length > 1 || FLIP) return;
     const el = e.target; T = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), f: null, d: 0, el };
     el.addEventListener('touchmove', move, { passive: true }); el.addEventListener('touchend', end, { passive: true }); el.addEventListener('touchcancel', end, { passive: true }); }, { passive: true });
@@ -194,3 +199,6 @@ function sumLoadAll(){
   if (SUM_ALL || !dsLive() || !dsOn()) return; const ks = dsDates().filter(k => !sumOf(k));
   SUM_ALL = (async () => { try { for (let i = 0; i < ks.length; i += 10) await sumLoad(ks.slice(i, i + 10), { fr: false }); SUM_ALL = true; if (F.q) renderAll(); } catch { SUM_ALL = null; } })();
 }
+
+/** Settings → Display: the page-turn slider (only once there's a book to read). */
+const storyTurnSetHTML = () => storyOn() ? `<label class="field" style="margin-top:10px">📖 ${L('Story page turns', 'Pages de l’histoire')}<div class="row" style="gap:10px;align-items:center"><span class="faint">${L('Gentle', 'Douce')}</span><input type="range" min="1" max="5" step="1" data-set="storyTurn" data-num value="${turnLvl()}" style="flex:1" aria-label="${esc(L('Story page turns', 'Pages de l’histoire'))}"><span class="faint">${L('Quick', 'Rapide')}</span></div><span class="faint"><b id="storyTurnLbl">${esc(turnLabel())}</b> · ${L('slower turns need a longer swipe', 'plus doux : la page tourne plus lentement et demande un glissement plus long')}</span></label>` : '';
