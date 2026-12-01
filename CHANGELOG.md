@@ -8,6 +8,12 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.0.4 — 2026-11-30 · CribSheets · Apps Script v1.14
+
+- **Settings → 💰 Money** (`setPane === 'money'`, `moneySetPaneHTML`): the money settings move into Settings; handlers split into `wireMoneySettings(box)` used by both the Settings pane and the sheet; ⚙ in Money opens it; leave weeks open the week grid on top (the mini sheet now sits before dialogs in the Back order).
+- **Back folds the open Settings section** on phones (`setFold`), keeping its row at the top (temporary space below the list so rows near the end can reach the top); a second Back closes Settings.
+- Money date fields skip the global clear-✕ (`data-cx`).
+
 ## v3.0.3 — 2026-11-30 · CribSheets · Apps Script v1.14
 
 - **Tooth chart: tap for the usual age.** The usual eruption range was only in an SVG `<title>` (hover). First tap now selects the tooth (`TOOTH_SEL`, highlighted) and shows a card above the list: name, usual age, how the child's age compares (or when it came in); second tap or the card's button logs it (or opens its day).

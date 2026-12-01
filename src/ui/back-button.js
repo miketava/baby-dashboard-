@@ -10,8 +10,8 @@ function navPushView(v){ if (NAV_FROM_POP) return; if (history.state?.o) history
   const OV = [
     ['#tour',      el => el.classList.contains('on'),                          () => endTour()],
     ['#report',    el => el.classList.contains('on'),                          () => closeReport()],
+    ['#m2sheet',   el => el.classList.contains('on'),                          () => closeMini()],   // V7 mini sheets (on top of dialogs, e.g. leave weeks from Settings)
     ...$$('.modal').map(m => ['#' + m.id, el => el.classList.contains('on'),    () => { const c = $('#' + m.id + ' [data-close]'); if (c) c.click(); else { m.classList.remove('on'); closeModals(); } }]),
-    ['#m2sheet',   el => el.classList.contains('on'),                          () => closeMini()],   // V7 mini sheets
     ['#qlog',      el => el.classList.contains('on'),                          () => closeQuickLog()],
     ['#moreSheet', el => el.classList.contains('on'),                          () => closeMore()],
     ['#drawer',    el => el.classList.contains('on'),                          () => closeDrawer()],
@@ -29,6 +29,8 @@ function navPushView(v){ if (NAV_FROM_POP) return; if (history.state?.o) history
     const top = OV.find(([sel, test]) => test($(sel)));
     NAV_FROM_POP = true;
     try {
+      // 3.0.4: on phones, Back in Settings first folds the open section (its row stays at the top), then closes Settings
+      if (top && top[0] === '#mSettings' && typeof setFold === 'function' && setPhone() && setFold()) { history.pushState({ v: VIEW, o: '#mSettings' }, ''); return; }
       if (top) { if (top[0] === '#mWizard' && stuck()) { history.pushState({ v: VIEW, o: '#mWizard' }, ''); return; } top[2](); return; }
       const v = e.state?.v; if (v && v !== VIEW) setView(v, { hist:false });
     } finally { setTimeout(() => { NAV_FROM_POP = false; }, 0); }

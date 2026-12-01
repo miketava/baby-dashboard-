@@ -155,7 +155,7 @@ function renderMini(){
       ${on.map(m => { const u = measUnit(m); return `<div class="m2field"><span>${m.e} ${m.n()}</span><div class="m2mrow"><input type="text" inputmode="text" data-mval="${m.cat}" value="${esc(s.v?.[m.cat] || '')}" placeholder="${esc(L('e.g. ', 'p. ex. ') + MEAS_EX[u])}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${esc(m.n())}">
         <div class="m2units" role="group" aria-label="${esc(L('Unit', 'Unité'))}">${MEAS_UNITS[m.mk].map(x => `<button type="button" class="m2unit${x === u ? ' on' : ''}" data-munit="${m.cat}" data-u="${x}" aria-pressed="${x === u}">${MEAS_UL(x)}</button>`).join('')}</div></div></div>`; }).join('')}
       ${on.length ? `<p class="m2hint faint">${L('Pick the unit, or type it with the number (4200 g, 21 lb 6 oz, 760 mm…).', 'Choisissez l’unité, ou écrivez-la avec le nombre (4200 g, 21 lb 6 oz, 760 mm…).')}</p>` : ''}
-      <label class="m2field">${L('Date', 'Date')}<input type="date" data-mdate value="${esc(s.date || isoOf(todayIdx()))}" max="${isoOf(todayIdx())}"></label>
+      <label class="m2field">${L('Date', 'Date')}<input type="date" data-mdate value="${esc(s.date || isoOf(todayIdx()))}" max="${isoOf(todayIdx())}" data-cx="1"></label>
       <label class="m2field">${L('Notes (optional)', 'Notes (facultatif)')}<input type="text" data-mnote value="${esc(s.note || '')}" placeholder="${esc(L('e.g. 12-month checkup', 'p. ex. visite des 12 mois'))}"></label>
       <button type="button" class="m2big m2save" data-mact="measure"${on.length ? '' : ' disabled'}><b>✓ ${on.length > 1 ? L(`Save ${on.length} measurements`, `Enregistrer ${on.length} mesures`) : L('Save', 'Enregistrer')}</b></button>`;
   } else if (k === 'milk' || k === 'water') {

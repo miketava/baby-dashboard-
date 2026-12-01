@@ -1,6 +1,11 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.0.4', date:'2026-11-30',
+    en:['Settings → 💰 Money: all the money options in one section ($5 a day and the placement date, rate per km and your places, stipend amounts, QPIP parents and their leave weeks). The ⚙ in the Money section opens it.',
+        'On phones, Back in Settings folds the open section first and keeps its header at the top of the screen; Back again closes Settings. Folding a section from its header does the same.'],
+    fr:['Paramètres → 💰 Argent : toutes les options d’argent dans une section (5 $ par jour et date du placement, taux par km et vos endroits, montants de l’allocation, parents et semaines de congé RQAP). Le ⚙ de la section Argent l’ouvre.',
+        'Sur téléphone, Retour dans les Paramètres replie d’abord la section ouverte et garde son en-tête en haut de l’écran; Retour de nouveau ferme les Paramètres. Replier une section par son en-tête fait de même.'] },
   { v:'3.0.3', date:'2026-11-30',
     en:['Tooth chart on phones: tap a tooth to see when it usually comes in and how that compares with her age (or when it came in); tap it again, or “It came in: log it”, to log it. Hovering still works on a computer.',
         'Milestones and diaper notes in Health now show their tags in French too.'],

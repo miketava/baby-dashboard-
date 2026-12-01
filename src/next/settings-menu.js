@@ -15,6 +15,7 @@ const SET_INFO = {
   templates: ['🗓️', 'Day templates and calendar appointments', 'Modèles de journée et rendez-vous'],
   score:     ['📊', 'What the routine score counts, and how much', 'Ce que compte le score de routine, et combien'],
   reports:   ['📄', 'Report title, prepared by, sections', 'Titre du rapport, préparé par, sections'],
+  money:     ['💰', '$5 a day, mileage rate and places, stipend amounts, QPIP parents and leave weeks', '5 $ par jour, taux et endroits du kilométrage, allocation, parents et semaines RQAP'],
   cats:      ['🏷️', 'Categories and their colours', 'Catégories et leurs couleurs'],
   foods:     ['🥕', 'Food words and allergens', 'Aliments et allergènes'],
   presets:   ['🔎', 'Saved filter presets', 'Filtres enregistrés'],
@@ -39,6 +40,7 @@ function placeSetPane(){
   m.classList.toggle('setacc', acc); m.classList.toggle('secopen', acc && SET_OPEN);
   let w = $('#setSec');
   if (w) { const b = w.querySelector(':scope > button[data-p]'); if (b) w.before(b); }   // put the previous row back in the list
+  if (SET_OPEN && $('#setNav')) $('#setNav').style.paddingBottom = '';
   if (!acc || !SET_OPEN) { if (w) w.remove(); if (pane.parentElement !== nav.parentElement) nav.after(pane); SET_LAST = null; return; }
   decorateSetNav();
   if (!w) { w = document.createElement('div'); w.id = 'setSec'; w.className = 'setsec'; }
@@ -50,15 +52,24 @@ function placeSetPane(){
     requestAnimationFrame(() => { sc.scrollTop += w.getBoundingClientRect().top - sc.getBoundingClientRect().top; });
   }
 }
+/** 3.0.4: fold the open section and keep its row at the top of the screen (from its header or the Back button). */
+function setFold(){
+  if (!SET_OPEN) return false; const p = setPane;
+  SET_OPEN = false; placeSetPane(); decorateSetNav();
+  const sc = $('#mSettings .mbody'), b = $(`#setNav button[data-p="${p}"]`), nav = $('#setNav');
+  if (sc && b) { if (nav) nav.style.paddingBottom = sc.clientHeight + 'px';   // room to bring a row near the end to the top (cleared when a section opens)
+    sc.scrollTop += b.getBoundingClientRect().top - sc.getBoundingClientRect().top; }
+  return true;
+}
 (() => {
   // tap the open section's row again to fold it; any other row opens (event-wiring sets the pane and renders)
   $('#setNav')?.addEventListener('click', e => {
     const b = e.target.closest('button[data-p]'); if (!b || b.closest('#setPane') || !setPhone()) return;
     haptic(5);
-    if (SET_OPEN && b.dataset.p === setPane) { e.stopPropagation(); SET_OPEN = false; placeSetPane(); decorateSetNav(); return; }
+    if (SET_OPEN && b.dataset.p === setPane) { e.stopPropagation(); setFold(); return; }
     SET_OPEN = true;
   }, true);
   addEventListener('resize', debounce(() => { if ($('#mSettings')?.classList.contains('on')) { placeSetPane(); decorateSetNav(); } }, 200));
 })();
-{ const base = openSettings; openSettings = function(p){ SET_OPEN = !!p; SET_LAST = null; base(p); }; }
+{ const base = openSettings; openSettings = function(p){ SET_OPEN = !!p; SET_LAST = null; if ($('#setNav')) $('#setNav').style.paddingBottom = ''; base(p); }; }
 { const base = renderSettings; renderSettings = function(){ base(); if (setPhone()) { decorateSetNav(); placeSetPane(); } }; }

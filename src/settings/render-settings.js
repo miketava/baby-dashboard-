@@ -162,6 +162,7 @@ function renderSettings(){
   }
   else if (setPane === 'sharing') h = sharingPaneHTML();
   else if (setPane === 'about') h = aboutPaneHTML();
+  else if (setPane === 'money') h = moneySetPaneHTML();   // 3.0.4: V9 money settings
   else if (setPane === 'presets') h = `<h4>Saved filter presets</h4>
       ${S.presets.length ? S.presets.map((p,i) => `<div class="catrow" style="grid-template-columns:1fr auto auto"><span><b>${esc(p.name)}</b> <span class="faint">${esc(describeFilter(p.filter))}</span></span><button class="btn sm" data-preset-apply="${i}">Apply</button><button class="btn sm ghost danger" data-preset-del="${i}">Delete</button></div>`).join('') : '<p class="muted">No presets yet.</p>'}
       <div class="row" style="margin-top:12px"><button class="btn" data-act="presetSave">＋ Save current filters as preset</button></div>`;
