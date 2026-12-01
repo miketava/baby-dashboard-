@@ -3,7 +3,7 @@ function renderPatterns(){
   const days = visibleDays(), [a, b] = rangeBounds();
   $('#calBox').innerHTML = DAYS.size ? calendarHTML(Math.max(a, dataSpan()[0]), Math.min(b, dataSpan()[1])) + L(CAL_LEGEND_EN, CAL_LEGEND_FR) : emptyState();
   $('#calSub').textContent = !mod('schedule') ? L('Each day at a glance: tap a day for the full breakdown.', 'Chaque journée en un coup d’œil : touchez une journée pour le détail.') : L(`Routine score = how closely each day followed your routine (naps, day-sleep budget, cutoff, bedtime, night, milk, meals). Weights in Settings → Routine score. Tap a day for its breakdown.`, `Score de routine = à quel point la journée a suivi votre routine (siestes, sommeil de jour, heure limite, coucher, nuit, lait, repas). Touchez une journée pour le détail.`);
-  if (!days.length) { renderCocoon(); chartEmpty('chScore', L('<b>No days in range</b>', '<b>Aucune journée dans la période</b>')); ['#findBox','#cycleBox','#visitBox'].forEach(s => $(s).innerHTML = emptyState()); return; }
+  if (!days.length) { renderCocoon(); chartEmpty('chScore', L('<b>No days in range</b>', '<b>Aucune journée dans la période</b>')); ['#findBox','#cycleBox','#visitBox','#guestBox'].forEach(s => $(s).innerHTML = emptyState()); return; }
   if (hasChart()) chartBase();
   const sd = days.filter(d => d.score?.score != null);
   if (!mod('schedule')) chartEmpty('chScore', '');
@@ -21,5 +21,6 @@ function renderPatterns(){
   const recs = CYCLE_METRICS.filter(M => M.better).map(M => [M, recovery(M, st)]).filter(([, r]) => r);
   $('#cycleBox').innerHTML = cycleTableHTML(st) + `<div class="hint">${L('Each cell = average (n = days). <span class="cyc-k worse">red</span> / <span class="cyc-k better">green</span> = differs from baseline by more than a small tolerance, shown only when both have 2+ days. “Day before” and “+2/+3” can overlap when visits are close together. Baseline = days 3+ after a visit (or with no recent visit).', 'Chaque case = moyenne (n = jours). <span class="cyc-k worse">rouge</span> / <span class="cyc-k better">vert</span> = écart avec la référence au-delà d’une petite tolérance, seulement quand chaque case a 2 jours ou plus. « Veille » et « +2/+3 » peuvent se chevaucher quand les visites sont rapprochées. Référence = 3 jours ou plus après une visite.')}${recs.length ? '<br>' + recs.map(([M, r]) => `<b>${mL(M)}</b>: ${r}`).join(' · ') : ''}</div>`;
   $('#visitBox').innerHTML = visitTableHTML(visitRows(days)) + `<div class="hint">${L('“Score back to baseline” = days until the routine score returned to within 5 points of the baseline average', '« Retour à la normale » = nombre de jours avant que le score revienne à 5 points de la moyenne de référence')} (${Math.round(mean([...DAYS.values()].filter(d => !d.isToday && (d.since == null || d.since >= 3)).map(d => d.score?.score)) || 0)}), ${L('counting only days before the next visit.', 'en comptant seulement les jours avant la visite suivante.')}</div>` + whoTableHTML(days);
+  if ($('#guestBox')) $('#guestBox').innerHTML = whoTableHTML(days, 'guest');   // 3.4.1
 }
 

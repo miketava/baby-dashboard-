@@ -1,6 +1,13 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.4.1', date:'2026-12-01',
+    en:['Guests are their own group, apart from visits: their own people (grandparents, friends…) in Settings → General → Guests, and a 📍 Where pill: our home, their place or elsewhere.',
+      'Visits (drop-off / pick-up, off-site and in-home visits) keep their own people: birth family, social workers, educators.',
+      'Patterns: a new Guests card compares the days with each guest, and at their place, against the other guest days (that night, the next day, reactions). The visits table only counts visits.'],
+    fr:['Les invités forment leur propre groupe, à part des visites : leurs propres personnes (grands-parents, amis…) dans Réglages → Général → Invités, et une pastille 📍 Où : chez nous, chez eux ou ailleurs.',
+      'Les visites (départ / retour, visites à l’extérieur et à domicile) gardent leurs propres personnes : famille biologique, intervenantes, éducatrices.',
+      'Habitudes : une nouvelle carte Invités compare les jours avec chaque invité, et chez eux, aux autres jours d’invités (la nuit suivante, le lendemain, les réactions). Le tableau des visites ne compte que les visites.'] },
   { v:'3.4.0', date:'2026-12-01',
     en:['👥 Who was there: drop-offs, pick-ups, visits and guests have pills for the people present (Mom, Dad, grandparents, social workers, educators…). Tap several; “＋ Someone else” adds a new pill that stays for next time. Edit an old visit to fill it in.',
       'Settings → General → People at visits: rename “Social worker 1” and the others to real names (past entries follow), add or remove people.',
