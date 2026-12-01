@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.2.1', date:'2026-12-01',
+    en:['Timeline (Day): changing days no longer stacks up extra “Day summary” and “Copy for AI” bars.'],
+    fr:['Chronologie (Jour) : changer de jour n’empile plus de barres « Résumé de la journée » et « Copier pour l’IA » en double.'] },
   { v:'3.2.0', date:'2026-11-30',
     en:['Distance lookup fixed: addresses are now looked up in Canada, the trip shows which addresses Google matched (so a wrong place is easy to spot), and Google’s other routes are offered to tap. Distances saved by the old lookup are forgotten once. Needs the Apps Script update to v1.15.',
         'Visit trips logged for you: in Settings → 💰 Money, turn on “Log a round trip from home for every visit day” and pick the place (e.g. the youth centre). Every visit day (from the calendar or a logged drop-off) gets a 🔁 round trip; edit or delete any of them, and a deleted one isn’t added back.',

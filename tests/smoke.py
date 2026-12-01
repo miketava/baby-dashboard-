@@ -899,6 +899,8 @@ async def day_summaries(b):
     check(f'{lang}: …and imports the ticked ones', await pg.evaluate("['2026-11-23','2026-11-24','2026-11-25'].every(d => dsDates().includes(d)) && !dsDates().includes('2025-11-25') && /longer/.test(DS.txt['2026-11-24'].text)"))
     await pg.evaluate("UI.tlDay = parseDate('2026-11-23'); renderDayView()"); await pg.wait_for_timeout(200)
     check(f'{lang}: a day with a summary shows 📝 Day summary', await pg.evaluate("!!$('#dayView .dsbar .dshas')"))
+    n = await pg.evaluate("(() => { for (let i = 0; i < 4; i++) { dvGo(-1); } for (let i = 0; i < 4; i++) { dvGo(1); } renderDayView(); return [$$('#dayView .dsbar').length, $$('#drawer .dsbar').length]; })()")
+    check(f'{lang}: changing days keeps a single summary bar (3.2.1)', n[0] == 1, n)
     check(f'{lang}: no page errors', not errs, errs[:3]); await ctx.close()
   # with a Sheet: only dates load with the page; the text (and its French) comes when a day is opened
   calls = []
@@ -1008,7 +1010,7 @@ async def report_sidebar_questions(b):
   await pg.evaluate("closeReport()"); await pg.reload(); await pg.wait_for_function("typeof S !== 'undefined' && !!document.querySelector('#tabs .tab')", timeout=15000)
   try: await pg.wait_for_function("document.body.classList.contains('navmini')", timeout=8000)
   except Exception: pass
-  check('…remembered after a reload', await pg.evaluate("document.body.classList.contains('navmini')"))
+  check('…remembered after a reload', await pg.evaluate("document.body.classList.contains('navmini')"), await pg.evaluate("[S.navMini, JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => /settings/i.test(k)) || 'null'))?.navMini, Object.keys(localStorage).join(), VIEW, innerWidth]"))
   await pg.click('#tabs [data-navmini]'); await pg.wait_for_timeout(200)
   check('…and expands again', await pg.evaluate("$('#tabs').getBoundingClientRect().width") == 216)
   # doctor questions: a bulleted list prints as a checklist

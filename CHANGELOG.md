@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.2.1 — 2026-12-01 · CribSheets · Apps Script v1.15
+
+- **Duplicate summary bars in the Day timeline.** Changing day updates the day card in place, but the summary bar was inserted again each time; the old bar is now removed first (same guard in the drawer).
+
 ## v3.2.0 — 2026-11-30 · CribSheets · Apps Script v1.15
 
 - **Distance lookup** (script v1.15): `setRegion('ca')` and `setAlternatives(true)`; returns the matched start / end addresses and up to 3 routes (Google's recommended first). The trip form shows the match and route chips; v1.14-era cached pairs are dropped once (`distV`). `REQUIRED_SCRIPT` 1.15.

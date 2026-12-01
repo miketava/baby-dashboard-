@@ -327,5 +327,6 @@ const dsBar = D => dsOn() ? `<div class="dsbar${F.q && sumMatch(D, F.q.toLowerCa
     ? `<button type="button" class="btn sm dshas" data-dsopen="${D}">📝 ${L('Day summary', 'Résumé du jour')}${DS.idx[isoOf(D)]?.words ? ` · ${DS.idx[isoOf(D)].words} ${L('words', 'mots')}` : ''}</button>`
     : `<button type="button" class="btn sm ghost" data-dsopen="${D}" data-dsmode="edit">＋ 📝 ${L('Add a day summary', 'Ajouter un résumé du jour')}</button>`}
   <button type="button" class="btn sm ghost" data-dscopy="${D}" title="${esc(L('The day’s entries, score and summary as one text for an AI assistant', 'Les entrées, le score et le résumé du jour en un texte pour un assistant IA'))}">📋 ${L('Copy for AI', 'Copier pour l’IA')}</button>${dsHas(D) ? `<button type="button" class="btn sm ghost" data-dsstory="${D}">📖 ${L('In the story', 'Dans l’histoire')}</button>` : ''}</div>` : '';
-{ const base = renderDayView; renderDayView = function(){ base(); const c = $('#dayView .dvcard .dvnav'); if (c && dvOn()) c.insertAdjacentHTML('afterend', dsBar(dvDay())); }; }
-{ const base = renderDrawer; renderDrawer = function(){ base(); if (drawerDay != null && $('#drBody')) $('#drBody').insertAdjacentHTML('afterbegin', dsBar(drawerDay)); }; }
+{ const base = renderDayView; renderDayView = function(){ base(); $$('#dayView .dsbar').forEach(x => x.remove());   // 3.2.1: the day view keeps its card when changing day, so the old bar has to go
+  const c = $('#dayView .dvcard .dvnav'); if (c && dvOn()) c.insertAdjacentHTML('afterend', dsBar(dvDay())); }; }
+{ const base = renderDrawer; renderDrawer = function(){ base(); $$('#drBody > .dsbar').forEach(x => x.remove()); if (drawerDay != null && $('#drBody')) $('#drBody').insertAdjacentHTML('afterbegin', dsBar(drawerDay)); }; }
