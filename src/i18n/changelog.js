@@ -1,6 +1,11 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.3.1', date:'2026-12-01',
+    en:['The story so far: pages now turn like paper. The page curls over the spine and follows your finger as you swipe; let go past a third (or flick) to turn it, or it falls back. Tap the right or left edge of the page to turn too.',
+      'The story so far on phones: the ‹ › buttons are gone and the page is taller.'],
+    fr:['L’histoire jusqu’ici : les pages tournent maintenant comme du papier. La page se courbe sur la reliure et suit votre doigt; lâchez après le tiers (ou d’un coup sec) pour la tourner, sinon elle retombe. Touchez aussi le bord droit ou gauche de la page pour tourner.',
+      'L’histoire jusqu’ici sur téléphone : les boutons ‹ › ont disparu et la page est plus haute.'] },
   { v:'3.3.0', date:'2026-12-01',
     en:['Growth: measurements that look off (out of line with the ones before and after, or a jump too big for the days between) are flagged in red, with a “Did you mean…?” fix for a likely typo or wrong unit (22.4 in between 20.1 and 20.6 → 20.4 in). One tap fixes the entry, or mark it as right.',
       'Growth: tap a point on the chart to jump to it in the table.',

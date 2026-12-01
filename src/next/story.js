@@ -34,7 +34,7 @@ const sRange = (a, b) => `${fmtDay(a, { month: 'short', day: 'numeric' })} – $
 /* ── page geometry and measuring ── */
 function storyGeom(){
   const root = $('#storyRoot'), w = Math.max(280, (root?.clientWidth || innerWidth) - 4), two = w >= 860;
-  const pw = Math.min(two ? (w - 28) / 2 : w, 560), ph = Math.round(Math.min(Math.max(innerHeight - (innerWidth <= 720 ? 340 : 200), 380), 820));
+  const pw = Math.min(two ? (w - 28) / 2 : w, 560), ph = Math.round(Math.min(Math.max(innerHeight - (innerWidth <= 720 ? 300 : 200), 380), 820));   // 3.3.1: phones have no page buttons now: the page takes the room
   return { two, pw: Math.floor(pw), ph, iw: Math.floor(pw) - 56, ih: ph - 110 };
 }
 const dayFlowHTML = (D, txt) => `<h3 class="sp-day">${esc(sDay(D))}</h3>${txt == null ? `<p class="faint">${L('Loading…', 'Chargement…')}</p>` : dsHTML(txt)}`;
@@ -102,13 +102,47 @@ async function storyPrefetch(){
   SUM_BUSY = true; let got = 0;
   try { got = await sumLoad(ks); } catch (e) { toast(L('Couldn’t load the summaries: ', 'Chargement des résumés impossible : ') + (e.message || e), true); }
   finally { SUM_BUSY = false; }
-  if (got && VIEW === 'story') { BOOK.key = ''; renderStory(); }
+  if (got && VIEW === 'story' && !FLIP) { BOOK.key = ''; renderStory(); }
+}
+/* ── turning pages (3.3.1): the page curls over like paper, following your finger; tap the page's edges or swipe ── */
+let FLIP = null;   // { set(p), done(commit) } while a page is turning
+const spReduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Lay a turning page over the book. d: 1 forward, -1 back. The flipper is a sheet of paper: its front, and its back
+    (the next left page on a computer, plain paper on a phone), rotating around the spine. */
+function flipSetup(d){
+  const g = BOOK.g, P = BOOK.pages; if (!g || FLIP || spReduced()) return null;
+  const step = g.two ? 2 : 1, raw = Math.max(0, Math.min(P.length - 1, BOOK.i + d * step)), ni = g.two ? raw - (raw % 2) : raw;
+  if (ni === BOOK.i) return null;
+  const old = BOOK.i, pg = i => storyPageHTML(P[i], i, g), paper = `<div class="sp-page sp-back" style="width:${g.pw}px;height:${g.ph}px"></div>`;
+  let left, origin, a0, a1, front, back, still = null, stillLeft = 0;
+  if (g.two && d > 0) { left = g.pw; origin = 'left'; a0 = 0; a1 = -180; front = pg(old + 1); back = pg(ni); still = pg(old); stillLeft = 0; }
+  else if (g.two) { left = 0; origin = 'right'; a0 = 0; a1 = 180; front = pg(old); back = pg(ni + 1); still = pg(old + 1); stillLeft = g.pw; }
+  else if (d > 0) { left = 0; origin = 'left'; a0 = 0; a1 = -180; front = pg(old); back = paper; }
+  else { left = 0; origin = 'left'; a0 = -180; a1 = 0; front = pg(ni); back = paper; }
+  const underNew = g.two || d > 0;   // what lies underneath while turning: the new pages (forward, or facing pages), else the old page
+  if (underNew) { BOOK.i = ni; renderStory(); }
+  const sp = $('#spBook .sp-spread'); if (!sp) return null;
+  sp.insertAdjacentHTML('beforeend', `${still ? `<div class="sp-still" style="left:${stillLeft}px">${still}</div>` : ''}<div class="sp-flip" style="left:${left}px;width:${g.pw}px;height:${g.ph}px;transform-origin:${origin} center"><div class="sp-face f">${front}</div><div class="sp-face b">${back}</div><div class="sp-shade"></div></div>`);
+  const fl = sp.querySelector('.sp-flip'), sh = fl.querySelector('.sp-shade'), stillEl = sp.querySelector('.sp-still');
+  let cur = 0;
+  const set = (p, ms = 0) => { cur = Math.max(0, Math.min(1, p)); const a = a0 + (a1 - a0) * cur, k = Math.abs(Math.sin(a * Math.PI / 180));
+    const tr = ms ? `transform ${ms}ms cubic-bezier(.3,.7,.35,1), opacity ${ms}ms` : 'none'; fl.style.transition = tr; sh.style.transition = tr;
+    fl.style.transform = `rotateY(${a}deg)`; sh.style.opacity = (k * .45).toFixed(3); };
+  set(0);
+  return FLIP = { get p(){ return cur; }, set,
+    done(commit, ms = 420){
+      const p = commit ? 1 : 0; set(p, Math.round(ms * Math.max(.25, Math.abs(p - cur)))); haptic?.(commit ? 6 : 0);
+      setTimeout(() => { FLIP = null;
+        if (commit) { if (!underNew) { BOOK.i = ni; renderStory(); } else { fl.remove(); stillEl?.remove(); } }
+        else if (underNew) { BOOK.i = old; renderStory(); } else { fl.remove(); stillEl?.remove(); }
+      }, Math.round(ms * Math.max(.25, Math.abs(p - cur))) + 30);
+    } };
 }
 function storyTurn(d){
+  if (FLIP) return;
+  const f = flipSetup(d); if (f) return f.done(true);
   const step = BOOK.g?.two ? 2 : 1, n = Math.max(0, Math.min(BOOK.pages.length - 1, BOOK.i + d * step)); if (n === BOOK.i) return;
-  BOOK.i = BOOK.g?.two ? n - (n % 2) : n; renderStory();
-  const sp = $('#spBook .sp-spread'); if (sp) { sp.classList.add(d > 0 ? 'turn-n' : 'turn-p'); }
-  haptic?.(6);
+  BOOK.i = BOOK.g?.two ? n - (n % 2) : n; renderStory(); haptic?.(6);
 }
 function storyGo(pi){ if (pi < 0) return; BOOK.i = BOOK.g?.two ? pi - (pi % 2) : pi; renderStory(); }
 /** Open the book at a day (from the day's summary bar). */
@@ -117,10 +151,22 @@ function wireStory(){
   const root = $('#storyRoot'); if (!root) return;
   root.addEventListener('click', e => { const t = e.target.closest('[data-sturn]'); if (t) return storyTurn(+t.dataset.sturn); const g = e.target.closest('[data-sgo]'); if (g) storyGo(+g.dataset.sgo); });
   root.addEventListener('change', e => { if (e.target.id === 'spChap') storyGo(+e.target.value); });
-  let sx = null, sy = null;
-  root.addEventListener('touchstart', e => { if (!e.target.closest('#spBook')) return; sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
-  root.addEventListener('touchend', e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null;
-    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) storyTurn(dx < 0 ? 1 : -1); }, { passive: true });
+  // swipe: the page follows your finger; let go past a third (or flick) to turn it, else it falls back
+  let T = null;
+  root.addEventListener('touchstart', e => { if (!e.target.closest('#spBook') || e.touches.length > 1 || FLIP) return; T = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), f: null, d: 0 }; }, { passive: true });
+  root.addEventListener('touchmove', e => { if (!T) return; const dx = e.touches[0].clientX - T.x, dy = e.touches[0].clientY - T.y;
+    if (!T.d) { if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.2) { if (Math.abs(dy) > 14) T = null; return; }
+      T.d = dx < 0 ? 1 : -1; T.f = flipSetup(T.d); T.t = Date.now(); T.x0 = e.touches[0].clientX; }
+    if (T.f) T.f.set((T.d > 0 ? -dx : dx) / ((BOOK.g?.pw || 320) * .95)); }, { passive: true });
+  const end = e => { if (!T) return; const t = T; T = null;
+    const x = e.changedTouches?.[0]?.clientX ?? t.x, dx = x - t.x, dy = (e.changedTouches?.[0]?.clientY ?? t.y) - t.y;
+    if (!t.d) { if (e.type === 'touchend' && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) storyTurn(dx < 0 ? 1 : -1); return; }
+    const v = (x - t.x0) / Math.max(1, Date.now() - t.t), flick = (t.d > 0 ? -v : v) > .35;
+    if (t.f) t.f.done(e.type === 'touchend' && (t.f.p > .33 || flick)); else if (Math.abs(dx) > 50) storyTurn(t.d); };
+  root.addEventListener('touchend', end, { passive: true }); root.addEventListener('touchcancel', end, { passive: true });
+  // tap the outer edges of the page to turn (like an e-reader); the middle is for reading and links
+  root.addEventListener('click', e => { const bk = e.target.closest('#spBook'); if (!bk || e.target.closest('button, a, select, input, [data-sgo]')) return;
+    const r = bk.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width; if (fx > .72) storyTurn(1); else if (fx < .28) storyTurn(-1); });
   document.addEventListener('keydown', e => { if (VIEW !== 'story' || e.target.closest?.('input,textarea,select,[contenteditable]') || $('.modal.on, .sheet.on')) return;
     if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); storyTurn(1); } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); storyTurn(-1); } });
   let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (VIEW === 'story') renderStory(); }, 200); });

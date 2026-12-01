@@ -402,7 +402,14 @@
 .sp-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px}
 .sp-title{font-size:17px} .sp-bar select{max-width:240px} .sp-count{margin-left:auto;font-size:13px}
 .sp-book{display:flex;align-items:center;justify-content:center;gap:6px;user-select:none}
-.sp-spread{display:flex;gap:0;filter:drop-shadow(0 6px 18px rgba(0,0,0,.18));border-radius:6px}
+.sp-spread{display:flex;gap:0;filter:drop-shadow(0 6px 18px rgba(0,0,0,.18));border-radius:6px;position:relative;perspective:2200px;perspective-origin:50% 50%}
+#spBook{touch-action:pan-y;overflow:clip;overflow-clip-margin:24px}
+.sp-flip{position:absolute;top:0;transform-style:preserve-3d;z-index:3;will-change:transform}
+.sp-flip .sp-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden} .sp-flip .sp-face.b{transform:rotateY(180deg)}
+.sp-flip .sp-face .sp-page{box-shadow:0 0 22px rgba(0,0,0,.22)}
+.sp-shade{position:absolute;inset:0;pointer-events:none;opacity:0;border-radius:6px;background:linear-gradient(90deg,rgba(0,0,0,.35),rgba(0,0,0,0) 45%,rgba(255,255,255,.12) 70%,rgba(0,0,0,.2));backface-visibility:hidden}
+.sp-still{position:absolute;top:0;z-index:2}
+.sp-back{background:linear-gradient(90deg,color-mix(in srgb,var(--paper) 88%,#000),var(--paper) 30%)}
 .sp-book.two .sp-spread .sp-page:first-child{border-radius:6px 0 0 6px;box-shadow:inset -14px 0 18px -14px rgba(0,0,0,.25)}
 .sp-book.two .sp-spread .sp-page:last-child{border-radius:0 6px 6px 0;box-shadow:inset 14px 0 18px -14px rgba(0,0,0,.25)}
 .sp-page{--paper:#fbf7ee;--ink:#2b2620;--inkf:#8a7f70;position:relative;background:var(--paper);color:var(--ink);border-radius:6px;padding:46px 28px 54px;overflow:hidden;font-family:Georgia,'Iowan Old Style','Palatino Linotype',serif;box-sizing:border-box}
@@ -430,9 +437,8 @@
 .sp-chl{list-style:none;padding:0;margin:0;min-width:200px} .sp-chl button{justify-content:center}
 .sp-nav{flex:none;width:44px;height:64px;border:0;border-radius:12px;background:var(--panel2);color:var(--text);font-size:30px;line-height:1;cursor:pointer}
 .sp-nav:disabled{opacity:.25;cursor:default}
-@media (max-width:720px){ .sp-nav{position:fixed;bottom:calc(84px + env(safe-area-inset-bottom));z-index:5;width:52px;height:52px;border-radius:50%;box-shadow:0 4px 14px rgba(0,0,0,.2)} .sp-nav.prev{left:14px} .sp-nav.next{right:14px}
+@media (max-width:720px){ .sp-nav{display:none}   /* 3.3.1: phones turn pages by swiping or tapping the page's edges */
   .sp-page{padding:40px 22px 50px} .sp-run{left:22px;right:22px} .sp-count{margin-left:0} }
-.sp-spread.turn-n{animation:spTurnN .28s ease-out} .sp-spread.turn-p{animation:spTurnP .28s ease-out}
 @keyframes spTurnN{from{opacity:.35;transform:translateX(18px) rotateY(-6deg)}to{opacity:1;transform:none}}
 @keyframes spTurnP{from{opacity:.35;transform:translateX(-18px) rotateY(6deg)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){ .sp-spread.turn-n,.sp-spread.turn-p{animation:none} }

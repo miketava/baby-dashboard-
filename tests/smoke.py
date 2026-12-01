@@ -1113,15 +1113,27 @@ async def story_book(b):
       BOOK.pages.filter(x => x.t === 'day' && x.p === 0).length, BOOK.pages.some(x => x.t === 'day' && x.n > 1), BOOK.g.two]""")
     check(f'{name}: a cover, contents, one chapter per week (Mon–Sun), every day on a new page, long days over several pages; facing pages on a computer only', r[:6] == [2, [3, 3], 'cover', 'toc', 2, 6] and r[6] and r[7] == (name == 'computer'), r)
     n0 = await pg.evaluate("BOOK.i")
-    await pg.click('[data-sturn="1"]'); await pg.wait_for_timeout(200)
-    check(f'{name}: › turns {"two pages" if name == "computer" else "a page"}', await pg.evaluate("BOOK.i") == n0 + (2 if name == 'computer' else 1))
     if touch:
-      await pg.evaluate("""(() => { const el = $('#spBook'), t = (type, x) => el.dispatchEvent(new TouchEvent(type, { bubbles: true, touches: type === 'touchend' ? [] : [new Touch({ identifier: 1, target: el, clientX: x, clientY: 300 })], changedTouches: [new Touch({ identifier: 1, target: el, clientX: x, clientY: 300 })] })); t('touchstart', 300); t('touchend', 150); })()""")
+      check('phone: no page buttons, the page has the room', await pg.evaluate("getComputedStyle($('.sp-nav')).display") == 'none')
+      box = await pg.locator('#spBook').bounding_box(); await pg.mouse.click(box['x'] + box['width'] * .9, box['y'] + box['height'] / 2); await pg.wait_for_timeout(650)
+      check('phone: tapping the right edge turns a page', await pg.evaluate("BOOK.i") == n0 + 1 and not await pg.evaluate("!!$('#spBook .sp-flip')"))
+      t = await pg.evaluate("(() => { storyTurn(1); const f = $('#spBook .sp-flip'); return [!!f, f?.style.transform || '', f?.querySelectorAll('.sp-face').length]; })()"); await pg.wait_for_timeout(650)
+      check('phone: the page curls over in 3D as it turns (front and back of the sheet)', t[0] and 'rotateY' in t[1] and t[2] == 2, t)
+      await pg.evaluate(f"storyGo({n0 + 1})"); await pg.wait_for_timeout(200)
+    else:
+      await pg.click('[data-sturn="1"]'); await pg.wait_for_timeout(650)
+      check(f'{name}: › turns two pages', await pg.evaluate("BOOK.i") == n0 + 2)
+    if touch:
+      await pg.evaluate("""(() => { const el = $('#spBook'), t = (type, x) => el.dispatchEvent(new TouchEvent(type, { bubbles: true, touches: type === 'touchend' ? [] : [new Touch({ identifier: 1, target: el, clientX: x, clientY: 300 })], changedTouches: [new Touch({ identifier: 1, target: el, clientX: x, clientY: 300 })] })); t('touchstart', 300); [280, 250, 220, 190].forEach(x => t('touchmove', x)); t('touchend', 150); })()"""); await pg.wait_for_timeout(650)
       check('phone: swiping left turns the page', await pg.evaluate("BOOK.i") == n0 + 2)
     else:
-      await pg.keyboard.press('ArrowLeft'); await pg.wait_for_timeout(150)
+      await pg.keyboard.press('ArrowLeft'); await pg.wait_for_timeout(650)
       check('computer: ← goes back', await pg.evaluate("BOOK.i") == n0)
     await pg.evaluate("storyGo(1)"); await pg.wait_for_timeout(200)
+    # a swipe that doesn't go far enough lets the page fall back
+    if touch:
+      await pg.evaluate("""(() => { const el = $('#spBook'), t = (type, x) => el.dispatchEvent(new TouchEvent(type, { bubbles: true, touches: type === 'touchend' ? [] : [new Touch({ identifier: 1, target: el, clientX: x, clientY: 300 })], changedTouches: [new Touch({ identifier: 1, target: el, clientX: x, clientY: 300 })] })); t('touchstart', 300); t('touchmove', 285); t('touchmove', 260); setTimeout(() => t('touchend', 258), 400); })()"""); await pg.wait_for_timeout(1100)
+      check('phone: a short, slow swipe lets the page fall back', await pg.evaluate("BOOK.i === 1 && !$('#spBook .sp-flip')"))
     await pg.evaluate("$$('#spBook [data-sgo]')[1].click()"); await pg.wait_for_timeout(200)
     check(f'{name}: the contents jump to a chapter', await pg.evaluate("BOOK.pages[BOOK.i].t === 'ch' && BOOK.pages[BOOK.i].c.n === 2 || (BOOK.g.two && BOOK.pages[BOOK.i + 1]?.c?.n === 2)"))
     lng = await pg.evaluate("isoOf(todayIdx() - 11)")

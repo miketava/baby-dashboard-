@@ -8,6 +8,12 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.3.1 — 2026-12-01 · CribSheets · Apps Script v1.15
+
+- **Page turns** in the story so far (`flipSetup` in `next/story.js`): a 3D sheet (front and back faces, `rotateY` around the spine, a shade that deepens mid-turn) laid over the book. Facing pages on a computer: the right page turns over to become the new left page (and back). One page on a phone: the page turns away to the left, or the previous one comes back over it.
+- Swiping drives the turn with your finger (`touch-action: pan-y` keeps vertical scrolling); past a third or a flick completes it, otherwise it falls back. Tapping the outer 28 % of the page turns it; buttons and links inside the page still work. Keys and the ‹ › buttons (computer) animate the same way. Reduced motion: instant turns as before.
+- Phones: no ‹ › buttons; the page is 40 px taller.
+
 ## v3.3.0 — 2026-12-01 · CribSheets · Apps Script v1.15
 
 - **Growth checks** (`features/growth-check.js`): `measDrift` flags a value out of line with its neighbours (the worst one is taken out first, so a typo doesn't make its neighbours look wrong) or a jump / drop too big for the days between (per-day growth and noise limits for weight, length and head). Flagged values are red triangles on the chart and red rows in the table, with a list above it: **Yes, fix it** (writes the suggested value to that row, with undo), **Edit**, **It's right** (remembered).
