@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.4.2 — 2026-12-01 · CribSheets · Apps Script v1.15
+
+- **Health & Growth tabs** (`next/health-tabs.js`): a tab bar over the view (Milestones, Growth, Health, Teeth, Meds, Vaccines, Care, All); tabs for switched-off modules are left out. One section at a time, full width; on phones the shown card isn't folded. `UI.healthTab` remembers the choice.
+
 ## v3.4.1 — 2026-12-01 · CribSheets · Apps Script v1.15
 
 - **Visits vs guests**: two people groups. Visits (`handover`, `visit`, `homevisit`: the placement process) use `S.people` (defaults Mom, Dad, Grandma, Social worker 1–2, Educator 1–2); guests (`guest`: family and friends, any path) use `S.guests` (defaults Grandma, Grandpa, plus anyone already noted on a guest entry). "＋ Someone else" adds to the form's own group. Settings → General has a block for each (visits only with the Visits module).

@@ -579,7 +579,7 @@ async def redesign_fold(b):
   for lang in ('en', 'fr'):
     ctx, pg, errs = await open_page(b, 'placement', lang, PHONE, touch=True)
     for v in ('sleep', 'nutrition', 'health', 'patterns', 'checkins', 'contact'):
-      await pg.evaluate(f"setView('{v}')"); await pg.wait_for_timeout(250)
+      await pg.evaluate(f"UI.healthTab = 'all'; setView('{v}')"); await pg.wait_for_timeout(250)   # health: the “All” tab folds like the others
       r = await pg.evaluate(f"(() => {{ const cs = [...document.querySelectorAll('#v-{v} .m2fold')]; return [cs.length, cs.filter(c => c.classList.contains('open')).length, cs.filter(c => (c.querySelector(':scope > .m2take, :scope > .take')?.textContent || '').trim()).length]; }})()")
       check(f'{lang} · {v}: folded cards, first open, most with a takeaway', r[0] >= 3 and r[1] == 1 and r[2] >= r[0] * .6, r)
     check(f'{lang}: no page errors', not errs, errs[:2]); await ctx.close()
@@ -1360,7 +1360,7 @@ async def growth_check(b):
   if not ids: check('demo has length measurements', False); await ctx.close(); return
   t = await pg.evaluate("id => [!!$('#growthBox .gflags'), [...$$('#growthBox tr.gbad')].map(t => +t.dataset.ev).join() == id, !!$('#growthBox .gflags [data-gact=edit]')]", ids[0])
   check('growth table: the odd value is listed and its row marked', t == [True, True, True], t)
-  await pg.evaluate("$('#chGrowth').closest('.card').classList.add('open'); renderGrowth()"); await pg.wait_for_timeout(300)
+  await pg.evaluate("UI.healthTab = 'growth'; renderView(); $('#chGrowth').closest('.card').classList.add('open'); renderGrowth()"); await pg.wait_for_timeout(300)
   xy = await pg.evaluate("id => { const ch = CH.chGrowth; ch.canvas.scrollIntoView({ block: 'center' }); const p = ch.data.datasets[0].data.find(p => p.e.id === id), r = ch.canvas.getBoundingClientRect(); return [r.x + ch.scales.x.getPixelForValue(p.x) + 6, r.y + ch.scales.y.getPixelForValue(p.y) + 4]; }", ids[0])
   await pg.mouse.click(*xy); await pg.wait_for_timeout(300)
   check('tap a point on the chart: its row flashes in the table', await pg.evaluate("id => $(`#growthBox tr[data-ev=\"${id}\"]`).classList.contains('flash')", ids[0]))
@@ -1386,6 +1386,22 @@ async def growth_check(b):
   await pg.click('#qlForm [data-qlw=ok]'); await pg.wait_for_timeout(300)
   check('…"It’s right, save" saves it as typed', await pg.evaluate("QUEUE.at(-1)?.row?.Value") == '43.5 in')
   check('no page errors', not errs, errs[:3]); await ctx.close()
+
+async def health_tabs(b):
+  print('3.4.2: Health & Growth in tabs')
+  for name, vp, touch in (('phone', PHONE, True), ('computer', DESKTOP, False)):
+    ctx, pg, errs = await open_page(b, 'placement', 'en', vp, touch=touch)
+    await pg.evaluate("setView('health')"); await pg.wait_for_timeout(400)
+    t = await pg.evaluate("[[...$$('#hTabs [data-htabgo]')].map(b => b.dataset.htabgo), [...$$('#v-health [data-htab]')].filter(c => c.offsetParent).map(c => c.dataset.htab)]")
+    check(f'{name}: tabs for the sections; one shows at a time', t[0][:2] == ['milestones', 'growth'] and t[0][-1] == 'all' and t[1] == ['milestones'], t)
+    await pg.click('#hTabs [data-htabgo=growth]'); await pg.wait_for_timeout(500)
+    t = await pg.evaluate("[[...$$('#v-health [data-htab]')].filter(c => c.offsetParent).map(c => c.dataset.htab), CH.chGrowth?.width > 200, !$('#chGrowth').closest('.card').classList.contains('m2fold') || $('#chGrowth').closest('.card').classList.contains('open')]")
+    check(f'{name}: Growth is one tap away, its chart drawn full size', t == [['growth'], True, True], t)
+    await pg.reload(); await pg.wait_for_timeout(900); await pg.evaluate("setView('health')"); await pg.wait_for_timeout(300)
+    check(f'{name}: …and remembered', await pg.evaluate("$('#v-health').dataset.ht") == 'growth')
+    await pg.click('#hTabs [data-htabgo=all]'); await pg.wait_for_timeout(300)
+    check(f'{name}: All shows every section as before', await pg.evaluate("[...$$('#v-health [data-htab]')].filter(c => c.offsetParent).length") >= 5)
+    check(f'{name}: no page errors', not errs, errs[:3]); await ctx.close()
 
 async def measure_swipe(b):
   print('3.2.3: swiping up on the Measurements sheet keeps it')
@@ -1542,7 +1558,7 @@ async def money_auto_claims(b):
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-    for t in (visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
+    for t in (health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
     await b.close()
   bad = [r for r in results if not r[1]]
   print(f'\n{len(results) - len(bad)} / {len(results)} checks passed' + (f' · FAILED: {", ".join(r[0] for r in bad)}' if bad else ''))

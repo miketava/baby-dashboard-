@@ -260,14 +260,15 @@
 
   <!-- View 4: Milestones & health -->
   <section class="view" id="v-health">
+    <div class="seg htabs" id="hTabs" role="tablist" data-noswipe></div>
     <div class="grid2">
-      <div class="card" id="msCard" data-mod="milestones">
+      <div class="card" id="msCard" data-mod="milestones" data-htab="milestones">
         <div class="card-head"><div><h2>Milestones</h2><div class="sub">Developmental achievements, newest first</div></div>
           <div class="row no-print"><button class="btn sm" id="msCopy">Copy</button><button class="btn sm" id="msPrint">Print</button></div></div>
         <div class="chips no-print" id="msTags" style="margin-bottom:8px"></div>
         <ul class="feed" id="msFeed"></ul>
       </div>
-      <div class="card" data-mod="health">
+      <div class="card" data-mod="health" data-htab="health">
         <div class="card-head"><div><h2>Health, Appointments &amp; Incidents</h2><div class="sub">Medical / Appointment and Health / Incident entries</div></div>
           <div class="seg" id="hlSeg"><button data-h="all">All</button><button data-h="follow">Follow-up needed</button><button data-h="monitor">Monitor</button><button data-h="resolved">Resolved</button></div></div>
         <ul class="feed" id="hlFeed"></ul>
@@ -275,27 +276,27 @@
       </div>
     </div>
     <div class="grid2" style="margin-top:14px">
-      <div class="card" data-mod="growth">
+      <div class="card" data-mod="growth" data-htab="growth">
         <div class="card-head"><div><h2>Growth</h2><div class="sub" id="growthSub"></div></div><button class="btn sm" id="btnPastMeasure" data-noi18n></button>
           <div class="seg" id="growthSeg"><button data-g="weight">Weight</button><button data-g="length">Length</button><button data-g="head">Head</button></div></div>
         <div class="chartbox tall"><canvas id="chGrowth"></canvas></div>
         <div id="growthBox"></div>
       </div>
-      <div class="card" data-mod="teeth">
+      <div class="card" data-mod="teeth" data-htab="teeth">
         <div class="card-head"><div><h2>Teeth</h2><div class="sub" id="teethSub" data-keep></div></div></div>
         <div id="teethBox"></div>
         <div id="teethSleep"></div>
       </div>
-      <div class="card" id="medCard">
+      <div class="card" id="medCard" data-htab="meds">
         <div class="card-head"><div><h2>Medications</h2><div class="sub">Doses checked off over the last 30 days · set up in Settings → Reminders</div></div></div>
         <div id="medBox"></div>
       </div>
-      <div class="card" data-mod="health" id="vaxCard">
+      <div class="card" data-mod="health" id="vaxCard" data-htab="vaccines">
         <div class="card-head"><div><h2>Vaccines · Québec schedule</h2><div class="sub">From the Québec immunization program (PIQ) and the Vaccine rows you log · turn off in Settings → Reminders</div></div></div>
         <div id="vaxBox"></div>
       </div>
     </div>
-    <div class="card" style="margin-top:14px" data-mod="diapers">
+    <div class="card" style="margin-top:14px" data-mod="diapers" data-htab="care">
       <div class="card-head"><div><h2>Care Tracking</h2><div class="sub">Diaper and meds entries (if your sheet logs them)</div></div></div>
       <div id="careBox"></div>
     </div>

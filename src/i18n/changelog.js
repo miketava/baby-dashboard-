@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.4.2', date:'2026-12-01',
+    en:['Health & Growth in tabs: Milestones · Growth · Health · Teeth · Meds · Vaccines · Care, one at a time, so the growth charts are one tap away instead of below the milestones. “All” shows everything as before; the last tab is remembered.'],
+    fr:['Santé et croissance en onglets : Étapes · Croissance · Santé · Dents · Médicaments · Vaccins · Soins, un à la fois, pour que les courbes de croissance soient à un toucher au lieu d’être sous les étapes. « Tout » affiche tout comme avant; le dernier onglet est retenu.'] },
   { v:'3.4.1', date:'2026-12-01',
     en:['Guests are their own group, apart from visits: their own people (grandparents, friends…) in Settings → General → Guests, and a 📍 Where pill: our home, their place or elsewhere.',
       'Visits (drop-off / pick-up, off-site and in-home visits) keep their own people: birth family, social workers, educators.',

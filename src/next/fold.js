@@ -53,7 +53,7 @@ function cardTake(card){
 }
 function foldCards(view){
   const box = $('#v-' + view); if (!box) return;
-  const on = foldPhone() && FOLD_VIEWS.includes(view) && !TOUR;
+  const on = foldPhone() && FOLD_VIEWS.includes(view) && !TOUR && !(view === 'health' && (box.dataset.ht || 'all') !== 'all');   // 3.4.2: a Health tab shows its card open
   const cards = [...box.querySelectorAll('.card')].filter(c => !c.closest('.hidden') && !c.classList.contains('hidden') && c.querySelector(':scope > .card-head'));
   UI.m2open ||= {};
   cards.forEach((c, i) => {
