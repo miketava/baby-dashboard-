@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.6.2 — 2026-12-02 · CribSheets · Apps Script v1.15
+
+- `todayState().sleepNow` also takes a sleep whose start has passed and whose end is still ahead (logged in advance), not only a sleep with no end. The status card, headline and nap guidance used to call her awake since the previous nap.
+
 ## v3.6.1 — 2026-12-02 · CribSheets · Apps Script v1.15
 
 - Log form: the category tiles and list leave out the nursing and pumping categories unless `breastOn()` (Newborn feeding on, or a breast / mixed profile off the placement path), so the Milk tiles on the adoption path no longer offer Breastfeed and Pump.

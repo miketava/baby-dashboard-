@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.6.2', date:'2026-12-02',
+    en:['Today: a nap logged with its end time still ahead (e.g. 15:46–17:00 at 16:53) now shows as napping, instead of “Awake 4h 33m” since the nap before.'],
+    fr:['Aujourd’hui : une sieste notée avec une heure de fin encore à venir (p. ex. 15 h 46–17 h à 16 h 53) s’affiche maintenant comme une sieste en cours, au lieu de « Éveillé 4 h 33 » depuis la sieste précédente.'] },
   { v:'3.6.1', date:'2026-12-02',
     en:['Adoption path: Breastfeed and Pump no longer show among the milk categories in the log form (they only appear when breastfeeding is in use).', 'Home: the row of totals (day sleep, milk, diapers, water…) stretches to the full width when they fit, and still scrolls when there are more.'],
     fr:['Parcours adoption : Allaitement et Tire-lait n’apparaissent plus parmi les catégories de lait du formulaire (seulement quand l’allaitement est utilisé).', 'Accueil : la rangée de totaux (sommeil de jour, lait, couches, eau…) s’étire sur toute la largeur quand ils tiennent, et défile toujours quand il y en a plus.'] },
