@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.6.1', date:'2026-12-02',
+    en:['Adoption path: Breastfeed and Pump no longer show among the milk categories in the log form (they only appear when breastfeeding is in use).', 'Home: the row of totals (day sleep, milk, diapers, water…) stretches to the full width when they fit, and still scrolls when there are more.'],
+    fr:['Parcours adoption : Allaitement et Tire-lait n’apparaissent plus parmi les catégories de lait du formulaire (seulement quand l’allaitement est utilisé).', 'Accueil : la rangée de totaux (sommeil de jour, lait, couches, eau…) s’étire sur toute la largeur quand ils tiennent, et défile toujours quand il y en a plus.'] },
   { v:'3.6.0', date:'2026-12-02',
     en:['Milk: pick the type (formula, cow’s milk, and breast milk when breastfeeding is in use) and who gave it (Mom, Dad, or anyone you add, like Grandma) on the Milk sheet and in the full form. Both are remembered for next time; Feeding shows this week’s mix and who gave the bottles.',
       'Breastfeeding options stay hidden on the adoption / placement path unless Newborn feeding is turned on.',

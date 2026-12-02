@@ -126,7 +126,8 @@ function renderQuickLog(){
   const ocOpts = f.op === 'end' ? (isSleep({ k: catKindNow }) ? OUTCOMES.sleep : []) : catKindNow === 'contact' ? OUTCOMES.contact : catKindNow === 'meal' ? OUTCOMES.meal : (catKindNow === 'nap' || catKindNow === 'night') ? OUTCOMES.sleep : (catKindNow === 'incident' || catKindNow === 'medical') ? OUTCOMES.incident : catKindNow === 'handover' ? OUTCOMES.handover : catKindNow === 'behaviour' ? OUTCOMES.behaviour : [];
   const sugg = catKindNow === 'behaviour' || catKindNow === 'awake' ? [...REACT_NEG.slice(0, 10), ...REACT_POS.slice(0, 5)] : catKindNow === 'handover' ? [...HANDOVER_TAGS, 'upset-at-handover', 'calm'] : catKindNow === 'milestone' ? ['motor','speech','feeding','social'] : catKindNow === 'meal' ? ['new-food','accepted','refused','self-fed'] : [];
   $('#qlTitle').textContent = f.both ? L('Log wet + poop diaper', 'Noter couche pipi + caca') : f.op === 'update' ? L('Edit entry', 'Modifier l’entrée') : f.op === 'end' ? `End ${f.row['Category']}` : f.row['Category'] ? L(`Log ${f.row['Category']}`, `Noter : ${catL(f.row['Category'])}`) : 'Custom entry';
-  const known = [...new Set([...Object.keys(DEFAULT_CATS), ...CATS.keys()])];
+  /* 3.6.1: no breastfeeding / pumping choices unless breastfeeding is in use (never pushed on the adoption path) */
+  const known = [...new Set([...Object.keys(DEFAULT_CATS), ...CATS.keys()])].filter(c => breastOn() || !['nurse', 'pump'].includes(catKind(c)) || c === f.row['Category']);
   const v = h => esc(f.row[h] ?? '');
   // v1.24.1 — only the fields that make sense for this category (a field that already has a value always shows)
   const has = h => f.row[h] !== '' && f.row[h] != null, custom = !catKindNow || catKindNow === 'other';

@@ -1407,6 +1407,8 @@ async def feeding_extras(b):
   t = await pg.evaluate("[...$$('#m2sheetBody .m2pill.on[data-mpick]')].map(b => b.dataset.v)")
   check('…next time they’re already picked', t == ['cow-milk', 'Dad'], t)
   await pg.evaluate("closeMini(); openQuickLogWith({ 'Category': 'Milk', 'Milk (oz)': '4' })"); await pg.wait_for_timeout(300)
+  t = await pg.evaluate("[...$$('#qlForm .cattiles [data-set-v]')].map(b => b.dataset.setV).concat([...$$('#qlForm datalist option')].map(o => o.value))")
+  check('adoption path: no Breastfeed or Pump among the milk categories (tiles or list)', 'Milk' in t and not any(x in ('Breastfeed', 'Pump') for x in t), [x for x in t if x in ('Milk', 'Breastfeed', 'Pump', 'Bottle')])
   await pg.click('#qlForm [data-feederadd]'); await pg.fill('#qlForm .feederin', 'Grandma'); await pg.keyboard.press('Enter'); await pg.click('#qlForm [data-mtypeq=formula]')
   t = await pg.evaluate("[$('#qlForm [name=\"Given By\"]').value, $('#qlForm [name=Tags]').value, S.feeders]")
   check('full form: type and given by, “＋ Someone else” adds Grandma for next time', t == ['Grandma', 'formula', ['Mom', 'Dad', 'Grandma']], t)

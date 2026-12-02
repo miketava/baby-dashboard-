@@ -1004,7 +1004,7 @@ main{overflow-x:clip}
   @keyframes m2ok{15%{opacity:1;transform:scale(1)}70%{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(1.05)}}
   .m2chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:2px 12px}
   .m2chips::-webkit-scrollbar{display:none}
-  .m2chip{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:92px;min-height:60px;padding:8px 12px;border-radius:16px;border:1px solid var(--border);background:var(--panel);color:var(--text);font:inherit;text-align:left;cursor:pointer;transition:transform .12s var(--ease)}
+  .m2chip{flex:1 1 0;   /* 3.6.1: share the row when they fit (min 78px each); scroll when they don’t */ display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:78px;min-height:60px;padding:8px 12px;border-radius:16px;border:1px solid var(--border);background:var(--panel);color:var(--text);font:inherit;text-align:left;cursor:pointer;transition:transform .12s var(--ease)}
   .m2chip b{font-size:17px;font-variant-numeric:tabular-nums} .m2chip small{font-size:12px;color:var(--muted)}
   .m2chip .mt{display:block;width:100%;height:4px;border-radius:4px;background:var(--panel2);overflow:hidden;margin-top:2px} .m2chip .mt b{display:block;height:100%;background:var(--accent);border-radius:4px;transition:width .5s var(--ease)}
   .m2chip.tick b:first-child{animation:m2tick .35s var(--spring)}
@@ -1966,7 +1966,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.6.0';
+const APP_VERSION = '3.6.1';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -1976,6 +1976,9 @@ const REQUIRED_SCRIPT = '1.15';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.6.1', date:'2026-12-02',
+    en:['Adoption path: Breastfeed and Pump no longer show among the milk categories in the log form (they only appear when breastfeeding is in use).', 'Home: the row of totals (day sleep, milk, diapers, water…) stretches to the full width when they fit, and still scrolls when there are more.'],
+    fr:['Parcours adoption : Allaitement et Tire-lait n’apparaissent plus parmi les catégories de lait du formulaire (seulement quand l’allaitement est utilisé).', 'Accueil : la rangée de totaux (sommeil de jour, lait, couches, eau…) s’étire sur toute la largeur quand ils tiennent, et défile toujours quand il y en a plus.'] },
   { v:'3.6.0', date:'2026-12-02',
     en:['Milk: pick the type (formula, cow’s milk, and breast milk when breastfeeding is in use) and who gave it (Mom, Dad, or anyone you add, like Grandma) on the Milk sheet and in the full form. Both are remembered for next time; Feeding shows this week’s mix and who gave the bottles.',
       'Breastfeeding options stay hidden on the adoption / placement path unless Newborn feeding is turned on.',
@@ -9713,7 +9716,8 @@ function renderQuickLog(){
   const ocOpts = f.op === 'end' ? (isSleep({ k: catKindNow }) ? OUTCOMES.sleep : []) : catKindNow === 'contact' ? OUTCOMES.contact : catKindNow === 'meal' ? OUTCOMES.meal : (catKindNow === 'nap' || catKindNow === 'night') ? OUTCOMES.sleep : (catKindNow === 'incident' || catKindNow === 'medical') ? OUTCOMES.incident : catKindNow === 'handover' ? OUTCOMES.handover : catKindNow === 'behaviour' ? OUTCOMES.behaviour : [];
   const sugg = catKindNow === 'behaviour' || catKindNow === 'awake' ? [...REACT_NEG.slice(0, 10), ...REACT_POS.slice(0, 5)] : catKindNow === 'handover' ? [...HANDOVER_TAGS, 'upset-at-handover', 'calm'] : catKindNow === 'milestone' ? ['motor','speech','feeding','social'] : catKindNow === 'meal' ? ['new-food','accepted','refused','self-fed'] : [];
   $('#qlTitle').textContent = f.both ? L('Log wet + poop diaper', 'Noter couche pipi + caca') : f.op === 'update' ? L('Edit entry', 'Modifier l’entrée') : f.op === 'end' ? `End ${f.row['Category']}` : f.row['Category'] ? L(`Log ${f.row['Category']}`, `Noter : ${catL(f.row['Category'])}`) : 'Custom entry';
-  const known = [...new Set([...Object.keys(DEFAULT_CATS), ...CATS.keys()])];
+  /* 3.6.1: no breastfeeding / pumping choices unless breastfeeding is in use (never pushed on the adoption path) */
+  const known = [...new Set([...Object.keys(DEFAULT_CATS), ...CATS.keys()])].filter(c => breastOn() || !['nurse', 'pump'].includes(catKind(c)) || c === f.row['Category']);
   const v = h => esc(f.row[h] ?? '');
   // v1.24.1 — only the fields that make sense for this category (a field that already has a value always shows)
   const has = h => f.row[h] !== '' && f.row[h] != null, custom = !catKindNow || catKindNow === 'other';

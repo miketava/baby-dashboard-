@@ -8,6 +8,11 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.6.1 — 2026-12-02 · CribSheets · Apps Script v1.15
+
+- Log form: the category tiles and list leave out the nursing and pumping categories unless `breastOn()` (Newborn feeding on, or a breast / mixed profile off the placement path), so the Milk tiles on the adoption path no longer offer Breastfeed and Pump.
+- Home summary chips (`.m2chip`) share the row (`flex:1 1 0`, at least 78 px each) instead of keeping a fixed 92 px; with more chips than fit, the row still scrolls.
+
 ## v3.6.0 — 2026-12-02 · CribSheets · Apps Script v1.15 (no script change: the Given By column is added on first save)
 
 - **Milk type** (`features/feeding-extras.js`): formula / breast milk / cow's milk pills on the Milk sheet, the bottle row of the Feed sheet and the full form for milk-kind entries; saved as a tag (`formula`, `breast-milk`, `cow-milk`), last choice remembered on the device (`S.lastMilkType`). Breast milk only shows with the Newborn feeding module on, or a breast / mixed feeding profile off the placement path.
