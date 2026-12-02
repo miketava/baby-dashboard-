@@ -1,6 +1,13 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.7.0', date:'2026-12-02',
+    en:['New badges: 🪥 Pearly Whites (brushings), ✨ Sparkle Streak (days in a row brushed twice), 🐄 Moo-fluencer (cow’s milk, in litres), 🤲 Many Hands (people who gave a bottle), 🦋 Social Butterfly (guest visits), 🏘️ It Takes a Village (people she has seen), 🌉 Bridge Builder (visits with her family), 🛁 Splash Zone (baths) and 📖 Storyteller (day summaries).',
+      'Tooth Fairy is now 😁 Full Smile, with six tiers up to the full set of 20 teeth.',
+      'Badges → 🎈 Just for fun: all-time totals (entries, days tracked, streaks, diapers, sleep, milk, meals, baths…), records (best routine score, longest nap, longest night, busiest days) and who logged what.'],
+    fr:['Nouveaux badges : 🪥 Dents de perle (brossages), ✨ Série étincelante (jours d’affilée brossés deux fois), 🐄 Meuh-fluenceuse (lait de vache, en litres), 🤲 Plusieurs mains (personnes qui ont donné un biberon), 🦋 Papillon social (visites d’invités), 🏘️ Ça prend un village (personnes vues), 🌉 Bâtisseurs de ponts (visites avec sa famille), 🛁 Zone d’éclaboussures (bains) et 📖 Conteur (résumés de journée).',
+      'Fée des dents devient 😁 Grand sourire, avec six paliers jusqu’aux 20 dents.',
+      'Badges → 🎈 Juste pour le plaisir : totaux depuis toujours (entrées, jours suivis, séries, couches, sommeil, lait, repas, bains…), records (meilleur score de routine, plus longue sieste, plus longue nuit, journées chargées) et qui a noté quoi.'] },
   { v:'3.6.2', date:'2026-12-02',
     en:['Today: a nap logged with its end time still ahead (e.g. 15:46–17:00 at 16:53) now shows as napping, instead of “Awake 4h 33m” since the nap before.'],
     fr:['Aujourd’hui : une sieste notée avec une heure de fin encore à venir (p. ex. 15 h 46–17 h à 16 h 53) s’affiche maintenant comme une sieste en cours, au lieu de « Éveillé 4 h 33 » depuis la sieste précédente.'] },

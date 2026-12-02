@@ -32,6 +32,13 @@ function achProg(items, mode = 'sum'){
   return out;
 }
 const achCount = (evs, f, at = achAt) => achProg(evs.filter(f).map(e => ({ at: at(e), x: 1 })));
+/** How many different keys so far (people, foods…) → steps. */
+function achDistinct(items){ const seen = new Set(), out = []; items.filter(i => i.at != null && i.key).sort((a, b) => a.at - b.at).forEach(i => { const k = String(i.key).toLowerCase(); if (!seen.has(k)) { seen.add(k); out.push([i.at, seen.size]); } }); return out; }
+/** Best run of consecutive days where f(day's events) holds → steps. */
+function achRun(evs, f){ const by = new Map(); evs.forEach(e => { if (!by.has(e.d)) by.set(e.d, []); by.get(e.d).push(e); });
+  const ds = [...by.keys()].filter(d => f(by.get(d))).sort((a, b) => a - b), items = []; let run = 0, prev = null;
+  ds.forEach(d => { run = prev != null && d === prev + 1 ? run + 1 : 1; prev = d; items.push({ at: Math.max(...by.get(d).map(achAt)), x: run }); });
+  return achProg(items, 'max'); }
 
 /* ── Fiddle Faddler: refreshes forced on this phone (↻, or pulling down / reloading the page). Device-only, never in Config. ── */
 const LS_FIDDLE = 'bld.fiddle.v1';
@@ -100,14 +107,35 @@ const ACHIEVEMENTS = [
   { id:'allergens', ic:'🥜', n:['Allergen Ace', 'As des allergènes'], d:['Common allergen groups offered so far (egg, dairy, peanut, tree nut, wheat, soy, fish, shellfish, sesame).', 'Groupes d’allergènes courants offerts jusqu’ici (œuf, lait, arachide, noix, blé, soya, poisson, crustacés, sésame).'],
     tiers:[3, 6, 9], show: () => mod('food'),
     calc: evs => { const got = new Set(), items = []; evs.filter(isMeal).sort((a, b) => a.s - b.s).forEach(e => foodsOf(e).forEach(f => ALLERGENS.forEach(([a, re]) => { if (!got.has(a) && re.test(f)) { got.add(a); items.push({ at: e.s, x: 1 }); } }))); return achProg(items); } },
-  { id:'teeth', ic:'🦷', n:['Tooth Fairy', 'Fée des dents'], d:['Teeth logged as they come through.', 'Dents notées à mesure qu’elles percent.'],
-    tiers:[1, 4, 8, 12, 20], show: () => mod('teeth'), calc: evs => achCount(evs, e => e.k === 'tooth') },
+  { id:'teeth', ic:'😁', n:['Full Smile', 'Grand sourire'], d:['Teeth logged as they come through, all the way to the full set of 20.', 'Dents notées à mesure qu’elles percent, jusqu’aux 20.'],
+    tiers:[1, 4, 8, 12, 16, 20], show: () => mod('teeth'), calc: evs => achCount(evs, e => e.k === 'tooth') },
   { id:'firsts', ic:'⭐', n:['Firsts', 'Premières fois'], d:['Milestones logged: new skills, new words.', 'Étapes notées : nouvelles habiletés, nouveaux mots.'],
     tiers:[1, 5, 15, 30], show: () => mod('milestones'), calc: evs => achCount(evs, e => e.k === 'milestone') },
   { id:'outings', ic:'🌳', n:['Out and About', 'En vadrouille'], d:['Outings and excursions.', 'Sorties et excursions.'],
     tiers:[10, 50, 200], calc: evs => achCount(evs, e => e.k === 'outing') },
   { id:'fiddle', ic:'🦣', h:true, device:true, n:['Fiddle Faddler', 'Fiddle Faddler'], d:['Refreshes you forced on this phone: the ↻ button, or pulling down to reload. Timed syncs and the one when the app opens don’t count. Each phone keeps its own count.', 'Actualisations forcées sur ce téléphone : le bouton ↻, ou tirer vers le bas pour recharger. Les synchros automatiques et celle à l’ouverture ne comptent pas. Chaque téléphone a son propre compte.'],
     tiers:[5, 25, 100, 250, 500], calc: () => { const s = FIDDLE.at.map((t, i) => [t, i + 1]); if (FIDDLE.n > s.length) s.push([s.length ? s[s.length - 1][0] : achNowAbs(), FIDDLE.n]); return s; } },
+  /* 3.7.0 */
+  { id:'brush', ic:'🪥', n:['Pearly Whites', 'Dents de perle'], d:['Brushings logged (gums count too).', 'Brossages notés (les gencives comptent aussi).'],
+    tiers:[7, 30, 100, 365, 730], show: () => mod('teeth'), calc: evs => achCount(evs, e => e.k === 'brush') },
+  { id:'brushrun', ic:'✨', n:['Sparkle Streak', 'Série étincelante'], d:['Days in a row brushed at least twice. Your best run is kept.', 'Jours d’affilée brossés au moins deux fois. Votre meilleure série est gardée.'],
+    tiers:[3, 7, 30, 100], unit:'days', show: () => mod('teeth'), calc: evs => achRun(evs, es => es.filter(e => e.k === 'brush').length >= 2) },
+  { id:'moo', ic:'🐄', n:['Moo-fluencer', 'Meuh-fluenceuse'], d:['Cow’s milk, added up. Udderly impressive.', 'Le lait de vache, additionné. Vachement impressionnant.'],
+    tiers:[1, 10, 50, 100, 250], unit:'L', show: () => (DATA.events || []).some(e => (e.tags || []).includes('cow-milk')),
+    calc: evs => achProg(evs.filter(e => e.k === 'milk' && e.milk > 0 && (e.tags || []).includes('cow-milk')).map(e => ({ at: e.s, x: e.milk * OZ_ML / 1000 }))) },
+  { id:'hands', ic:'🤲', n:['Many Hands', 'Plusieurs mains'], d:['Different people who gave her a bottle.', 'Personnes différentes qui lui ont donné un biberon.'],
+    tiers:[2, 3, 4, 6], show: () => (DATA.events || []).some(e => e.givenBy), calc: evs => achDistinct(evs.filter(e => e.givenBy).map(e => ({ at: e.s, key: pplAlias(e.givenBy) }))) },
+  { id:'butterfly', ic:'🦋', n:['Social Butterfly', 'Papillon social'], d:['Guest visits: family and friends over, or at their place.', 'Visites d’invités : la famille et les amis chez nous, ou chez eux.'],
+    tiers:[3, 10, 25, 50, 100], calc: evs => achCount(evs, e => e.k === 'guest') },
+  { id:'village', ic:'🏘️', n:['It Takes a Village', 'Ça prend un village'], d:['Different people she has seen at visits and guest visits.', 'Personnes différentes vues aux visites et chez les invités.'],
+    tiers:[3, 6, 10, 15, 25], show: () => (DATA.events || []).some(e => (e.present || []).length), calc: evs => achDistinct(evs.filter(e => (e.present || []).length).flatMap(e => e.present.map(p => ({ at: e.s, key: pplAlias(p) })))) },
+  { id:'bridge', ic:'🌉', n:['Bridge Builder', 'Bâtisseurs de ponts'], d:['Visits with her family: drop-offs, or visits logged as one entry.', 'Visites avec sa famille : départs, ou visites notées en une entrée.'],
+    tiers:[5, 25, 50, 100, 200], show: () => mod('visits'), calc: evs => achCount(evs, e => e.k === 'visit' || (e.k === 'handover' && typeof hoSide === 'function' && hoSide(e) === 'drop')) },
+  { id:'splash', ic:'🛁', n:['Splash Zone', 'Zone d’éclaboussures'], d:['Baths.', 'Bains.'],
+    tiers:[10, 50, 150, 365], calc: evs => achCount(evs, e => e.k === 'bath') },
+  { id:'storyteller', ic:'📖', n:['Storyteller', 'Conteur'], d:['Days with a written day summary: pages in the story so far.', 'Jours avec un résumé écrit : les pages de l’histoire jusqu’ici.'],
+    tiers:[7, 30, 100, 365], show: () => typeof DS !== 'undefined' && Object.keys(DS.txt || {}).length > 0,
+    calc: () => achProg(Object.entries(DS.txt || {}).filter(([, v]) => v?.text).map(([iso]) => ({ at: parseDate(iso) * DAY + 23 * 60, x: 1 }))) },
   { id:'tummy', ic:'🧸', n:['Tummy Time Titan', 'Champion du ventre'], d:['Minutes of tummy time.', 'Minutes sur le ventre.'],
     tiers:[60, 300, 1000], unit:'min', show: c => c.age == null || c.age < 274 || c.hasTummy,
     calc: evs => achProg(evs.filter(e => e.k === 'tummy' && e.t != null).map(e => ({ at: e.t, x: e.dur }))) },

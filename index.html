@@ -1312,6 +1312,8 @@ main{overflow-x:clip}
 .htabs{display:flex;overflow-x:auto;gap:4px;margin:0 0 12px;scrollbar-width:none}.htabs::-webkit-scrollbar{display:none}
 .htabs button{flex:none;white-space:nowrap}
 #v-health .htoff{display:none!important} #v-health:not([data-ht=all]) .grid2{display:block}
+/* 3.7.0: just for fun */
+.fungrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin-bottom:10px}.func{display:flex;flex-direction:column;gap:1px;padding:8px 10px;border:1px solid var(--border);border-radius:14px;background:var(--panel)}.func .e{font-size:16px}.func b{font-size:18px;line-height:1.15}.func small{color:var(--muted);font-size:12px;line-height:1.3}.funstats h3{font-size:14px;margin:14px 0 6px}
 /* 3.6.0 */
 .milkmix{font-size:13px;line-height:1.6;margin-top:8px}.oral{margin-top:14px}.oral h3{margin:0 0 8px}.oralgrid .y2{background:color-mix(in srgb,var(--good) 30%,transparent)}.oralgrid .today{outline:1.5px solid var(--accent)}
 /* 3.4.0: who was there */
@@ -1966,7 +1968,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.6.2';
+const APP_VERSION = '3.7.0';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -1976,6 +1978,13 @@ const REQUIRED_SCRIPT = '1.15';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.7.0', date:'2026-12-02',
+    en:['New badges: 🪥 Pearly Whites (brushings), ✨ Sparkle Streak (days in a row brushed twice), 🐄 Moo-fluencer (cow’s milk, in litres), 🤲 Many Hands (people who gave a bottle), 🦋 Social Butterfly (guest visits), 🏘️ It Takes a Village (people she has seen), 🌉 Bridge Builder (visits with her family), 🛁 Splash Zone (baths) and 📖 Storyteller (day summaries).',
+      'Tooth Fairy is now 😁 Full Smile, with six tiers up to the full set of 20 teeth.',
+      'Badges → 🎈 Just for fun: all-time totals (entries, days tracked, streaks, diapers, sleep, milk, meals, baths…), records (best routine score, longest nap, longest night, busiest days) and who logged what.'],
+    fr:['Nouveaux badges : 🪥 Dents de perle (brossages), ✨ Série étincelante (jours d’affilée brossés deux fois), 🐄 Meuh-fluenceuse (lait de vache, en litres), 🤲 Plusieurs mains (personnes qui ont donné un biberon), 🦋 Papillon social (visites d’invités), 🏘️ Ça prend un village (personnes vues), 🌉 Bâtisseurs de ponts (visites avec sa famille), 🛁 Zone d’éclaboussures (bains) et 📖 Conteur (résumés de journée).',
+      'Fée des dents devient 😁 Grand sourire, avec six paliers jusqu’aux 20 dents.',
+      'Badges → 🎈 Juste pour le plaisir : totaux depuis toujours (entrées, jours suivis, séries, couches, sommeil, lait, repas, bains…), records (meilleur score de routine, plus longue sieste, plus longue nuit, journées chargées) et qui a noté quoi.'] },
   { v:'3.6.2', date:'2026-12-02',
     en:['Today: a nap logged with its end time still ahead (e.g. 15:46–17:00 at 16:53) now shows as napping, instead of “Awake 4h 33m” since the nap before.'],
     fr:['Aujourd’hui : une sieste notée avec une heure de fin encore à venir (p. ex. 15 h 46–17 h à 16 h 53) s’affiche maintenant comme une sieste en cours, au lieu de « Éveillé 4 h 33 » depuis la sieste précédente.'] },
@@ -10687,6 +10696,13 @@ function achProg(items, mode = 'sum'){
   return out;
 }
 const achCount = (evs, f, at = achAt) => achProg(evs.filter(f).map(e => ({ at: at(e), x: 1 })));
+/** How many different keys so far (people, foods…) → steps. */
+function achDistinct(items){ const seen = new Set(), out = []; items.filter(i => i.at != null && i.key).sort((a, b) => a.at - b.at).forEach(i => { const k = String(i.key).toLowerCase(); if (!seen.has(k)) { seen.add(k); out.push([i.at, seen.size]); } }); return out; }
+/** Best run of consecutive days where f(day's events) holds → steps. */
+function achRun(evs, f){ const by = new Map(); evs.forEach(e => { if (!by.has(e.d)) by.set(e.d, []); by.get(e.d).push(e); });
+  const ds = [...by.keys()].filter(d => f(by.get(d))).sort((a, b) => a - b), items = []; let run = 0, prev = null;
+  ds.forEach(d => { run = prev != null && d === prev + 1 ? run + 1 : 1; prev = d; items.push({ at: Math.max(...by.get(d).map(achAt)), x: run }); });
+  return achProg(items, 'max'); }
 
 /* ── Fiddle Faddler: refreshes forced on this phone (↻, or pulling down / reloading the page). Device-only, never in Config. ── */
 const LS_FIDDLE = 'bld.fiddle.v1';
@@ -10755,14 +10771,35 @@ const ACHIEVEMENTS = [
   { id:'allergens', ic:'🥜', n:['Allergen Ace', 'As des allergènes'], d:['Common allergen groups offered so far (egg, dairy, peanut, tree nut, wheat, soy, fish, shellfish, sesame).', 'Groupes d’allergènes courants offerts jusqu’ici (œuf, lait, arachide, noix, blé, soya, poisson, crustacés, sésame).'],
     tiers:[3, 6, 9], show: () => mod('food'),
     calc: evs => { const got = new Set(), items = []; evs.filter(isMeal).sort((a, b) => a.s - b.s).forEach(e => foodsOf(e).forEach(f => ALLERGENS.forEach(([a, re]) => { if (!got.has(a) && re.test(f)) { got.add(a); items.push({ at: e.s, x: 1 }); } }))); return achProg(items); } },
-  { id:'teeth', ic:'🦷', n:['Tooth Fairy', 'Fée des dents'], d:['Teeth logged as they come through.', 'Dents notées à mesure qu’elles percent.'],
-    tiers:[1, 4, 8, 12, 20], show: () => mod('teeth'), calc: evs => achCount(evs, e => e.k === 'tooth') },
+  { id:'teeth', ic:'😁', n:['Full Smile', 'Grand sourire'], d:['Teeth logged as they come through, all the way to the full set of 20.', 'Dents notées à mesure qu’elles percent, jusqu’aux 20.'],
+    tiers:[1, 4, 8, 12, 16, 20], show: () => mod('teeth'), calc: evs => achCount(evs, e => e.k === 'tooth') },
   { id:'firsts', ic:'⭐', n:['Firsts', 'Premières fois'], d:['Milestones logged: new skills, new words.', 'Étapes notées : nouvelles habiletés, nouveaux mots.'],
     tiers:[1, 5, 15, 30], show: () => mod('milestones'), calc: evs => achCount(evs, e => e.k === 'milestone') },
   { id:'outings', ic:'🌳', n:['Out and About', 'En vadrouille'], d:['Outings and excursions.', 'Sorties et excursions.'],
     tiers:[10, 50, 200], calc: evs => achCount(evs, e => e.k === 'outing') },
   { id:'fiddle', ic:'🦣', h:true, device:true, n:['Fiddle Faddler', 'Fiddle Faddler'], d:['Refreshes you forced on this phone: the ↻ button, or pulling down to reload. Timed syncs and the one when the app opens don’t count. Each phone keeps its own count.', 'Actualisations forcées sur ce téléphone : le bouton ↻, ou tirer vers le bas pour recharger. Les synchros automatiques et celle à l’ouverture ne comptent pas. Chaque téléphone a son propre compte.'],
     tiers:[5, 25, 100, 250, 500], calc: () => { const s = FIDDLE.at.map((t, i) => [t, i + 1]); if (FIDDLE.n > s.length) s.push([s.length ? s[s.length - 1][0] : achNowAbs(), FIDDLE.n]); return s; } },
+  /* 3.7.0 */
+  { id:'brush', ic:'🪥', n:['Pearly Whites', 'Dents de perle'], d:['Brushings logged (gums count too).', 'Brossages notés (les gencives comptent aussi).'],
+    tiers:[7, 30, 100, 365, 730], show: () => mod('teeth'), calc: evs => achCount(evs, e => e.k === 'brush') },
+  { id:'brushrun', ic:'✨', n:['Sparkle Streak', 'Série étincelante'], d:['Days in a row brushed at least twice. Your best run is kept.', 'Jours d’affilée brossés au moins deux fois. Votre meilleure série est gardée.'],
+    tiers:[3, 7, 30, 100], unit:'days', show: () => mod('teeth'), calc: evs => achRun(evs, es => es.filter(e => e.k === 'brush').length >= 2) },
+  { id:'moo', ic:'🐄', n:['Moo-fluencer', 'Meuh-fluenceuse'], d:['Cow’s milk, added up. Udderly impressive.', 'Le lait de vache, additionné. Vachement impressionnant.'],
+    tiers:[1, 10, 50, 100, 250], unit:'L', show: () => (DATA.events || []).some(e => (e.tags || []).includes('cow-milk')),
+    calc: evs => achProg(evs.filter(e => e.k === 'milk' && e.milk > 0 && (e.tags || []).includes('cow-milk')).map(e => ({ at: e.s, x: e.milk * OZ_ML / 1000 }))) },
+  { id:'hands', ic:'🤲', n:['Many Hands', 'Plusieurs mains'], d:['Different people who gave her a bottle.', 'Personnes différentes qui lui ont donné un biberon.'],
+    tiers:[2, 3, 4, 6], show: () => (DATA.events || []).some(e => e.givenBy), calc: evs => achDistinct(evs.filter(e => e.givenBy).map(e => ({ at: e.s, key: pplAlias(e.givenBy) }))) },
+  { id:'butterfly', ic:'🦋', n:['Social Butterfly', 'Papillon social'], d:['Guest visits: family and friends over, or at their place.', 'Visites d’invités : la famille et les amis chez nous, ou chez eux.'],
+    tiers:[3, 10, 25, 50, 100], calc: evs => achCount(evs, e => e.k === 'guest') },
+  { id:'village', ic:'🏘️', n:['It Takes a Village', 'Ça prend un village'], d:['Different people she has seen at visits and guest visits.', 'Personnes différentes vues aux visites et chez les invités.'],
+    tiers:[3, 6, 10, 15, 25], show: () => (DATA.events || []).some(e => (e.present || []).length), calc: evs => achDistinct(evs.filter(e => (e.present || []).length).flatMap(e => e.present.map(p => ({ at: e.s, key: pplAlias(p) })))) },
+  { id:'bridge', ic:'🌉', n:['Bridge Builder', 'Bâtisseurs de ponts'], d:['Visits with her family: drop-offs, or visits logged as one entry.', 'Visites avec sa famille : départs, ou visites notées en une entrée.'],
+    tiers:[5, 25, 50, 100, 200], show: () => mod('visits'), calc: evs => achCount(evs, e => e.k === 'visit' || (e.k === 'handover' && typeof hoSide === 'function' && hoSide(e) === 'drop')) },
+  { id:'splash', ic:'🛁', n:['Splash Zone', 'Zone d’éclaboussures'], d:['Baths.', 'Bains.'],
+    tiers:[10, 50, 150, 365], calc: evs => achCount(evs, e => e.k === 'bath') },
+  { id:'storyteller', ic:'📖', n:['Storyteller', 'Conteur'], d:['Days with a written day summary: pages in the story so far.', 'Jours avec un résumé écrit : les pages de l’histoire jusqu’ici.'],
+    tiers:[7, 30, 100, 365], show: () => typeof DS !== 'undefined' && Object.keys(DS.txt || {}).length > 0,
+    calc: () => achProg(Object.entries(DS.txt || {}).filter(([, v]) => v?.text).map(([iso]) => ({ at: parseDate(iso) * DAY + 23 * 60, x: 1 }))) },
   { id:'tummy', ic:'🧸', n:['Tummy Time Titan', 'Champion du ventre'], d:['Minutes of tummy time.', 'Minutes sur le ventre.'],
     tiers:[60, 300, 1000], unit:'min', show: c => c.age == null || c.age < 274 || c.hasTummy,
     calc: evs => achProg(evs.filter(e => e.k === 'tummy' && e.t != null).map(e => ({ at: e.t, x: e.dur }))) },
@@ -11010,6 +11047,7 @@ function renderAwards(){
       ${hid.length ? `<details class="achhid"><summary>${L(`Hidden (${hid.length})`, `Masqués (${hid.length})`)}</summary><div class="achgrid">${hid.map(achCardHTML).join('')}</div></details>` : ''}
       <p class="hint">${L('Tap a badge for details. Press and hold (right-click on a computer) to hide one you can’t or don’t want to earn. Badges come from what’s already logged and are never shared with viewer keys or reports.', 'Touchez un badge pour les détails. Appuyez longuement (clic droit sur un ordinateur) pour masquer un badge que vous ne pouvez ou ne voulez pas obtenir. Les badges viennent de ce qui est déjà noté et ne sont jamais partagés avec les clés de lecture ni dans les rapports.')}</p>
     </div>
+    ${funStatsHTML()}
     <div class="card" style="margin-top:14px"><div class="card-head"><div><h2>${L('When they were earned', 'Quand ils ont été obtenus')}</h2><div class="sub">${L('Dated by when it happened in the log, not when the badge showed up.', 'Datés selon le moment noté dans le journal, pas selon l’apparition du badge.')}</div></div></div>
       <div class="chartbox" style="height:${Math.max(220, 26 * shown.filter(r => r.earned).length + 70)}px"><canvas id="chAchTimeline"></canvas></div>
       <div class="chartbox" style="height:200px;margin-top:10px"><canvas id="chAchCum"></canvas></div>
@@ -11086,6 +11124,50 @@ function achDetail(id){
     const h = e.target.closest('[data-achhide]'); if (h) { hideToggle(h.dataset.achhide); achDetail(h.dataset.achhide); }
   });
 })();
+
+/* ── 3.7.0: Just for fun · all-time totals, records and who logged what ── */
+function funStatsHTML(){
+  const all = DATA.allEvents || DATA.events || [], evs = DATA.events || [], T0 = todayIdx();
+  if (!evs.length) return '';
+  const n = f => evs.filter(f).length, sum = (f, g) => evs.filter(f).reduce((s, e) => s + (g(e) || 0), 0);
+  const days = [...new Set(evs.map(e => e.d))].sort((a, b) => a - b), first = days[0];
+  let best = 0, run = 0, prev = null; days.forEach(d => { run = prev != null && d === prev + 1 ? run + 1 : 1; prev = d; best = Math.max(best, run); });
+  let cur = 0; for (let d = days.includes(T0) ? T0 : T0 - 1; days.includes(d); d--) cur++;
+  const L1 = x => (Math.round(x * 10) / 10).toLocaleString(FRL() ? 'fr-CA' : 'en-CA'), N = x => Math.round(x).toLocaleString(FRL() ? 'fr-CA' : 'en-CA');
+  const milkL = sum(e => e.k === 'milk', e => e.milk) * OZ_ML / 1000, cowL = sum(e => e.k === 'milk' && (e.tags || []).includes('cow-milk'), e => e.milk) * OZ_ML / 1000;
+  const sleepH = sum(e => isSleep(e) && e.t != null && !e.open, e => e.dur) / 60, poops = n(e => e.k === 'diaper' && /poop|dirty|bm|stool/i.test(e.cat));
+  const tot = [
+    ['📝', N(all.length), L('entries', 'entrées')], ['📅', N(days.length), L('days tracked', 'jours suivis')], ['🔥', `${cur} / ${best}`, L('day streak now / best', 'jours d’affilée / record')],
+    ['🧷', N(n(e => e.k === 'diaper')), L(`diapers (${N(poops)} poops)`, `couches (${N(poops)} cacas)`)], ['😴', N(sleepH), L('hours of sleep', 'heures de sommeil')], ['💤', N(n(isNap)), L('naps', 'siestes')],
+    ['🍼', L1(milkL) + ' L', L('milk', 'lait') + (cowL ? ` (🐄 ${L1(cowL)} L)` : '')], ['🍽️', N(n(e => e.k === 'meal')), L('meals and snacks', 'repas et collations')],
+    ['🛁', N(n(e => e.k === 'bath')), L('baths', 'bains')], ['🪥', N(n(e => e.k === 'brush')), L('brushings', 'brossages')], ['🌳', N(n(e => e.k === 'outing')), L('outings', 'sorties')],
+    ['🦋', N(n(e => e.k === 'guest')), L('guest visits', 'visites d’invités')], ['⭐', N(n(e => e.k === 'milestone')), L('milestones', 'étapes')],
+  ].filter(x => !/^0( |$)/.test(x[1]));
+  // records: the best day / the longest stretch, with when
+  const rec = [], ms = [...DAYS.values()].filter(m => m.D < T0);
+  const top = (arr, f) => arr.reduce((b, x) => { const v = f(x); return v != null && (b == null || v > b.v) ? { x, v } : b; }, null);
+  const sc = top(ms, m => m.score?.partial ? null : m.score?.score); if (sc) rec.push(['🏅', L('Best routine score', 'Meilleur score de routine'), `${sc.v}`, sc.x.D]);
+  const nap = top(evs.filter(e => isNap(e) && e.t != null && !e.open), e => e.dur); if (nap) rec.push(['😴', L('Longest nap', 'Plus longue sieste'), fmtDur(nap.v), nap.x.d]);
+  const nt = top(evs.filter(e => isNight(e) && e.t != null && !e.open), e => e.dur); if (nt) rec.push(['🛌', L('Longest night stretch', 'Plus long bloc de nuit'), fmtDur(nt.v), nt.x.d]);
+  const perDay = f => { const c = new Map(); evs.filter(f).forEach(e => c.set(e.d, (c.get(e.d) || 0) + 1)); return top([...c], ([, v]) => v); };
+  const ed = perDay(() => true); if (ed) rec.push(['📝', L('Most entries in a day', 'Plus d’entrées en un jour'), N(ed.v), ed.x[0]]);
+  const dd = perDay(e => e.k === 'diaper'); if (dd) rec.push(['🧷', L('Most diapers in a day', 'Plus de couches en un jour'), N(dd.v), dd.x[0]]);
+  const mk = top(ms, m => m.milk || null); if (mk) rec.push(['🍼', L('Biggest milk day', 'Journée la plus laitière'), fmtOz(mk.v), mk.x.D]);
+  const fd = top(ms, m => (m.evs || []).filter(e => e.k === 'meal').length || null); if (fd) rec.push(['🍽️', L('Most meals in a day', 'Plus de repas en un jour'), N(fd.v), fd.x.D]);
+  // who logged what (household), and who gave the bottles
+  const who = new Map(); all.forEach(e => { const b = achBy(e); if (!b) return; const w = who.get(b) || { n: 0, k: {} }; w.n++; w.k[e.k] = (w.k[e.k] || 0) + 1; who.set(b, w); });
+  const KN = { diaper: L('diapers', 'couches'), milk: L('milk', 'lait'), meal: L('meals', 'repas'), nap: L('naps', 'siestes'), night: L('nights', 'nuits'), water: L('water', 'eau'), meds: L('meds', 'médicaments'), bath: L('baths', 'bains'), brush: L('brushings', 'brossages'), behaviour: L('reactions', 'réactions'), outing: L('outings', 'sorties'), handover: L('handovers', 'passations') };
+  const whoRows = [...who].sort((a, b) => b[1].n - a[1].n).map(([b, w]) => { const fav = Object.entries(w.k).filter(([k]) => KN[k]).sort((a, c) => c[1] - a[1]).slice(0, 3);
+    return `<tr><td><b>${esc(b)}</b></td><td>${N(w.n)}</td><td class="faint">${fav.map(([k, c]) => `${KN[k]} ${N(c)}`).join(' · ')}</td></tr>`; }).join('');
+  const gb = {}; evs.forEach(e => { if (e.givenBy) { const g = pplAlias(e.givenBy); gb[g] = (gb[g] || 0) + 1; } });
+  return `<div class="card funstats" style="margin-top:14px">
+    <div class="card-head"><div><h2>🎈 ${L('Just for fun', 'Juste pour le plaisir')}</h2><div class="sub">${L(`All time, since ${fmtDay(first)}`, `Depuis toujours, depuis le ${fmtDay(first)}`)}</div></div></div>
+    <div class="fungrid">${tot.map(([ic, v, l]) => `<div class="func"><span class="e">${ic}</span><b>${esc(v)}</b><small>${esc(l)}</small></div>`).join('')}</div>
+    ${rec.length ? `<h3>🏆 ${L('Records', 'Records')}</h3><div class="tbl-wrap"><table class="dt"><tbody>${rec.map(([ic, l, v, D]) => `<tr><td>${ic} ${esc(l)}</td><td><b>${esc(v)}</b></td><td class="faint">${fmtDay(D)}</td></tr>`).join('')}</tbody></table></div>` : ''}
+    ${whoRows ? `<h3>✍️ ${L('Who logged what', 'Qui a noté quoi')}</h3><div class="tbl-wrap"><table class="dt"><tbody>${whoRows}</tbody></table></div>` : ''}
+    ${Object.keys(gb).length ? `<p class="hint">🤲 ${L('Bottles given', 'Biberons donnés')}: ${Object.entries(gb).sort((a, b) => b[1] - a[1]).map(([p, c]) => `${esc(p)} ${N(c)}`).join(' · ')}</p>` : ''}
+  </div>`;
+}
 /* ════════════════════════════════════════════════════════════════════════════
    v1.23 — Shared settings in the Sheet (Apps Script v1.3+).
    • Config tab: one row per setting (Key | Value JSON | Updated At | Updated By).

@@ -8,6 +8,11 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.7.0 — 2026-12-02 · CribSheets · Apps Script v1.15
+
+- **Badges** (`features/achievements.js`): Pearly Whites (brushings 7 → 730), Sparkle Streak (best run of days brushed twice, 3 → 100), Moo-fluencer (cow's-milk litres 1 → 250, shown once cow's milk is logged), Many Hands (distinct "given by" people), Social Butterfly (guest visits 3 → 100), It Takes a Village (distinct people present at visits and guests), Bridge Builder (drop-offs and Visit entries, Visits module), Splash Zone (baths), Storyteller (days with a day summary). New helpers `achDistinct` and `achRun`. Tooth Fairy → **Full Smile**, tiers 1 · 4 · 8 · 12 · 16 · 20.
+- **Just for fun** card on Badges (`funStatsHTML`): all-time totals, records with their dates (best full-day routine score, longest nap, longest night, most entries / diapers / meals in a day, biggest milk day), entries per logger with their top three kinds, and bottles per giver.
+
 ## v3.6.2 — 2026-12-02 · CribSheets · Apps Script v1.15
 
 - `todayState().sleepNow` also takes a sleep whose start has passed and whose end is still ahead (logged in advance), not only a sleep with no end. The status card, headline and nap guidance used to call her awake since the previous nap.

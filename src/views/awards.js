@@ -29,6 +29,7 @@ function renderAwards(){
       ${hid.length ? `<details class="achhid"><summary>${L(`Hidden (${hid.length})`, `Masqués (${hid.length})`)}</summary><div class="achgrid">${hid.map(achCardHTML).join('')}</div></details>` : ''}
       <p class="hint">${L('Tap a badge for details. Press and hold (right-click on a computer) to hide one you can’t or don’t want to earn. Badges come from what’s already logged and are never shared with viewer keys or reports.', 'Touchez un badge pour les détails. Appuyez longuement (clic droit sur un ordinateur) pour masquer un badge que vous ne pouvez ou ne voulez pas obtenir. Les badges viennent de ce qui est déjà noté et ne sont jamais partagés avec les clés de lecture ni dans les rapports.')}</p>
     </div>
+    ${funStatsHTML()}
     <div class="card" style="margin-top:14px"><div class="card-head"><div><h2>${L('When they were earned', 'Quand ils ont été obtenus')}</h2><div class="sub">${L('Dated by when it happened in the log, not when the badge showed up.', 'Datés selon le moment noté dans le journal, pas selon l’apparition du badge.')}</div></div></div>
       <div class="chartbox" style="height:${Math.max(220, 26 * shown.filter(r => r.earned).length + 70)}px"><canvas id="chAchTimeline"></canvas></div>
       <div class="chartbox" style="height:200px;margin-top:10px"><canvas id="chAchCum"></canvas></div>
@@ -105,3 +106,47 @@ function achDetail(id){
     const h = e.target.closest('[data-achhide]'); if (h) { hideToggle(h.dataset.achhide); achDetail(h.dataset.achhide); }
   });
 })();
+
+/* ── 3.7.0: Just for fun · all-time totals, records and who logged what ── */
+function funStatsHTML(){
+  const all = DATA.allEvents || DATA.events || [], evs = DATA.events || [], T0 = todayIdx();
+  if (!evs.length) return '';
+  const n = f => evs.filter(f).length, sum = (f, g) => evs.filter(f).reduce((s, e) => s + (g(e) || 0), 0);
+  const days = [...new Set(evs.map(e => e.d))].sort((a, b) => a - b), first = days[0];
+  let best = 0, run = 0, prev = null; days.forEach(d => { run = prev != null && d === prev + 1 ? run + 1 : 1; prev = d; best = Math.max(best, run); });
+  let cur = 0; for (let d = days.includes(T0) ? T0 : T0 - 1; days.includes(d); d--) cur++;
+  const L1 = x => (Math.round(x * 10) / 10).toLocaleString(FRL() ? 'fr-CA' : 'en-CA'), N = x => Math.round(x).toLocaleString(FRL() ? 'fr-CA' : 'en-CA');
+  const milkL = sum(e => e.k === 'milk', e => e.milk) * OZ_ML / 1000, cowL = sum(e => e.k === 'milk' && (e.tags || []).includes('cow-milk'), e => e.milk) * OZ_ML / 1000;
+  const sleepH = sum(e => isSleep(e) && e.t != null && !e.open, e => e.dur) / 60, poops = n(e => e.k === 'diaper' && /poop|dirty|bm|stool/i.test(e.cat));
+  const tot = [
+    ['📝', N(all.length), L('entries', 'entrées')], ['📅', N(days.length), L('days tracked', 'jours suivis')], ['🔥', `${cur} / ${best}`, L('day streak now / best', 'jours d’affilée / record')],
+    ['🧷', N(n(e => e.k === 'diaper')), L(`diapers (${N(poops)} poops)`, `couches (${N(poops)} cacas)`)], ['😴', N(sleepH), L('hours of sleep', 'heures de sommeil')], ['💤', N(n(isNap)), L('naps', 'siestes')],
+    ['🍼', L1(milkL) + ' L', L('milk', 'lait') + (cowL ? ` (🐄 ${L1(cowL)} L)` : '')], ['🍽️', N(n(e => e.k === 'meal')), L('meals and snacks', 'repas et collations')],
+    ['🛁', N(n(e => e.k === 'bath')), L('baths', 'bains')], ['🪥', N(n(e => e.k === 'brush')), L('brushings', 'brossages')], ['🌳', N(n(e => e.k === 'outing')), L('outings', 'sorties')],
+    ['🦋', N(n(e => e.k === 'guest')), L('guest visits', 'visites d’invités')], ['⭐', N(n(e => e.k === 'milestone')), L('milestones', 'étapes')],
+  ].filter(x => !/^0( |$)/.test(x[1]));
+  // records: the best day / the longest stretch, with when
+  const rec = [], ms = [...DAYS.values()].filter(m => m.D < T0);
+  const top = (arr, f) => arr.reduce((b, x) => { const v = f(x); return v != null && (b == null || v > b.v) ? { x, v } : b; }, null);
+  const sc = top(ms, m => m.score?.partial ? null : m.score?.score); if (sc) rec.push(['🏅', L('Best routine score', 'Meilleur score de routine'), `${sc.v}`, sc.x.D]);
+  const nap = top(evs.filter(e => isNap(e) && e.t != null && !e.open), e => e.dur); if (nap) rec.push(['😴', L('Longest nap', 'Plus longue sieste'), fmtDur(nap.v), nap.x.d]);
+  const nt = top(evs.filter(e => isNight(e) && e.t != null && !e.open), e => e.dur); if (nt) rec.push(['🛌', L('Longest night stretch', 'Plus long bloc de nuit'), fmtDur(nt.v), nt.x.d]);
+  const perDay = f => { const c = new Map(); evs.filter(f).forEach(e => c.set(e.d, (c.get(e.d) || 0) + 1)); return top([...c], ([, v]) => v); };
+  const ed = perDay(() => true); if (ed) rec.push(['📝', L('Most entries in a day', 'Plus d’entrées en un jour'), N(ed.v), ed.x[0]]);
+  const dd = perDay(e => e.k === 'diaper'); if (dd) rec.push(['🧷', L('Most diapers in a day', 'Plus de couches en un jour'), N(dd.v), dd.x[0]]);
+  const mk = top(ms, m => m.milk || null); if (mk) rec.push(['🍼', L('Biggest milk day', 'Journée la plus laitière'), fmtOz(mk.v), mk.x.D]);
+  const fd = top(ms, m => (m.evs || []).filter(e => e.k === 'meal').length || null); if (fd) rec.push(['🍽️', L('Most meals in a day', 'Plus de repas en un jour'), N(fd.v), fd.x.D]);
+  // who logged what (household), and who gave the bottles
+  const who = new Map(); all.forEach(e => { const b = achBy(e); if (!b) return; const w = who.get(b) || { n: 0, k: {} }; w.n++; w.k[e.k] = (w.k[e.k] || 0) + 1; who.set(b, w); });
+  const KN = { diaper: L('diapers', 'couches'), milk: L('milk', 'lait'), meal: L('meals', 'repas'), nap: L('naps', 'siestes'), night: L('nights', 'nuits'), water: L('water', 'eau'), meds: L('meds', 'médicaments'), bath: L('baths', 'bains'), brush: L('brushings', 'brossages'), behaviour: L('reactions', 'réactions'), outing: L('outings', 'sorties'), handover: L('handovers', 'passations') };
+  const whoRows = [...who].sort((a, b) => b[1].n - a[1].n).map(([b, w]) => { const fav = Object.entries(w.k).filter(([k]) => KN[k]).sort((a, c) => c[1] - a[1]).slice(0, 3);
+    return `<tr><td><b>${esc(b)}</b></td><td>${N(w.n)}</td><td class="faint">${fav.map(([k, c]) => `${KN[k]} ${N(c)}`).join(' · ')}</td></tr>`; }).join('');
+  const gb = {}; evs.forEach(e => { if (e.givenBy) { const g = pplAlias(e.givenBy); gb[g] = (gb[g] || 0) + 1; } });
+  return `<div class="card funstats" style="margin-top:14px">
+    <div class="card-head"><div><h2>🎈 ${L('Just for fun', 'Juste pour le plaisir')}</h2><div class="sub">${L(`All time, since ${fmtDay(first)}`, `Depuis toujours, depuis le ${fmtDay(first)}`)}</div></div></div>
+    <div class="fungrid">${tot.map(([ic, v, l]) => `<div class="func"><span class="e">${ic}</span><b>${esc(v)}</b><small>${esc(l)}</small></div>`).join('')}</div>
+    ${rec.length ? `<h3>🏆 ${L('Records', 'Records')}</h3><div class="tbl-wrap"><table class="dt"><tbody>${rec.map(([ic, l, v, D]) => `<tr><td>${ic} ${esc(l)}</td><td><b>${esc(v)}</b></td><td class="faint">${fmtDay(D)}</td></tr>`).join('')}</tbody></table></div>` : ''}
+    ${whoRows ? `<h3>✍️ ${L('Who logged what', 'Qui a noté quoi')}</h3><div class="tbl-wrap"><table class="dt"><tbody>${whoRows}</tbody></table></div>` : ''}
+    ${Object.keys(gb).length ? `<p class="hint">🤲 ${L('Bottles given', 'Biberons donnés')}: ${Object.entries(gb).sort((a, b) => b[1] - a[1]).map(([p, c]) => `${esc(p)} ${N(c)}`).join(' · ')}</p>` : ''}
+  </div>`;
+}
