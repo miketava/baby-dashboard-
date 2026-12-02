@@ -1,6 +1,11 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.5.0', date:'2026-12-01',
+    en:['Bath cadence: “Bath nights vs other nights” compares evening-bath days with the others: how fast she falls asleep at bedtime, time awake overnight and unbroken nights, with a one-line verdict.', 'Daily milk intake: clearer colours, morning to night (amber, teal, sky, indigo, violet), easy to tell apart in dark mode. The target band’s edges are drawn over the bars and its label is in the legend, so nothing hides it.',
+      'Phones: sections in Feeding, Sleep, Health, Patterns and the others start open. Tap a title to fold it to its one-line takeaway (remembered); “Fold all” / “Open all” at the top does every section at once.'],
+    fr:['Rythme des bains : « Soirs de bain c. autres soirs » compare les jours avec un bain du soir aux autres : endormissement au coucher, éveil la nuit et nuits sans réveil, avec un verdict en une ligne.', 'Lait par jour : des couleurs plus nettes, du matin à la nuit (ambre, sarcelle, ciel, indigo, violet), faciles à distinguer en mode sombre. Les bords de la zone cible sont tracés par-dessus les barres et son étiquette est dans la légende, donc rien ne la cache.',
+      'Téléphones : les sections d’Alimentation, Sommeil, Santé, Habitudes et les autres commencent ouvertes. Touchez un titre pour la replier sur son résumé (retenu); « Tout replier » / « Tout ouvrir » en haut agit sur toutes les sections.'] },
   { v:'3.4.4', date:'2026-12-01',
     en:['The “No nap logged yet today” reminder counts any nap: car naps (or any other nap) logged today now stop it, not only the usual Sleep - Nap.'],
     fr:['Le rappel « Pas encore de sieste aujourd’hui » compte toutes les siestes : une sieste en auto (ou toute autre sieste) notée aujourd’hui l’arrête, pas seulement l’habituelle Sommeil - Sieste.'] },

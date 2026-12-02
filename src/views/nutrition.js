@@ -25,19 +25,25 @@ function renderNutrition(){
   const milkHidden = [...CATS.values()].filter(c => c.kind === 'milk').every(c => hid.has(c.name)) && [...CATS.values()].some(c => c.kind === 'milk');
   if (milkHidden) { chartEmpty('chMilk', '<b>Milk is hidden</b>Turn the Milk category back on in the filter bar.'); chartEmpty('chMilkHour', '<b>Milk is hidden</b>'); }
   else {
-    const wc = { Morning:'#bae6fd', 'Nap 1':'#7dd3fc', 'Nap 2':'#38bdf8', Bedtime:'#0284c7', Overnight:'#1e3a8a', Untimed:'#94a3b8' };
+    /* 3.4.5: time-of-day colours, morning warm → night cool, far enough apart to tell in dark mode; segments split by a thin line */
+    const dk = document.documentElement.dataset.theme === 'dark';
+    const wc = dk ? { Morning:'#fcd34d', 'Nap 1':'#5eead4', 'Nap 2':'#38bdf8', Bedtime:'#818cf8', Overnight:'#c084fc', Untimed:'#94a3b8' }
+                  : { Morning:'#f59e0b', 'Nap 1':'#14b8a6', 'Nap 2':'#0ea5e9', Bedtime:'#6366f1', Overnight:'#3730a3', Untimed:'#94a3b8' };
+    const good = cssVar('--good'), tgt = `${L('Target', 'Cible')} ${fmtOz(t.milkMin)}–${fmtOz(t.milkMax)}`;
     const wins = Object.keys(wc).filter(w => w !== 'Untimed' || days.some(d => d.milkWin.Untimed));
     const roll = days.map(d => mean([...Array(7)].map((_, i) => DAYS.get(d.D - i)?.milk)));
     mkChart('chMilk', { type:'bar', data:{ labels, datasets: [
-        ...wins.map(w => ({ label: w === 'Nap 1' ? 'Around Nap 1' : w === 'Nap 2' ? 'Around Nap 2' : w, data: days.map(d => d.milk == null ? null : toDisp(d.milkWin[w]) || null), backgroundColor: wc[w], stack:'m', borderRadius:3, order:2 })),
-        { type:'line', label:'7-day avg', data: roll.map(v => v == null ? null : toDisp(v)), borderColor: cssVar('--text'), backgroundColor: cssVar('--text'), borderWidth:2, pointRadius:2, tension:.3, order:1 } ] },
+        ...wins.map(w => ({ label: w === 'Nap 1' ? 'Around Nap 1' : w === 'Nap 2' ? 'Around Nap 2' : w, data: days.map(d => d.milk == null ? null : toDisp(d.milkWin[w]) || null), backgroundColor: wc[w], borderColor: cssVar('--panel'), borderWidth:{ top:1 }, borderSkipped:false, stack:'m', borderRadius:3, order:2 })),
+        { type:'line', label:'7-day avg', data: roll.map(v => v == null ? null : toDisp(v)), borderColor: cssVar('--text'), backgroundColor: cssVar('--text'), borderWidth:2, pointRadius:2, tension:.3, order:1 },
+        { type:'line', label: tgt, data: [], borderColor: good, backgroundColor: dk ? 'rgba(52,211,153,.18)' : 'rgba(16,185,129,.18)', borderDash:[5,4], borderWidth:1.5, pointRadius:0 } ] },   // the target, in the legend instead of over the bars
       options:{ scales:{ x:{ stacked:true, grid:{ display:false } }, y:{ stacked:true, beginAtZero:true, suggestedMax: toDisp(t.milkMax + 3), title:{ display:true, text:MU() } } },
         plugins:{ tooltip:{ mode:'index', callbacks:{ footer: items => 'Total: ' + fmtOz(fromDisp(sum(items.filter(i => i.dataset.stack).map(i => i.raw)))) } },
-          guides:{ bands:[{ from:toDisp(t.milkMin), to:toDisp(t.milkMax), color: document.documentElement.dataset.theme === 'dark' ? 'rgba(52,211,153,.10)' : 'rgba(16,185,129,.10)', label:`Target ${fmtOz(t.milkMin)}–${fmtOz(t.milkMax)}`, text:cssVar('--good') }] } } },
+          guides:{ bands:[{ from:toDisp(t.milkMin), to:toDisp(t.milkMax), color: dk ? 'rgba(52,211,153,.10)' : 'rgba(16,185,129,.10)' }],
+            lines:[toDisp(t.milkMin), toDisp(t.milkMax)].map(value => ({ value, color: good, width:1.5, dash:[5,4] })) } } },   // the band's edges drawn over the bars, so it reads through them
       plugins:[guidesPlugin] });
     const md = days.filter(d => d.milk != null);
     const hrs = [...Array(24)].map((_, h) => md.length ? sum(md.map(d => d.milkHours[h])) / md.length : 0);
-    mkChart('chMilkHour', { type:'bar', data:{ labels: [...Array(24)].map((_, h) => pad(h)), datasets:[{ label:'Avg ' + MU(), data: hrs.map(v => metric() ? Math.round(v * OZ_ML) : +v.toFixed(2)), backgroundColor: [...Array(24)].map((_, h) => h >= 22 || h < 5 ? '#1e3a8a' : h >= 17 ? '#0284c7' : '#38bdf8'), borderRadius:3 }] },
+    mkChart('chMilkHour', { type:'bar', data:{ labels: [...Array(24)].map((_, h) => pad(h)), datasets:[{ label:'Avg ' + MU(), data: hrs.map(v => metric() ? Math.round(v * OZ_ML) : +v.toFixed(2)), backgroundColor: [...Array(24)].map((_, h) => h >= 22 || h < 5 ? wc.Overnight : h >= 17 ? wc.Bedtime : h < 9 ? wc.Morning : wc['Nap 2']), borderRadius:3 }] },
       options:{ plugins:{ legend:{ display:false }, tooltip:{ callbacks:{ title: c => `${c[0].label}:00–${c[0].label}:59`, label: c => `${c.raw} ${MU()} per day on average` } } }, scales:{ x:{ grid:{ display:false } }, y:{ beginAtZero:true, title:{ display:true, text:MU() + ' / day' } } } } });
   }
   // Total fluids
@@ -75,6 +81,7 @@ function renderNutrition(){
       <div><div class="v">${avgGap == null ? '—' : avgGap.toFixed(1)}</div><div class="k">avg nights between baths</div></div>
       <div><div class="v">${inRange.length}</div><div class="k">baths in range</div></div></div>
     <div class="bath-grid">${days.map(d => `<div class="${d.bath ? 'y' : ''}" title="${fmtDay(d.D)}${d.bath ? ' — bath' : ''}"><span>${idxDate(d.D).getUTCDate()}</span>${d.bath ? '🛁' : ''}</div>`).join('')}</div>
+    ${bathNightsHTML(days)}
     <div class="hint">${lastBath != null ? L('Last bath: ', 'Dernier bain : ') + fmtDay(lastBath) + '. ' : ''}${avgGap != null ? (avgGap < t.bathMin ? L('Bathing more often than target.', 'Bains plus fréquents que la cible.') : avgGap > t.bathMax ? L('Bathing less often than target.', 'Bains moins fréquents que la cible.') : L('Cadence is within target.', 'La fréquence respecte la cible.')) : ''}</div>`;
 
   // Food frequency & acceptance board
@@ -118,3 +125,28 @@ function renderNutrition(){
 }
 const allergenOf = food => (ALLERGENS.find(([, re]) => re.test(food)) || [])[0] || '';
 
+
+/* 3.4.6: does an evening bath help? Evening-bath days (bath from 15:00) against the other days: how long she took to
+   fall asleep at bedtime, time awake that night, and how many nights were unbroken. */
+function bathNightsHTML(days){
+  const T0 = todayIdx(), rows = days.filter(d => d.D < T0).map(d => {
+    const b = d.evs.some(e => e.k === 'bath' && e.st != null && e.st >= 900), n = nightAfter(d.D);
+    return { b, effort: d.effort, aw: n?.nightKnown ? n.overnightAwake : null }; });
+  const grp = f => { const r = rows.filter(f), ef = r.map(x => x.effort).filter(x => x != null), aw = r.map(x => x.aw).filter(x => x != null);
+    return { n: r.length, effort: ef.length ? mean(ef) : null, aw: aw.length ? mean(aw) : null, calm: aw.length ? aw.filter(x => x <= 10).length / aw.length : null, nAw: aw.length }; };
+  const y = grp(x => x.b), o = grp(x => !x.b);
+  if (y.n < 2 || o.n < 2) return `<p class="hint" style="margin-top:10px">🛁🌙 ${L('With a few more evening baths logged, this compares bath nights with the others (falling asleep, time awake overnight).', 'Avec quelques bains du soir de plus, on compare les soirs de bain aux autres (endormissement, éveil la nuit).')}</p>`;
+  const cell = (a, b, f, lowerBetter, tol) => { if (a == null) return '<span class="faint">—</span>'; const d = b == null ? 0 : a - b, good = Math.abs(d) < tol ? 0 : (d < 0) === lowerBetter ? 1 : -1;
+    return `<b class="${good > 0 ? 'btr' : good < 0 ? 'wrs' : ''}">${f(a)}</b>`; };
+  const pct = x => Math.round(x * 100) + '%', dur = x => fmtDur(Math.round(x));
+  const verdict = (() => { const ef = y.effort != null && o.effort != null ? o.effort - y.effort : null, aw = y.aw != null && o.aw != null ? o.aw - y.aw : null;
+    const bits = []; if (ef != null && Math.abs(ef) >= 5) bits.push(ef > 0 ? L(`falls asleep ${fmtDur(Math.round(ef))} faster`, `s’endort ${fmtDur(Math.round(ef))} plus vite`) : L(`takes ${fmtDur(Math.round(-ef))} longer to fall asleep`, `met ${fmtDur(Math.round(-ef))} de plus à s’endormir`));
+    if (aw != null && Math.abs(aw) >= 10) bits.push(aw > 0 ? L(`is awake ${fmtDur(Math.round(aw))} less overnight`, `est éveillée ${fmtDur(Math.round(aw))} de moins la nuit`) : L(`is awake ${fmtDur(Math.round(-aw))} more overnight`, `est éveillée ${fmtDur(Math.round(-aw))} de plus la nuit`));
+    return bits.length ? L(`On bath nights she ${bits.join(' and ')}.`, `Les soirs de bain, elle ${bits.join(' et ')}.`) : L('So far, bath nights look about the same as the others.', 'Pour l’instant, les soirs de bain ressemblent aux autres.'); })();
+  return `<h3 style="margin:14px 0 6px">🛁🌙 ${L('Bath nights vs other nights', 'Soirs de bain c. autres soirs')}</h3>
+    <p class="take" style="margin:0 0 6px">${esc(verdict)}</p>
+    <div class="tbl-wrap"><table class="dt whot"><thead><tr><th></th><th>${L('Days', 'Jours')}</th><th>${L('Asleep in', 'Endormie en')}</th><th>${L('Awake at night', 'Éveil la nuit')}</th><th>${L('Unbroken', 'Sans réveil')}</th></tr></thead><tbody>
+      <tr><td><b>🛁 ${L('Evening bath', 'Bain du soir')}</b></td><td>${y.n}</td><td>${cell(y.effort, o.effort, dur, true, 5)}</td><td>${cell(y.aw, o.aw, dur, true, 10)}</td><td>${cell(y.calm, o.calm, pct, false, .1)}</td></tr>
+      <tr><td>${L('No bath', 'Sans bain')}</td><td>${o.n}</td><td>${o.effort == null ? '—' : dur(o.effort)}</td><td>${o.aw == null ? '—' : dur(o.aw)}</td><td>${o.calm == null ? '—' : pct(o.calm)}</td></tr></tbody></table></div>
+    <div class="hint">${L(`Evening bath = a bath from 3 pm. “Asleep in” runs from the bedtime routine to asleep; “Unbroken” counts nights with 10 min awake or less. ${y.n < 6 ? 'Only a few bath nights so far: a hint, not a finding.' : ''}`, `Bain du soir = un bain à partir de 15 h. « Endormie en » va du début de la routine du coucher au sommeil; « Sans réveil » compte les nuits avec 10 min d’éveil ou moins. ${y.n < 6 ? 'Peu de soirs de bain pour l’instant : un indice, pas une conclusion.' : ''}`)}</div>`;
+}

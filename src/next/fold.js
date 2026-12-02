@@ -59,11 +59,21 @@ function foldCards(view){
   cards.forEach((c, i) => {
     c.querySelector(':scope > .m2take')?.remove();
     if (!on) { c.classList.remove('m2fold', 'open'); return; }
-    const key = view + ':' + (c.id || c.querySelector('[id]')?.id || i), open = UI.m2open[key] ?? i === 0;
+    const key = view + ':' + (c.id || c.querySelector('[id]')?.id || i), open = UI.m2open[key] ?? true;   // 3.4.5: open unless you folded it
     c.dataset.fold = key; c.classList.add('m2fold'); c.classList.toggle('open', open);
     const t = cardTake(c); if (t) c.querySelector(':scope > .card-head').insertAdjacentHTML('afterend', `<p class="m2take">${esc(t)}</p>`);
   });
+  // 3.4.5: one tap folds every section to its takeaway (or opens them all again)
+  box.querySelector(':scope > .m2all')?.remove();
+  if (on && cards.length > 2) { const any = cards.some(c => c.classList.contains('open'));
+    box.insertAdjacentHTML('afterbegin', `<div class="m2all"><button type="button" class="linkbtn" data-m2all="${any ? 0 : 1}">${any ? L('▴ Fold all to their takeaways', '▴ Tout replier') : L('▾ Open all', '▾ Tout ouvrir')}</button></div>`); }
 }
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-m2all]'); if (!b) return;
+  const open = b.dataset.m2all === '1'; UI.m2open ||= {};
+  $$(`#v-${VIEW} .m2fold`).forEach(c => { UI.m2open[c.dataset.fold] = open; }); saveUI(); haptic(5); foldCards(VIEW);
+  if (open) $$(`#v-${VIEW} canvas`).forEach(cv => { try { Chart.getChart(cv)?.resize(); } catch {} });
+});
 document.addEventListener('click', e => {
   const h = e.target.closest('.m2fold > .card-head'); if (!h || e.target.closest('button, a, input, select, label')) return;
   const c = h.parentElement, open = !c.classList.contains('open');

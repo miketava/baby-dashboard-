@@ -8,6 +8,12 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.5.0 — 2026-12-01 · CribSheets · Apps Script v1.15
+
+- **Bath nights vs other nights** (`bathNightsHTML`, Feeding → Bath cadence): days with an evening bath (from 15:00) against the other days in range (today left out): bedtime effort (routine → asleep), time awake that night, share of unbroken nights (≤ 10 min awake); better / worse in green / red past small thresholds, a one-line verdict, and a note when there are few bath nights.
+- **Daily Milk Intake**: feeding-occasion colours run morning → night across hues (dark: #fcd34d, #5eead4, #38bdf8, #818cf8, #c084fc; light: deeper versions) instead of five close blues, with a thin panel-coloured line between stacked segments. The target band is still shaded behind, but its top and bottom are dashed lines drawn over the bars, and its label is a legend entry instead of text inside the plot. Milk-by-hour uses the same colours.
+- **Phones, folded sections**: cards in the analysis views start open (`UI.m2open[key] ?? true`); folding one is remembered as before. A "Fold all to their takeaways" / "Open all" link sits at the top of each of those views.
+
 ## v3.4.4 — 2026-12-01 · CribSheets · Apps Script v1.15
 
 - Forgotten-entry nudge (`nudgeCallouts`): naps are grouped by kind, not by category, so a day with only car naps no longer says "No Sleep - Nap logged yet today". Meals still go by name (Lunch, Dinner…).

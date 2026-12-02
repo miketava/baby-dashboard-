@@ -581,16 +581,22 @@ async def redesign_fold(b):
     for v in ('sleep', 'nutrition', 'health', 'patterns', 'checkins', 'contact'):
       await pg.evaluate(f"UI.healthTab = 'all'; setView('{v}')"); await pg.wait_for_timeout(250)   # health: the “All” tab folds like the others
       r = await pg.evaluate(f"(() => {{ const cs = [...document.querySelectorAll('#v-{v} .m2fold')]; return [cs.length, cs.filter(c => c.classList.contains('open')).length, cs.filter(c => (c.querySelector(':scope > .m2take, :scope > .take')?.textContent || '').trim()).length]; }})()")
-      check(f'{lang} · {v}: folded cards, first open, most with a takeaway', r[0] >= 3 and r[1] == 1 and r[2] >= r[0] * .6, r)
+      check(f'{lang} · {v}: foldable cards, all open to start, most with a takeaway', r[0] >= 3 and r[1] == r[0] and r[2] >= r[0] * .6, r)
     check(f'{lang}: no page errors', not errs, errs[:2]); await ctx.close()
   ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True)
   await pg.evaluate("setView('nutrition')"); await pg.wait_for_timeout(250)
   c2 = pg.locator('#v-nutrition .m2fold').nth(1)
-  check('a folded card hides its chart', not await c2.locator('canvas').first.is_visible())
   await c2.locator('.card-head h2').tap(); await pg.wait_for_timeout(300)
-  check('tapping the title opens it with its chart drawn', await c2.locator('canvas').first.is_visible() and await pg.evaluate("(() => { const c = document.querySelectorAll('#v-nutrition .m2fold')[1].querySelector('canvas'); return c.width > 50; })()"))
+  check('tapping a title folds it to its takeaway, chart hidden', not await c2.locator('canvas').first.is_visible())
   await pg.evaluate("setView('sleep'); setView('nutrition')"); await pg.wait_for_timeout(250)
-  check('…and stays open (remembered on this device)', await pg.evaluate("document.querySelectorAll('#v-nutrition .m2fold')[1].classList.contains('open')"))
+  check('…and stays folded (remembered on this device)', not await pg.evaluate("document.querySelectorAll('#v-nutrition .m2fold')[1].classList.contains('open')"))
+  await c2.locator('.card-head h2').tap(); await pg.wait_for_timeout(300)
+  check('tapping it again opens it with its chart drawn', await c2.locator('canvas').first.is_visible() and await pg.evaluate("(() => { const c = document.querySelectorAll('#v-nutrition .m2fold')[1].querySelector('canvas'); return c.width > 50; })()"))
+  await pg.click('#v-nutrition [data-m2all="0"]'); await pg.wait_for_timeout(250)
+  t = await pg.evaluate("[[...$$('#v-nutrition .m2fold')].filter(c => c.classList.contains('open')).length, !!$('#v-nutrition [data-m2all=\"1\"]')]")
+  check('“Fold all” folds every section; then it offers “Open all”', t == [0, True], t)
+  await pg.click('#v-nutrition [data-m2all="1"]'); await pg.wait_for_timeout(250)
+  check('…which opens them all again', await pg.evaluate("[...$$('#v-nutrition .m2fold')].every(c => c.classList.contains('open'))"))
   await pg.evaluate("setView('today'); openDrawer(todayIdx() - 1)"); await pg.wait_for_timeout(400)
   r = await pg.evaluate("[document.querySelectorAll('#drBody .pr').length, [...document.querySelectorAll('#drBody .pr')].filter(p => p.offsetParent).length, !!$('#drBody .drallparts')]")
   check('day panel: only the score parts that lost points, with All parts', r[2] and r[1] < r[0], r)
@@ -1387,6 +1393,14 @@ async def growth_check(b):
   check('…"It’s right, save" saves it as typed', await pg.evaluate("QUEUE.at(-1)?.row?.Value") == '43.5 in')
   check('no page errors', not errs, errs[:3]); await ctx.close()
 
+async def bath_nights(b):
+  print('3.5.0: bath nights vs other nights')
+  ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True)
+  await pg.evaluate("setView('nutrition')"); await pg.wait_for_timeout(400)
+  t = await pg.evaluate("[$('#bathBox h3')?.textContent || '', $('#bathBox .take')?.textContent || '', $$('#bathBox table tbody tr').length]")
+  check('Bath cadence compares evening-bath nights with the others, with a one-line verdict', 'Bath nights vs other nights' in t[0] and ('bath nights' in t[1].lower()) and t[2] == 2, t)
+  check('no page errors', not errs, errs[:3]); await ctx.close()
+
 async def nap_nudge(b):
   print('3.4.4: a car nap counts as the day’s nap for the “not logged yet” nudge')
   ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, at='2026-11-30T13:30:00-05:00')
@@ -1583,7 +1597,7 @@ async def money_auto_claims(b):
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-    for t in (nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
+    for t in (bath_nights, nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
     await b.close()
   bad = [r for r in results if not r[1]]
   print(f'\n{len(results) - len(bad)} / {len(results)} checks passed' + (f' · FAILED: {", ".join(r[0] for r in bad)}' if bad else ''))
