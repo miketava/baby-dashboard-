@@ -90,6 +90,7 @@ settings/data-health.js
 settings/sharing.js
 settings/render-settings.js
 next/actions.js
+features/feeding-extras.js
 next/home.js
 next/insights.js
 next/rows.js

@@ -9,6 +9,7 @@ function catKind(n){
   if (/^play\b|^playtime|^play time/.test(s)) return 'play';
   if (/vaccin|immuni[sz]/.test(s)) return 'vaccine';
   if (/\bweight|\bheight|\blength\b|head circ|growth/.test(s)) return 'growth';
+  if (/brush|toothbrush|oral (care|hygiene)|gum (wipe|clean)/.test(s)) return 'brush';   // 3.6.0, before tooth / teething
   if (/\btooth\b|teeth? (in|erupt|came)/.test(s)) return 'tooth';
   if (/temperature|\btemp\b/.test(s)) return 'temp';
   if (/pump/.test(s)) return 'pump';

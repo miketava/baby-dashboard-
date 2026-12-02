@@ -53,6 +53,7 @@ const DEFAULT_CATS = {
   'Height':               { color:'#0f766e', icon:'📏' },
   'Head Circumference':   { color:'#115e59', icon:'📐' },
   'Tooth':                { color:'#e2e8f0', icon:'🦷' },
+  'Brush Teeth':          { color:'#22d3ee', icon:'🪥' },   // 3.6.0
   'Temperature':          { color:'#ef4444', icon:'🌡️' },
   'Vaccine':              { color:'#0891b2', icon:'💉' },
 };
@@ -65,7 +66,7 @@ const GROUPS = [
 const GROUP_ICON = { Sleep:'💤', Alert:'⚡', Nutrition:'🍴', Routine:'📍', Visits:'🚗', Health:'✚', Care:'•', Other:'•' };
 const KIND_GROUP = { night:'Sleep', nap:'Sleep', awake:'Alert', milk:'Nutrition', water:'Nutrition', meal:'Nutrition',
   bath:'Routine', car:'Routine', visit:'Visits', homevisit:'Visits', outing:'Visits', guest:'Visits', contact:'Visits', play:'Routine', checkin:'Health', handover:'Visits', behaviour:'Alert',
-  nurse:'Nutrition', pump:'Nutrition', tummy:'Routine', growth:'Health', tooth:'Health', temp:'Health', vaccine:'Health',
+  nurse:'Nutrition', pump:'Nutrition', tummy:'Routine', growth:'Health', tooth:'Health', brush:'Care', temp:'Health', vaccine:'Health',
   medical:'Health', incident:'Health', milestone:'Health', diaper:'Care', meds:'Care', other:'Other' };
 /** Kinds that represent a span of time: a row with a start but no end is "in progress" if recent. */
 const DURATIONAL = new Set(['night','nap','awake','visit','homevisit','outing','guest','medical','car','bath','nurse','tummy','pump']);

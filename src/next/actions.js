@@ -203,6 +203,7 @@ function miniDetail(){
   const k = M2S.kind, s = M2S.sel, w = m2When(s), row = { 'Date': isoOf(w.d), 'Start Time': fmtTime(w.t) };
   if (k === 'diaper') { row['Category'] = s.pee && s.stool ? 'Diaper - Wet + Poop' : s.stool ? 'Diaper - Poop' : 'Diaper - Wet'; row['Tags'] = [s.pee, s.stool].filter(Boolean).join(', '); }
   else row['Category'] = k === 'meal' ? s.meal : M2_FULL[k];
+  if (k === 'milk') milkExtras(row, s);
   haptic(10); closeMini(); openQuickLogWith(row);
 }
 function onMini(e){
@@ -230,7 +231,7 @@ function onMini(e){
     r['Tags'] = [act !== 'poop' && s.pee, act !== 'wet' && s.stool].filter(Boolean).join(', ');
     return quickAppend(r, { wet: L('Wet diaper', 'Couche pipi'), poop: L('Poop diaper', 'Couche caca'), both: L('Wet + poop', 'Pipi + caca') }[act], { tile });
   }
-  if (act === 'milk' || act === 'bottle') { r['Category'] = act === 'bottle' ? 'Bottle' : 'Milk'; r['Milk (oz)'] = +fromDisp(+arg).toFixed(2); return quickAppend(r, `${act === 'bottle' ? L('Bottle', 'Biberon') : L('Milk', 'Lait')} ${arg} ${metric() ? 'ml' : 'oz'}`, { tile }); }
+  if (act === 'milk' || act === 'bottle') { r['Category'] = act === 'bottle' ? 'Bottle' : 'Milk'; r['Milk (oz)'] = +fromDisp(+arg).toFixed(2); milkExtras(r, s); return quickAppend(r, `${act === 'bottle' ? L('Bottle', 'Biberon') : L('Milk', 'Lait')} ${arg} ${metric() ? 'ml' : 'oz'}`, { tile }); }
   if (act === 'water') { r['Category'] = 'Water'; r['Water (ml)'] = +arg; return quickAppend(r, `${L('Water', 'Eau')} ${arg} ml`, { tile }); }
   if (act === 'meal') { r['Category'] = s.meal; r['Outcome / Rating'] = arg; return quickAppend(r, `${catL(s.meal)} · ${ocL(arg)}`, { tile }); }
   if (act === 'feed') { r['Category'] = 'Breastfeed'; r['Tags'] = arg; return quickAppend(r, arg === 'left' ? L('Feeding, left side', 'Boire, côté gauche') : L('Feeding, right side', 'Boire, côté droit'), { tile }); }

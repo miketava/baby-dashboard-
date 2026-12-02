@@ -73,6 +73,7 @@ function qlPresets(){
   if (mod('diapers')) P.push({ e:'💧', label:'Diaper - Wet', cat:'Diaper - Wet' }, { e:'💩', label:'Diaper - Poop', cat:'Diaper - Poop' }, { e:'💧💩', label:L('Wet + poop', 'Pipi + caca'), cat:'Diaper - Wet + Poop', sub:L('one change, counts as both', 'un change, compte pour les deux') }, { e:'💊', label:'Meds', cat:'Meds' });
   if (mod('milestones')) P.push({ e:'⭐', label:'Add Milestone', cat:'Milestone', allDay:true });
   if (mod('growth')) P.push({ e:'📏', label:L('Measurements', 'Mesures'), cat:'Weight', measure:true, sub:L('weight · length · head', 'poids · taille · tête') });   // 2.9.8: one button; tick what you measured
+  if (mod('teeth')) P.push({ e:'🪥', label:L('Brush teeth', 'Brosser les dents'), cat:'Brush Teeth', brush:true, sub:L('one tap · gums count too', 'un toucher · les gencives aussi') });   // 3.6.0
   if (mod('health')) P.push({ e:'🌡️', label:'Temperature', cat:'Temperature', value:true });
   if (mod('health')) P.push({ e:'✚', label:'Log Incident', cat:'Health / Incident' }, { e:'🩺', label:'Appointment', cat:'Medical / Appointment', start:true });
   P.push({ e:'🛁', label:'Bath', cat:'Bath', start:true }, { e:'🚗', label:'Car Ride', cat:'Car Ride', start:true }, { e:'🛒', label:'Outing', cat:'Outing / Excursion', start:true }, ...(mod('checkins') ? [{ e:'📝', label:L('Day check-in', 'Bilan du jour'), checkin:true }] : []), { e:'🧸', label:L('Play', 'Jeu'), cat:'Play', start:true }, ...(mod('familyContact') ? [{ e:'💬', label:L('Family contact', 'Contact famille'), cat:'Family Contact', tags: S.lastContactTags || 'text, from-family' }] : []), ...(mod('cocooning') ? [{ e:'👥', label:'Guests', cat:'Guest', start:true }] : []), { e:'✏️', label:'Custom…', cat:'' });
@@ -82,6 +83,7 @@ function qlPresets(){
 const QL_GROUPS = [['sleep', 'Sleep', 'Sommeil'], ['feed', 'Feeding', 'Alimentation'], ['diaper', 'Diapers', 'Couches'],
   ['health', 'Health & growth', 'Santé et croissance'], ['day', 'Activities', 'Activités'], ['family', 'Visits & family', 'Visites et famille'], ['other', 'Other', 'Autre']];
 function qlGroup(p){
+  if (p.brush) return 'health';
   if (p.instant || p.water || p.meal) return 'feed';   // breastfeeding start / switch / end
   // things in progress (End nap…) sit first in their own group, highlighted
   const k = p.cat ? catKind(p.cat) : '', c = p.cat || '';
@@ -149,7 +151,7 @@ function renderQuickLog(){
       ${['pump','growth','temp','meds'].includes(catKindNow) ? `<label class="field">${catKindNow === 'meds' ? L('Dose', 'Dose') : catKindNow === 'pump' ? 'Amount pumped' : catKindNow === 'temp' ? 'Temperature' : 'Measurement'}<input type="text" name="Value" value="${v('Value')}" placeholder="${catKindNow === 'meds' ? L('e.g. 2 ml', 'p. ex. 2 ml') : catKindNow === 'pump' ? (metric() ? 'e.g. 90 ml' : 'e.g. 3 oz') : catKindNow === 'temp' ? (metric() ? 'e.g. 37.6 °C' : 'e.g. 99.7 °F') : /head/i.test(f.row['Category']) ? (metric() ? 'e.g. 35.2 cm' : 'e.g. 13.9 in') : /height|length/i.test(f.row['Category']) ? (metric() ? 'e.g. 54 cm' : 'e.g. 21.3 in') : (metric() ? 'e.g. 4.2 kg' : 'e.g. 9 lb 4 oz')}"></label>` : ''}
       ${showWater ? `<label class="field">Water (ml)<input type="number" step="5" min="0" name="Water (ml)" value="${v('Water (ml)')}"></label>` : ''}
       ${catKindNow === 'water' ? `<div class="full tchips" data-for="Water (ml)">${waterChips().map(a => `<button type="button" class="chip" data-set-v="${a}">${a} ml</button>`).join('')}</div>` : ''}
-      ${PPL_KINDS.has(catKindNow) ? pplChipsHTML(f.row, catKindNow) : ''}
+      ${PPL_KINDS.has(catKindNow) ? pplChipsHTML(f.row, catKindNow) : ''}${MILKISH.has(catKindNow) ? feedExtrasHTML(f.row) : ''}
       <label class="field">Tags <span class="faint">(comma-separated)</span><input type="text" name="Tags" value="${v('Tags')}" placeholder="${catKindNow === 'meal' ? 'eggs, toast, new-food' : catKindNow === 'milestone' ? 'motor, speech, feeding' : 'tags'}"></label>
       ${catKindNow === 'meds' ? medPickHTML(f.row) : ''}
       ${isWetCat(f.row['Category']) && /diaper|couche/i.test(f.row['Category']) ? peeChipsHTML(f.row['Tags']) : ''}${isPoopCat(f.row['Category']) ? stoolChipsHTML(f.row['Tags']) : ''}
@@ -193,6 +195,7 @@ function openQuickLogWith(row){ if (viewOnly()) return toast(L('This is a view-o
 async function pickPreset(i){
   const p = window.__qlp[i]; if (!p) return;
   if (p.checkin) { closeQuickLog(); return openCheckin(); }
+  if (p.brush) { closeQuickLog(); return logBrush(); }   // 3.6.0: one tap
   if (p.measure) { closeQuickLog(); return openMeasure(); }
   if (p.instant) {   // one-tap breastfeeding actions
     const now = nowMin(), base = { 'Date': isoOf(todayIdx()), 'Start Time': fmtTime(now), 'End Time':'', 'Duration (min)':'', 'Category':'Breastfeed', 'Milk (oz)':'', 'Notes':'', 'Water (ml)':'', 'Tags':'', 'Outcome / Rating':'', 'Value':'' };

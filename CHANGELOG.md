@@ -8,6 +8,13 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.6.0 — 2026-12-02 · CribSheets · Apps Script v1.15 (no script change: the Given By column is added on first save)
+
+- **Milk type** (`features/feeding-extras.js`): formula / breast milk / cow's milk pills on the Milk sheet, the bottle row of the Feed sheet and the full form for milk-kind entries; saved as a tag (`formula`, `breast-milk`, `cow-milk`), last choice remembered on the device (`S.lastMilkType`). Breast milk only shows with the Newborn feeding module on, or a breast / mixed feeding profile off the placement path.
+- **Given by**: a new **Given By** column (aliases Fed By / Donné par), pills from `S.feeders` (Mom, Dad by default; "＋ Someone else" adds), last choice remembered (`S.lastFeeder`), managed in Settings → General → Who feeds (renames follow `S.peopleAlias`). Rows show "🐄 Cow's milk · 🤲 Dad".
+- **Feeding → Daily milk**: under the chart, the last 7 days' mix by type (share of volume, with "not noted") and bottles per giver.
+- **🪥 Brush Teeth** category (kind `brush`, group Care) and a one-tap Quick Log button (Teeth module). **Health → Teeth → Oral hygiene**: today's count, days brushed this week, days twice, streak, a 14-day strip, last brushing, the first cow's-milk date, a "Brushed now" button. The usual forgotten-entry nudge picks brushing up once it's a daily habit.
+
 ## v3.5.2 — 2026-12-02 · CribSheets · Apps Script v1.15
 
 - **Meal → Food** on the home tile, the Quick Log button and its sheet title (FR: Nourriture). Categories (Breakfast, Lunch, Snack, Dinner) are unchanged.

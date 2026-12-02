@@ -1,6 +1,15 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.6.0', date:'2026-12-02',
+    en:['Milk: pick the type (formula, cow’s milk, and breast milk when breastfeeding is in use) and who gave it (Mom, Dad, or anyone you add, like Grandma) on the Milk sheet and in the full form. Both are remembered for next time; Feeding shows this week’s mix and who gave the bottles.',
+      'Breastfeeding options stay hidden on the adoption / placement path unless Newborn feeding is turned on.',
+      '🪥 Brush teeth: one tap in Quick Log (Health & growth); gums count too. Health → Teeth has a new Oral hygiene section: brushed today, days this week, days twice, streak and the last two weeks.',
+      'Settings → General → Who feeds: rename, add or remove the “Given by” people.'],
+    fr:['Lait : choisissez le type (préparation, lait de vache, et lait maternel quand l’allaitement est utilisé) et qui l’a donné (Maman, Papa, ou toute personne ajoutée, comme Grand-maman) sur la feuille Lait et dans le formulaire complet. Les deux sont retenus; Alimentation montre le mélange de la semaine et qui a donné les biberons.',
+      'Les options d’allaitement restent cachées sur le parcours adoption / placement, sauf si les boires du nouveau-né sont activés.',
+      '🪥 Brosser les dents : un toucher dans l’Entrée rapide (Santé et croissance); les gencives comptent aussi. Santé → Dents a une nouvelle section Hygiène buccale : aujourd’hui, jours cette semaine, jours deux fois, jours d’affilée et les deux dernières semaines.',
+      'Réglages → Général → Qui nourrit : renommez, ajoutez ou retirez les personnes « Donné par ».'] },
   { v:'3.5.2', date:'2026-12-02',
     en:['“Meal” is now “Food” on the home tile, in Quick Log and on its sheet, since it covers snacks too.', 'Quick Log → Visits & family: 🏠 Visit (one entry, start → end) and 🏡 Home visit (a worker at home), each with the 👥 Who was there pills. Drop-off and Pick-up have them too.'],
     fr:['« Repas » devient « Nourriture » sur la tuile d’accueil, dans l’Entrée rapide et sur sa feuille, puisque ça couvre aussi les collations.', 'Entrée rapide → Visites et famille : 🏠 Visite (une entrée, début → fin) et 🏡 Visite à domicile (une intervenante à la maison), chacune avec les pastilles 👥 Qui était là. Départ et Retour les ont aussi.'] },

@@ -13,6 +13,7 @@ const PPL_DEFAULT = () => FRL() ? ['Maman', 'Papa', 'Grand-maman', 'Intervenante
   : ['Mom', 'Dad', 'Grandma', 'Social worker 1', 'Social worker 2', 'Educator 1', 'Educator 2'];
 const GUEST_DEFAULT = () => FRL() ? ['Grand-maman', 'Grand-papa'] : ['Grandma', 'Grandpa'];
 function pplList(grp = 'visit'){
+  if (grp === 'feed') return feederList();   // 3.6.0: who gives the bottles
   if (grp === 'guest') { if (!Array.isArray(S.guests)) { const used = new Set(); DATA.events.forEach(e => { if (PPL_GUEST.has(e.k)) (e.present || []).forEach(p => used.add(pplAlias(p))); });
       S.guests = [...new Set([...GUEST_DEFAULT(), ...used])]; } return S.guests; }
   if (!Array.isArray(S.people) || !S.people.length) S.people = PPL_DEFAULT(); return S.people; }
@@ -66,6 +67,7 @@ function pplSetHTML(){
     <div class="ppllist">${pplList(g).map((p, i) => `<div class="row" style="gap:6px;margin:4px 0"><input type="text" data-pplset="${g}:${i}" value="${esc(p)}" maxlength="40" style="flex:1"><button type="button" class="btn sm ghost" data-ppldel="${g}:${i}" aria-label="${esc(L('Remove', 'Retirer'))}">✕</button></div>`).join('')}</div>
     <button type="button" class="btn sm" data-pplnew="${g}">＋ ${L('Add someone', 'Ajouter quelqu’un')}</button>`;
   return (mod('visits') ? block('visit', `👥 ${L('People at visits', 'Personnes aux visites')}`, L('The pills for drop-offs, pick-ups, visits and in-home visits. Rename “Social worker 1” and the like to real names; past entries follow the new name. People added on the spot show up here.', 'Les pastilles des départs, retours, visites et visites à domicile. Remplacez « Intervenante 1 » et les autres par les vrais noms; les entrées passées suivent. Les personnes ajoutées sur le coup apparaissent ici.')) : '')
+    + block('feed', `🤲 ${L('Who feeds', 'Qui nourrit')}`, L('The “Given by” pills on milk and bottles.', 'Les pastilles « Donné par » du lait et des biberons.'))
     + block('guest', `🏡 ${L('Guests', 'Invités')}`, L('The pills for guests: family and friends coming over, or you going to their place. Renaming here renames past entries too.', 'Les pastilles des invités : la famille et les amis qui viennent, ou vous qui allez chez eux. Un nom changé ici l’est aussi dans les entrées passées.'));
 }
 document.addEventListener('change', e => {

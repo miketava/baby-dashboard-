@@ -1393,6 +1393,32 @@ async def growth_check(b):
   check('…"It’s right, save" saves it as typed', await pg.evaluate("QUEUE.at(-1)?.row?.Value") == '43.5 in')
   check('no page errors', not errs, errs[:3]); await ctx.close()
 
+async def feeding_extras(b):
+  print('3.6.0: milk type, given by, brushing')
+  ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True)
+  await pg.evaluate("openMini('milk')"); await pg.wait_for_timeout(300)
+  t = await pg.evaluate("[[...$$('#m2sheetBody [data-mpick=mtype]')].map(b => b.dataset.v), [...$$('#m2sheetBody [data-mpick=by]')].map(b => b.dataset.v)]")
+  check('Milk sheet: type (formula / cow’s milk; no breast milk on the placement path) and given by (Mom / Dad)', t == [['formula', 'cow-milk'], ['Mom', 'Dad']], t)
+  await pg.click('#m2sheetBody [data-mpick=mtype][data-v=cow-milk]'); await pg.click('#m2sheetBody [data-mpick=by][data-v=Dad]')
+  await pg.locator('#m2sheetBody .m2big').first.click(); await pg.wait_for_timeout(500)
+  t = await pg.evaluate("[QUEUE.at(-1)?.row?.Category, QUEUE.at(-1)?.row?.Tags, QUEUE.at(-1)?.row?.['Given By'], S.lastMilkType, S.lastFeeder]")
+  check('…a tap on an amount saves the type (tag) and who gave it, remembered for next time', t == ['Milk', 'cow-milk', 'Dad', 'cow-milk', 'Dad'], t)
+  await pg.evaluate("openMini('milk')"); await pg.wait_for_timeout(250)
+  t = await pg.evaluate("[...$$('#m2sheetBody .m2pill.on[data-mpick]')].map(b => b.dataset.v)")
+  check('…next time they’re already picked', t == ['cow-milk', 'Dad'], t)
+  await pg.evaluate("closeMini(); openQuickLogWith({ 'Category': 'Milk', 'Milk (oz)': '4' })"); await pg.wait_for_timeout(300)
+  await pg.click('#qlForm [data-feederadd]'); await pg.fill('#qlForm .feederin', 'Grandma'); await pg.keyboard.press('Enter'); await pg.click('#qlForm [data-mtypeq=formula]')
+  t = await pg.evaluate("[$('#qlForm [name=\"Given By\"]').value, $('#qlForm [name=Tags]').value, S.feeders]")
+  check('full form: type and given by, “＋ Someone else” adds Grandma for next time', t == ['Grandma', 'formula', ['Mom', 'Dad', 'Grandma']], t)
+  await pg.evaluate("closeQuickLog(); setView('nutrition')"); await pg.wait_for_timeout(300)
+  await pg.evaluate("openQuickLog()"); await pg.wait_for_timeout(250)
+  n = await pg.evaluate("QUEUE.length"); await pg.locator('#qlog button', has_text='Brush teeth').click(); await pg.wait_for_timeout(500)
+  check('Quick Log → 🪥 Brush teeth logs in one tap', await pg.evaluate("[QUEUE.length, QUEUE.at(-1)?.row?.Category, catKind('Brush Teeth')]") == [n + 1, 'Brush Teeth', 'brush'])
+  await pg.evaluate("UI.healthTab = 'teeth'; setView('health')"); await pg.wait_for_timeout(400)
+  t = await pg.evaluate("$('#oralBox').innerText")
+  check('Health → Teeth: Oral hygiene (today, days this week, twice a day, streak)', 'Oral hygiene' in t and 'days brushed this week' in t and 'day streak' in t, t[:160])
+  check('no page errors', not errs, errs[:3]); await ctx.close()
+
 async def visit_presets(b):
   print('3.5.2: Visit and Home visit in Quick Log, with who was there')
   ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True)
@@ -1622,7 +1648,7 @@ async def money_auto_claims(b):
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-    for t in (visit_presets, visit_flag, bath_nights, nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
+    for t in (feeding_extras, visit_presets, visit_flag, bath_nights, nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
     await b.close()
   bad = [r for r in results if not r[1]]
   print(f'\n{len(results) - len(bad)} / {len(results)} checks passed' + (f' · FAILED: {", ".join(r[0] for r in bad)}' if bad else ''))
