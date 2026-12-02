@@ -8,6 +8,11 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.5.2 — 2026-12-02 · CribSheets · Apps Script v1.15
+
+- **Meal → Food** on the home tile, the Quick Log button and its sheet title (FR: Nourriture). Categories (Breakfast, Lunch, Snack, Dinner) are unchanged.
+- Quick Log presets **Visit** (`Visit`, start → end) and **Home visit** (`Home Visit`) in Visits & family (Visits module), so a visit logged as one entry, or a worker's visit at home, can carry who was there. Both were categories already, but only reachable by typing the category.
+
 ## v3.5.1 — 2026-12-02 · CribSheets · Apps Script v1.15
 
 - `m.visit` (day metrics) is true for a logged Visit, a drop-off / pick-up Handover, or a visit on the synced calendar (`plannedVisit`); `visitStart` is the earliest of the Visit start, the drop-off and the calendar start. Days logged only with handovers used to miss the Visit tag on the routine-score calendar and the post-visit day counting.

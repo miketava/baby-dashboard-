@@ -1962,7 +1962,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.5.1';
+const APP_VERSION = '3.5.2';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -1972,6 +1972,9 @@ const REQUIRED_SCRIPT = '1.15';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.5.2', date:'2026-12-02',
+    en:['“Meal” is now “Food” on the home tile, in Quick Log and on its sheet, since it covers snacks too.', 'Quick Log → Visits & family: 🏠 Visit (one entry, start → end) and 🏡 Home visit (a worker at home), each with the 👥 Who was there pills. Drop-off and Pick-up have them too.'],
+    fr:['« Repas » devient « Nourriture » sur la tuile d’accueil, dans l’Entrée rapide et sur sa feuille, puisque ça couvre aussi les collations.', 'Entrée rapide → Visites et famille : 🏠 Visite (une entrée, début → fin) et 🏡 Visite à domicile (une intervenante à la maison), chacune avec les pastilles 👥 Qui était là. Départ et Retour les ont aussi.'] },
   { v:'3.5.1', date:'2026-12-02',
     en:['Visit days: a day with a drop-off / pick-up, or a visit on your calendar, now counts as a visit day everywhere (the Visit tag on the routine-score calendar, the days after a visit, visit-day patterns), not only days with a Visit entry.'],
     fr:['Jours de visite : un jour avec un départ / retour, ou une visite à votre calendrier, compte maintenant comme jour de visite partout (l’étiquette Visite du calendrier du score, les jours après une visite, les tendances des jours de visite), pas seulement les jours avec une entrée Visite.'] },
@@ -9631,10 +9634,12 @@ function qlPresets(){
   P.push({ e:'⚡', label:'Awake / Restless', cat:'Awake / Restless', start:true });
   P.push({ e:'🍼', label:L('Milk', 'Lait'), cat:'Milk' });   // v1.23.6: one button; the amounts are chips in the form
   if (mod('hydration')) P.push({ e:'🚰', label:'Water', cat:'Milk', water:true });
-  if (mod('food')) P.push({ e:'🍽', label:L('Meal', 'Repas'), cat: mealByTime(now), meal:true });   // v1.24.2: one button; breakfast / lunch / snack / dinner are picked in the form
+  if (mod('food')) P.push({ e:'🍽', label:L('Food', 'Nourriture'), cat: mealByTime(now), meal:true });   // v1.24.2: one button; breakfast / lunch / snack / dinner are picked in the form
   if (mod('visits')) { const od = openDrop();   // 3.4.0: like bedtime: while a visit is on, Quick Log offers its pick-up (with the same people)
     if (od) P.push({ e:'🤗', label:'Pick-up', sub:`${L('visit', 'visite')} · ${fmtDur(nowAbs() - od.s)}`, live:true, cat:'Handover', tags:'pick-up', notes:'Pick-up', present: pplOf(od).join(', ') });
-    else P.push({ e:'👋', label:'Drop-off', cat:'Handover', tags:'drop-off', notes:'Drop-off' }, { e:'🤗', label:'Pick-up', cat:'Handover', tags:'pick-up', notes:'Pick-up' }); }
+    else P.push({ e:'👋', label:'Drop-off', cat:'Handover', tags:'drop-off', notes:'Drop-off' }, { e:'🤗', label:'Pick-up', cat:'Handover', tags:'pick-up', notes:'Pick-up' });
+    // 3.5.2: a visit as one entry (start → end), and a worker's visit at home; both with who was there
+    P.push({ e:'🏠', label:L('Visit', 'Visite'), cat:'Visit', start:true, sub:L('start → end · who was there', 'début → fin · qui était là') }, { e:'🏡', label:L('Home visit', 'Visite à domicile'), cat:'Home Visit', start:true, sub:L('worker at home', 'intervenante à la maison') }); }
   P.push({ e:'🙂', label:'Reaction / mood', cat:'Behaviour' });
   if (mod('diapers')) P.push({ e:'💧', label:'Diaper - Wet', cat:'Diaper - Wet' }, { e:'💩', label:'Diaper - Poop', cat:'Diaper - Poop' }, { e:'💧💩', label:L('Wet + poop', 'Pipi + caca'), cat:'Diaper - Wet + Poop', sub:L('one change, counts as both', 'un change, compte pour les deux') }, { e:'💊', label:'Meds', cat:'Meds' });
   if (mod('milestones')) P.push({ e:'⭐', label:'Add Milestone', cat:'Milestone', allDay:true });
@@ -9651,7 +9656,7 @@ function qlGroup(p){
   if (p.instant || p.water || p.meal) return 'feed';   // breastfeeding start / switch / end
   // things in progress (End nap…) sit first in their own group, highlighted
   const k = p.cat ? catKind(p.cat) : '', c = p.cat || '';
-  if (p.checkin || /^(Handover|Family Contact)$/.test(c)) return 'family';
+  if (p.checkin || /^(Handover|Family Contact|Visit|Home Visit)$/.test(c)) return 'family';
   if (/^Sleep|^Awake/.test(c)) return 'sleep';
   if (/^(Milk|Bottle|Pump)$/.test(c)) return 'feed';
   if (/^Diaper/.test(c)) return 'diaper';
@@ -12441,7 +12446,7 @@ function renderMini(){
     body = `<div class="m2grid${chips.length > 4 ? '3' : '2'}">${chips.map(v => bigBtn(`${k}:${v}`, water ? '🚰' : '🍼', `${v} ${water ? 'ml' : unit}`)).join('')}</div>
 `;
   } else if (k === 'meal') {
-    title = L('Meal', 'Repas');
+    title = L('Food', 'Nourriture');   // 3.5.2: covers snacks too
     body = `${pillRow('meal', ['Breakfast', 'Lunch', 'Snack', 'Dinner'].map(c => [c, catL(c)]), s.meal)}
       <div class="m2grid3">${bigBtn('meal:Ate Well', '😋', L('Ate well', 'Bien mangé'))}${bigBtn('meal:Partial', '😐', L('Partly', 'En partie'))}${bigBtn('meal:Refused', '🙅', L('Refused', 'Refusé'))}</div>
 `;
@@ -12606,7 +12611,7 @@ function homeTiles(){
   const out = [];
   if (mod('newborn')) out.push({ id: 'feed', ic: '🤱', n: L('Feed', 'Boire'), sub: ago(FEEDS.filter(f => f.s <= nowA).pop()) });
   else out.push({ id: 'milk', ic: '🍼', n: L('Milk', 'Lait'), sub: ago(last(e => e.milk != null)) });
-  if (mod('food')) out.push({ id: 'meal', ic: '🍽', n: L('Meal', 'Repas'), sub: ago(last(isMeal)) });
+  if (mod('food')) out.push({ id: 'meal', ic: '🍽', n: L('Food', 'Nourriture'), sub: ago(last(isMeal)) });
   if (mod('diapers')) out.push({ id: 'diaper', ic: '🧷', n: L('Diaper', 'Couche'), sub: ago(last(e => e.k === 'diaper')) });
   if (mod('hydration')) out.push({ id: 'water', ic: '🚰', n: L('Water', 'Eau'), sub: ago(last(e => e.water != null)) });
   { const ds = medDoses(todayIdx()), due = ds.filter(d => !d.given);

@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.5.2', date:'2026-12-02',
+    en:['“Meal” is now “Food” on the home tile, in Quick Log and on its sheet, since it covers snacks too.', 'Quick Log → Visits & family: 🏠 Visit (one entry, start → end) and 🏡 Home visit (a worker at home), each with the 👥 Who was there pills. Drop-off and Pick-up have them too.'],
+    fr:['« Repas » devient « Nourriture » sur la tuile d’accueil, dans l’Entrée rapide et sur sa feuille, puisque ça couvre aussi les collations.', 'Entrée rapide → Visites et famille : 🏠 Visite (une entrée, début → fin) et 🏡 Visite à domicile (une intervenante à la maison), chacune avec les pastilles 👥 Qui était là. Départ et Retour les ont aussi.'] },
   { v:'3.5.1', date:'2026-12-02',
     en:['Visit days: a day with a drop-off / pick-up, or a visit on your calendar, now counts as a visit day everywhere (the Visit tag on the routine-score calendar, the days after a visit, visit-day patterns), not only days with a Visit entry.'],
     fr:['Jours de visite : un jour avec un départ / retour, ou une visite à votre calendrier, compte maintenant comme jour de visite partout (l’étiquette Visite du calendrier du score, les jours après une visite, les tendances des jours de visite), pas seulement les jours avec une entrée Visite.'] },

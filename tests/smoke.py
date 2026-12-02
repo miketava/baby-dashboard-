@@ -70,7 +70,7 @@ async def quick_log(b):
   await pg.click('#qlForm button[type=submit]'); await pg.wait_for_timeout(300)
   row = await pg.evaluate("QUEUE.at(-1)?.row")
   check('milk saved with amount and Logged By', row and row['Category'] == 'Milk' and float(row['Milk (oz)']) == 4 and row.get('Logged By') == 'Test', row)
-  await pg.evaluate("openQuickLog()"); await pg.locator('.preset', has_text=re.compile('Meal')).click(); await pg.wait_for_timeout(150)
+  await pg.evaluate("openQuickLog()"); await pg.locator('.preset', has_text=re.compile('^🍽|Food')).click(); await pg.wait_for_timeout(150)
   await pg.locator('.cattiles [data-set-v="Breakfast"]').click(); await pg.wait_for_timeout(200)
   check('meal picker switches to Breakfast', await pg.input_value('#qlForm [name=Category]') == 'Breakfast')
   # 3.2.2: the category is big tiles on phones, not a text box that opens the keyboard
@@ -1393,6 +1393,18 @@ async def growth_check(b):
   check('…"It’s right, save" saves it as typed', await pg.evaluate("QUEUE.at(-1)?.row?.Value") == '43.5 in')
   check('no page errors', not errs, errs[:3]); await ctx.close()
 
+async def visit_presets(b):
+  print('3.5.2: Visit and Home visit in Quick Log, with who was there')
+  ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True)
+  await pg.evaluate("openQuickLog()"); await pg.wait_for_timeout(300)
+  for lbl, cat in (('Visit', 'Visit'), ('Home visit', 'Home Visit')):
+    await pg.evaluate("openQuickLog()"); await pg.wait_for_timeout(250)
+    await pg.locator('#qlog button', has_text=lbl).filter(has_not_text='Drop').first.click(); await pg.wait_for_timeout(300)
+    t = await pg.evaluate("[$('#qlForm [name=Category]')?.value, $('#qlForm .pplbox')?.dataset.g, $$('#qlForm .pplbox [data-ppl]').length]")
+    check(f'Visits & family → {lbl}: the form opens with who was there', t[0] == cat and t[1] == 'visit' and t[2] >= 5, t)
+    await pg.evaluate("closeQuickLog()"); await pg.wait_for_timeout(150)
+  check('no page errors', not errs, errs[:3]); await ctx.close()
+
 async def visit_flag(b):
   print('3.5.1: drop-off / pick-up and calendar visits flag the day as a visit day')
   ctx, pg, errs = await open_page(b, 'placement', 'en', DESKTOP)
@@ -1610,7 +1622,7 @@ async def money_auto_claims(b):
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-    for t in (visit_flag, bath_nights, nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
+    for t in (visit_presets, visit_flag, bath_nights, nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
     await b.close()
   bad = [r for r in results if not r[1]]
   print(f'\n{len(results) - len(bad)} / {len(results)} checks passed' + (f' · FAILED: {", ".join(r[0] for r in bad)}' if bad else ''))

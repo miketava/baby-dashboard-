@@ -98,7 +98,7 @@ function homeTiles(){
   const out = [];
   if (mod('newborn')) out.push({ id: 'feed', ic: '🤱', n: L('Feed', 'Boire'), sub: ago(FEEDS.filter(f => f.s <= nowA).pop()) });
   else out.push({ id: 'milk', ic: '🍼', n: L('Milk', 'Lait'), sub: ago(last(e => e.milk != null)) });
-  if (mod('food')) out.push({ id: 'meal', ic: '🍽', n: L('Meal', 'Repas'), sub: ago(last(isMeal)) });
+  if (mod('food')) out.push({ id: 'meal', ic: '🍽', n: L('Food', 'Nourriture'), sub: ago(last(isMeal)) });
   if (mod('diapers')) out.push({ id: 'diaper', ic: '🧷', n: L('Diaper', 'Couche'), sub: ago(last(e => e.k === 'diaper')) });
   if (mod('hydration')) out.push({ id: 'water', ic: '🚰', n: L('Water', 'Eau'), sub: ago(last(e => e.water != null)) });
   { const ds = medDoses(todayIdx()), due = ds.filter(d => !d.given);

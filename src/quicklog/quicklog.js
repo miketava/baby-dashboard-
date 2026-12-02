@@ -63,10 +63,12 @@ function qlPresets(){
   P.push({ e:'⚡', label:'Awake / Restless', cat:'Awake / Restless', start:true });
   P.push({ e:'🍼', label:L('Milk', 'Lait'), cat:'Milk' });   // v1.23.6: one button; the amounts are chips in the form
   if (mod('hydration')) P.push({ e:'🚰', label:'Water', cat:'Milk', water:true });
-  if (mod('food')) P.push({ e:'🍽', label:L('Meal', 'Repas'), cat: mealByTime(now), meal:true });   // v1.24.2: one button; breakfast / lunch / snack / dinner are picked in the form
+  if (mod('food')) P.push({ e:'🍽', label:L('Food', 'Nourriture'), cat: mealByTime(now), meal:true });   // v1.24.2: one button; breakfast / lunch / snack / dinner are picked in the form
   if (mod('visits')) { const od = openDrop();   // 3.4.0: like bedtime: while a visit is on, Quick Log offers its pick-up (with the same people)
     if (od) P.push({ e:'🤗', label:'Pick-up', sub:`${L('visit', 'visite')} · ${fmtDur(nowAbs() - od.s)}`, live:true, cat:'Handover', tags:'pick-up', notes:'Pick-up', present: pplOf(od).join(', ') });
-    else P.push({ e:'👋', label:'Drop-off', cat:'Handover', tags:'drop-off', notes:'Drop-off' }, { e:'🤗', label:'Pick-up', cat:'Handover', tags:'pick-up', notes:'Pick-up' }); }
+    else P.push({ e:'👋', label:'Drop-off', cat:'Handover', tags:'drop-off', notes:'Drop-off' }, { e:'🤗', label:'Pick-up', cat:'Handover', tags:'pick-up', notes:'Pick-up' });
+    // 3.5.2: a visit as one entry (start → end), and a worker's visit at home; both with who was there
+    P.push({ e:'🏠', label:L('Visit', 'Visite'), cat:'Visit', start:true, sub:L('start → end · who was there', 'début → fin · qui était là') }, { e:'🏡', label:L('Home visit', 'Visite à domicile'), cat:'Home Visit', start:true, sub:L('worker at home', 'intervenante à la maison') }); }
   P.push({ e:'🙂', label:'Reaction / mood', cat:'Behaviour' });
   if (mod('diapers')) P.push({ e:'💧', label:'Diaper - Wet', cat:'Diaper - Wet' }, { e:'💩', label:'Diaper - Poop', cat:'Diaper - Poop' }, { e:'💧💩', label:L('Wet + poop', 'Pipi + caca'), cat:'Diaper - Wet + Poop', sub:L('one change, counts as both', 'un change, compte pour les deux') }, { e:'💊', label:'Meds', cat:'Meds' });
   if (mod('milestones')) P.push({ e:'⭐', label:'Add Milestone', cat:'Milestone', allDay:true });
@@ -83,7 +85,7 @@ function qlGroup(p){
   if (p.instant || p.water || p.meal) return 'feed';   // breastfeeding start / switch / end
   // things in progress (End nap…) sit first in their own group, highlighted
   const k = p.cat ? catKind(p.cat) : '', c = p.cat || '';
-  if (p.checkin || /^(Handover|Family Contact)$/.test(c)) return 'family';
+  if (p.checkin || /^(Handover|Family Contact|Visit|Home Visit)$/.test(c)) return 'family';
   if (/^Sleep|^Awake/.test(c)) return 'sleep';
   if (/^(Milk|Bottle|Pump)$/.test(c)) return 'feed';
   if (/^Diaper/.test(c)) return 'diaper';

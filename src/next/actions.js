@@ -170,7 +170,7 @@ function renderMini(){
     body = `<div class="m2grid${chips.length > 4 ? '3' : '2'}">${chips.map(v => bigBtn(`${k}:${v}`, water ? '🚰' : '🍼', `${v} ${water ? 'ml' : unit}`)).join('')}</div>
 `;
   } else if (k === 'meal') {
-    title = L('Meal', 'Repas');
+    title = L('Food', 'Nourriture');   // 3.5.2: covers snacks too
     body = `${pillRow('meal', ['Breakfast', 'Lunch', 'Snack', 'Dinner'].map(c => [c, catL(c)]), s.meal)}
       <div class="m2grid3">${bigBtn('meal:Ate Well', '😋', L('Ate well', 'Bien mangé'))}${bigBtn('meal:Partial', '😐', L('Partly', 'En partie'))}${bigBtn('meal:Refused', '🙅', L('Refused', 'Refusé'))}</div>
 `;
