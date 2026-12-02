@@ -1962,7 +1962,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.5.0';
+const APP_VERSION = '3.5.1';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -1972,6 +1972,9 @@ const REQUIRED_SCRIPT = '1.15';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.5.1', date:'2026-12-02',
+    en:['Visit days: a day with a drop-off / pick-up, or a visit on your calendar, now counts as a visit day everywhere (the Visit tag on the routine-score calendar, the days after a visit, visit-day patterns), not only days with a Visit entry.'],
+    fr:['Jours de visite : un jour avec un départ / retour, ou une visite à votre calendrier, compte maintenant comme jour de visite partout (l’étiquette Visite du calendrier du score, les jours après une visite, les tendances des jours de visite), pas seulement les jours avec une entrée Visite.'] },
   { v:'3.5.0', date:'2026-12-01',
     en:['Bath cadence: “Bath nights vs other nights” compares evening-bath days with the others: how fast she falls asleep at bedtime, time awake overnight and unbroken nights, with a one-line verdict.', 'Daily milk intake: clearer colours, morning to night (amber, teal, sky, indigo, violet), easy to tell apart in dark mode. The target band’s edges are drawn over the bars and its label is in the legend, so nothing hides it.',
       'Phones: sections in Feeding, Sleep, Health, Patterns and the others start open. Tap a title to fold it to its one-line takeaway (remembered); “Fold all” / “Open all” at the top does every section at once.'],
@@ -4957,7 +4960,10 @@ function analyze(){
       milk: milkEv.length ? sum(milkEv.map(e => e.milk)) : null, milkWin: win, milkHours: hours,
       water: waterEv.length ? sum(waterEv.map(e => e.water)) : null,
       bath: evs.some(e => e.k === 'bath'),
-      visit: visits.length > 0, visitStart: visits.length ? Math.min(...visits.map(v => v.st)) : null,
+      /* 3.5.1: a visit day is a logged Visit, a drop-off / pick-up, or a visit on the calendar (not only the Visit category) */
+      ...(() => { const ho = evs.filter(e => e.k === 'handover' && e.st != null && (typeof hoSide !== 'function' || hoSide(e))), pv = typeof plannedVisit === 'function' ? plannedVisit(D) : null;
+        const st = [...visits.map(v => v.st), ...ho.filter(e => typeof hoSide !== 'function' || hoSide(e) === 'drop').map(e => e.st), ...(pv ? [pv.st] : [])];
+        return { visit: visits.length > 0 || ho.length > 0 || !!pv, visitStart: st.length ? Math.min(...st) : null }; })(),
       homeVisit: kinds('homevisit').length > 0, medical: kinds('medical').length > 0, outing: kinds('outing').length > 0,
       guest: kinds('guest').length > 0, cocoonEv: evs.filter(e => COCOON_K.includes(e.k)),
       car: evs.some(e => e.k === 'car' || /car/i.test(e.cat)),

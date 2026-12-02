@@ -1393,6 +1393,19 @@ async def growth_check(b):
   check('…"It’s right, save" saves it as typed', await pg.evaluate("QUEUE.at(-1)?.row?.Value") == '43.5 in')
   check('no page errors', not errs, errs[:3]); await ctx.close()
 
+async def visit_flag(b):
+  print('3.5.1: drop-off / pick-up and calendar visits flag the day as a visit day')
+  ctx, pg, errs = await open_page(b, 'placement', 'en', DESKTOP)
+  t = await pg.evaluate("""(() => { const D = todayIdx() - 2, iso = isoOf(D);
+    DATA.base.records = DATA.base.records.filter(r => !(String(r['Date']).startsWith(iso) && /Visit|Handover/.test(r['Category'])));
+    DATA.base.records.push({ 'Date': iso, 'Start Time': '10:33', 'Category': 'Handover', 'Tags': 'drop-off', 'Notes': 'Drop-off' }, { 'Date': iso, 'Start Time': '12:05', 'Category': 'Handover', 'Tags': 'pick-up', 'Notes': 'Pick-up' });
+    const D2 = todayIdx() - 3, iso2 = isoOf(D2); DATA.base.records = DATA.base.records.filter(r => !(String(r['Date']).startsWith(iso2) && /Visit|Handover/.test(r['Category'])));
+    DATA.base.planned = [...(DATA.base.planned || []), { date: iso2, start: '10:30', end: '12:00' }];
+    ingest(DATA.base, DATA.source, DATA.label); setView('patterns');
+    return [DAYS.get(D).visit, DAYS.get(D).visitStart, DAYS.get(D2).visit, !!$(`#calBox [data-day="${D}"] .vtag`), !!$(`#calBox [data-day="${D2}"] .vtag`)]; })()""")
+  check('handovers only → a visit day, from the drop-off; a calendar visit too; both tagged Visit on the routine calendar', t == [True, 633, True, True, True], t)
+  check('no page errors', not errs, errs[:3]); await ctx.close()
+
 async def bath_nights(b):
   print('3.5.0: bath nights vs other nights')
   ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True)
@@ -1597,7 +1610,7 @@ async def money_auto_claims(b):
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-    for t in (bath_nights, nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
+    for t in (visit_flag, bath_nights, nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
     await b.close()
   bad = [r for r in results if not r[1]]
   print(f'\n{len(results) - len(bad)} / {len(results)} checks passed' + (f' · FAILED: {", ".join(r[0] for r in bad)}' if bad else ''))

@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.5.1 — 2026-12-02 · CribSheets · Apps Script v1.15
+
+- `m.visit` (day metrics) is true for a logged Visit, a drop-off / pick-up Handover, or a visit on the synced calendar (`plannedVisit`); `visitStart` is the earliest of the Visit start, the drop-off and the calendar start. Days logged only with handovers used to miss the Visit tag on the routine-score calendar and the post-visit day counting.
+
 ## v3.5.0 — 2026-12-01 · CribSheets · Apps Script v1.15
 
 - **Bath nights vs other nights** (`bathNightsHTML`, Feeding → Bath cadence): days with an evening bath (from 15:00) against the other days in range (today left out): bedtime effort (routine → asleep), time awake that night, share of unbroken nights (≤ 10 min awake); better / worse in green / red past small thresholds, a one-line verdict, and a note when there are few bath nights.

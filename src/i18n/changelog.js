@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.5.1', date:'2026-12-02',
+    en:['Visit days: a day with a drop-off / pick-up, or a visit on your calendar, now counts as a visit day everywhere (the Visit tag on the routine-score calendar, the days after a visit, visit-day patterns), not only days with a Visit entry.'],
+    fr:['Jours de visite : un jour avec un départ / retour, ou une visite à votre calendrier, compte maintenant comme jour de visite partout (l’étiquette Visite du calendrier du score, les jours après une visite, les tendances des jours de visite), pas seulement les jours avec une entrée Visite.'] },
   { v:'3.5.0', date:'2026-12-01',
     en:['Bath cadence: “Bath nights vs other nights” compares evening-bath days with the others: how fast she falls asleep at bedtime, time awake overnight and unbroken nights, with a one-line verdict.', 'Daily milk intake: clearer colours, morning to night (amber, teal, sky, indigo, violet), easy to tell apart in dark mode. The target band’s edges are drawn over the bars and its label is in the legend, so nothing hides it.',
       'Phones: sections in Feeding, Sleep, Health, Patterns and the others start open. Tap a title to fold it to its one-line takeaway (remembered); “Fold all” / “Open all” at the top does every section at once.'],

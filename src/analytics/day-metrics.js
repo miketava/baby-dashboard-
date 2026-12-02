@@ -102,7 +102,10 @@ function analyze(){
       milk: milkEv.length ? sum(milkEv.map(e => e.milk)) : null, milkWin: win, milkHours: hours,
       water: waterEv.length ? sum(waterEv.map(e => e.water)) : null,
       bath: evs.some(e => e.k === 'bath'),
-      visit: visits.length > 0, visitStart: visits.length ? Math.min(...visits.map(v => v.st)) : null,
+      /* 3.5.1: a visit day is a logged Visit, a drop-off / pick-up, or a visit on the calendar (not only the Visit category) */
+      ...(() => { const ho = evs.filter(e => e.k === 'handover' && e.st != null && (typeof hoSide !== 'function' || hoSide(e))), pv = typeof plannedVisit === 'function' ? plannedVisit(D) : null;
+        const st = [...visits.map(v => v.st), ...ho.filter(e => typeof hoSide !== 'function' || hoSide(e) === 'drop').map(e => e.st), ...(pv ? [pv.st] : [])];
+        return { visit: visits.length > 0 || ho.length > 0 || !!pv, visitStart: st.length ? Math.min(...st) : null }; })(),
       homeVisit: kinds('homevisit').length > 0, medical: kinds('medical').length > 0, outing: kinds('outing').length > 0,
       guest: kinds('guest').length > 0, cocoonEv: evs.filter(e => COCOON_K.includes(e.k)),
       car: evs.some(e => e.k === 'car' || /car/i.test(e.cat)),
