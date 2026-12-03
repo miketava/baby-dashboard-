@@ -438,6 +438,12 @@ h4.hashint{display:flex;align-items:center;justify-content:space-between}
 .ucal.today{opacity:.75;cursor:default} .ucal.today .m{background:var(--muted)}
 .ucal.today.has{opacity:1;cursor:pointer} .ucal.today.has .m{background:var(--accent)}
 .ucal.sel{outline:2px solid var(--accent);outline-offset:1px}
+.ucal.tmrw{border-color:var(--warn,#f59e0b);box-shadow:0 0 0 2px color-mix(in srgb,var(--warn,#f59e0b) 45%,transparent);animation:tmrwPulse 2.4s ease-in-out infinite}
+.ucal.tmrw .m{background:var(--warn,#f59e0b);color:#1a1300;font-size:9.5px;letter-spacing:.02em}
+.ucal.tmrw .d{background:color-mix(in srgb,var(--warn,#f59e0b) 16%,var(--panel))}
+@keyframes tmrwPulse{50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--warn,#f59e0b) 20%,transparent)}}
+@media (prefers-reduced-motion:reduce){.ucal.tmrw{animation:none}}
+.upnext.tmrw{color:var(--warn,#f59e0b);font-weight:700}
 .ugap{min-width:0;display:flex;flex-direction:column;align-items:center;color:var(--muted);font-size:15px;line-height:1}
 .ugap small{font-size:11px;font-weight:600;margin-bottom:1px}
 .unone{font-size:12px;margin-left:6px;grid-column:3 / -1}
@@ -1968,7 +1974,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.7.0';
+const APP_VERSION = '3.7.1';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -1978,6 +1984,9 @@ const REQUIRED_SCRIPT = '1.15';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.7.1', date:'2026-12-02',
+    en:['Coming up: anything tomorrow stands out: its calendar page is amber, says “Tmrw” and glows softly; folded, “tomorrow” shows in amber.'],
+    fr:['À venir : ce qui arrive demain ressort : sa page de calendrier est ambrée, indique « Demain » et brille doucement; replié, « demain » s’affiche en ambre.'] },
   { v:'3.7.0', date:'2026-12-02',
     en:['New badges: 🪥 Pearly Whites (brushings), ✨ Sparkle Streak (days in a row brushed twice), 🐄 Moo-fluencer (cow’s milk, in litres), 🤲 Many Hands (people who gave a bottle), 🦋 Social Butterfly (guest visits), 🏘️ It Takes a Village (people she has seen), 🌉 Bridge Builder (visits with her family), 🛁 Splash Zone (baths) and 📖 Storyteller (day summaries).',
       'Tooth Fairy is now 😁 Full Smile, with six tiers up to the full set of 20 teeth.',
@@ -6706,7 +6715,9 @@ function doubleCallouts(){
    small calendar page, with the gap in days between them on the arrows. Tap a page for the details below the strip. */
 let UP_ITEMS = [];
 const calMonth = D => new Date(isoOf(D) + 'T12:00:00').toLocaleDateString(S.lang === 'fr' ? 'fr-CA' : 'en-CA', { month: 'short' }).replace('.', '');
-const calPage = (D, cls, i) => `<button type="button" class="ucal ${cls}"${i != null ? ` data-up="${i}"` : ' disabled'} aria-label="${esc(fmtDay(D))}"><span class="m">${esc(calMonth(D))}</span><span class="d">${+isoOf(D).slice(8)}</span></button>`;
+/* 3.7.1: tomorrow stands out: an amber page with “Tmrw” on top and a soft pulse */
+const calPage = (D, cls, i) => { const tm = D === todayIdx() + 1 && !/today/.test(cls);
+  return `<button type="button" class="ucal ${cls}${tm ? ' tmrw' : ''}"${i != null ? ` data-up="${i}"` : ' disabled'} aria-label="${esc((tm ? L('Tomorrow', 'Demain') + ' · ' : '') + fmtDay(D))}"><span class="m">${esc(tm ? L('Tmrw', 'Demain') : calMonth(D))}</span><span class="d">${+isoOf(D).slice(8)}</span></button>`; };
 function upRowHTML(icon, label, list){
   const T0 = todayIdx(), ev = list.slice(0, 3); let prev = T0, html = '';
   const onToday = ev.find(e => e.D === T0);
@@ -6730,7 +6741,7 @@ function upcomingBoxHTML(m){
   const sum = kinds.map(([ic, lab, l]) => `<span class="upk${l.length ? '' : ' none'}${soon(l) ? ' soon' : ''}" title="${esc(lab)}: ${l.length}">${ic}<span class="upn">${l.length}</span></span>`).join('');
   const next = [...visits, ...home, ...appt].sort((a, b) => a.D - b.D || a.st - b.st)[0];
   return `<div class="upbox${open ? ' open' : ''}">
-    <button type="button" class="upsum" data-uptoggle aria-expanded="${open}"><span class="uptitle">📅 ${L('Coming up', 'À venir')}</span><span class="upks">${sum}</span>${!open && next ? `<span class="upnext faint">${esc(relDay(next.D))}</span>` : ''}<span class="upchev">${open ? '▾' : '▸'}</span></button>
+    <button type="button" class="upsum" data-uptoggle aria-expanded="${open}"><span class="uptitle">📅 ${L('Coming up', 'À venir')}</span><span class="upks">${sum}</span>${!open && next ? `<span class="upnext ${next.D === T0 + 1 ? 'tmrw' : 'faint'}">${esc(relDay(next.D))}</span>` : ''}<span class="upchev">${open ? '▾' : '▸'}</span></button>
     ${open ? upcomingStripHTML(m) : ''}</div>`;
 }
 function upcomingStripHTML(m){

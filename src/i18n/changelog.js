@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.7.1', date:'2026-12-02',
+    en:['Coming up: anything tomorrow stands out: its calendar page is amber, says “Tmrw” and glows softly; folded, “tomorrow” shows in amber.'],
+    fr:['À venir : ce qui arrive demain ressort : sa page de calendrier est ambrée, indique « Demain » et brille doucement; replié, « demain » s’affiche en ambre.'] },
   { v:'3.7.0', date:'2026-12-02',
     en:['New badges: 🪥 Pearly Whites (brushings), ✨ Sparkle Streak (days in a row brushed twice), 🐄 Moo-fluencer (cow’s milk, in litres), 🤲 Many Hands (people who gave a bottle), 🦋 Social Butterfly (guest visits), 🏘️ It Takes a Village (people she has seen), 🌉 Bridge Builder (visits with her family), 🛁 Splash Zone (baths) and 📖 Storyteller (day summaries).',
       'Tooth Fairy is now 😁 Full Smile, with six tiers up to the full set of 20 teeth.',

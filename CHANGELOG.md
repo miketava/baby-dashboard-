@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.7.1 — 2026-12-02 · CribSheets · Apps Script v1.15
+
+- Coming up strip: a page for tomorrow gets `.tmrw` (amber header reading "Tmrw" / "Demain", amber ring with a slow pulse, tinted day; no pulse with reduced motion). Collapsed, the next-date text is amber and bold when it's tomorrow.
+
 ## v3.7.0 — 2026-12-02 · CribSheets · Apps Script v1.15
 
 - **Badges** (`features/achievements.js`): Pearly Whites (brushings 7 → 730), Sparkle Streak (best run of days brushed twice, 3 → 100), Moo-fluencer (cow's-milk litres 1 → 250, shown once cow's milk is logged), Many Hands (distinct "given by" people), Social Butterfly (guest visits 3 → 100), It Takes a Village (distinct people present at visits and guests), Bridge Builder (drop-offs and Visit entries, Visits module), Splash Zone (baths), Storyteller (days with a day summary). New helpers `achDistinct` and `achRun`. Tooth Fairy → **Full Smile**, tiers 1 · 4 · 8 · 12 · 16 · 20.

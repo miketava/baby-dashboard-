@@ -3,7 +3,9 @@
    small calendar page, with the gap in days between them on the arrows. Tap a page for the details below the strip. */
 let UP_ITEMS = [];
 const calMonth = D => new Date(isoOf(D) + 'T12:00:00').toLocaleDateString(S.lang === 'fr' ? 'fr-CA' : 'en-CA', { month: 'short' }).replace('.', '');
-const calPage = (D, cls, i) => `<button type="button" class="ucal ${cls}"${i != null ? ` data-up="${i}"` : ' disabled'} aria-label="${esc(fmtDay(D))}"><span class="m">${esc(calMonth(D))}</span><span class="d">${+isoOf(D).slice(8)}</span></button>`;
+/* 3.7.1: tomorrow stands out: an amber page with “Tmrw” on top and a soft pulse */
+const calPage = (D, cls, i) => { const tm = D === todayIdx() + 1 && !/today/.test(cls);
+  return `<button type="button" class="ucal ${cls}${tm ? ' tmrw' : ''}"${i != null ? ` data-up="${i}"` : ' disabled'} aria-label="${esc((tm ? L('Tomorrow', 'Demain') + ' · ' : '') + fmtDay(D))}"><span class="m">${esc(tm ? L('Tmrw', 'Demain') : calMonth(D))}</span><span class="d">${+isoOf(D).slice(8)}</span></button>`; };
 function upRowHTML(icon, label, list){
   const T0 = todayIdx(), ev = list.slice(0, 3); let prev = T0, html = '';
   const onToday = ev.find(e => e.D === T0);
@@ -27,7 +29,7 @@ function upcomingBoxHTML(m){
   const sum = kinds.map(([ic, lab, l]) => `<span class="upk${l.length ? '' : ' none'}${soon(l) ? ' soon' : ''}" title="${esc(lab)}: ${l.length}">${ic}<span class="upn">${l.length}</span></span>`).join('');
   const next = [...visits, ...home, ...appt].sort((a, b) => a.D - b.D || a.st - b.st)[0];
   return `<div class="upbox${open ? ' open' : ''}">
-    <button type="button" class="upsum" data-uptoggle aria-expanded="${open}"><span class="uptitle">📅 ${L('Coming up', 'À venir')}</span><span class="upks">${sum}</span>${!open && next ? `<span class="upnext faint">${esc(relDay(next.D))}</span>` : ''}<span class="upchev">${open ? '▾' : '▸'}</span></button>
+    <button type="button" class="upsum" data-uptoggle aria-expanded="${open}"><span class="uptitle">📅 ${L('Coming up', 'À venir')}</span><span class="upks">${sum}</span>${!open && next ? `<span class="upnext ${next.D === T0 + 1 ? 'tmrw' : 'faint'}">${esc(relDay(next.D))}</span>` : ''}<span class="upchev">${open ? '▾' : '▸'}</span></button>
     ${open ? upcomingStripHTML(m) : ''}</div>`;
 }
 function upcomingStripHTML(m){
