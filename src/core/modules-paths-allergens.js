@@ -26,7 +26,7 @@ const MODULES = [
   ['quicklog',     'Quick Log',                'One-tap logging that writes to the Sheet'],
   ['familyTree',   'Family trees',             'Your family and the birth family as two browsable trees (first names only), backed up to the Sheet and never shared'],
   ['money',        'Money',                    'Expenses, income and QPIP parental leave weeks and deposits'],
-  ['placementMoney','Placement money',         'The $5 a day for the child’s well-being, the monthly stipend, mileage and the claim report'],
+  ['placementMoney','Placement money',         'The ADP ($5 a day) for the child’s well-being, the monthly stipend, mileage and the claim report'],
   ['badges',       'Badges & achievements',                   'Tiered badges for logging, diapers, sleep, foods and more, with a little celebration when one unlocks'],
 ];
 const ALL_ON = Object.fromEntries(MODULES.map(([k]) => [k, true]));

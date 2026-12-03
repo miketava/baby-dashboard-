@@ -8,6 +8,11 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.8.5 — 2026-12-03 · CribSheets · Apps Script v1.15
+
+- **ADP** (the $5 a day): `adpCounts(r)` = bought new, with a receipt. `enrichMonth().spent` and the per-type chips only count those; used (no receipt) items are summed apart (`used`) and shown as "♻️ $x used, not counted"; the claim report's well-being list only carries counted items. The card, the setting and the module now say ADP.
+- Coming up (`upLists`): today's calendar visits and appointments stay in their row all day, marked `past` once over, so that row's Today page is green (`.today.has`) for the whole day. The kind counts and the folded "next" date only count what's still ahead.
+
 ## v3.8.4 — 2026-12-03 · CribSheets · Apps Script v1.15
 
 - Filtered sections: every card with a filter button gets an amber `.fltnote` under its head while filters are active: what differs from the default (`filterDesc`: range, day type, search, hidden categories with the first three names), Change (opens the filter bar) and Clear (resets). The active funnel and its dot are amber instead of the accent colour.

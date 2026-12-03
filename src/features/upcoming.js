@@ -19,8 +19,13 @@ function upRowHTML(icon, label, list){
 /** v1.43: “Coming up” box at the top of Today's plan: collapsed, the kinds with a count of what's ahead (next 60 days);
     expanded, the calendar strip. Open / closed is remembered on this device. '' when the calendar isn't connected. */
 function upLists(m){
-  const visits = upcomingVisits(99).filter(v => v.D !== todayIdx() || m.visit).map(v => ({ ...v, kind: 'visit' }));
-  const ua = upcomingAppts(99), home = ua.filter(a => a.home).map(a => ({ ...a, kind: 'home' })), appt = ua.filter(a => !a.home).map(a => ({ ...a, kind: 'appt' }));
+  const T0 = todayIdx(), byTime = (a, b) => a.D - b.D || a.st - b.st;
+  /* 3.8.5: today's items stay on their row all day (even once over), so Today shows green whenever that row has something today */
+  const pv = (Array.isArray(DATA.base?.planned) ? DATA.base.planned : []).map(x => ({ D: parseDate(x.date), st: parseTime(x.start), en: parseTime(x.end) })).filter(x => x.D === T0 && x.st != null);
+  const ahead = upcomingVisits(99).filter(v => v.D !== T0 || m.visit);
+  const visits = [...pv.filter(x => !ahead.some(v => v.D === x.D && v.st === x.st)).map(x => ({ ...x, past: true })), ...ahead].sort(byTime).map(v => ({ ...v, kind: 'visit' }));
+  const ua = upcomingAppts(99), todayA = apptList().filter(a => apptMine(a) && a.D === T0 && !ua.includes(a)).map(a => ({ ...a, past: true }));
+  const all = [...todayA, ...ua].sort(byTime), home = all.filter(a => a.home).map(a => ({ ...a, kind: 'home' })), appt = all.filter(a => !a.home).map(a => ({ ...a, kind: 'appt' }));
   return { visits, home, appt };
 }
 function upcomingBoxHTML(m){
@@ -28,8 +33,9 @@ function upcomingBoxHTML(m){
   const { visits, home, appt } = upLists(m), T0 = todayIdx(), open = !!S.upOpen;
   const kinds = [['🚗', L('Parent visits', 'Visites des parents'), visits, mod('visits') || visits.length], ['🏠', L('Home visits', 'Visites à domicile'), home, home.length], ['🩺', L('Appointments', 'Rendez-vous'), appt, true]].filter(k => k[3]);
   const soon = l => l.some(e => e.D <= T0 + 1);   // today or tomorrow: highlighted
-  const sum = kinds.map(([ic, lab, l]) => `<span class="upk${l.length ? '' : ' none'}${soon(l) ? ' soon' : ''}" title="${esc(lab)}: ${l.length}">${ic}<span class="upn">${l.length}</span></span>`).join('');
-  const next = [...visits, ...home, ...appt].sort((a, b) => a.D - b.D || a.st - b.st)[0];
+  const ct = l => l.filter(e => !e.past).length;   // the count is what's still ahead
+  const sum = kinds.map(([ic, lab, l]) => `<span class="upk${ct(l) ? '' : ' none'}${soon(l) ? ' soon' : ''}" title="${esc(lab)}: ${ct(l)}">${ic}<span class="upn">${ct(l)}</span></span>`).join('');
+  const next = [...visits, ...home, ...appt].filter(e => !e.past).sort((a, b) => a.D - b.D || a.st - b.st)[0];
   return `<div class="upbox${open ? ' open' : ''}">
     <button type="button" class="upsum" data-uptoggle aria-expanded="${open}"><span class="uptitle">📅 ${L('Coming up', 'À venir')}</span><span class="upks">${sum}</span>${!open && next ? `<span class="upnext ${next.D === T0 + 1 ? 'tmrw' : 'faint'}">${esc(relDay(next.D))}</span>` : ''}<span class="upchev">${open ? '▾' : '▸'}</span></button>
     ${open ? upcomingStripHTML(m) : ''}</div>`;

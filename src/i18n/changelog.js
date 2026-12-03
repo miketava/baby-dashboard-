@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.8.5', date:'2026-12-03',
+    en:['ADP ($5 a day): only purchases with a receipt count now. Used items bought without one (Marketplace…) are still listed, as “used, not counted”, but don’t count toward the month or appear in the caseworker report’s ADP list.', 'Coming up: a row’s Today page stays green all day when that row has something today, even after it’s over (it went back to dashed once the visit had ended). Rows with nothing today keep the quiet dashed Today. The counts are still what’s ahead.'],
+    fr:['ADP (5 $ par jour) : seuls les achats avec reçu comptent maintenant. Les articles usagés achetés sans reçu (Marketplace…) restent listés, « usagé, non compté », mais ne comptent pas dans le mois ni dans la liste ADP du rapport.', 'À venir : la page Aujourd’hui d’une rangée reste verte toute la journée quand cette rangée a quelque chose aujourd’hui, même une fois terminé (elle redevenait pointillée après la visite). Les rangées sans rien aujourd’hui gardent le pointillé discret. Les nombres restent ce qui est à venir.'] },
   { v:'3.8.4', date:'2026-12-03',
     en:['Filters: a filtered section now says so under its title in amber (“Filtered · Visit days only · 2 categories hidden (Milk, Bath)”), with Change and Clear. The funnel turns amber too.'],
     fr:['Filtres : une section filtrée l’indique maintenant sous son titre, en ambre (« Filtré · Jours de visite seulement · 2 catégories masquées (Lait, Bain) »), avec Modifier et Effacer. L’entonnoir devient ambré aussi.'] },

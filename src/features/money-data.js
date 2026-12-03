@@ -29,11 +29,13 @@ const EXP_TYPES = [
 ].map(([id, ic, en, fr, enrich, claim]) => ({ id, ic, n: () => L(en, fr), enrich: !!enrich, claim: !!claim }));
 const expType = id => EXP_TYPES.find(t => t.id === id) || EXP_TYPES.at(-1);
 /** 3.1.0: how an item came: new (with a receipt), used (e.g. Marketplace, no receipt), donated (listed, not counted). Kept in the Way column. */
-const EXP_SRC = [['new', '🧾', 'New', 'Neuf', 'receipt', 'reçu'], ['used', '♻️', 'Used', 'Usagé', 'no receipt', 'sans reçu'], ['donated', '🎁', 'Donated', 'Donné', 'not counted', 'non compté']]
+const EXP_SRC = [['new', '🧾', 'New', 'Neuf', 'receipt', 'reçu'], ['used', '♻️', 'Used', 'Usagé', 'no receipt · not for ADP', 'sans reçu · hors ADP'], ['donated', '🎁', 'Donated', 'Donné', 'not counted', 'non compté']]
   .map(([id, ic, en, fr, sen, sfr]) => ({ id, ic, n: () => L(en, fr), sub: () => L(sen, sfr) }));
 const expSrc = r => r.kind === 'expense' && ['used', 'donated'].includes(r.way) ? r.way : 'new';
 const expSrcOf = id => EXP_SRC.find(x => x.id === id) || EXP_SRC[0];
 const isDonated = r => expSrc(r) === 'donated';
+/* 3.8.5: only spending with a receipt counts toward the ADP ($5 a day); used items bought without one, and donations, don't */
+const adpCounts = r => expSrc(r) === 'new';
 const isEnrich = r => r.kind === 'expense' && (r.enrich === '0' || r.enrich === false ? false : expType(r.type).enrich);
 
 /* ── dates ── */
@@ -85,9 +87,9 @@ function enrichMonth(m){
   const M = MS(), per = num$(M.perDay) || 0, first = monthFirst(m), days = monthDays(m), last = first + days - 1, T0 = todayIdx();
   const since = M.since ? parseDate(M.since) : null, until = M.until ? parseDate(M.until) : null, from = since != null && since > first ? since : first, to = until != null && until < last ? until : last;
   const counted = Math.max(0, to - from + 1), soFar = T0 < from ? 0 : Math.max(0, Math.min(T0, to) - from + 1);
-  const rows = moneyRows().filter(r => isEnrich(r) && monthOf(r.date) === m && forKid(r)), paid = rows.filter(r => !isDonated(r));
-  const spent = paid.reduce((s, r) => s + amt(r), 0), by = {};
-  paid.forEach(r => by[r.type || 'other'] = (by[r.type || 'other'] || 0) + amt(r));
+  const rows = moneyRows().filter(r => isEnrich(r) && monthOf(r.date) === m && forKid(r)), paid = rows.filter(r => !isDonated(r)), cnt = rows.filter(adpCounts);
+  const spent = cnt.reduce((s, r) => s + amt(r), 0), by = {};
+  cnt.forEach(r => by[r.type || 'other'] = (by[r.type || 'other'] || 0) + amt(r));
   // 3.1.0: what's left at the end of the month can be set aside in the child's TFSA; spent + set aside = the month is settled
   const tfsaRows = moneyRows().filter(r => r.kind === 'tfsa' && r.for === m && forKid(r)), tfsa = tfsaRows.reduce((s, r) => s + amt(r), 0);
   const target = per * counted, left = Math.max(0, target - spent - tfsa), daysLeft = Math.max(0, to - Math.max(T0, from) + 1);   // today counts
