@@ -426,6 +426,7 @@ h4.hashint{display:flex;align-items:center;justify-content:space-between}
 }
 .todaymusic{display:flex;align-items:center;gap:8px;flex-basis:100%}
 .todaymusic .musicbtn{flex:1;justify-content:center}
+.mdismiss{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:15px;cursor:pointer;margin-left:2px}   /* 3.8.3 */
 @media (max-width:720px){ .today-head{grid-template-areas:"ttl btn" "music music" "tpl tpl" "peek peek"} .todaymusic{grid-area:music} }
 .musicbtn{min-height:44px;font-size:15px;font-weight:650;text-decoration:none;background:var(--accent);color:#fff;border-color:var(--accent)}
 .upstrip{margin:0;padding:2px 12px 12px}
@@ -1978,7 +1979,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.8.2';
+const APP_VERSION = '3.8.3';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -1988,6 +1989,9 @@ const REQUIRED_SCRIPT = '1.15';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.8.3', date:'2026-12-03',
+    en:['Who feeds: renaming people at visits (e.g. Mom → Bio mom) no longer renames the Mom and Dad who give the bottles; the two lists keep their own names.', '🎵 Play nap / bedtime music has a ✕: it hides the button for that nap or bedtime only; it comes back for the next one.'],
+    fr:['Qui nourrit : renommer des personnes aux visites (p. ex. Maman → Maman biologique) ne renomme plus la Maman et le Papa qui donnent les biberons; les deux listes gardent leurs noms.', '🎵 Musique de la sieste / du coucher a un ✕ : il masque le bouton pour cette sieste ou ce coucher seulement; il revient pour le suivant.'] },
   { v:'3.8.2', date:'2026-12-03',
     en:['Timeline: diapers and meds show as icons by default (the switch started off). A diaper logged with a few minutes (14:07–14:10) is an icon too, not a thin sliver. Turn them off under Display options → Diaper & meds.'],
     fr:['Chronologie : les couches et les médicaments s’affichent en icônes par défaut (l’option commençait désactivée). Une couche notée sur quelques minutes (14 h 07–14 h 10) est aussi une icône, pas un mince trait. Pour les masquer : Options d’affichage → Couches et médicaments.'] },
@@ -6862,10 +6866,12 @@ const MUSIC_BEFORE = 45, MUSIC_AFTER = 30, MUSIC_LATE = 120;   // 2.9.4: earlier
 const musicHost = u => { try { const h = new URL(u).hostname.replace(/^www\./, ''); return /spotify/.test(h) ? 'Spotify' : /music\.youtube/.test(h) ? 'YouTube Music' : /youtu/.test(h) ? 'YouTube' : /music\.apple/.test(h) ? 'Apple Music' : /deezer/.test(h) ? 'Deezer' : h; } catch { return ''; } };
 const musicOk = u => /^https:\/\/\S+$/i.test(String(u || '').trim());
 /** 'nap' | 'bed' when a nap or bedtime is within the window (or a sleep just started); else null. */
-function sleepWindow(m, now){
+function sleepWindow(m, now){ return sleepWindowAt(m, now)?.k || null; }
+/** 3.8.3: the window with the planned time it belongs to: { k: 'nap' | 'bed', t } (t = minutes in the day). */
+function sleepWindowAt(m, now){
   const D = m.D, nowA = D * DAY + now;
   const going = DATA.events.find(e => isSleep(e) && e.ongoing && nowA - e.s <= MUSIC_AFTER);   // just went down
-  if (going) return isNight(going) ? 'bed' : 'nap';
+  if (going) return { k: isNight(going) ? 'bed' : 'nap', t: going.st };
   if (DATA.events.some(e => isSleep(e) && e.ongoing)) return null;                             // asleep: nothing to start
   const items = m.tpl ? [...tplItems(m.tpl, 'nap').filter(i => !i.optional), ...tplItems(m.tpl, 'bedtime')] : [];
   let best = null;
@@ -6875,15 +6881,14 @@ function sleepWindow(m, now){
     if (i.kind !== 'bedtime' && DATA.events.some(e => isNap(e) && e.d === D && e.st != null && e.st >= t - 90 && e.st <= t + MUSIC_LATE + 30 && !e.ongoing)) continue;
     if (!best || Math.abs(now - t) < Math.abs(now - best.t)) best = { t, k: i.kind === 'bedtime' ? 'bed' : 'nap' };   // two windows overlap: the closer one
   }
-  if (best) return best.k;
-  return null;
+  return best;
 }
 /** {url, kind} when there's a playlist for the current nap / bedtime window; else null. */
 function sleepMusicNow(m, now){
   const nap = String(S.music?.nap || '').trim(), bed = String(S.music?.bed || '').trim() || nap;
   if (!musicOk(nap) && !musicOk(bed)) return null;
-  const k = sleepWindow(m, now), u = k === 'bed' ? bed : nap;
-  return k && musicOk(u) ? { url: u, kind: k } : null;
+  const w = sleepWindowAt(m, now), k = w?.k, u = k === 'bed' ? bed : nap;
+  return k && musicOk(u) ? { url: u, kind: k, key: `${m.D}:${k}:${w.t}` } : null;
 }
 /** v1.45.1: a one-time tip, around nap / bedtime, once 3+ sleeps were logged this week without a playlist set. */
 function sleepMusicTip(m, now){
@@ -6895,9 +6900,9 @@ function sleepMusicTip(m, now){
 }
 function sleepMusicCallout(m, now){
   if (viewOnly()) return null;
-  const mu = sleepMusicNow(m, now); if (!mu) return null;
+  const mu = sleepMusicNow(m, now); if (!mu || (UI.musicOff || []).includes(mu.key)) return null;   // 3.8.3: ✕ hides it for this nap / bedtime
   const label = mu.kind === 'bed' ? L('Play bedtime music', 'Musique du coucher') : L('Play nap music', 'Musique de la sieste');
-  return { cls: 'info music', html: `<a class="btn musicbtn" href="${esc(mu.url)}" target="_blank" rel="noopener">🎵 ${label}</a> <span class="faint">${esc(musicHost(mu.url))}</span>` };
+  return { cls: 'info music', html: `<a class="btn musicbtn" href="${esc(mu.url)}" target="_blank" rel="noopener">🎵 ${label}</a> <span class="faint">${esc(musicHost(mu.url))}</span><button type="button" class="mdismiss" data-musicoff="${esc(mu.key)}" aria-label="${esc(L('Dismiss for this sleep', 'Masquer pour ce dodo'))}" title="${esc(L('Dismiss for this sleep', 'Masquer pour ce dodo'))}">✕</button>` };
 }
 function sleepMusicSettingsHTML(){
   const f = (k, lab, ph) => `<label class="field">${lab}<input type="url" inputmode="url" data-set="music.${k}" value="${esc(S.music?.[k] || '')}" placeholder="${esc(ph)}" autocomplete="off"></label>`;
@@ -6907,6 +6912,9 @@ function sleepMusicSettingsHTML(){
     <div class="row wrap">${test('nap')}${test('bed')}</div>
     <p class="hint">${L('In the music app, open the playlist → Share → Copy link, and paste it here. From 45 minutes before a nap or bedtime until she goes down (up to 2 hours late if she’s off schedule), the Today box shows a 🎵 button that opens it in the app in one tap. No link, no button. Shared with the other caregiver’s phone.', 'Dans l’app de musique, ouvrez la liste → Partager → Copier le lien, et collez-le ici. De 45 minutes avant une sieste ou le coucher jusqu’à ce qu’elle s’endorme (jusqu’à 2 heures de retard si l’horaire glisse), l’encadré Aujourd’hui affiche un bouton 🎵 qui l’ouvre dans l’app en un geste. Sans lien, pas de bouton. Partagé avec le téléphone de l’autre parent.')}</p>`;
 }
+
+document.addEventListener('click', e => { const b = e.target.closest('[data-musicoff]'); if (!b) return;
+  UI.musicOff = [...(UI.musicOff || []), b.dataset.musicoff].slice(-20); saveUI(); haptic?.(5); renderAll(); });
 
 /* ════════════════════════════════════════════════════════════════════════════
    17c. v4b BABY MODULES — newborn feeding, diapers, growth (WHO), teeth, temperature
@@ -9962,6 +9970,8 @@ const whereOf = e => WHERE.find(w => (e.tags || []).includes(w[0]));
 const whereL = w => `${w[1]} ${L(w[2], w[3])}`;
 /** Renamed people: old name → new name (so past entries follow a rename) */
 const pplAlias = n => { let k = 0; while (S.peopleAlias?.[n] && k++ < 8) n = S.peopleAlias[n]; return n; };
+/* 3.8.3: “who feeds” renames are kept apart (S.feedAlias): renaming the birth parents at visits must not rename the Mom / Dad who give the bottles */
+const feedAlias = n => { let k = 0; while (S.feedAlias?.[n] && k++ < 8) n = S.feedAlias[n]; return n; };
 const pplOf = e => [...new Set((e.present || []).map(pplAlias))];
 const pplSplit = s => [...new Set(String(s || '').split(/\s*[,;]\s*/).map(x => pplAlias(x.trim())).filter(Boolean))];
 /** The list, the people seen most often with this kind of entry first. */
@@ -10013,7 +10023,7 @@ document.addEventListener('change', e => {
   const k = e.target.dataset?.pplset; if (k == null) return;
   const [g, i] = k.split(':'), list = pplList(g), old = list[+i], nu = e.target.value.trim().replace(/[,;]/g, ' ').slice(0, 40);
   if (!nu || nu === old) { e.target.value = old; return; }
-  list[+i] = nu; if (old) { S.peopleAlias = { ...(S.peopleAlias || {}), [old]: nu }; delete S.peopleAlias[nu]; }
+  list[+i] = nu; const ak = g === 'feed' ? 'feedAlias' : 'peopleAlias'; if (old) { S[ak] = { ...(S[ak] || {}), [old]: nu }; delete S[ak][nu]; }
   saveSettings(); flashSaved?.(); renderAll();
 });
 document.addEventListener('click', e => {
@@ -10824,7 +10834,7 @@ const ACHIEVEMENTS = [
     tiers:[1, 10, 50, 100, 250], unit:'L', show: () => (DATA.events || []).some(e => (e.tags || []).includes('cow-milk')),
     calc: evs => achProg(evs.filter(e => e.k === 'milk' && e.milk > 0 && (e.tags || []).includes('cow-milk')).map(e => ({ at: e.s, x: e.milk * OZ_ML / 1000 }))) },
   { id:'hands', ic:'🤲', n:['Many Hands', 'Plusieurs mains'], d:['Different people who gave her a bottle.', 'Personnes différentes qui lui ont donné un biberon.'],
-    tiers:[2, 3, 4, 6], show: () => (DATA.events || []).some(e => e.givenBy), calc: evs => achDistinct(evs.filter(e => e.givenBy).map(e => ({ at: e.s, key: pplAlias(e.givenBy) }))) },
+    tiers:[2, 3, 4, 6], show: () => (DATA.events || []).some(e => e.givenBy), calc: evs => achDistinct(evs.filter(e => e.givenBy).map(e => ({ at: e.s, key: givenByOf(e) }))) },
   { id:'butterfly', ic:'🦋', n:['Social Butterfly', 'Papillon social'], d:['Guest visits: family and friends over, or at their place.', 'Visites d’invités : la famille et les amis chez nous, ou chez eux.'],
     tiers:[3, 10, 25, 50, 100], calc: evs => achCount(evs, e => e.k === 'guest') },
   { id:'village', ic:'🏘️', n:['It Takes a Village', 'Ça prend un village'], d:['Different people she has seen at visits and guest visits.', 'Personnes différentes vues aux visites et chez les invités.'],
@@ -11194,7 +11204,7 @@ function funStatsHTML(){
   const KN = { diaper: L('diapers', 'couches'), milk: L('milk', 'lait'), meal: L('meals', 'repas'), nap: L('naps', 'siestes'), night: L('nights', 'nuits'), water: L('water', 'eau'), meds: L('meds', 'médicaments'), bath: L('baths', 'bains'), brush: L('brushings', 'brossages'), behaviour: L('reactions', 'réactions'), outing: L('outings', 'sorties'), handover: L('handovers', 'passations') };
   const whoRows = [...who].sort((a, b) => b[1].n - a[1].n).map(([b, w]) => { const fav = Object.entries(w.k).filter(([k]) => KN[k]).sort((a, c) => c[1] - a[1]).slice(0, 3);
     return `<tr><td><b>${esc(b)}</b></td><td>${N(w.n)}</td><td class="faint">${fav.map(([k, c]) => `${KN[k]} ${N(c)}`).join(' · ')}</td></tr>`; }).join('');
-  const gb = {}; evs.forEach(e => { if (e.givenBy) { const g = pplAlias(e.givenBy); gb[g] = (gb[g] || 0) + 1; } });
+  const gb = {}; evs.forEach(e => { if (e.givenBy) { const g = givenByOf(e); gb[g] = (gb[g] || 0) + 1; } });
   return `<div class="card funstats">
     <div class="card-head"><div><h2>📊 ${L('Stats', 'Statistiques')}</h2><div class="sub">${L(`All time, since ${fmtDay(first)}`, `Depuis toujours, depuis le ${fmtDay(first)}`)}</div></div></div>
     <div class="fungrid">${tot.map(([ic, v, l]) => `<div class="func"><span class="e">${ic}</span><b>${esc(v)}</b><small>${esc(l)}</small></div>`).join('')}</div>
@@ -12730,7 +12740,7 @@ const milkTypeOf = e => MILK_TYPES.find(t => (e.tags || []).includes(t[0])) || n
 const milkTypeL = t => `${t[1]} ${L(t[2], t[3])}`;
 const FEEDER_DEFAULT = () => FRL() ? ['Maman', 'Papa'] : ['Mom', 'Dad'];
 function feederList(){ if (!Array.isArray(S.feeders) || !S.feeders.length) S.feeders = FEEDER_DEFAULT(); return S.feeders; }
-const givenByOf = e => e.givenBy ? pplAlias(e.givenBy) : '';
+const givenByOf = e => e.givenBy ? feedAlias(e.givenBy) : '';
 const MILKISH = new Set(['milk']);   // kinds that get type + given by (bottles and milk cups; breastfeeding is always the parent nursing)
 
 /* quick sheet (Milk, and the bottle row of Feed): two small pill rows above the amounts */

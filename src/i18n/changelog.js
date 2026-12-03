@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.8.3', date:'2026-12-03',
+    en:['Who feeds: renaming people at visits (e.g. Mom → Bio mom) no longer renames the Mom and Dad who give the bottles; the two lists keep their own names.', '🎵 Play nap / bedtime music has a ✕: it hides the button for that nap or bedtime only; it comes back for the next one.'],
+    fr:['Qui nourrit : renommer des personnes aux visites (p. ex. Maman → Maman biologique) ne renomme plus la Maman et le Papa qui donnent les biberons; les deux listes gardent leurs noms.', '🎵 Musique de la sieste / du coucher a un ✕ : il masque le bouton pour cette sieste ou ce coucher seulement; il revient pour le suivant.'] },
   { v:'3.8.2', date:'2026-12-03',
     en:['Timeline: diapers and meds show as icons by default (the switch started off). A diaper logged with a few minutes (14:07–14:10) is an icon too, not a thin sliver. Turn them off under Display options → Diaper & meds.'],
     fr:['Chronologie : les couches et les médicaments s’affichent en icônes par défaut (l’option commençait désactivée). Une couche notée sur quelques minutes (14 h 07–14 h 10) est aussi une icône, pas un mince trait. Pour les masquer : Options d’affichage → Couches et médicaments.'] },

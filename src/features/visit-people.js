@@ -23,6 +23,8 @@ const whereOf = e => WHERE.find(w => (e.tags || []).includes(w[0]));
 const whereL = w => `${w[1]} ${L(w[2], w[3])}`;
 /** Renamed people: old name → new name (so past entries follow a rename) */
 const pplAlias = n => { let k = 0; while (S.peopleAlias?.[n] && k++ < 8) n = S.peopleAlias[n]; return n; };
+/* 3.8.3: “who feeds” renames are kept apart (S.feedAlias): renaming the birth parents at visits must not rename the Mom / Dad who give the bottles */
+const feedAlias = n => { let k = 0; while (S.feedAlias?.[n] && k++ < 8) n = S.feedAlias[n]; return n; };
 const pplOf = e => [...new Set((e.present || []).map(pplAlias))];
 const pplSplit = s => [...new Set(String(s || '').split(/\s*[,;]\s*/).map(x => pplAlias(x.trim())).filter(Boolean))];
 /** The list, the people seen most often with this kind of entry first. */
@@ -74,7 +76,7 @@ document.addEventListener('change', e => {
   const k = e.target.dataset?.pplset; if (k == null) return;
   const [g, i] = k.split(':'), list = pplList(g), old = list[+i], nu = e.target.value.trim().replace(/[,;]/g, ' ').slice(0, 40);
   if (!nu || nu === old) { e.target.value = old; return; }
-  list[+i] = nu; if (old) { S.peopleAlias = { ...(S.peopleAlias || {}), [old]: nu }; delete S.peopleAlias[nu]; }
+  list[+i] = nu; const ak = g === 'feed' ? 'feedAlias' : 'peopleAlias'; if (old) { S[ak] = { ...(S[ak] || {}), [old]: nu }; delete S[ak][nu]; }
   saveSettings(); flashSaved?.(); renderAll();
 });
 document.addEventListener('click', e => {

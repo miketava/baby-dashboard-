@@ -124,7 +124,7 @@ const ACHIEVEMENTS = [
     tiers:[1, 10, 50, 100, 250], unit:'L', show: () => (DATA.events || []).some(e => (e.tags || []).includes('cow-milk')),
     calc: evs => achProg(evs.filter(e => e.k === 'milk' && e.milk > 0 && (e.tags || []).includes('cow-milk')).map(e => ({ at: e.s, x: e.milk * OZ_ML / 1000 }))) },
   { id:'hands', ic:'🤲', n:['Many Hands', 'Plusieurs mains'], d:['Different people who gave her a bottle.', 'Personnes différentes qui lui ont donné un biberon.'],
-    tiers:[2, 3, 4, 6], show: () => (DATA.events || []).some(e => e.givenBy), calc: evs => achDistinct(evs.filter(e => e.givenBy).map(e => ({ at: e.s, key: pplAlias(e.givenBy) }))) },
+    tiers:[2, 3, 4, 6], show: () => (DATA.events || []).some(e => e.givenBy), calc: evs => achDistinct(evs.filter(e => e.givenBy).map(e => ({ at: e.s, key: givenByOf(e) }))) },
   { id:'butterfly', ic:'🦋', n:['Social Butterfly', 'Papillon social'], d:['Guest visits: family and friends over, or at their place.', 'Visites d’invités : la famille et les amis chez nous, ou chez eux.'],
     tiers:[3, 10, 25, 50, 100], calc: evs => achCount(evs, e => e.k === 'guest') },
   { id:'village', ic:'🏘️', n:['It Takes a Village', 'Ça prend un village'], d:['Different people she has seen at visits and guest visits.', 'Personnes différentes vues aux visites et chez les invités.'],

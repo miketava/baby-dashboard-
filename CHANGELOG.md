@@ -8,6 +8,11 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.8.3 — 2026-12-03 · CribSheets · Apps Script v1.15
+
+- Given by: renames from Settings → Who feeds go to `S.feedAlias`, and "given by" names resolve only through it (`feedAlias`); visit / guest renames (`S.peopleAlias`) used to turn the bottle-giving Mom and Dad into the birth parents in Stats and on rows.
+- Sleep music button: a ✕ (`data-musicoff`) dismisses it for that window, keyed by day + nap / bedtime + planned time (`sleepWindowAt`), kept in `UI.musicOff` (last 20, this device).
+
 ## v3.8.2 — 2026-12-03 · CribSheets · Apps Script v1.15
 
 - Timeline: `showCare` defaults to on, and a settings migration (schema 5) turns it on once for existing users; care events (diaper, meds) up to 30 min long are drawn as marks at their start, with their icon.

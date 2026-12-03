@@ -140,7 +140,7 @@ function funStatsHTML(){
   const KN = { diaper: L('diapers', 'couches'), milk: L('milk', 'lait'), meal: L('meals', 'repas'), nap: L('naps', 'siestes'), night: L('nights', 'nuits'), water: L('water', 'eau'), meds: L('meds', 'médicaments'), bath: L('baths', 'bains'), brush: L('brushings', 'brossages'), behaviour: L('reactions', 'réactions'), outing: L('outings', 'sorties'), handover: L('handovers', 'passations') };
   const whoRows = [...who].sort((a, b) => b[1].n - a[1].n).map(([b, w]) => { const fav = Object.entries(w.k).filter(([k]) => KN[k]).sort((a, c) => c[1] - a[1]).slice(0, 3);
     return `<tr><td><b>${esc(b)}</b></td><td>${N(w.n)}</td><td class="faint">${fav.map(([k, c]) => `${KN[k]} ${N(c)}`).join(' · ')}</td></tr>`; }).join('');
-  const gb = {}; evs.forEach(e => { if (e.givenBy) { const g = pplAlias(e.givenBy); gb[g] = (gb[g] || 0) + 1; } });
+  const gb = {}; evs.forEach(e => { if (e.givenBy) { const g = givenByOf(e); gb[g] = (gb[g] || 0) + 1; } });
   return `<div class="card funstats">
     <div class="card-head"><div><h2>📊 ${L('Stats', 'Statistiques')}</h2><div class="sub">${L(`All time, since ${fmtDay(first)}`, `Depuis toujours, depuis le ${fmtDay(first)}`)}</div></div></div>
     <div class="fungrid">${tot.map(([ic, v, l]) => `<div class="func"><span class="e">${ic}</span><b>${esc(v)}</b><small>${esc(l)}</small></div>`).join('')}</div>

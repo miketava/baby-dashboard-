@@ -11,7 +11,7 @@ const milkTypeOf = e => MILK_TYPES.find(t => (e.tags || []).includes(t[0])) || n
 const milkTypeL = t => `${t[1]} ${L(t[2], t[3])}`;
 const FEEDER_DEFAULT = () => FRL() ? ['Maman', 'Papa'] : ['Mom', 'Dad'];
 function feederList(){ if (!Array.isArray(S.feeders) || !S.feeders.length) S.feeders = FEEDER_DEFAULT(); return S.feeders; }
-const givenByOf = e => e.givenBy ? pplAlias(e.givenBy) : '';
+const givenByOf = e => e.givenBy ? feedAlias(e.givenBy) : '';
 const MILKISH = new Set(['milk']);   // kinds that get type + given by (bottles and milk cups; breastfeeding is always the parent nursing)
 
 /* quick sheet (Milk, and the bottle row of Feed): two small pill rows above the amounts */

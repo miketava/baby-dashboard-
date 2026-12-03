@@ -998,6 +998,13 @@ async def music_and_trend_baseline(b):
     out.push(sleepWindow(m, nap + 100));
     DATA.events = saved; return out; })()""")
   check('music: shows 45 min early (not 60), stays while she runs late (75 min), gone 2 h+ late; bedtime the same; gone once the late nap is logged', r == [None, 'nap', 'nap', None, 'bed', 'bed', None], r)
+  # 3.8.3: ✕ hides the music button for this nap only
+  r = await pg.evaluate("""(() => { const D = todayIdx(), m = DAYS.get(D); S.music = { nap: 'https://open.spotify.com/playlist/x' };
+    const nap = tplItems(m.tpl, 'nap').filter(i => !i.optional).map(i => parseTime(i.start)), bed = tplItems(m.tpl, 'bedtime').map(i => parseTime(i.start))[0];
+    const saved = DATA.events; DATA.events = DATA.events.filter(e => e.d < D && !e.ongoing);
+    const a = sleepMusicCallout(m, nap[0] - 20); document.body.insertAdjacentHTML('beforeend', `<div id="mtest">${a.html}</div>`); $('#mtest [data-musicoff]').click(); $('#mtest').remove();
+    const out = [!!a, !!sleepMusicCallout(m, nap[0] - 10), !!sleepMusicCallout(m, bed - 20)]; DATA.events = saved; UI.musicOff = []; return out; })()""")
+  check('music: ✕ hides it for this nap; it comes back for the next sleep', r == [True, False, True], r)
   t = await pg.evaluate("trendAlerts().length")
   await pg.evaluate("setTrendFrom(isoOf(todayIdx() - 6))")
   t2 = await pg.evaluate("[trendAlerts().length, trendBaseNeed(), !!(S.trendFrom || {})[trendKidKey()]]")
@@ -1496,6 +1503,11 @@ async def feeding_extras(b):
   await pg.click('#qlForm [data-feederadd]'); await pg.fill('#qlForm .feederin', 'Grandma'); await pg.keyboard.press('Enter'); await pg.click('#qlForm [data-mtypeq=formula]')
   t = await pg.evaluate("[$('#qlForm [name=\"Given By\"]').value, $('#qlForm [name=Tags]').value, S.feeders]")
   check('full form: type and given by, “＋ Someone else” adds Grandma for next time', t == ['Grandma', 'formula', ['Mom', 'Dad', 'Grandma']], t)
+  t = await pg.evaluate("""(() => { S.peopleAlias = { Mom: 'Bio mom' }; const e = { givenBy: 'Mom' }; const a = givenByOf(e);
+    closeQuickLog(); openSettings('general'); const i = S.feeders.indexOf('Dad'), x = $(`#setPane [data-pplset="feed:${i}"]`); x.value = 'Mike'; x.dispatchEvent(new Event('change', { bubbles: true })); closeModals();
+    return [a, givenByOf({ givenBy: 'Dad' }), pplAlias('Dad'), S.feeders.includes('Mike')]; })()""")
+  check('renaming the birth mom at visits doesn’t rename the Mom who gives bottles; feeder renames stay with feeders', t == ['Mom', 'Mike', 'Dad', True], t)
+  await pg.evaluate("S.peopleAlias = {}; S.feedAlias = {}; S.feeders = ['Mom', 'Dad', 'Grandma']")
   await pg.evaluate("closeQuickLog(); setView('nutrition')"); await pg.wait_for_timeout(300)
   await pg.evaluate("openQuickLog()"); await pg.wait_for_timeout(250)
   n = await pg.evaluate("QUEUE.length"); await pg.locator('#qlog button', has_text='Brush teeth').click(); await pg.wait_for_timeout(500)
