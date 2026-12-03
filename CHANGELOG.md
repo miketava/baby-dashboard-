@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.8.6 — 2026-12-03 · CribSheets · Apps Script v1.15
+
+- Tomorrow card (`renderTomorrowCard`): only the wake row stays visible (the visit time is in the title); the other rows and bedtime move into a `details.tmrest` "Rest of the day · n more", closed by default (`UI.tmrwAll` remembers it open).
+
 ## v3.8.5 — 2026-12-03 · CribSheets · Apps Script v1.15
 
 - **ADP** (the $5 a day): `adpCounts(r)` = bought new, with a receipt. `enrichMonth().spent` and the per-type chips only count those; used (no receipt) items are summed apart (`used`) and shown as "♻️ $x used, not counted"; the claim report's well-being list only carries counted items. The card, the setting and the module now say ADP.

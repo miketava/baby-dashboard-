@@ -415,6 +415,8 @@
 .htabs{display:flex;overflow-x:auto;gap:4px;margin:0 0 12px;scrollbar-width:none}.htabs::-webkit-scrollbar{display:none}
 .htabs button{flex:none;white-space:nowrap}
 #v-health .htoff{display:none!important} #v-health:not([data-ht=all]) .grid2{display:block}
+/* 3.8.6: tomorrow card, rest of the day folded */
+.tmrest{margin-top:6px}.tmrest>summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:13.5px;padding:8px 0;min-height:36px;list-style:none}.tmrest>summary::-webkit-details-marker{display:none}.tmrest>summary::after{content:' ▾'}.tmrest[open]>summary::after{content:' ▴'}
 /* 3.8.4: a filtered section says so */
 .fltnote{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 0 10px;padding:6px 10px;border-radius:10px;font-size:13px;background:color-mix(in srgb,var(--warn,#f59e0b) 14%,transparent);border:1px solid color-mix(in srgb,var(--warn,#f59e0b) 45%,transparent);color:var(--text)}
 .fltnote .fi{color:var(--warn,#f59e0b)}.fltnote .ft{flex:1 1 200px;min-width:0;line-height:1.4}.fltnote .fa{display:flex;gap:6px;margin-left:auto}.fltnote .linkbtn{background:none;border:0;color:var(--accent);font-weight:650;cursor:pointer;padding:6px 4px;min-height:32px}

@@ -1317,6 +1317,8 @@ main{overflow-x:clip}
 .htabs{display:flex;overflow-x:auto;gap:4px;margin:0 0 12px;scrollbar-width:none}.htabs::-webkit-scrollbar{display:none}
 .htabs button{flex:none;white-space:nowrap}
 #v-health .htoff{display:none!important} #v-health:not([data-ht=all]) .grid2{display:block}
+/* 3.8.6: tomorrow card, rest of the day folded */
+.tmrest{margin-top:6px}.tmrest>summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:13.5px;padding:8px 0;min-height:36px;list-style:none}.tmrest>summary::-webkit-details-marker{display:none}.tmrest>summary::after{content:' ▾'}.tmrest[open]>summary::after{content:' ▴'}
 /* 3.8.4: a filtered section says so */
 .fltnote{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 0 10px;padding:6px 10px;border-radius:10px;font-size:13px;background:color-mix(in srgb,var(--warn,#f59e0b) 14%,transparent);border:1px solid color-mix(in srgb,var(--warn,#f59e0b) 45%,transparent);color:var(--text)}
 .fltnote .fi{color:var(--warn,#f59e0b)}.fltnote .ft{flex:1 1 200px;min-width:0;line-height:1.4}.fltnote .fa{display:flex;gap:6px;margin-left:auto}.fltnote .linkbtn{background:none;border:0;color:var(--accent);font-weight:650;cursor:pointer;padding:6px 4px;min-height:32px}
@@ -1983,7 +1985,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.8.5';
+const APP_VERSION = '3.8.6';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -1993,6 +1995,9 @@ const REQUIRED_SCRIPT = '1.15';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.8.6', date:'2026-12-03',
+    en:['Tomorrow’s visit card shows the wake-up time (the visit is in its title); the rest of the day folds under “Rest of the day” (remembered if you leave it open).'],
+    fr:['La carte de la visite de demain montre l’heure du réveil (la visite est dans son titre); le reste de la journée se replie sous « Reste de la journée » (retenu si vous le laissez ouvert).'] },
   { v:'3.8.5', date:'2026-12-03',
     en:['ADP ($5 a day): only purchases with a receipt count now. Used items bought without one (Marketplace…) are still listed, as “used, not counted”, but don’t count toward the month or appear in the caseworker report’s ADP list.', 'Coming up: a row’s Today page stays green all day when that row has something today, even after it’s over (it went back to dashed once the visit had ended). Rows with nothing today keep the quiet dashed Today. The counts are still what’s ahead.'],
     fr:['ADP (5 $ par jour) : seuls les achats avec reçu comptent maintenant. Les articles usagés achetés sans reçu (Marketplace…) restent listés, « usagé, non compté », mais ne comptent pas dans le mois ni dans la liste ADP du rapport.', 'À venir : la page Aujourd’hui d’une rangée reste verte toute la journée quand cette rangée a quelque chose aujourd’hui, même une fois terminé (elle redevenait pointillée après la visite). Les rangées sans rien aujourd’hui gardent le pointillé discret. Les nombres restent ce qui est à venir.'] },
@@ -10214,6 +10219,14 @@ function renderTomorrowCard(){
     <div class="pl">${items.map(i => `<div class="pl-row" style="--k:${KIND_STYLE[i.kind]?.color || '#64748b'}"><div class="pl-time">${fmtTime(i.a)}${i.end && !i.beforeBed ? `<span>–${fmtTime(parseTime(i.end))}</span>` : ''}</div><div class="pl-what"><b>${esc(i.label)}</b>${i.optional ? ` <span class="faint">(${L('optional', 'facultatif')})</span>` : ''}${i.note ? `<div class="pl-note">${esc(i.note)}</div>` : ''}</div><div></div></div>`).join('')}
       ${bedLines.length ? `<div class="pl-row" style="--k:${KIND_STYLE.bedtime?.color || '#4338ca'}"><div class="pl-time">${bedLines.map(fmtTime).join(' / ')}</div><div class="pl-what"><b>${L('Bedtime', 'Coucher')}</b>${bedLines.length > 1 ? `<div class="pl-note">${L('earlier one if she skips the bridge nap', 'le plus tôt si elle saute la sieste de transition')}</div>` : ''}</div><div></div></div>` : ''}</div>
     ${rec.length ? `<p class="hint" style="margin-top:10px">${L(`After the last ${r.n} visits: `, `Après les ${r.n} dernières visites : `)}${rec.join(' · ')}.${harder ? ' ' + L('Those nights tended to be harder, so an earlier, calmer evening may help.', 'Ces nuits ont souvent été plus difficiles : une soirée plus tôt et plus calme peut aider.') : ''}</p>` : ''}</div>`;
+  /* 3.8.6: only the wake-up time shows (the visit is in the title); the rest of the day folds under “Rest of the day” */
+  const pl = box.querySelector('.pl'), rows = pl ? [...pl.querySelectorAll(':scope > .pl-row')] : [], keep = Math.max(1, items.filter(i => i.kind === 'wake').length);
+  if (pl && rows.length > keep) {
+    const d = document.createElement('details'); d.className = 'tmrest'; d.open = !!UI.tmrwAll;
+    d.innerHTML = `<summary>${L(`Rest of the day · ${rows.length - keep} more`, `Reste de la journée · ${rows.length - keep} de plus`)}</summary><div class="pl"></div>`;
+    rows.slice(keep).forEach(r => d.querySelector('.pl').appendChild(r)); pl.insertAdjacentElement('afterend', d);
+    d.addEventListener('toggle', () => { UI.tmrwAll = d.open; saveUI(); });
+  }
 }
 
 /* ── #5 Trend alerts: last 3 complete days vs the 14 before ── */

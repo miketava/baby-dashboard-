@@ -1400,6 +1400,15 @@ async def growth_check(b):
   check('…"It’s right, save" saves it as typed', await pg.evaluate("QUEUE.at(-1)?.row?.Value") == '43.5 in')
   check('no page errors', not errs, errs[:3]); await ctx.close()
 
+async def tomorrow_fold(b):
+  print('3.8.6: tomorrow’s visit card: the wake time, the rest folded')
+  ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True, at='2026-11-30T17:10:00-05:00')
+  t = await pg.evaluate("""(() => { DATA.base.planned = [{ date: isoOf(todayIdx() + 1), start: '10:30', end: '12:00' }]; ingest(DATA.base, DATA.source, DATA.label); setView('today');
+    const c = $('#tomorrowCard'), vis = [...c.querySelectorAll(':scope .card > .pl > .pl-row b')].map(x => x.textContent);
+    return [vis, !!c.querySelector('details.tmrest'), c.querySelector('details.tmrest')?.open, c.querySelectorAll('details.tmrest .pl-row').length]; })()""")
+  check('before the fold: only the wake time; the rest of the day folded under “Rest of the day”', len(t[0]) == 1 and t[1:3] == [True, False] and t[3] >= 3, t)
+  check('no page errors', not errs, errs[:3]); await ctx.close()
+
 async def today_green(b):
   print('3.8.5: Coming up: Today is green when that row has something today, even once it’s over')
   ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True, at='2026-11-30T14:14:00-05:00')
@@ -1768,7 +1777,7 @@ async def money_auto_claims(b):
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-    for t in (today_green, filter_note, care_marks, welcome_first_run, coming_tomorrow, fun_stats, nap_future_end, feeding_extras, visit_presets, visit_flag, bath_nights, nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
+    for t in (tomorrow_fold, today_green, filter_note, care_marks, welcome_first_run, coming_tomorrow, fun_stats, nap_future_end, feeding_extras, visit_presets, visit_flag, bath_nights, nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
     await b.close()
   bad = [r for r in results if not r[1]]
   print(f'\n{len(results) - len(bad)} / {len(results)} checks passed' + (f' · FAILED: {", ".join(r[0] for r in bad)}' if bad else ''))

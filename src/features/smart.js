@@ -103,6 +103,14 @@ function renderTomorrowCard(){
     <div class="pl">${items.map(i => `<div class="pl-row" style="--k:${KIND_STYLE[i.kind]?.color || '#64748b'}"><div class="pl-time">${fmtTime(i.a)}${i.end && !i.beforeBed ? `<span>–${fmtTime(parseTime(i.end))}</span>` : ''}</div><div class="pl-what"><b>${esc(i.label)}</b>${i.optional ? ` <span class="faint">(${L('optional', 'facultatif')})</span>` : ''}${i.note ? `<div class="pl-note">${esc(i.note)}</div>` : ''}</div><div></div></div>`).join('')}
       ${bedLines.length ? `<div class="pl-row" style="--k:${KIND_STYLE.bedtime?.color || '#4338ca'}"><div class="pl-time">${bedLines.map(fmtTime).join(' / ')}</div><div class="pl-what"><b>${L('Bedtime', 'Coucher')}</b>${bedLines.length > 1 ? `<div class="pl-note">${L('earlier one if she skips the bridge nap', 'le plus tôt si elle saute la sieste de transition')}</div>` : ''}</div><div></div></div>` : ''}</div>
     ${rec.length ? `<p class="hint" style="margin-top:10px">${L(`After the last ${r.n} visits: `, `Après les ${r.n} dernières visites : `)}${rec.join(' · ')}.${harder ? ' ' + L('Those nights tended to be harder, so an earlier, calmer evening may help.', 'Ces nuits ont souvent été plus difficiles : une soirée plus tôt et plus calme peut aider.') : ''}</p>` : ''}</div>`;
+  /* 3.8.6: only the wake-up time shows (the visit is in the title); the rest of the day folds under “Rest of the day” */
+  const pl = box.querySelector('.pl'), rows = pl ? [...pl.querySelectorAll(':scope > .pl-row')] : [], keep = Math.max(1, items.filter(i => i.kind === 'wake').length);
+  if (pl && rows.length > keep) {
+    const d = document.createElement('details'); d.className = 'tmrest'; d.open = !!UI.tmrwAll;
+    d.innerHTML = `<summary>${L(`Rest of the day · ${rows.length - keep} more`, `Reste de la journée · ${rows.length - keep} de plus`)}</summary><div class="pl"></div>`;
+    rows.slice(keep).forEach(r => d.querySelector('.pl').appendChild(r)); pl.insertAdjacentElement('afterend', d);
+    d.addEventListener('toggle', () => { UI.tmrwAll = d.open; saveUI(); });
+  }
 }
 
 /* ── #5 Trend alerts: last 3 complete days vs the 14 before ── */
