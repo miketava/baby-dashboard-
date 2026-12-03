@@ -8,6 +8,12 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.8.0 — 2026-12-02 · CribSheets · Apps Script v1.15
+
+- **Welcome step** (`onboarding/wizard.js`, first run only): language, a short intro, "Set up for your child" (→ the usual setup, data step defaulting to Start empty) and "Take the tour" with a demo picker (newborn / 6 months + / adoption-foster) that sets `S.profile = { onboarded, trial:true, path, modules }`, loads that path's example data and starts the tour; then "What you can track", nine feature areas.
+- **Exploring bar** (`#trialBar`): while `S.profile.trial` and the data is the demo, a bar at the top of the page: Tour · Set up for your child (opens setup without the welcome; finishing it clears `trial`, and age-based targets apply as for a new user).
+- **Features step**: Recommended / Everything / Just the basics buttons above the module list.
+
 ## v3.7.2 — 2026-12-02 · CribSheets · Apps Script v1.15
 
 - **Stats** view (`v-stats`, 📊, More → Just for fun) renders `funStatsHTML()` on its own; the card left the Badges page. Not shown to viewer keys.

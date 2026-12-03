@@ -1,6 +1,13 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.8.0', date:'2026-12-02',
+    en:['First visit: a welcome page introduces CribSheets and what it tracks, with two ways in: 👶 Set up for your child, or 🎈 Take the tour with example data (newborn, 6 months +, or adoption / foster).',
+      'While exploring example data, a bar at the top offers “Set up for your child” (and the tour again).',
+      'Setup → Features: one-tap Recommended, Everything or Just the basics, then untick anything you don’t want.'],
+    fr:['Première visite : une page d’accueil présente CribSheets et ce qu’il suit, avec deux façons d’entrer : 👶 Configurer pour votre enfant, ou 🎈 Faire la visite avec des données d’exemple (nouveau-né, 6 mois +, ou adoption / accueil).',
+      'Pendant l’exploration des données d’exemple, une barre en haut propose « Configurer pour votre enfant » (et la visite à nouveau).',
+      'Configuration → Fonctions : Recommandé, Tout ou L’essentiel en un toucher, puis décochez ce que vous ne voulez pas.'] },
   { v:'3.7.2', date:'2026-12-02',
     en:['📊 Stats has its own page: More → Just for fun → Stats (all-time totals, records, who logged what). It moved off the Badges page.'],
     fr:['📊 Les statistiques ont leur propre page : Plus → Juste pour le plaisir → Statistiques (totaux depuis toujours, records, qui a noté quoi). Elles ont quitté la page Badges.'] },

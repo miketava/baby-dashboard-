@@ -1,19 +1,44 @@
 /* ── Setup wizard ── */
 let W = null;
-const WIZ_STEPS = ['child', 'path', 'units', 'features', 'data'];
-const wizSteps = () => W?.addKid ? WIZ_STEPS.slice(0, 4) : WIZ_STEPS;
+const WIZ_STEPS = ['welcome', 'child', 'path', 'units', 'features', 'data'];
+/* 3.8.0: a brand-new visitor starts on a welcome page: take the tour with example data, or set up for your child */
+const wizSteps = () => W?.addKid ? WIZ_STEPS.slice(1, 5) : W?.welcome ? WIZ_STEPS : WIZ_STEPS.slice(1);
 function openWizard(opts = {}){
   const P = S.profile;
   W = { addKid: !!opts.addKid, prevKid: opts.prevKid, step:0, name:P.name, dob:P.dob, sex:P.sex, path:P.path || '', units:P.units || 'imperial', feeding:P.feeding || 'mixed', modules:{ ...ALL_ON, ...P.modules },
-        data: DATA.source === 'demo' ? 'demo' : 'keep', tour:true, first: !P.onboarded, vax: S.vaxSchedule || (STORED_SETTINGS ? 'qc' : FRL() ? 'qc' : 'on') };
+        data: P.trial ? 'empty' : DATA.source === 'demo' ? 'demo' : 'keep', tour: !P.trial, first: !P.onboarded || !!P.trial, welcome: !P.onboarded && !opts.addKid && !opts.noWelcome, demoPath: 'routine', vax: S.vaxSchedule || (STORED_SETTINGS ? 'qc' : FRL() ? 'qc' : 'on') };
   renderWizard(); openModal('mWizard');
 }
 function renderWizard(){
   const st = wizSteps()[W.step], last = W.step === wizSteps().length - 1;
+  $('#mWizard .wiz-f').style.display = st === 'welcome' ? 'none' : ''; $('#wizDots').style.visibility = st === 'welcome' ? 'hidden' : '';
   $('#wizSkip').textContent = W.addKid ? L('Cancel', 'Annuler') : L('Skip setup', 'Passer');
   $('#wizDots').innerHTML = wizSteps().map((_, i) => `<i class="${i === W.step ? 'on' : i < W.step ? 'done' : ''}"></i>`).join('');
   let h = '';
-  if (st === 'child') h = `${W.addKid ? `<h3>${L('Add a child', 'Ajouter un enfant')}</h3><p class="muted">${L('Their own profile, targets and schedule. Your existing data stays as it is.', 'Son propre profil, ses cibles et son horaire. Vos données actuelles ne changent pas.')}</p>` : ''}<h3 ${W.addKid ? 'hidden' : ''}>${L(`Welcome to ${APP_NAME} 👋`, `Bienvenue dans ${APP_NAME} 👋`)}</h3><p class="muted" ${W.addKid ? 'hidden' : ''}><b>${APP_TAGLINE()}.</b> ${L('A few questions so it shows what matters for your family. Everything stays in this browser and can be changed later in Settings.', 'Quelques questions pour qu’il montre ce qui compte pour votre famille. Tout reste dans ce navigateur et peut être changé plus tard dans les Réglages.')}</p>
+  if (st === 'welcome') {
+    const F = [['😴', 'Sleep & naps', 'Nap windows, bedtime, nights and wakings, with what’s next', 'Sommeil et siestes', 'Fenêtres de sieste, coucher, nuits et réveils, avec la suite'],
+      ['🍼', 'Feeding', 'Milk and bottles, food, new foods and allergens, water', 'Alimentation', 'Lait et biberons, nourriture, nouveaux aliments et allergènes, eau'],
+      ['🧷', 'Diapers & care', 'Wet and dirty, baths, brushing', 'Couches et soins', 'Pipi et caca, bains, brossage'],
+      ['📈', 'Health & growth', 'WHO growth curves, teeth, meds, vaccines, milestones', 'Santé et croissance', 'Courbes de l’OMS, dents, médicaments, vaccins, étapes'],
+      ['💡', 'Insights', 'A daily routine score, patterns and what helps sleep', 'Tendances', 'Un score de routine, des tendances et ce qui aide le sommeil'],
+      ['📖', 'The story so far', 'Day summaries, read like a book', 'L’histoire jusqu’ici', 'Résumés de journée, à lire comme un livre'],
+      ['👨‍👩‍👧', 'Shared by caregivers', 'Everyone logs into one Google Sheet that you own', 'Partagé entre parents', 'Chacun note dans une Google Sheet qui vous appartient'],
+      ['🏡', 'Adoption & foster tools', 'Visits, handovers, birth-family contact, caseworker reports', 'Outils adoption et accueil', 'Visites, passations, contacts avec la famille biologique, rapports'],
+      ['🏆', 'Just for fun', 'Badges and all-time stats', 'Juste pour le plaisir', 'Badges et statistiques']];
+    h = `<div class="welcome"><div class="field" style="margin-bottom:6px">Language / Langue<div class="seg" id="wLang"><button data-lang="en" class="${FRL() ? '' : 'on'}">English</button><button data-lang="fr" class="${FRL() ? 'on' : ''}">Français</button></div></div>
+      <div class="wl-hero"><span class="wl-logo">🌙</span><h2>${L(`Welcome to ${APP_NAME}`, `Bienvenue dans ${APP_NAME}`)}</h2><p class="muted">${L('A calm log of your baby’s days: tap to log, and see routines, patterns and progress at a glance. Private: your data stays on your devices and in your own Google Sheet.', 'Un journal calme des journées de votre bébé : un toucher pour noter, et routines, tendances et progrès d’un coup d’œil. Privé : vos données restent sur vos appareils et dans votre propre Google Sheet.')}</p></div>
+      <div class="wl-go">
+        <div class="wl-card main"><b>👶 ${L('Set up for your child', 'Configurer pour votre enfant')}</b><span class="muted">${L('About a minute: name and age, how they joined the family, units, and the features you want. Everything can be changed later.', 'Environ une minute : nom et âge, comment l’enfant est arrivé, unités, et les fonctions voulues. Tout se change plus tard.')}</span>
+          <button type="button" class="btn primary" id="wSetupGo">${L('Set up', 'Configurer')} →</button></div>
+        <div class="wl-card"><b>🎈 ${L('Take the tour', 'Faire la visite')}</b><span class="muted">${L('Explore with example data first. Nothing is saved; set up for your child whenever you’re ready.', 'Explorez d’abord avec des données d’exemple. Rien n’est enregistré; configurez pour votre enfant quand vous voulez.')}</span>
+          <div class="seg wrapseg" id="wDemo">${[['birth', '👶', L('Newborn', 'Nouveau-né')], ['routine', '🗓️', L('6 months +', '6 mois +')], ['placement', '🏡', L('Adoption / foster', 'Adoption / accueil')]].map(([k, ic, l]) => `<button data-demo="${k}" class="${W.demoPath === k ? 'on' : ''}">${ic} ${l}</button>`).join('')}</div>
+          <button type="button" class="btn" id="wTourGo">${L('Start the tour', 'Commencer la visite')} →</button></div>
+      </div>
+      <h4 class="wl-h">${L('What you can track', 'Ce que vous pouvez suivre')}</h4>
+      <div class="wl-feats">${F.map(([ic, en, ed, fr, fd]) => `<div class="wl-f"><span class="ic">${ic}</span><span><b>${L(en, fr)}</b><small>${L(ed, fd)}</small></span></div>`).join('')}</div>
+    </div>`;
+  }
+  else if (st === 'child') h = `${W.addKid ? `<h3>${L('Add a child', 'Ajouter un enfant')}</h3><p class="muted">${L('Their own profile, targets and schedule. Your existing data stays as it is.', 'Son propre profil, ses cibles et son horaire. Vos données actuelles ne changent pas.')}</p>` : ''}<h3 ${W.addKid ? 'hidden' : ''}>${L(`Welcome to ${APP_NAME} 👋`, `Bienvenue dans ${APP_NAME} 👋`)}</h3><p class="muted" ${W.addKid ? 'hidden' : ''}><b>${APP_TAGLINE()}.</b> ${L('A few questions so it shows what matters for your family. Everything stays in this browser and can be changed later in Settings.', 'Quelques questions pour qu’il montre ce qui compte pour votre famille. Tout reste dans ce navigateur et peut être changé plus tard dans les Réglages.')}</p>
     ${W.addKid ? '' : `<div class="field" style="margin-bottom:8px">Language / Langue<div class="seg" id="wLang"><button data-lang="en" class="${FRL() ? '' : 'on'}">English</button><button data-lang="fr" class="${FRL() ? 'on' : ''}">Français</button></div></div>`}
     <div class="fgrid" style="grid-template-columns:1fr 1fr">
       <label class="field">Child's name or initials<input type="text" id="wName" value="${esc(W.name)}" placeholder="e.g. Leo or L.M."></label>
@@ -30,6 +55,7 @@ function renderWizard(){
     </div><p class="hint">Milk amounts are shown in your units everywhere; a Sheet column named <span class="mono">Milk (ml)</span> is read as ml automatically.</p>
     ${W.addKid ? '' : `<label class="field" style="margin-top:10px">${L('Vaccine schedule (where you live)', 'Calendrier de vaccination (où vous habitez)')}<select id="wVax">${[['qc', 'Québec'], ['on', 'Ontario'], ['off', L('Elsewhere / don’t track vaccines', 'Ailleurs / ne pas suivre')]].map(([k, l]) => `<option value="${k}" ${W.vax === k ? 'selected' : ''}>${l}</option>`).join('')}</select><span class="faint">${L('Reminds you when the next vaccines are due and what to watch for after. Other places: choose the last option and log Vaccine rows as they happen.', 'Vous rappelle les prochains vaccins et quoi surveiller après. Ailleurs : choisissez la dernière option et notez les vaccins au fur et à mesure.')}</span></label>`}`;
   else if (st === 'features') h = `<h3>Features</h3><p class="muted">Pre-selected for <b>${esc(PATHS[W.path]?.label || '')}</b>. Untick anything you don't need — hidden features keep their data and come back when re-enabled.</p>
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0 2px"><button type="button" class="btn sm" data-wmods="rec">✨ ${L('Recommended', 'Recommandé')}</button><button type="button" class="btn sm" data-wmods="all">☑️ ${L('Everything', 'Tout')}</button><button type="button" class="btn sm" data-wmods="min">◻️ ${L('Just the basics', 'L’essentiel')}</button></div>
     ${MOD_GROUPS.map(([en, fr, keys]) => `<h4 style="margin:12px 0 4px">${L(en, fr)}</h4><div class="modlist">${MODULES.filter(([k]) => keys.includes(k)).map(([k, l, d]) => `<label class="modrow"><input type="checkbox" data-m="${k}" ${W.modules[k] ? 'checked' : ''}><span><b>${l}</b><span class="muted">${d}</span></span></label>`).join('')}</div>`).join('')}`;
   else if (st === 'data') {
     const hasData = DATA.source !== 'demo' && DATA.events.length;
@@ -48,7 +74,7 @@ function renderWizard(){
   $('#wizNext').disabled = st === 'path' && !W.path;
 }
 function wizardCollect(){
-  const st = WIZ_STEPS[W.step];
+  const st = wizSteps()[W.step];
   if (st === 'child') { W.name = $('#wName').value.trim(); W.dob = $('#wDob').value; W.sex = $('#wSex').value; }
   if (st === 'features') $$('#wizBody [data-m]').forEach(c => W.modules[c.dataset.m] = c.checked);
   if (st === 'units' && $('#wVax')) W.vax = $('#wVax').value;
@@ -69,11 +95,12 @@ function finishWizard(){
   if (W.addKid) return finishAddKid();
   if (W.vax) S.vaxSchedule = W.vax;
   const prevPath = S.profile.path, first = W.first;
-  S.profile = { ...S.profile, onboarded:true, whatsNew:'', name:W.name, dob:W.dob, sex:W.sex, path:W.path, units:W.units, feeding:W.feeding, modules:{ ...W.modules } };
+  const wasTrial = !!S.profile.trial;
+  S.profile = { ...S.profile, onboarded:true, trial:false, whatsNew:'', name:W.name, dob:W.dob, sex:W.sex, path:W.path, units:W.units, feeding:W.feeding, modules:{ ...W.modules } };
   // 2.9.5: no auto title from the child's name: CribSheets is the header; a subtitle is optional (Settings)
   if (W.name && !S.report.childLabel) S.report.childLabel = W.name;
   const b = bandFor(ageDays());
-  if (b?.ww && mod('schedule') && first && !STORED_SETTINGS) applyBand(b);     // brand-new users: start from age-appropriate targets
+  if (b?.ww && mod('schedule') && first && (!STORED_SETTINGS || wasTrial)) applyBand(b);     // brand-new users: start from age-appropriate targets
   else if (b) S.profile.bandAck = (first && !b.ww) || !mod('schedule') ? b.id : (S.profile.bandAck === b.id ? b.id : 'review');   // existing users get a "review suggestions" notice instead of silent changes
   if (first && !STORED_SETTINGS && !mod('visits')) S.templates = S.templates.filter(t => !['early-visit', 'late-visit'].includes(t.id));   // visit days only on the placement path
   ensureLibTemplates();
@@ -89,3 +116,31 @@ function finishWizard(){
   if (prevPath && prevPath !== W.path) toast('Feature set updated for ' + PATHS[W.path].label);
 }
 
+
+/* ── 3.8.0: the welcome page's two ways in, and the “exploring” bar ── */
+const WMIN = ['schedule', 'diapers', 'growth', 'health', 'quicklog', 'reminders'];   // “just the basics”
+document.addEventListener('click', e => {
+  const dm = e.target.closest('#wDemo [data-demo]');
+  if (dm && W) { W.demoPath = dm.dataset.demo; $$('#wDemo [data-demo]').forEach(b => b.classList.toggle('on', b === dm)); return; }
+  if (e.target.closest('#wSetupGo') && W) { W.step = 1; W.data = 'empty'; renderWizard(); return; }
+  if (e.target.closest('#wTourGo') && W) {   // explore: a profile on that path, example data, the tour; set up later from the bar
+    const p = W.demoPath || 'routine';
+    S.profile = { ...S.profile, onboarded:true, trial:true, path:p, modules:{ ...ALL_ON, ...PATHS[p].modules } };
+    saveSettings(); W = null; closeModals(); loadDemo(PATHS[p].demo); setTimeout(startTour, 200); return; }
+  const wm = e.target.closest('[data-wmods]');
+  if (wm && W) { const k = wm.dataset.wmods, rec = { ...ALL_ON, ...PATHS[W.path]?.modules };
+    $$('#wizBody [data-m]').forEach(c => { c.checked = k === 'all' ? true : k === 'rec' ? !!rec[c.dataset.m] : WMIN.includes(c.dataset.m); }); return; }
+  if (e.target.closest('[data-trialsetup]')) { openWizard({ noWelcome: true }); return; }
+  if (e.target.closest('[data-trialtour]')) { startTour(); return; }
+});
+/** While exploring with example data: a thin bar to set up for real, or take the tour again. */
+function trialBarSync(){
+  const on = !!S.profile?.trial && DATA.source === 'demo' && !TOUR && !viewOnly();
+  let b = $('#trialBar');
+  if (!on) { b?.remove(); document.body.classList.remove('trial'); return; }
+  if (!b) { b = document.createElement('div'); b.id = 'trialBar'; $('main')?.insertAdjacentElement('afterbegin', b) || document.body.prepend(b); }
+  b.innerHTML = `<span>🎈 ${L('You’re exploring example data.', 'Vous explorez des données d’exemple.')}</span><span class="grow"></span><button type="button" class="btn sm ghost" data-trialtour>${L('Tour', 'Visite')}</button><button type="button" class="btn sm primary" data-trialsetup>👶 ${L('Set up for your child', 'Configurer pour votre enfant')}</button>`;
+  document.body.classList.add('trial');
+}
+{ const base = renderAll; renderAll = function(){ const r = base.apply(this, arguments); try { trialBarSync(); } catch {} return r; }; }
+{ const base = endTour; endTour = function(){ const r = base.apply(this, arguments); trialBarSync(); return r; }; }

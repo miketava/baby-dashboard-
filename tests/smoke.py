@@ -1393,6 +1393,41 @@ async def growth_check(b):
   check('…"It’s right, save" saves it as typed', await pg.evaluate("QUEUE.at(-1)?.row?.Value") == '43.5 in')
   check('no page errors', not errs, errs[:3]); await ctx.close()
 
+async def welcome_first_run(b):
+  print('3.8.0: first visit: welcome, tour with example data or set up')
+  async def fresh():
+    ctx = await b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True)
+    await ctx.route('**/*', lambda r: r.abort() if 'script.google.com' in r.request.url else r.continue_())
+    pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+    await pg.goto(PAGE); await pg.wait_for_timeout(1200); return ctx, pg, errs
+  ctx, pg, errs = await fresh()
+  t = await pg.evaluate("[$('#mWizard').classList.contains('on'), !!$('#wizBody .welcome'), $$('#wizBody .wl-f').length, !!$('#wTourGo'), !!$('#wSetupGo'), getComputedStyle($('#mWizard .wiz-f')).display === 'none']")
+  check('a new visitor gets the welcome: key features, “Take the tour” and “Set up for your child”', t[:2] == [True, True] and t[2] >= 8 and t[3:] == [True, True, True], t)
+  await pg.click('#wDemo [data-demo=placement]'); await pg.click('#wTourGo'); await pg.wait_for_timeout(900)
+  t = await pg.evaluate("[!!TOUR, DATA.source, S.profile.trial, S.profile.path]")
+  check('Take the tour → example data for the chosen path, and the tour starts', t == [True, 'demo', True, 'placement'], t)
+  await pg.evaluate("endTour()"); await pg.wait_for_timeout(400)
+  t = await pg.evaluate("[!!$('#trialBar'), DATA.source]")
+  check('after the tour: still example data, with a bar to set up for your child', t == [True, 'demo'], t)
+  await pg.click('#trialBar [data-trialsetup]'); await pg.wait_for_timeout(400)
+  t = await pg.evaluate("[$('#mWizard').classList.contains('on'), !!$('#wizBody .welcome'), !!$('#wName')]")
+  check('…which opens setup at the child step (no welcome again)', t == [True, False, True], t)
+  await ctx.close()
+  ctx, pg, errs = await fresh()
+  await pg.click('#wSetupGo'); await pg.wait_for_timeout(300)
+  check('Set up → straight to the child step', await pg.evaluate("!!$('#wName')"))
+  await pg.fill('#wName', 'Test'); await pg.click('#wizNext'); await pg.wait_for_timeout(200)
+  await pg.click('#wizBody [data-path=routine]'); await pg.click('#wizNext'); await pg.wait_for_timeout(200); await pg.click('#wizNext'); await pg.wait_for_timeout(200)
+  await pg.click('#wizBody [data-wmods=min]'); await pg.wait_for_timeout(100)
+  t = await pg.evaluate("[...$$('#wizBody [data-m]:checked')].map(c => c.dataset.m).sort()")
+  check('features: one tap for just the basics…', t == sorted(['schedule', 'diapers', 'growth', 'health', 'quicklog', 'reminders']), t)
+  await pg.click('#wizBody [data-wmods=all]'); await pg.wait_for_timeout(100)
+  check('…or everything', await pg.evaluate("[...$$('#wizBody [data-m]')].every(c => c.checked)"))
+  await pg.click('#wizNext'); await pg.wait_for_timeout(200)
+  t = await pg.evaluate("$('#wizBody input[name=wData]:checked')?.value")
+  check('data step defaults to “Start empty” for a real setup', t == 'empty', t)
+  check('no page errors', not errs, errs[:3]); await ctx.close()
+
 async def coming_tomorrow(b):
   print('3.7.1: Coming up marks tomorrow')
   ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True)
@@ -1687,7 +1722,7 @@ async def money_auto_claims(b):
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-    for t in (coming_tomorrow, fun_stats, nap_future_end, feeding_extras, visit_presets, visit_flag, bath_nights, nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
+    for t in (welcome_first_run, coming_tomorrow, fun_stats, nap_future_end, feeding_extras, visit_presets, visit_flag, bath_nights, nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
     await b.close()
   bad = [r for r in results if not r[1]]
   print(f'\n{len(results) - len(bad)} / {len(results)} checks passed' + (f' · FAILED: {", ".join(r[0] for r in bad)}' if bad else ''))
