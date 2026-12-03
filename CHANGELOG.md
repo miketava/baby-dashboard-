@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.8.1 — 2026-12-03 · CribSheets · Apps Script v1.15
+
+- Coming up: the first page of each row (today) is labelled "Today": green header, green ring and tint when something is on today; dashed outline, muted, when not (it was a grey "DEC" page that read like an event). The tomorrow ring no longer pulses (the animated shadow put the clipped header out of line on Android); pages get `isolation:isolate`. No second outline on a selected ringed page.
+
 ## v3.8.0 — 2026-12-02 · CribSheets · Apps Script v1.15
 
 - **Welcome step** (`onboarding/wizard.js`, first run only): language, a short intro, "Set up for your child" (→ the usual setup, data step defaulting to Start empty) and "Take the tour" with a demo picker (newborn / 6 months + / adoption-foster) that sets `S.profile = { onboarded, trial:true, path, modules }`, loads that path's example data and starts the tour; then "What you can track", nine feature areas.

@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.8.1', date:'2026-12-03',
+    en:['Coming up: today’s page now reads “Today”: solid green when something is on today, a quiet dashed outline when not (it used to be a grey date). Tomorrow’s amber page is no longer out of line on phones.'],
+    fr:['À venir : la page d’aujourd’hui indique « Auj. » : verte quand quelque chose est prévu aujourd’hui, en pointillé discret sinon (c’était une date grise). La page ambrée de demain n’est plus décalée sur téléphone.'] },
   { v:'3.8.0', date:'2026-12-02',
     en:['First visit: a welcome page introduces CribSheets and what it tracks, with two ways in: 👶 Set up for your child, or 🎈 Take the tour with example data (newborn, 6 months +, or adoption / foster).',
       'While exploring example data, a bar at the top offers “Set up for your child” (and the tour again).',

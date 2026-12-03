@@ -4,8 +4,10 @@
 let UP_ITEMS = [];
 const calMonth = D => new Date(isoOf(D) + 'T12:00:00').toLocaleDateString(S.lang === 'fr' ? 'fr-CA' : 'en-CA', { month: 'short' }).replace('.', '');
 /* 3.7.1: tomorrow stands out: an amber page with “Tmrw” on top and a soft pulse */
-const calPage = (D, cls, i) => { const tm = D === todayIdx() + 1 && !/today/.test(cls);
-  return `<button type="button" class="ucal ${cls}${tm ? ' tmrw' : ''}"${i != null ? ` data-up="${i}"` : ' disabled'} aria-label="${esc((tm ? L('Tomorrow', 'Demain') + ' · ' : '') + fmtDay(D))}"><span class="m">${esc(tm ? L('Tmrw', 'Demain') : calMonth(D))}</span><span class="d">${+isoOf(D).slice(8)}</span></button>`; };
+/* 3.8.1: today's page says “Today”: solid green when something is on today, a quiet dashed “you are here” when not */
+const calPage = (D, cls, i) => { const td = /today/.test(cls), tm = D === todayIdx() + 1 && !td;
+  const lab = td ? L('Today', 'Auj.') : tm ? L('Tmrw', 'Demain') : calMonth(D);
+  return `<button type="button" class="ucal ${cls}${tm ? ' tmrw' : ''}"${i != null ? ` data-up="${i}"` : ' disabled'} aria-label="${esc((td ? L('Today', 'Aujourd’hui') + ' · ' : tm ? L('Tomorrow', 'Demain') + ' · ' : '') + fmtDay(D))}"><span class="m">${esc(lab)}</span><span class="d">${+isoOf(D).slice(8)}</span></button>`; };
 function upRowHTML(icon, label, list){
   const T0 = todayIdx(), ev = list.slice(0, 3); let prev = T0, html = '';
   const onToday = ev.find(e => e.D === T0);

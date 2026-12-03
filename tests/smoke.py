@@ -1434,6 +1434,8 @@ async def coming_tomorrow(b):
   t = await pg.evaluate("""(() => { const iso = d => isoOf(todayIdx() + d); DATA.base.planned = [{ date: iso(1), start: '10:30', end: '12:00' }, { date: iso(4), start: '10:30', end: '12:00' }];
     S.upOpen = true; ingest(DATA.base, DATA.source, DATA.label); setView('today');
     return [...$$('.ucal')].filter(b => b.classList.contains('tmrw')).map(b => b.textContent); })()""")
+  t2 = await pg.evaluate("[...$$('.ucal.today')].map(b => b.className + ':' + b.querySelector('.m').textContent)")
+  check('today’s page reads “Today” (dashed when nothing is on today)', t2 and all('Today' in x for x in t2) and all('has' not in x for x in t2), t2)
   check('tomorrow’s page is marked “Tmrw” (and only that one)', t == ['Tmrw' + str(int(await pg.evaluate("isoOf(todayIdx() + 1).slice(8)")))], t)
   t = await pg.evaluate("(() => { S.upOpen = false; setView('today'); return $('.upnext')?.className + '|' + $('.upnext')?.textContent; })()")
   check('…and folded, the summary says tomorrow in amber', 'tmrw' in t and 'tomorrow' in t.lower(), t)

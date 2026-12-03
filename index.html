@@ -432,17 +432,15 @@ h4.hashint{display:flex;align-items:center;justify-content:space-between}
 .upstrip{margin-top:10px;display:flex;flex-direction:column;gap:6px}
 .urow{display:grid;grid-template-columns:26px 44px repeat(3,minmax(24px,1fr) 44px);align-items:center;column-gap:2px;min-width:0}   /* fixed columns: dates line up across rows */
 .uic{font-size:18px;width:26px;flex:none;text-align:center}
-.ucal{flex:none;width:44px;height:46px;padding:0;border:1px solid var(--border);border-radius:9px;background:var(--panel);display:flex;flex-direction:column;overflow:hidden;cursor:pointer;color:var(--text)}
+.ucal{flex:none;width:44px;height:46px;padding:0;border:1px solid var(--border);border-radius:9px;background:var(--panel);display:flex;flex-direction:column;overflow:hidden;isolation:isolate;-webkit-tap-highlight-color:transparent;cursor:pointer;color:var(--text)}
 .ucal .m{background:var(--accent);color:#fff;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;line-height:15px}
 .ucal .d{flex:1;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
-.ucal.today{opacity:.75;cursor:default} .ucal.today .m{background:var(--muted)}
-.ucal.today.has{opacity:1;cursor:pointer} .ucal.today.has .m{background:var(--accent)}
-.ucal.sel{outline:2px solid var(--accent);outline-offset:1px}
-.ucal.tmrw{border-color:var(--warn,#f59e0b);box-shadow:0 0 0 2px color-mix(in srgb,var(--warn,#f59e0b) 45%,transparent);animation:tmrwPulse 2.4s ease-in-out infinite}
+.ucal.today{cursor:default;background:transparent;border:1.5px dashed var(--muted)} .ucal.today .m{background:transparent;color:var(--muted);font-size:9.5px;letter-spacing:.02em} .ucal.today .d{color:var(--muted)}
+.ucal.today.has{cursor:pointer;border:1px solid var(--good,#10b981);background:var(--panel);box-shadow:0 0 0 2px color-mix(in srgb,var(--good,#10b981) 45%,transparent)} .ucal.today.has .m{background:var(--good,#10b981);color:#04210f} .ucal.today.has .d{color:var(--text);background:color-mix(in srgb,var(--good,#10b981) 16%,var(--panel))}
+.ucal.sel{outline:2px solid var(--accent);outline-offset:1px} .ucal.tmrw.sel,.ucal.today.has.sel{outline:none}   /* 3.8.1: the ring already marks them; two rings looked misaligned */
+.ucal.tmrw{border-color:var(--warn,#f59e0b);box-shadow:0 0 0 2px color-mix(in srgb,var(--warn,#f59e0b) 45%,transparent)}   /* 3.8.1: no pulse: animating the ring knocked the clipped inside out of line on phones */
 .ucal.tmrw .m{background:var(--warn,#f59e0b);color:#1a1300;font-size:9.5px;letter-spacing:.02em}
 .ucal.tmrw .d{background:color-mix(in srgb,var(--warn,#f59e0b) 16%,var(--panel))}
-@keyframes tmrwPulse{50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--warn,#f59e0b) 20%,transparent)}}
-@media (prefers-reduced-motion:reduce){.ucal.tmrw{animation:none}}
 .upnext.tmrw{color:var(--warn,#f59e0b);font-weight:700}
 .ugap{min-width:0;display:flex;flex-direction:column;align-items:center;color:var(--muted);font-size:15px;line-height:1}
 .ugap small{font-size:11px;font-weight:600;margin-bottom:1px}
@@ -1980,7 +1978,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.8.0';
+const APP_VERSION = '3.8.1';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -1990,6 +1988,9 @@ const REQUIRED_SCRIPT = '1.15';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.8.1', date:'2026-12-03',
+    en:['Coming up: today’s page now reads “Today”: solid green when something is on today, a quiet dashed outline when not (it used to be a grey date). Tomorrow’s amber page is no longer out of line on phones.'],
+    fr:['À venir : la page d’aujourd’hui indique « Auj. » : verte quand quelque chose est prévu aujourd’hui, en pointillé discret sinon (c’était une date grise). La page ambrée de demain n’est plus décalée sur téléphone.'] },
   { v:'3.8.0', date:'2026-12-02',
     en:['First visit: a welcome page introduces CribSheets and what it tracks, with two ways in: 👶 Set up for your child, or 🎈 Take the tour with example data (newborn, 6 months +, or adoption / foster).',
       'While exploring example data, a bar at the top offers “Set up for your child” (and the tour again).',
@@ -6733,8 +6734,10 @@ function doubleCallouts(){
 let UP_ITEMS = [];
 const calMonth = D => new Date(isoOf(D) + 'T12:00:00').toLocaleDateString(S.lang === 'fr' ? 'fr-CA' : 'en-CA', { month: 'short' }).replace('.', '');
 /* 3.7.1: tomorrow stands out: an amber page with “Tmrw” on top and a soft pulse */
-const calPage = (D, cls, i) => { const tm = D === todayIdx() + 1 && !/today/.test(cls);
-  return `<button type="button" class="ucal ${cls}${tm ? ' tmrw' : ''}"${i != null ? ` data-up="${i}"` : ' disabled'} aria-label="${esc((tm ? L('Tomorrow', 'Demain') + ' · ' : '') + fmtDay(D))}"><span class="m">${esc(tm ? L('Tmrw', 'Demain') : calMonth(D))}</span><span class="d">${+isoOf(D).slice(8)}</span></button>`; };
+/* 3.8.1: today's page says “Today”: solid green when something is on today, a quiet dashed “you are here” when not */
+const calPage = (D, cls, i) => { const td = /today/.test(cls), tm = D === todayIdx() + 1 && !td;
+  const lab = td ? L('Today', 'Auj.') : tm ? L('Tmrw', 'Demain') : calMonth(D);
+  return `<button type="button" class="ucal ${cls}${tm ? ' tmrw' : ''}"${i != null ? ` data-up="${i}"` : ' disabled'} aria-label="${esc((td ? L('Today', 'Aujourd’hui') + ' · ' : tm ? L('Tomorrow', 'Demain') + ' · ' : '') + fmtDay(D))}"><span class="m">${esc(lab)}</span><span class="d">${+isoOf(D).slice(8)}</span></button>`; };
 function upRowHTML(icon, label, list){
   const T0 = todayIdx(), ev = list.slice(0, 3); let prev = T0, html = '';
   const onToday = ev.find(e => e.D === T0);
