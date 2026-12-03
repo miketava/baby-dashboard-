@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.7.2 — 2026-12-02 · CribSheets · Apps Script v1.15
+
+- **Stats** view (`v-stats`, 📊, More → Just for fun) renders `funStatsHTML()` on its own; the card left the Badges page. Not shown to viewer keys.
+
 ## v3.7.1 — 2026-12-02 · CribSheets · Apps Script v1.15
 
 - Coming up strip: a page for tomorrow gets `.tmrw` (amber header reading "Tmrw" / "Demain", amber ring with a slow pulse, tinted day; no pulse with reduced motion). Collapsed, the next-date text is amber and bold when it's tomorrow.

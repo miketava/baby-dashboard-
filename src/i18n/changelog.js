@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.7.2', date:'2026-12-02',
+    en:['📊 Stats has its own page: More → Just for fun → Stats (all-time totals, records, who logged what). It moved off the Badges page.'],
+    fr:['📊 Les statistiques ont leur propre page : Plus → Juste pour le plaisir → Statistiques (totaux depuis toujours, records, qui a noté quoi). Elles ont quitté la page Badges.'] },
   { v:'3.7.1', date:'2026-12-02',
     en:['Coming up: anything tomorrow stands out: its calendar page is amber, says “Tmrw” and glows softly; folded, “tomorrow” shows in amber.'],
     fr:['À venir : ce qui arrive demain ressort : sa page de calendrier est ambrée, indique « Demain » et brille doucement; replié, « demain » s’affiche en ambre.'] },

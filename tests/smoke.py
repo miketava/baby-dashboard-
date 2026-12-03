@@ -1414,8 +1414,11 @@ async def fun_stats(b):
   t = await pg.evaluate("Object.fromEntries(ACH.list.map(r => [r.a.id, Math.round(r.value * 10) / 10]))")
   check('new badges count: brushings, cow’s milk (Moo-fluencer), people who gave a bottle, guests, people seen, visits, baths', t.get('brush') == 2 and t.get('moo', 0) >= 1 and t.get('hands') == 1 and t.get('butterfly', 0) >= 3 and t.get('village') == 3 and t.get('bridge', 0) > 0 and t.get('splash', 0) > 0, t)
   check('Full Smile goes to all 20 teeth in 6 tiers', await pg.evaluate("ACHIEVEMENTS.find(a => a.id === 'teeth').tiers.join()") == '1,4,8,12,16,20')
-  t = await pg.evaluate("$('.funstats')?.innerText || ''")
-  check('Just for fun: all-time totals, records and who logged what', all(x in t for x in ['entries', 'days tracked', 'Records', 'Longest nap', 'Best routine score', 'brushings']), t[:300])
+  t = await pg.evaluate("[!!$('#awardsRoot .funstats'), NAV().find(t => t.v === 'stats')?.g]")
+  check('Stats is its own page in More → Just for fun, not on Badges', t == [False, 'fun'], t)
+  await pg.evaluate("setView('stats')"); await pg.wait_for_timeout(300)
+  t = await pg.evaluate("$('#statsRoot .funstats')?.innerText || ''")
+  check('Stats: all-time totals, records and who logged what', all(x in t for x in ['entries', 'days tracked', 'Records', 'Longest nap', 'Best routine score', 'brushings']), t[:300])
   check('no page errors', not errs, errs[:3]); await ctx.close()
 
 async def nap_future_end(b):

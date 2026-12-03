@@ -29,7 +29,6 @@ function renderAwards(){
       ${hid.length ? `<details class="achhid"><summary>${L(`Hidden (${hid.length})`, `Masqués (${hid.length})`)}</summary><div class="achgrid">${hid.map(achCardHTML).join('')}</div></details>` : ''}
       <p class="hint">${L('Tap a badge for details. Press and hold (right-click on a computer) to hide one you can’t or don’t want to earn. Badges come from what’s already logged and are never shared with viewer keys or reports.', 'Touchez un badge pour les détails. Appuyez longuement (clic droit sur un ordinateur) pour masquer un badge que vous ne pouvez ou ne voulez pas obtenir. Les badges viennent de ce qui est déjà noté et ne sont jamais partagés avec les clés de lecture ni dans les rapports.')}</p>
     </div>
-    ${funStatsHTML()}
     <div class="card" style="margin-top:14px"><div class="card-head"><div><h2>${L('When they were earned', 'Quand ils ont été obtenus')}</h2><div class="sub">${L('Dated by when it happened in the log, not when the badge showed up.', 'Datés selon le moment noté dans le journal, pas selon l’apparition du badge.')}</div></div></div>
       <div class="chartbox" style="height:${Math.max(220, 26 * shown.filter(r => r.earned).length + 70)}px"><canvas id="chAchTimeline"></canvas></div>
       <div class="chartbox" style="height:200px;margin-top:10px"><canvas id="chAchCum"></canvas></div>
@@ -142,11 +141,15 @@ function funStatsHTML(){
   const whoRows = [...who].sort((a, b) => b[1].n - a[1].n).map(([b, w]) => { const fav = Object.entries(w.k).filter(([k]) => KN[k]).sort((a, c) => c[1] - a[1]).slice(0, 3);
     return `<tr><td><b>${esc(b)}</b></td><td>${N(w.n)}</td><td class="faint">${fav.map(([k, c]) => `${KN[k]} ${N(c)}`).join(' · ')}</td></tr>`; }).join('');
   const gb = {}; evs.forEach(e => { if (e.givenBy) { const g = pplAlias(e.givenBy); gb[g] = (gb[g] || 0) + 1; } });
-  return `<div class="card funstats" style="margin-top:14px">
-    <div class="card-head"><div><h2>🎈 ${L('Just for fun', 'Juste pour le plaisir')}</h2><div class="sub">${L(`All time, since ${fmtDay(first)}`, `Depuis toujours, depuis le ${fmtDay(first)}`)}</div></div></div>
+  return `<div class="card funstats">
+    <div class="card-head"><div><h2>📊 ${L('Stats', 'Statistiques')}</h2><div class="sub">${L(`All time, since ${fmtDay(first)}`, `Depuis toujours, depuis le ${fmtDay(first)}`)}</div></div></div>
     <div class="fungrid">${tot.map(([ic, v, l]) => `<div class="func"><span class="e">${ic}</span><b>${esc(v)}</b><small>${esc(l)}</small></div>`).join('')}</div>
     ${rec.length ? `<h3>🏆 ${L('Records', 'Records')}</h3><div class="tbl-wrap"><table class="dt"><tbody>${rec.map(([ic, l, v, D]) => `<tr><td>${ic} ${esc(l)}</td><td><b>${esc(v)}</b></td><td class="faint">${fmtDay(D)}</td></tr>`).join('')}</tbody></table></div>` : ''}
     ${whoRows ? `<h3>✍️ ${L('Who logged what', 'Qui a noté quoi')}</h3><div class="tbl-wrap"><table class="dt"><tbody>${whoRows}</tbody></table></div>` : ''}
     ${Object.keys(gb).length ? `<p class="hint">🤲 ${L('Bottles given', 'Biberons donnés')}: ${Object.entries(gb).sort((a, b) => b[1] - a[1]).map(([p, c]) => `${esc(p)} ${N(c)}`).join(' · ')}</p>` : ''}
   </div>`;
 }
+
+/* 3.7.2: Stats has its own page under More → Just for fun */
+function renderStats(){ const r = $('#statsRoot'); if (!r) return;
+  r.innerHTML = funStatsHTML() || `<div class="card"><div class="empty"><b>${L('No entries yet', 'Aucune entrée')}</b>${L('Totals and records show up here as you log.', 'Les totaux et records s’affichent ici à mesure que vous notez.')}</div></div>`; }

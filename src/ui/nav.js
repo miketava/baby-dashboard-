@@ -28,6 +28,7 @@ const NAV = () => [
   { v:'money',     ic:'💰', g:'money',     n:L('Money', 'Argent'), mod:'money' },   // V9
   { v:'data',      ic:'🗂️', g:'data',      n:L('Data', 'Données') },
   { v:'awards',    ic:'🏆', g:'fun',       n:L('Badges', 'Badges'), mod:'badges' },
+  ...(typeof viewOnly === 'function' && viewOnly() ? [] : [{ v:'stats', ic:'📊', g:'fun', n:L('Stats', 'Statistiques') }]),   // 3.7.2 (not for viewer keys)
 ].filter(t => !t.mod || mod(t.mod));
 /** Phone bar: Today · Timeline · ＋ · (Check-ins, or Routine) · More */
 const BBAR_4 = () => 'insights';   // V7: Home · Timeline · ＋ · Insights · More
