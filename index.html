@@ -1317,6 +1317,10 @@ main{overflow-x:clip}
 .htabs{display:flex;overflow-x:auto;gap:4px;margin:0 0 12px;scrollbar-width:none}.htabs::-webkit-scrollbar{display:none}
 .htabs button{flex:none;white-space:nowrap}
 #v-health .htoff{display:none!important} #v-health:not([data-ht=all]) .grid2{display:block}
+/* 3.8.4: a filtered section says so */
+.fltnote{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 0 10px;padding:6px 10px;border-radius:10px;font-size:13px;background:color-mix(in srgb,var(--warn,#f59e0b) 14%,transparent);border:1px solid color-mix(in srgb,var(--warn,#f59e0b) 45%,transparent);color:var(--text)}
+.fltnote .fi{color:var(--warn,#f59e0b)}.fltnote .ft{flex:1 1 200px;min-width:0;line-height:1.4}.fltnote .fa{display:flex;gap:6px;margin-left:auto}.fltnote .linkbtn{background:none;border:0;color:var(--accent);font-weight:650;cursor:pointer;padding:6px 4px;min-height:32px}
+.fbtn.on{color:var(--warn,#f59e0b)!important;border-color:var(--warn,#f59e0b)!important} .fbtn.on i{background:var(--warn,#f59e0b)}
 /* 3.8.0: welcome */
 .welcome .wl-hero{text-align:center;margin:6px 0 12px}.wl-logo{font-size:40px;display:block}.welcome h2{margin:4px 0 6px;font-size:22px}
 .wl-feats{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px 12px;margin:0 0 14px}.wl-f{display:flex;gap:10px;align-items:flex-start}.wl-f .ic{font-size:20px;line-height:1.2}.wl-f b{display:block;font-size:14px}.wl-f small{color:var(--muted);font-size:12.5px;line-height:1.35}
@@ -1979,7 +1983,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.8.3';
+const APP_VERSION = '3.8.4';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -1989,6 +1993,9 @@ const REQUIRED_SCRIPT = '1.15';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.8.4', date:'2026-12-03',
+    en:['Filters: a filtered section now says so under its title in amber (“Filtered · Visit days only · 2 categories hidden (Milk, Bath)”), with Change and Clear. The funnel turns amber too.'],
+    fr:['Filtres : une section filtrée l’indique maintenant sous son titre, en ambre (« Filtré · Jours de visite seulement · 2 catégories masquées (Lait, Bain) »), avec Modifier et Effacer. L’entonnoir devient ambré aussi.'] },
   { v:'3.8.3', date:'2026-12-03',
     en:['Who feeds: renaming people at visits (e.g. Mom → Bio mom) no longer renames the Mom and Dad who give the bottles; the two lists keep their own names.', '🎵 Play nap / bedtime music has a ✕: it hides the button for that nap or bedtime only; it comes back for the next one.'],
     fr:['Qui nourrit : renommer des personnes aux visites (p. ex. Maman → Maman biologique) ne renomme plus la Maman et le Papa qui donnent les biberons; les deux listes gardent leurs noms.', '🎵 Musique de la sieste / du coucher a un ✕ : il masque le bouton pour cette sieste ou ce coucher seulement; il revient pour le suivant.'] },
@@ -11990,7 +11997,28 @@ function renderVerPill(){
 function syncFilterBtns(){
   const fb = $('#filterbar'), on = fb?.classList.contains('active'), sum = ($('#filterSummary')?.textContent || '').replace(/^·\s*/, '');
   $$('.fbtn').forEach(b => { b.classList.toggle('on', !!on); b.title = L('Filters', 'Filtres') + (sum ? ' · ' + sum : ''); b.setAttribute('aria-label', b.title); });
+  // 3.8.4: a filtered section says so, right under its title, with what's filtered and a one-tap Clear
+  const desc = on ? filterDesc() : '';
+  $$('.fbtn').forEach(b => { const h = b.closest('.card-head'); if (!h) return; let n = h.nextElementSibling?.classList.contains('fltnote') ? h.nextElementSibling : null;
+    if (!desc) { n?.remove(); return; }
+    if (!n) { n = document.createElement('div'); n.className = 'fltnote'; n.setAttribute('data-noi18n', ''); h.insertAdjacentElement('afterend', n); }
+    const html = `<span class="ft"><span class="fi">⚠</span> <b>${L('Filtered', 'Filtré')}</b> · ${esc(desc)}</span><span class="fa"><button type="button" class="linkbtn" data-fedit>${L('Change', 'Modifier')}</button><button type="button" class="linkbtn" data-fclear>${L('Clear', 'Effacer')}</button></span>`;
+    if (n.innerHTML !== html) n.innerHTML = html; });
 }
+/** What the filters change from the default, in a few words: “Visit days · 3 categories hidden (Milk, Bath…) · “teeth””. */
+function filterDesc(){
+  const RL = { last7: L('Last 7 days', '7 derniers jours'), week: L('This week', 'Cette semaine'), all: L('All days', 'Tous les jours'), last14: L('Last 14 days', '14 derniers jours') };
+  const bits = [], present = new Set(DATA.events.map(e => e.cat)), hid = F.hidden.filter(c => present.has(c));
+  if (F.range !== DEFAULT_FILTER.range) { if (F.range === 'custom') { const [a, b] = rangeBounds(); bits.push(`${fmtDayShort(a)}–${fmtDayShort(b)}`); } else bits.push(RL[F.range] || F.range); }
+  if (F.dayType !== 'all') bits.push($('#fDayType')?.selectedOptions?.[0]?.text || F.dayType);
+  if (F.q) bits.push(`“${F.q}”`);
+  if (hid.length) bits.push(L(`${hid.length} ${hid.length === 1 ? 'category' : 'categories'} hidden`, `${hid.length} catégorie${hid.length > 1 ? 's' : ''} masquée${hid.length > 1 ? 's' : ''}`) + ` (${hid.slice(0, 3).map(c => catL(c)).join(', ')}${hid.length > 3 ? '…' : ''})`);
+  return bits.join(' · ');
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-fclear]')) { e.stopPropagation(); $('#filterReset')?.click(); return; }
+  if (e.target.closest('[data-fedit]')) { e.stopPropagation(); $('#filterbar')?.classList.add('open'); $('#filterbar')?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }); }
+});
 
 /* ── Clearable date fields ──
    Phone date pickers often have no way to empty a date once set. Every optional date field (not marked required)

@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.8.4', date:'2026-12-03',
+    en:['Filters: a filtered section now says so under its title in amber (“Filtered · Visit days only · 2 categories hidden (Milk, Bath)”), with Change and Clear. The funnel turns amber too.'],
+    fr:['Filtres : une section filtrée l’indique maintenant sous son titre, en ambre (« Filtré · Jours de visite seulement · 2 catégories masquées (Lait, Bain) »), avec Modifier et Effacer. L’entonnoir devient ambré aussi.'] },
   { v:'3.8.3', date:'2026-12-03',
     en:['Who feeds: renaming people at visits (e.g. Mom → Bio mom) no longer renames the Mom and Dad who give the bottles; the two lists keep their own names.', '🎵 Play nap / bedtime music has a ✕: it hides the button for that nap or bedtime only; it comes back for the next one.'],
     fr:['Qui nourrit : renommer des personnes aux visites (p. ex. Maman → Maman biologique) ne renomme plus la Maman et le Papa qui donnent les biberons; les deux listes gardent leurs noms.', '🎵 Musique de la sieste / du coucher a un ✕ : il masque le bouton pour cette sieste ou ce coucher seulement; il revient pour le suivant.'] },

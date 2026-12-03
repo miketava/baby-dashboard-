@@ -36,5 +36,26 @@ function renderVerPill(){
 function syncFilterBtns(){
   const fb = $('#filterbar'), on = fb?.classList.contains('active'), sum = ($('#filterSummary')?.textContent || '').replace(/^·\s*/, '');
   $$('.fbtn').forEach(b => { b.classList.toggle('on', !!on); b.title = L('Filters', 'Filtres') + (sum ? ' · ' + sum : ''); b.setAttribute('aria-label', b.title); });
+  // 3.8.4: a filtered section says so, right under its title, with what's filtered and a one-tap Clear
+  const desc = on ? filterDesc() : '';
+  $$('.fbtn').forEach(b => { const h = b.closest('.card-head'); if (!h) return; let n = h.nextElementSibling?.classList.contains('fltnote') ? h.nextElementSibling : null;
+    if (!desc) { n?.remove(); return; }
+    if (!n) { n = document.createElement('div'); n.className = 'fltnote'; n.setAttribute('data-noi18n', ''); h.insertAdjacentElement('afterend', n); }
+    const html = `<span class="ft"><span class="fi">⚠</span> <b>${L('Filtered', 'Filtré')}</b> · ${esc(desc)}</span><span class="fa"><button type="button" class="linkbtn" data-fedit>${L('Change', 'Modifier')}</button><button type="button" class="linkbtn" data-fclear>${L('Clear', 'Effacer')}</button></span>`;
+    if (n.innerHTML !== html) n.innerHTML = html; });
 }
+/** What the filters change from the default, in a few words: “Visit days · 3 categories hidden (Milk, Bath…) · “teeth””. */
+function filterDesc(){
+  const RL = { last7: L('Last 7 days', '7 derniers jours'), week: L('This week', 'Cette semaine'), all: L('All days', 'Tous les jours'), last14: L('Last 14 days', '14 derniers jours') };
+  const bits = [], present = new Set(DATA.events.map(e => e.cat)), hid = F.hidden.filter(c => present.has(c));
+  if (F.range !== DEFAULT_FILTER.range) { if (F.range === 'custom') { const [a, b] = rangeBounds(); bits.push(`${fmtDayShort(a)}–${fmtDayShort(b)}`); } else bits.push(RL[F.range] || F.range); }
+  if (F.dayType !== 'all') bits.push($('#fDayType')?.selectedOptions?.[0]?.text || F.dayType);
+  if (F.q) bits.push(`“${F.q}”`);
+  if (hid.length) bits.push(L(`${hid.length} ${hid.length === 1 ? 'category' : 'categories'} hidden`, `${hid.length} catégorie${hid.length > 1 ? 's' : ''} masquée${hid.length > 1 ? 's' : ''}`) + ` (${hid.slice(0, 3).map(c => catL(c)).join(', ')}${hid.length > 3 ? '…' : ''})`);
+  return bits.join(' · ');
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-fclear]')) { e.stopPropagation(); $('#filterReset')?.click(); return; }
+  if (e.target.closest('[data-fedit]')) { e.stopPropagation(); $('#filterbar')?.classList.add('open'); $('#filterbar')?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }); }
+});
 

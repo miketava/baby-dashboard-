@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.8.4 — 2026-12-03 · CribSheets · Apps Script v1.15
+
+- Filtered sections: every card with a filter button gets an amber `.fltnote` under its head while filters are active: what differs from the default (`filterDesc`: range, day type, search, hidden categories with the first three names), Change (opens the filter bar) and Clear (resets). The active funnel and its dot are amber instead of the accent colour.
+
 ## v3.8.3 — 2026-12-03 · CribSheets · Apps Script v1.15
 
 - Given by: renames from Settings → Who feeds go to `S.feedAlias`, and "given by" names resolve only through it (`feedAlias`); visit / guest renames (`S.peopleAlias`) used to turn the bottle-giving Mom and Dad into the birth parents in Stats and on rows.
