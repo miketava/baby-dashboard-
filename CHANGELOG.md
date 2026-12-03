@@ -8,6 +8,11 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.8.2 — 2026-12-03 · CribSheets · Apps Script v1.15
+
+- Timeline: `showCare` defaults to on, and a settings migration (schema 5) turns it on once for existing users; care events (diaper, meds) up to 30 min long are drawn as marks at their start, with their icon.
+- Settings migrations now run down the whole chain (v3 stopped before v4), and the stored schema is 5.
+
 ## v3.8.1 — 2026-12-03 · CribSheets · Apps Script v1.15
 
 - Coming up: the first page of each row (today) is labelled "Today": green header, green ring and tint when something is on today; dashed outline, muted, when not (it was a grey "DEC" page that read like an event). The tomorrow ring no longer pulses (the animated shadow put the clipped header out of line on Android); pages get `isolation:isolate`. No second outline on a selected ringed page.

@@ -11,7 +11,7 @@ const DEFAULT_SETTINGS = {
   orientation: 'h', sortDays: 'desc',
   overlayOn: true, overlayTpl: 'auto',
   scatterX: 'day',
-  showCare: false,               // Diaper / Meds on the timeline
+  showCare: true,                // Diaper / Meds on the timeline (3.8.2: on by default, as icons)
   todayTpl: { date: null, id: 'auto' },
   music: { nap: '', bed: '' },            // 🎵 sleep playlists (v1.45)
   upOpen: false,                          // Today's plan: “Coming up” box expanded on this device (v1.43)

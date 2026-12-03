@@ -9,7 +9,7 @@ function daySegments(D){
   const blockW = S.instantMode === 'block' ? +S.instantWidth || 15 : 0;
   for (const e of DATA.events) {
     if (!showOnGrid(e, hid)) continue;
-    if (e.t == null) {
+    if (e.t == null || (isCare(e) && e.t - e.s <= 30)) {   // 3.8.2: a diaper or a dose (even logged 14:07–14:10) is a mark with its icon, not a sliver of block
       if (e.s >= a && e.s < b) { if (blockW) segs.push({ e, x0: e.s - a, x1: Math.min(DAY, e.s - a + blockW), instant:true }); else marks.push({ e, x: e.s - a }); }
     } else if (e.k === 'contact' && e.s < b && e.t > a) {   // v1.42: a message and its reply are two dots joined by a line, not a block
       links.push({ e, x0: Math.max(e.s, a) - a, x1: Math.min(e.t, b) - a, cl: e.s < a, cr: e.t > b });

@@ -1393,6 +1393,16 @@ async def growth_check(b):
   check('…"It’s right, save" saves it as typed', await pg.evaluate("QUEUE.at(-1)?.row?.Value") == '43.5 in')
   check('no page errors', not errs, errs[:3]); await ctx.close()
 
+async def care_marks(b):
+  print('3.8.2: diapers and meds on the timeline as icons')
+  ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True, extra={'showCare': False, 'schema': 4})
+  t = await pg.evaluate("""(() => { const iso = isoOf(todayIdx()); DATA.base.records.push({ 'Date': iso, 'Start Time': '14:07', 'End Time': '14:10', 'Category': 'Diaper - Wet + Poop' }); ingest(DATA.base, DATA.source, DATA.label);
+    const g = daySegments(todayIdx()); return [S.showCare, S.schema, g.marks.some(m => m.e.k === 'diaper' && m.e.st === 847), g.segs.some(x => x.e.k === 'diaper')]; })()""")
+  check('older settings with the switch off → on once; a 14:07–14:10 diaper is an icon mark, not a sliver', t == [True, 5, True, False], t)
+  await pg.evaluate("setView('timeline')"); await pg.wait_for_timeout(400)
+  check('…and it shows on the phone day view', await pg.evaluate("[...$$('#dayView .dvm')].some(m => /💩|💧|🧷/.test(m.textContent))"))
+  check('no page errors', not errs, errs[:3]); await ctx.close()
+
 async def welcome_first_run(b):
   print('3.8.0: first visit: welcome, tour with example data or set up')
   async def fresh():
@@ -1724,7 +1734,7 @@ async def money_auto_claims(b):
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-    for t in (welcome_first_run, coming_tomorrow, fun_stats, nap_future_end, feeding_extras, visit_presets, visit_flag, bath_nights, nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
+    for t in (care_marks, welcome_first_run, coming_tomorrow, fun_stats, nap_future_end, feeding_extras, visit_presets, visit_flag, bath_nights, nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
     await b.close()
   bad = [r for r in results if not r[1]]
   print(f'\n{len(results) - len(bad)} / {len(results)} checks passed' + (f' · FAILED: {", ".join(r[0] for r in bad)}' if bad else ''))
