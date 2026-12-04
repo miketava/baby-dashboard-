@@ -2,13 +2,13 @@
 
 <!-- The app's name lives in src/core/version.js (APP_NAME); the build keeps this heading, the manifest, sw.js and the Apps Script headers in step. -->
 
-**Version 2.8.0** · [Changelog](CHANGELOG.md) · English / Français
+**Version 3.8.6** · [Changelog](CHANGELOG.md) · English / Français
 
 *The baby log that spots the patterns.* A private, free log and dashboard for a baby's or toddler's sleep, feeding, development and daily routine. Your log lives in **your own Google Sheet**. The dashboard is a single web page you can host for free, install on your phone, and share with whoever helps care for your child.
 
 No accounts, no app store, no subscription, and nothing sent to anyone's servers but your own Google Apps Script.
 
-> **Try it first:** open `index.html` in a browser. A short setup wizard asks about your child (or skip it). Then explore with example data (a newborn's first four weeks, an older baby's routine, or an adoption placement with visits) and take the **guided tour** with the **?** button.
+> **Try it first:** open `index.html` in a browser. The welcome page offers two ways in: **Set up for your child** (about a minute: name and age, path, units, the features you want), or **Take the tour** with example data (a newborn's first weeks, an older baby's routine, or an adoption placement with visits). Nothing is saved while you explore; a bar at the top lets you set up for real whenever you're ready.
 
 ---
 
@@ -20,7 +20,7 @@ The setup wizard picks one of three starting points. Every feature can be switch
 |---|---|
 | 👶 **Birth / newborn** | Breastfeeding (side and timer), bottles, pumping, diapers, tummy time, growth on WHO curves. No fixed schedule needed. |
 | 🗓️ **Routine (6 months +)** | Nap schedule and wake windows, meals and new foods, outings, routine score, growth and teeth. |
-| 🏡 **Adoption / placement / foster** | Everything in Routine, plus visits and handovers, contact with the birth family, a daily check-in, cocooning, and reports for caseworkers. |
+| 🏡 **Adoption / placement / foster** | Everything in Routine, plus visits and handovers (with who was there), contact with the birth family, a daily check-in, cocooning, placement money (ADP, stipend, mileage, QPIP) and reports for caseworkers. Breastfeeding options stay hidden. |
 
 **A good fit if you** like seeing patterns, want several caregivers logging into one place, need printable summaries for a pediatrician, daycare or caseworker, or prefer to own your data.
 
@@ -34,24 +34,29 @@ Suggested targets come from your child's age and are updated as they grow; the d
 
 **Every day**
 - **Today banner:** what's happening now (asleep or awake, and for how long; current feed and side), the next nap window based on today's actual wake-up, what's coming up, and today's totals against your targets.
-- **＋ Quick Log:** one-tap buttons that write straight to the Sheet: start/end a nap, breastfeed (left, right, switch), bottle, diaper, meal, play, weight, temperature, milestone, family contact. It works offline and sends entries when you're back online.
+- **＋ Quick Log:** one-tap buttons that write straight to the Sheet: start/end a nap, bedtime, milk (type: formula / breast milk / cow's milk, and who gave it), food, diaper, water, meds, brush teeth 🪥, measurements, temperature, milestone, drop-off / pick-up, visits and guests (with who was there), family contact. It works offline and sends entries when you're back online.
+- **Coming up:** calendar visits, home visits and appointments for the next 60 days, with today in green and tomorrow in amber; the evening before a visit, a card with tomorrow's wake time and the rest of the day folded.
+- **Sleep music:** a one-tap 🎵 link to your nap or bedtime playlist around those times (dismissable).
 - **Fix mistakes:** press and hold any entry in any tab (right-click on a computer) to edit or delete it. The change is stamped *Edited At*; the original *Logged At* time is kept.
 - **Medications:** set a regular medication (dose, time, until when or ongoing) and get a reminder with a one-tap **✓ Given** check-off, plus a 30-day history.
 - **Reminders:** browser notifications before naps, meals and feeds, plus optional lock-screen phone reminders through the free *ntfy* app.
 
-**Sections** (a sidebar on a computer; on a phone, a bottom bar with Today, Timeline, ＋ Log, Check-ins and More)
+**Sections** (a sidebar on a computer; on a phone, a bottom bar with Today, Timeline, ＋ Log, Insights and More)
 | Section | What it shows |
 |---|---|
 | 📅 Today | The live banner (asleep or awake, next nap window, today's totals), **today's plan** from your template with notes, what's now and next, and upcoming calendar visits; **today's entries** with ✏️ to fix any of them; and today on the 24-hour grid. |
 | 🗓️ Timeline | Every day on a 24-hour colour-coded grid with your schedule targets overlaid. Click a day for the full breakdown. |
-| 📊 Routine & Visits | **Trends to watch** (three-day shifts in sleep or eating, nap-transition hints), daily **routine score** (how closely the day followed *your* routine), plain-language findings, and on the placement path: before / during / after-visit analysis, visit-by-visit table, cocooning. |
+| 📊 Routine & Visits | **Trends to watch** (three-day shifts in sleep or eating, nap-transition hints), daily **routine score** (how closely the day followed *your* routine), plain-language findings, and on the placement path: before / during / after-visit analysis, visit-by-visit table, **who was there** (each person's visits against the others), **guests** (family and friends, at home or at their place), cocooning. |
 | 😴 Sleep | Sleep per day, wake windows against your targets, which days lead to calmer nights, the last wake window that gives the easiest bedtime, and the effect of outings, visits and car rides. |
-| 🍼 Feeding | Newborn feeds (gaps, longest stretch, left/right balance, cluster feeding), milk by time of day, fluids, foods offered and accepted, **allergen upkeep** (when each allergen group was last offered), allergen groups. |
-| 🩺 Health & Growth | Milestones, appointments and health notes, temperatures, vaccines, diapers and meds, **growth** (WHO percentiles), the **Québec or Ontario vaccine schedule** with post-vaccine notes, **teething vs sleep** and a **tooth chart**. |
+| 🍼 Feeding | Newborn feeds (gaps, longest stretch, left/right balance, cluster feeding), milk by time of day and this week's mix of milk types and who gave the bottles, fluids, foods offered and accepted, **allergen upkeep** (when each allergen group was last offered), allergen groups, **bath cadence** (and how bath nights compare). |
+| 🩺 Health & Growth | In tabs: milestones, **growth** (WHO percentiles; values that look off are flagged with a “did you mean…?” fix, and impossible ones are caught before saving), health notes and temperatures, **teeth** (tooth chart, teething vs sleep, **oral hygiene**), meds, the **Québec or Ontario vaccine schedule**, and care. |
 | 📝 Check-ins | The **end-of-day check-in** (see below): which days are done and a running summary per area. |
 | 💬 Birth Family | Texts, calls and emails with the birth family: per day, time of day, topics, basic / in-depth / follow-up, reply times, tone, how it compares with the communication agreement, and questions asked again or photo / update requests on visit days. |
 | 🗂️ Data | One row per day and the full event log, sortable, with CSV export. |
-| 🏆 Badges | 23 tiered badges from what you already log (diapers, sleep, foods, streaks…), each with a ring to the next tier and its dates. Earlier achievements are counted back through the whole log. Press and hold to hide one. Never shared with viewer keys or reports. |
+| 📖 The story so far | Day summaries read like a book: a page per day, a chapter per week, pages that turn under your finger, and a bookmark where you left off. |
+| 💰 Money | Expenses and income; on the placement path the **ADP** ($5 a day, receipts only, with a month-end tally and TFSA), the monthly stipend (prorated), mileage with Google Maps distances and automatic visit trips, QPIP weeks per parent, and a claim report. |
+| 🏆 Badges | 32 tiered badges from what you already log (diapers, sleep, foods, streaks, brushing, guests…), each with a ring to the next tier and its dates. Earlier achievements are counted back through the whole log. Press and hold to hide one. Never shared with viewer keys or reports. |
+| 📈 Stats | All-time totals, records (best routine score, longest nap, busiest days) and who logged what. |
 
 **End-of-day check-in** (placement path; can be turned on for anyone): a short evening form covering language, emotional development, hunger and feeding, play, sleep, and communication with the birth parents. Each area has quick-tap answers for what can be counted, a good / mixed / hard rating, and your own words. The form shows what the day's log already says, and a reminder appears until it's done. It builds a reliable day-by-day record, and reports turn it into an **Observations** section.
 
@@ -123,8 +128,10 @@ One row per event. Only **Date** and **Category** are required.
 | Outcome / Rating | `Ate Well` | Meals: Ate Well / Partial / Refused · Sleep: Easy / Fussy / Rough · Health: Monitor / Resolved / Follow-up Needed · and more |
 | Value | `7 lb 8 oz` | Measurements: weight, length, head, temperature |
 | Child | `Ava` | Only with several children: a name, several separated by commas, or `all` |
+| Present | `Mom, Dad, Social worker 1` | Visits and guests: who was there (added automatically on first use) |
+| Given By | `Dad` | Milk and bottles: who fed her (added automatically on first use) |
 
-**Categories understood out of the box:** Sleep - Night, Sleep - Nap, Sleep - Car Nap, Awake / Restless, Breastfeed, Bottle, Pump, Milk, Water, Breakfast, Lunch, Dinner, Snack, Tummy Time, Play, Bath, Car Ride, Visit, Home Visit, Outing / Excursion, Guest, Family Contact, Handover, Medical / Appointment, Health / Incident, Vaccine, Temperature, Weight, Height, Head Circumference, Tooth, Milestone, Behaviour, Diaper - Wet, Diaper - Poop, Diaper - Wet + Poop, Meds, and the `Check-in - …` rows written by the check-in form.
+**Categories understood out of the box:** Sleep - Night, Sleep - Nap, Sleep - Car Nap, Awake / Restless, Breastfeed, Bottle, Pump, Milk, Water, Breakfast, Lunch, Dinner, Snack, Tummy Time, Play, Bath, Car Ride, Visit, Home Visit, Outing / Excursion, Guest, Family Contact, Handover, Medical / Appointment, Health / Incident, Vaccine, Temperature, Weight, Height, Head Circumference, Tooth, Milestone, Behaviour, Diaper - Wet, Diaper - Poop, Diaper - Wet + Poop, Meds, Brush Teeth, and the `Check-in - …` rows written by the check-in form.
 
 You can invent your own (`Daycare`, `Swim class`…). New categories are picked up automatically with their own colour, and typos like `Sleep - Npa` are flagged rather than silently counted.
 
@@ -187,7 +194,7 @@ The files share one global scope and run top to bottom in `BUILD_ORDER`, so a ne
 
 - Your log lives in **your** Google Sheet, read through **your** Apps Script and protected by your secret.
 - Settings and a cached copy of the data stay in **your browser** (*Settings → Backup → Reset* clears them).
-- The page loads two open-source libraries (Chart.js, PapaParse) from a public CDN; no data is sent with those requests.
+- The page loads two open-source libraries (Chart.js, PapaParse, both MIT) from a public CDN; no data is sent with those requests. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 - Viewer keys only ever receive the rows you allow, filtered on Google's side, and never the *Private Notes* column.
 
 ---

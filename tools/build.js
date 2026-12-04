@@ -36,7 +36,7 @@ sync('manifest.webmanifest', t => { const m = JSON.parse(t); m.name = name; m.sh
 sync('sw.js', t => t.replace(/^\/\/ .*? — service worker:/, `// ${name} — service worker:`));
 sync('apps-script/Code.gs', t => t.replace(/^\/\/ .*? — Apps Script v/, `// ${name} — Apps Script v`));
 sync('apps-script/Reminders.gs', t => t.replace(/^\/\/ .*? — /, `// ${name} — `));
-sync('README.md', t => t.replace(/^# 🌙 .*$/m, `# 🌙 ${name}`));
+sync('README.md', t => t.replace(/^# 🌙 .*$/m, `# 🌙 ${name}`).replace(/\*\*Version [0-9][^*]*\*\*/, `**Version ${ver}**`));   // 3.8.7: the README's version follows APP_VERSION
 if (/\{\{APP_NAME\}\}/.test(out)) fail('an {{APP_NAME}} placeholder was left in the page');
 { // the old names may only appear in APP_OLD_NAMES and in the changelog history, so a rename can't leave stragglers
   const olds = JSON.parse(((out.match(/const APP_OLD_NAMES = (\[[^\]]*\])/) || [])[1] || '[]').replace(/'/g, '"'));
