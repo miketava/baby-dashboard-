@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.9.0', date:'2026-12-04',
+    en:['Family Contact: a new “In Person: Visits” section beside the texts and calls. It counts the visits in the range (a week’s worth), the time together and the average visit, the last and next visit, who came, how many texts and calls there were between visits, and how calm the drop-offs and pick-ups were. A visit is a drop-off → pick-up pair, a Visit entry, or a calendar visit with nothing logged (no times then). Tap a visit to open its day.'],
+    fr:['Contact famille : une nouvelle section « En personne : visites » à côté des textos et des appels. Elle compte les visites de la période (par semaine), le temps passé ensemble et la durée moyenne, la dernière et la prochaine visite, qui est venu, combien de textos et d’appels entre les visites, et le calme aux départs et aux retours. Une visite = un départ → retour, une entrée Visite, ou une visite au calendrier sans rien de noté (alors sans durée). Touchez une visite pour ouvrir sa journée.'] },
   { v:'3.8.6', date:'2026-12-03',
     en:['Tomorrow’s visit card shows the wake-up time (the visit is in its title); the rest of the day folds under “Rest of the day” (remembered if you leave it open).'],
     fr:['La carte de la visite de demain montre l’heure du réveil (la visite est dans son titre); le reste de la journée se replie sous « Reste de la journée » (retenu si vous le laissez ouvert).'] },

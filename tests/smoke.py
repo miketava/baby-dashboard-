@@ -1346,6 +1346,12 @@ async def visit_people(b):
   await pg.evaluate("(() => { const p = [...new Set(VPAIR().values())].filter(x => x.drop.d < todayIdx()); p.forEach((x, i) => x.drop.present = i % 2 ? ['Dad', 'Julie (SW)'] : ['Julie (SW)']); setView('patterns'); })()"); await pg.wait_for_timeout(400)
   t = await pg.evaluate("$('#visitBox .whot')?.innerText || ''")
   check('Patterns → Visits: who was there, with vs without each person', 'Julie (SW)' in t and 'Dad' in t and 'vs' in t, t[:300])
+  # 3.9.0: Family Contact counts the visits themselves (in person), beside texts and calls
+  await pg.evaluate("setView('contact')"); await pg.wait_for_timeout(400)
+  t = await pg.evaluate("(() => { const b = $('#ctVisits'); return [b?.offsetParent != null, b?.querySelectorAll('.kpi').length || 0, b?.innerText || '', b?.querySelectorAll('tr[data-day]').length || 0]; })()")
+  check('Family Contact: an In Person: Visits section with counts, time together, who came and a visit list', t[0] and t[1] >= 4 and 'Julie (SW)' in t[2] and 'Between visits' in t[2] and t[3] >= 1, [t[0], t[1], t[2][:300], t[3]])
+  await pg.click('#ctVisits tr[data-day]'); await pg.wait_for_timeout(300)
+  check('…tapping a visit opens its day', await pg.evaluate("drawerDay != null")); await pg.evaluate("closeModals()")
   # 3.4.1: guests are their own group, with their own people and where it was
   await pg.evaluate("openQuickLogWith({ 'Category': 'Guest', 'Start Time': '15:00', 'End Time': '16:00' })"); await pg.wait_for_timeout(300)
   t = await pg.evaluate("[$('#qlForm .pplbox')?.dataset.g, [...$$('#qlForm .pplbox [data-ppl]')].map(b => b.dataset.ppl), [...$$('#qlForm [data-where]')].map(b => b.dataset.where)]")

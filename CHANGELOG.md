@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.9.0 — 2026-12-04 · CribSheets · Apps Script v1.15
+
+- **Family Contact → In Person: Visits.** Visits now count as contact, in their own section next to the texts and calls: visits in range and per week, time together and average length, last and next visit, who came (Present), texts/calls between visits vs on visit days, and how calm the drop-offs and pick-ups were. A visit is a drop-off → pick-up pair, a Visit entry, or a past calendar visit with nothing logged (no length). Rows open the day. Shown only with the visits module on; never in viewer or report output beyond what already was.
+
 ## v3.8.6 — 2026-12-03 · CribSheets · Apps Script v1.15
 
 - Tomorrow card (`renderTomorrowCard`): only the wake row stays visible (the visit time is in the title); the other rows and bedtime move into a `details.tmrest` "Rest of the day · n more", closed by default (`UI.tmrwAll` remembers it open).

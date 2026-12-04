@@ -111,7 +111,7 @@ function wire(){
   $('#msPrint').onclick = () => { document.body.classList.add('print-ms'); window.print(); };
   addEventListener('afterprint', () => document.body.classList.remove('print-ms', 'printing'));
   // Drill-downs (feeds, tables) → drawer
-  for (const sel of ['#v-health', '#newFoods', '#calBox', '#visitBox']) $(sel).addEventListener('click', e => { if (e.target.closest('button,.chip')) return; const li = e.target.closest('[data-day]'); if (li) openDrawer(+li.dataset.day, li.dataset.ev != null ? +li.dataset.ev : null); });
+  for (const sel of ['#v-health', '#newFoods', '#calBox', '#visitBox', '#ctVisits']) $(sel).addEventListener('click', e => { if (e.target.closest('button,.chip')) return; const li = e.target.closest('[data-day]'); if (li) openDrawer(+li.dataset.day, li.dataset.ev != null ? +li.dataset.ev : null); });
   // Drawer
   $('#drClose').onclick = closeDrawer; $('#drPrev').onclick = () => goDrawerDay(-1); $('#drNext').onclick = () => goDrawerDay(1);
   $('#scrim').onclick = () => { closeModals(); closeDrawer(); closeQuickLog(); closeMore(); };

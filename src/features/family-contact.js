@@ -64,7 +64,7 @@ function renderContact(){
   if (!list.length) {
     $('#ctKpis').innerHTML = ''; ['chCtDay', 'chCtHour', 'chCtTopic', 'chCtKind'].forEach(id => chartEmpty(id, ''));
     $('#ctFind').innerHTML = `<div class="empty"><b>${L('No family contact logged in this range', 'Aucun contact avec la famille dans cette période')}</b>${L('Use Quick Log → 💬 Family contact, or have Gemini add “Family Contact” rows (see the schema doc).', 'Utilisez Consigner → 💬 Contact famille, ou demandez à Gemini d’ajouter des lignes « Family Contact ».')}</div>`;
-    $('#ctLog').innerHTML = ''; $('#ctFlags').innerHTML = ''; return;
+    $('#ctLog').innerHTML = ''; $('#ctFlags').innerHTML = ''; if ($('#ctVisits')) $('#ctVisits').innerHTML = ctVisitsHTML(days, list); return;
   }
   const by = (k) => { const m = new Map(); list.forEach(x => [].concat(x.c[k] || []).forEach(v => m.set(v, (m.get(v) || 0) + 1))); return [...m].sort((a, b) => b[1] - a[1]); };
   const replies = list.map(x => x.c.reply).filter(v => v != null && v >= 0), calls = list.map(x => x.c.length).filter(v => v != null && v > 0);
@@ -99,6 +99,7 @@ function renderContact(){
       options:{ scales:{ y:{ beginAtZero:true, ticks:{ precision:0 } }, x:{ grid:{ display:false } } } } });
   }
   $('#ctFind').innerHTML = `<ul class="find">${contactFindings(list, days).map(f => `<li>${esc(f)}</li>`).join('')}</ul>${contactAgreementHTML(days)}`;
+  if ($('#ctVisits')) $('#ctVisits').innerHTML = ctVisitsHTML(days, list);
   const flags = renderContactFlags(list, days) || new Map();
   $('#ctLog').innerHTML = `<table class="dt"><thead><tr>${(FRL() ? ['Date', 'Heure', 'Moyen', 'Qui', 'Sujet', 'Type', 'Réponse', 'Ton', 'Notes'] : ['Date', 'Time', 'How', 'Who', 'About', 'Kind', 'Response', 'Tone', 'Notes']).map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${list.slice().reverse().map(({ e, c }) =>
     `<tr class="clickable" data-day="${e.d}" data-ev="${e.id}"><td>${fmtDayShort(e.d)}${flags.get(e.id)?.repeat.length ? ' 🔁' : ''}${flags.get(e.id)?.visit.length ? ' 🏠' : ''}</td><td>${e.st != null ? fmtTime(e.st) : '—'}</td><td>${c.dir === 'to-family' ? '↗ ' : '↘ '}${esc(ctL(c.channel))}</td><td>${esc(c.who.map(ctL).join(', ') || '—')}</td><td>${esc(c.topics.map(ctL).join(', ') || '—')}</td><td>${esc(ctL(c.depth) || '—')}</td><td>${esc(c.response.map(ctL).join(', ') || '—')}${c.reply != null ? ` <span class="faint">(${fmtDur(c.reply)})</span>` : ''}</td><td>${c.tone ? ocPill(c.tone) : '—'}</td><td>${esc(e.notes || '')}</td></tr>`).join('')}</tbody></table>`;
@@ -186,4 +187,37 @@ function renderContactFlags(list, days){
       : `<p class="muted">${L('Nothing flagged in this range.', 'Rien de signalé dans cette période.')}</p>`}
     <p class="hint">${L('Visit-day requests are requests for photos, video or a general update on a day with an off-site visit. “Other” topics are never counted as repeats. Press and hold a row to edit it.', 'Les demandes les jours de visite sont des demandes de photos, de vidéo ou de nouvelles un jour où il y a une visite à l’extérieur. Le sujet « autre » n’est jamais compté comme répétition. Appui long sur une ligne pour la modifier.')}</p>`;
   return flags;
+}
+
+/* ── 3.9.0: in-person contact: the visits themselves, next to the texts and calls ──
+   A visit = a drop-off → pick-up pair, a Visit entry, or (with nothing logged) the calendar visit. */
+function ctVisitList(days){
+  const set = new Set(days.map(d => d.D)), out = [], seen = new Set();
+  for (const [id, p] of VPAIR()) if (p.drop.id === id && set.has(p.drop.d)) { out.push({ D: p.drop.d, st: p.drop.st, dur: p.pick.s - p.drop.s, ppl: [...new Set([...pplOf(p.drop), ...pplOf(p.pick)])], calm: [p.drop.outcome, p.pick.outcome] }); seen.add(p.drop.d); }
+  DATA.events.filter(e => e.k === 'visit' && set.has(e.d) && !seen.has(e.d)).forEach(e => { out.push({ D: e.d, st: e.st, dur: e.t != null ? e.t - e.s : null, ppl: pplOf(e), calm: [e.outcome] }); seen.add(e.d); });
+  days.filter(d => d.visit && !seen.has(d.D) && d.D < todayIdx()).forEach(d => { const pv = plannedVisit(d.D); out.push({ D: d.D, st: pv?.st ?? d.visitStart, dur: pv && pv.en != null ? pv.en - pv.st : null, ppl: [], calm: [], cal: true }); });
+  return out.sort((a, b) => a.D - b.D || (a.st ?? 0) - (b.st ?? 0));
+}
+function ctVisitsHTML(days, list){
+  if (!mod('visits')) return '';
+  const vs = ctVisitList(days), T0 = todayIdx(), next = upcomingVisits(1)[0];
+  if (!vs.length && !next) return `<p class="muted">${L('No visits in this range.', 'Aucune visite dans cette période.')}</p>`;
+  const durs = vs.map(v => v.dur).filter(x => x != null && x > 0), tot = durs.reduce((a, b) => a + b, 0), weeks = Math.max(1, days.length / 7);
+  const last = vs.filter(v => v.D <= T0).at(-1), gaps = vs.slice(1).map((v, i) => v.D - vs[i].D), ppl = {};
+  vs.forEach(v => v.ppl.forEach(p => ppl[p] = (ppl[p] || 0) + 1));
+  // texts / calls between visits: how contact spreads out across the gap
+  const btw = vs.slice(1).map((v, i) => list.filter(x => x.e.d > vs[i].D && x.e.d < v.D).length), sameDay = list.filter(x => vs.some(v => v.D === x.e.d)).length;
+  const kp = kpiTile(L('Visits', 'Visites'), vs.length, L(`${(vs.length / weeks).toFixed(1)} a week`, `${(vs.length / weeks).toFixed(1).replace('.', ',')} par semaine`))
+    + kpiTile(L('Time together', 'Temps ensemble'), tot ? fmtDur(tot) : '—', durs.length ? L(`about ${fmtDur(Math.round(tot / durs.length))} a visit`, `environ ${fmtDur(Math.round(tot / durs.length))} par visite`) : L('log drop-off and pick-up for times', 'notez départ et retour pour les durées'))
+    + kpiTile(L('Last visit', 'Dernière visite'), last ? esc(relDay(last.D)) : '—', gaps.length ? L(`usually every ${Math.round(ctMedian(gaps))} days`, `en général aux ${Math.round(ctMedian(gaps))} jours`) : '')
+    + kpiTile(L('Next visit', 'Prochaine visite'), next ? esc(relDay(next.D)) : '—', next ? fmtTime(next.st) : L('none on the calendar', 'aucune au calendrier'));
+  const who = Object.entries(ppl).sort((a, b) => b[1] - a[1]);
+  const f = [];
+  if (who.length) f.push(L('Who came: ', 'Qui est venu : ') + who.map(([p, n]) => `${p} (${n})`).join(', ') + '.');
+  if (btw.length) f.push(L(`Between visits: ${(btw.reduce((a, b) => a + b, 0) / btw.length).toFixed(1)} texts / calls on average; ${sameDay} on visit days themselves.`, `Entre les visites : ${(btw.reduce((a, b) => a + b, 0) / btw.length).toFixed(1).replace('.', ',')} textos / appels en moyenne; ${sameDay} les jours de visite mêmes.`));
+  const calm = vs.flatMap(v => v.calm).filter(Boolean); if (calm.length) { const c = calm.filter(o => o === 'Calm').length; f.push(L(`Calm at drop-off and pick-up: ${c} of ${calm.length} times (${kidName(kidIdx())}).`, `Calme au départ et au retour : ${c} fois sur ${calm.length} (${kidName(kidIdx())}).`)); }
+  if (vs.some(v => v.cal)) f.push(L('Days with only a calendar visit (nothing logged) count as visits, without times.', 'Les jours avec seulement une visite au calendrier (rien de noté) comptent comme visites, sans durée.'));
+  const rows = vs.slice().reverse().slice(0, 12).map(v => `<tr class="clickable" data-day="${v.D}"><td>${fmtDayShort(v.D)}</td><td>${v.st != null ? fmtTime(v.st) : '—'}</td><td>${v.dur ? fmtDur(v.dur) : v.cal ? `<span class="faint">${L('calendar', 'calendrier')}</span>` : '—'}</td><td>${esc(v.ppl.join(', ')) || '<span class="faint">—</span>'}</td><td>${esc(v.calm.filter(Boolean).map(ocL).join(' → '))}</td></tr>`).join('');
+  return `<div class="kpis">${kp}</div>${f.length ? `<ul class="find">${f.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+    ${rows ? `<div class="tbl-wrap" style="margin-top:8px"><table class="dt"><thead><tr><th>${L('Date', 'Date')}</th><th>${L('From', 'Dès')}</th><th>${L('Length', 'Durée')}</th><th>${L('Who was there', 'Qui était là')}</th><th>${L('Drop-off → pick-up', 'Départ → retour')}</th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}`;
 }
