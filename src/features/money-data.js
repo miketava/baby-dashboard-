@@ -27,7 +27,11 @@ const EXP_TYPES = [
   ['care', '🧴', 'Basic care (diapers, food…)', 'Soins de base (couches, nourriture…)', 0, 0], ['health', '💊', 'Health', 'Santé', 0, 0],
   ['parking', '🅿️', 'Parking', 'Stationnement', 0, 1], ['meal', '🍽️', 'Meal', 'Repas', 0, 1], ['other', '➕', 'Other', 'Autre', 1, 0],
 ].map(([id, ic, en, fr, enrich, claim]) => ({ id, ic, n: () => L(en, fr), enrich: !!enrich, claim: !!claim }));
-const expType = id => EXP_TYPES.find(t => t.id === id) || EXP_TYPES.at(-1);
+const expType1 = id => EXP_TYPES.find(t => t.id === id) || EXP_TYPES.at(-1);
+/** 3.10.1: an ADP receipt can be for several things (Type “toys,books”): combined icon and name; kept as one item. */
+const expTypeIds = v => [...new Set(String(v || '').split(',').map(x => x.trim()).filter(Boolean))];
+const expType = id => { const ids = expTypeIds(id); if (ids.length < 2) return expType1(ids[0] ?? id); const ts = ids.map(expType1);
+  return { id: ids.join(','), ic: ts.map(t => t.ic).join(''), n: () => ts.map(t => t.n()).join(' + '), enrich: ts.every(t => t.enrich), claim: ts[0].claim, multi: true }; };
 /** 3.1.0: how an item came: new (with a receipt), used (e.g. Marketplace, no receipt), donated (listed, not counted). Kept in the Way column. */
 const EXP_SRC = [['new', '🧾', 'New', 'Neuf', 'receipt', 'reçu'], ['used', '♻️', 'Used', 'Usagé', 'no receipt · not for ADP', 'sans reçu · hors ADP'], ['donated', '🎁', 'Donated', 'Donné', 'not counted', 'non compté']]
   .map(([id, ic, en, fr, sen, sfr]) => ({ id, ic, n: () => L(en, fr), sub: () => L(sen, sfr) }));
@@ -89,7 +93,7 @@ function enrichMonth(m){
   const counted = Math.max(0, to - from + 1), soFar = T0 < from ? 0 : Math.max(0, Math.min(T0, to) - from + 1);
   const rows = moneyRows().filter(r => isEnrich(r) && monthOf(r.date) === m && forKid(r)), paid = rows.filter(r => !isDonated(r)), cnt = rows.filter(adpCounts);
   const spent = cnt.reduce((s, r) => s + amt(r), 0), by = {};
-  cnt.forEach(r => by[r.type || 'other'] = (by[r.type || 'other'] || 0) + amt(r));
+  cnt.forEach(r => { const ids = expTypeIds(r.type); if (!ids.length) ids.push('other'); ids.forEach(t => by[t] = (by[t] || 0) + amt(r) / ids.length); });   // a mixed receipt is split evenly between its types
   // 3.1.0: what's left at the end of the month can be set aside in the child's TFSA; spent + set aside = the month is settled
   const tfsaRows = moneyRows().filter(r => r.kind === 'tfsa' && r.for === m && forKid(r)), tfsa = tfsaRows.reduce((s, r) => s + amt(r), 0);
   const target = per * counted, left = Math.max(0, target - spent - tfsa), daysLeft = Math.max(0, to - Math.max(T0, from) + 1);   // today counts

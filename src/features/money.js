@@ -174,7 +174,7 @@ function mfTitle(){ const k = MF.kind, e = MF.edit;
     qpip: L('QPIP deposit', 'Dépôt RQAP'), tfsa: L('TFSA set-aside', 'Mis de côté au CELI'), income: L('Income', 'Revenu'), add: L('Add', 'Ajouter'), settings: L('Money settings', 'Réglages argent'), weeks: L('Leave weeks', 'Semaines de congé'), stipchange: L('New monthly amount', 'Nouveau montant mensuel') }[k] || ''; }
 const mfIn = (k, label, type = 'text', extra = '') => `<label class="m2field">${label}<input type="${type}" data-mfv="${k}" value="${esc(MF.r[k] ?? '')}" ${extra}></label>`;
 const mfAmt = (label = L('Amount', 'Montant')) => `<label class="m2field mn-amt">${label}<span class="mn-amtw"><input type="text" inputmode="decimal" data-mfv="amount" value="${esc(MF.r.amount ?? '')}" placeholder="0.00" autocomplete="off"><i>$</i></span></label>`;
-const mfTiles = (key, opts, cols = 4) => `<div class="mn-tiles${cols}">${opts.map(([v, ic, n, sub]) => `<button type="button" class="m2big m2tog${String(key === 'way' ? expSrc(MF.r) : MF.r[key] ?? '') === String(v) ? ' on' : ''}" data-mfset="${key}" data-v="${esc(v)}"><span class="e">${ic}</span><b>${esc(n)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</button>`).join('')}</div>`;
+const mfTiles = (key, opts, cols = 4) => `<div class="mn-tiles${cols}">${opts.map(([v, ic, n, sub]) => `<button type="button" class="m2big m2tog${(key === 'type' ? expTypeIds(MF.r.type).includes(String(v)) : String(key === 'way' ? expSrc(MF.r) : MF.r[key] ?? '') === String(v)) ? ' on' : ''}" data-mfset="${key}" data-v="${esc(v)}"><span class="e">${ic}</span><b>${esc(n)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</button>`).join('')}</div>`;
 const mfSave = (label = L('Save', 'Enregistrer')) => `<div class="mn-fa">${MF.edit ? `<button type="button" class="btn danger" data-mfdo="delete">🗑 ${L('Delete', 'Supprimer')}</button>` : ''}<button type="button" class="m2big m2save" data-mfdo="save"><b>✓ ${label}</b></button></div>`;
 function mfPaint(){
   const box = $('#m2sheetBody'); if (!box || !MF) return; const r = MF.r, M = MS(); let h = '';
@@ -187,7 +187,7 @@ function mfPaint(){
     const src = expSrc(r), forKidItem = placeMoneyOn() && (!r.type || t.enrich);
     h = mfAmt(src === 'donated' ? L('Estimated value (optional, not counted)', 'Valeur estimée (facultatif, non comptée)') : L('Amount', 'Montant'))
       + (forKidItem ? `<div class="m2lbl">${L('How it came', 'Provenance')}</div>${mfTiles('way', EXP_SRC.map(x => [x.id, x.ic, x.n(), x.sub()]), 3).replace(/data-v="new"([^>]*)class="m2big m2tog sm?"/, '$&')}` : '')
-      + `<div class="m2lbl">${L('What for', 'Pour quoi')}</div>` + mfTiles('type', EXP_TYPES.map(x => [x.id, x.ic, x.n()]))
+      + `<div class="m2lbl">${L('What for', 'Pour quoi')}${placeMoneyOn() ? ` <span class="faint" style="font-weight:400">${L('· pick several if the receipt mixes them', '· plusieurs si le reçu les mélange')}</span>` : ''}</div>` + mfTiles('type', EXP_TYPES.map(x => [x.id, x.ic, x.n()]))
       + (r.type ? `<p class="m2hint faint">${placeMoneyOn() && t.enrich ? '💝 ' + (r.way === 'used' ? L('Used without a receipt: not counted toward the ADP', 'Usagé sans reçu : non compté dans l’ADP') : r.way === 'donated' ? L('Donated: not counted toward the ADP', 'Donné : non compté dans l’ADP') : L('Counts toward the ADP ($5 a day) with its receipt', 'Compte dans l’ADP (5 $ par jour) avec son reçu')) : t.claim ? '🚗 ' + L('Claimable with your mileage', 'Réclamable avec votre kilométrage') : ''}</p>` : '')
       + (placeMoneyOn() && r.type && !t.enrich ? `<label class="mn-chk"><input type="checkbox" data-mfchk="claim"${r.claim === '1' || r.claim === true ? ' checked' : ''}> ${L('Claimable (reimbursed with mileage)', 'Réclamable (remboursé avec le kilométrage)')}</label>` : '')
       + mfIn('note', L('What was it? (optional)', 'Quoi? (facultatif)'), 'text', `placeholder="${esc(L('e.g. winter boots', 'p. ex. bottes d’hiver'))}"`) + mfIn('date', L('Date', 'Date'), 'date', `max="${today()}" data-cx="1"`) + mfSave();
@@ -489,6 +489,10 @@ function wireMoney(){
     if (!MF) return; const t = e.target;
     const set = t.closest('[data-mfset]'), go = t.closest('[data-mfgo]'), oth = t.closest('[data-mfother]'), doo = t.closest('[data-mfdo]'), wk = t.closest('[data-mfweek]'), gw = t.closest('[data-mfwk]'), rng = t.closest('[data-mfrng]'), wd = t.closest('[data-msdo=weeksdone]');
     if (go) { const k = go.dataset.mfgo; if (k === 'settings') { closeMini(); MF = null; return openSettings('money'); } return mfOpen(k); }
+    if (set && set.dataset.mfset === 'type' && MF.kind === 'expense' && placeMoneyOn()) {   // 3.10.1: ADP types toggle together (toys + books); others stay single
+      const v = set.dataset.v, cur = expTypeIds(MF.r.type), multi = expType1(v).enrich && cur.length && cur.every(x => expType1(x).enrich);
+      const next = !multi ? [v] : cur.includes(v) ? cur.filter(x => x !== v) : [...cur, v];
+      MF.r.type = next.join(','); MF.r.claim = next.length && expType(MF.r.type).claim ? '1' : ''; haptic(5); return mfPaint(); }
     if (set) { const k = set.dataset.mfset, v = set.dataset.v; MF.r[k] = k === 'note' && MF.r.note === v ? '' : v; MF['other_' + k] = false;
       if (k === 'type' && placeMoneyOn()) MF.r.claim = expType(v).claim ? '1' : '';
       if (k === 'who' && MF.kind === 'qpip') MF.r.for = '';

@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.10.1 — 2026-12-04 · CribSheets · Apps Script v1.15
+
+- **Mixed receipts.** ADP expense types can be multi-selected (e.g. Toys + Books), stored as `toys,books` in the Type column. One receipt, counted once; split evenly in the by-type chips. Non-ADP types stay single-select.
+
 ## v3.10.0 — 2026-12-04 · CribSheets · Apps Script v1.15
 
 - **ADP balance.** Running total on the ADP card since the placement start: received (ended months), spent with receipts, not spent → set aside in the TFSA vs not set aside yet. The current month is shown separately. Overspending in a month doesn't reduce the other months' remainder.
