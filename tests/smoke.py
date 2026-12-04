@@ -1724,6 +1724,32 @@ async def settings_back_money(b):
   check('⚙ in Money opens Settings on the Money section', await pg.evaluate("$('#mSettings').classList.contains('on') && setPane === 'money' && SET_OPEN"))
   check('no page errors', not errs, errs[:3]); await ctx.close()
 
+async def adp_balance(b):
+  print('3.10.0: ADP balance since the start, and the ADP report (date, item, price, receipt #)')
+  ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True, at='2026-12-10T12:00:00-05:00')
+  await pg.evaluate("""(() => { S.money = { perDay: 5, since: '2026-10-03', places: [], parents: [] }; saveSettings();
+    [['2026-10-12','toys','40','new','Stacking cups'],['2026-10-20','clothes','25','used','Snowsuit'],['2026-11-05','books','170','new','Board books'],['2026-12-02','toys','12.5','new','Rattle']].forEach(([d,t,a,w,n]) => moneyPut({ kind:'expense', date:d, type:t, amount:a, way:w, note:n }));
+    moneyPut({ kind:'tfsa', date:'2026-11-02', for:'2026-10', amount:'60' }); UIM.m = '2026-12'; setView('money'); })()""")
+  await pg.wait_for_timeout(400)
+  r = await pg.evaluate("(g => [g.done.length, g.dep, g.spent, g.unspent, g.tfsa, g.notAside, g.now.m, g.now.spent])(adpLedger())")
+  check('ledger: Oct ($145, $40 with receipts) + Nov ($150, overspent) → $105 not spent, $60 in the TFSA, $45 not set aside; December apart', r == [2, 295, 190, 105, 60, 45, '2026-12', 12.5], r)
+  t = await pg.evaluate("$('.mn-adpbal')?.innerText || ''")
+  check('…shown on the ADP card: received, spent, not spent, TFSA vs not set aside, this month so far', all(x in t for x in ['$295', '$190', '$105', '$60', '$45 not set aside yet', 'December so far']), t)
+  await pg.click('[data-mn=adpreport]'); await pg.wait_for_timeout(300)
+  t = await pg.inner_text('#claimDoc')
+  check('ADP report: every receipted purchase numbered with date, item and price, by month, and the balance', all(x in t for x in ['Stacking cups', 'Board books', 'Rattle', '$170.00', '$12.50', 'Not spent', '$105.00', 'not set aside yet', '$45.00']) and 'Snowsuit' not in t, t[:600])
+  await pg.click('[data-mnac=used]'); await pg.wait_for_timeout(200)
+  check('…used items without a receipt can be listed, marked not counted', 'Snowsuit' in await pg.inner_text('#claimDoc'))
+  await pg.click('[data-mnam="-1"]'); await pg.wait_for_timeout(200)
+  t = await pg.inner_text('#claimDoc')
+  check('…“Last month”: November only', 'Board books' in t and 'Stacking cups' not in t and 'Rattle' not in t, t[:400])
+  await pg.evaluate("UIM.adp = { ...adpRange('all'), used: false }; renderMoney()")
+  t = await pg.evaluate("adpText()")
+  check('…Copy gives the same list with receipt numbers', '#1  2026-10-12  Stacking cups' in t and '#3  2026-12-02  Rattle' in t, t[:300])
+  await pg.click('[data-mn=adpclose]'); await pg.wait_for_timeout(200)
+  check('…and back to Money', await pg.evaluate("!UIM.adp && !!$('.mn-adpbal')"))
+  check('no page errors', not errs, errs[:3]); await ctx.close()
+
 async def money_month_end(b):
   print('3.1.0: $5 a day: used / donated, month-end tally, TFSA, next stipend')
   ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True, at='2026-11-30T12:00:00-05:00')
@@ -1783,7 +1809,7 @@ async def money_auto_claims(b):
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-    for t in (tomorrow_fold, today_green, filter_note, care_marks, welcome_first_run, coming_tomorrow, fun_stats, nap_future_end, feeding_extras, visit_presets, visit_flag, bath_nights, nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
+    for t in (tomorrow_fold, today_green, filter_note, care_marks, welcome_first_run, coming_tomorrow, fun_stats, nap_future_end, feeding_extras, visit_presets, visit_flag, adp_balance, bath_nights, nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
     await b.close()
   bad = [r for r in results if not r[1]]
   print(f'\n{len(results) - len(bad)} / {len(results)} checks passed' + (f' · FAILED: {", ".join(r[0] for r in bad)}' if bad else ''))

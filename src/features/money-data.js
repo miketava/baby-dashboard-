@@ -108,6 +108,19 @@ function enrichOpen(){
 /** The child's TFSA: everything set aside, and what still has to be transferred. */
 function tfsaTotals(){ const rows = moneyRows().filter(r => r.kind === 'tfsa' && forKid(r)); return { rows, total: rows.reduce((s, r) => s + amt(r), 0), todo: rows.filter(r => !r.claimed).reduce((s, r) => s + amt(r), 0) }; }
 
+/* 3.10.0: the ADP balance: each month's allowance minus what was spent with receipts, since the placement began.
+   A month spent past its allowance counts as fully spent (your own money doesn't carry over). The month in progress is shown apart. */
+function adpStartMonth(){ const M = MS(); if (M.since) return monthOf(M.since);
+  const ds = moneyRows().filter(r => isEnrich(r) && forKid(r)).map(r => monthOf(r.date)).filter(Boolean).sort(); return ds[0] || null; }
+function adpLedger(fromM, toM){
+  if (!(num$(MS().perDay) > 0)) return null; const start = adpStartMonth(); if (!start) return null;
+  const cur = monthOf(isoOf(todayIdx())), a = fromM && fromM > start ? fromM : start, b = toM && toM < cur ? toM : cur, months = [];
+  for (let m = a, k = 0; m <= b && k < 240; m = monthAdd(m, 1), k++) { const e = enrichMonth(m); if (e.counted > 0) months.push({ ...e, unspent: Math.max(0, e.target - e.spent) }); }
+  const done = months.filter(x => x.ended), sum = (l, f) => l.reduce((t, x) => t + f(x), 0);
+  const dep = sum(done, x => x.target), spent = sum(done, x => Math.min(x.spent, x.target)), unspent = sum(done, x => x.unspent), tfsa = sum(done, x => Math.min(x.tfsa, x.unspent));
+  return { months, done, now: months.find(x => !x.ended) || null, dep, spent, unspent, tfsa, notAside: Math.max(0, unspent - tfsa), start };
+}
+
 /* ── mileage ── */
 const placeOf = id => MS().places.find(p => p.id === id);
 const placeName = v => placeOf(v)?.name || v || '?';

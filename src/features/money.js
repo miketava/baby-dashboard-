@@ -2,7 +2,7 @@
    V9 · 💰 MONEY — the section: month overview, $5/day, mileage, stipend, QPIP, other income,
    bottom-sheet forms with big tiles, the leave-week grid, the claim report.
    ═══════════════════════════════════════════════════════════════════ */
-let UIM = { m: null, claim: null };   // m: the month shown (set on first draw)
+let UIM = { m: null, claim: null, adp: null };   // m: the month shown (set on first draw)
 let MF = null;   // the open form: { kind, r (record being edited), ... }
 
 /* ── the section ── */
@@ -12,6 +12,7 @@ function renderMoney(){
   if (!UIM.m) UIM.m = monthOf(isoOf(todayIdx()));
   autoTrips();   // 3.2.0: visit days → round trips
   if (UIM.claim) return renderClaim(root);
+  if (UIM.adp) return renderAdp(root);
   const m = UIM.m, M = MS(), cur = monthOf(isoOf(todayIdx())), o = moneyMonth(m), place = placeMoneyOn();
   const live = DATA?.source === 'live' && S.endpoint;
   const warn = live && !moneyCanSync() ? `<div class="callout warn">${L('Update your Sheet’s Apps Script to v1.14 (Settings → Data source) to keep these in the Sheet, shared with the other phone, and to look up distances. Until then they stay on this device.', 'Mettez à jour l’Apps Script de votre feuille à la v1.14 (Paramètres → Source de données) pour les garder dans la feuille, partagés avec l’autre téléphone, et pour calculer les distances. D’ici là, elles restent sur cet appareil.')}</div>`
@@ -92,8 +93,17 @@ function enrichCardHTML(m){
     <div class="mn-list">${e.rows.sort((a, b) => a.date < b.date ? 1 : -1).map(r => mnRow(r, `${expType(r.type).ic} ${esc(r.note || expType(r.type).n())}`, isDonated(r) ? `<span class="faint">🎁 ${L('donated', 'donné')}</span>${amt(r) ? `<small>${L('value', 'valeur')} ${fmt$(amt(r), amt(r) % 1 !== 0)}</small>` : ''}` : fmt$(amt(r), amt(r) % 1 !== 0), `${dayShort(r.date)}${expSrc(r) === 'used' ? ' · ♻️ ' + L('used, no receipt', 'usagé, sans reçu') : ''}`)).join('')
       + e.tfsaRows.map(r => mnRow(r, `🏦 ${L('Set aside in the TFSA', 'Mis de côté au CELI')}`, fmt$(amt(r)), r.claimed ? `✓ ${L('transferred', 'transféré')} ${dayShort(r.claimed)}` : L('to transfer', 'à transférer'))).join('') || `<p class="faint mn-none">${L('Nothing yet this month.', 'Rien encore ce mois-ci.')}</p>`}</div>
     ${tfsaLineHTML()}
+    ${adpBalanceHTML()}
     ${hist.length > 1 ? `<div class="mn-hist" aria-label="${esc(L('Last months', 'Derniers mois'))}">${hist.map(x => `<div class="mn-hb${x.m === m ? ' on' : ''}" title="${esc(monthName(x.m))}: ${fmt$(x.spent, false)} / ${fmt$(x.target, false)}"><div class="mn-hbar"><i style="height:${x.target / hmax * 100}%" class="t"></i><i style="height:${x.spent / hmax * 100}%" class="s${x.spent >= x.target ? ' ok' : ''}"></i></div><small>${esc(monthName(x.m, { month: 'short' }).replace('.', ''))}</small></div>`).join('')}</div>` : ''}
-    <div class="mn-actions"><button type="button" class="btn primary" data-mnadd="expense">＋ ${L('Expense', 'Dépense')}</button></div></div>`;
+    <div class="mn-actions"><button type="button" class="btn primary" data-mnadd="expense">＋ ${L('Expense', 'Dépense')}</button><button type="button" class="btn" data-mn="adpreport">📄 ${L('ADP report', 'Rapport ADP')}</button></div></div>`;
+}
+/** 3.10.0: the running ADP balance since the placement began (ended months), with what's in the TFSA and what isn't yet. */
+function adpBalanceHTML(){
+  const g = adpLedger(); if (!g || !g.done.length) return '';
+  return `<div class="mn-adpbal"><div class="mn-ab-h">🧮 ${L(`ADP since ${monthName(g.start)}`, `ADP depuis ${monthName(g.start)}`)} <small class="faint">${L(`${g.done.length} full month${g.done.length > 1 ? 's' : ''}`, `${g.done.length} mois complet${g.done.length > 1 ? 's' : ''}`)}</small></div>
+    <div class="mn-ab-g"><span><small>${L('Received', 'Reçu')}</small><b>${fmt$(g.dep, false)}</b></span><span><small>${L('Spent, with receipts', 'Dépensé, avec reçus')}</small><b>${fmt$(g.spent, false)}</b></span><span class="rem"><small>${L('Not spent', 'Non dépensé')}</small><b>${fmt$(g.unspent, g.unspent % 1 !== 0)}</b></span></div>
+    ${g.unspent > 0.5 ? `<small class="faint">${L(`Of that: ${fmt$(g.tfsa, false)} set aside in the TFSA${g.notAside > 0.5 ? `, <b>${fmt$(g.notAside, false)} not set aside yet</b>` : ''}.`, `Dont ${fmt$(g.tfsa, false)} mis de côté au CELI${g.notAside > 0.5 ? `, <b>${fmt$(g.notAside, false)} pas encore mis de côté</b>` : ''}.`)}</small>` : ''}
+    ${g.now ? `<small class="faint">${L(`${monthName(g.now.m, { month: 'long' })} so far: ${fmt$(g.now.spent, g.now.spent % 1 !== 0)} of ${fmt$(g.now.target, false)} (not in the balance until the month ends).`, `${monthName(g.now.m, { month: 'long' })} jusqu’ici : ${fmt$(g.now.spent, g.now.spent % 1 !== 0)} sur ${fmt$(g.now.target, false)} (hors du solde jusqu’à la fin du mois).`)}</small>` : ''}</div>`;
 }
 function tripCardHTML(m){
   const rows = moneyRows().filter(r => monthOf(r.date) === m && (r.kind === 'trip' || (r.kind === 'expense' && claimable(r)))).sort((a, b) => a.date < b.date ? 1 : -1);
@@ -371,6 +381,68 @@ function claimCSV(){
   a.download = `claim-${c.from}-${c.to}.csv`; document.body.appendChild(a); a.click(); a.remove();
 }
 
+/* ── 3.10.0: ADP report: each receipted purchase (date, item, price, receipt no.), month by month, and the balance — for the caseworker, with the receipt scans ── */
+function adpReportRows(c){
+  const g = adpLedger(monthOf(c.from), monthOf(c.to)); if (!g) return null;
+  const inR = r => r.date >= c.from && r.date <= c.to, n = { i: 0 };
+  const months = g.months.map(e => ({ ...e, buys: e.rows.filter(r => adpCounts(r) && inR(r)).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0).map(r => ({ r, no: ++n.i })),
+    used: e.rows.filter(r => expSrc(r) === 'used' && inR(r)).sort((a, b) => a.date < b.date ? -1 : 1) }));
+  return { g, months, all: adpLedger() };
+}
+function renderAdp(root){
+  const c = UIM.adp, x = adpReportRows(c), kid = kidName(kidIdx());
+  const d = iso => fmtDay(parseDate(iso), { year: 'numeric', month: 'short', day: 'numeric' }), dm = iso => fmtDay(parseDate(iso), { month: 'short', day: 'numeric' }), $$f = v => fmt$(v);
+  const pills = [['all', L('Since the start', 'Depuis le début')], [0, L('This month', 'Ce mois-ci')], [-1, L('Last month', 'Mois dernier')]];
+  const body = !x ? `<p class="faint">${L('Set the ADP per day and the placement start in Money settings.', 'Indiquez l’ADP par jour et le début du placement dans les réglages Argent.')}</p>` : `
+      <div class="mn-tw"><table class="mn-dt adp"><thead><tr><th>#</th><th>${L('Date', 'Date')}</th><th>${L('Item', 'Article')}</th><th>${L('Type', 'Type')}</th><th class="n">${L('Price', 'Prix')}</th></tr></thead><tbody>
+      ${x.months.map(e => `<tr class="mh"><td colspan="5">${esc(monthName(e.m))}${e.counted < monthDays(e.m) ? ` <span class="faint">(${L(`${e.counted} days`, `${e.counted} jours`)})</span>` : ''}</td></tr>
+        ${e.buys.map(({ r, no }) => `<tr><td class="faint">${no}</td><td>${dm(r.date)}</td><td>${esc(r.note || expType(r.type).n())}</td><td>${esc(expType(r.type).n())}</td><td class="n">${$$f(amt(r))}</td></tr>`).join('') || `<tr><td></td><td colspan="4" class="faint">${L('No purchases with a receipt.', 'Aucun achat avec reçu.')}</td></tr>`}
+        <tr class="tot"><td colspan="4">${L(`Spent ${fmt$(e.spent)} of the ${fmt$(e.target)} allowance`, `Dépensé ${fmt$(e.spent)} sur l’allocation de ${fmt$(e.target)}`)}${e.ended ? (e.unspent > 0.005 ? ` · ${L('not spent', 'non dépensé')} ${fmt$(e.unspent)}${e.tfsa ? ` (${L('TFSA', 'CELI')} ${fmt$(Math.min(e.tfsa, e.unspent))})` : ''}` : '') : ` · ${L('month in progress', 'mois en cours')}`}</td><td class="n">${fmt$(e.spent)}</td></tr>
+        ${c.used && e.used.length ? e.used.map(r => `<tr class="usedr"><td></td><td>${dm(r.date)}</td><td>${esc(r.note || expType(r.type).n())}</td><td>♻️ ${L('used, no receipt: not counted', 'usagé, sans reçu : non compté')}</td><td class="n faint">${$$f(amt(r))}</td></tr>`).join('') : ''}`).join('')}
+      </tbody></table></div>
+      <h3>🧮 ${L('ADP balance', 'Solde ADP')}</h3>
+      <table class="mn-dt mn-bal"><tbody>
+        <tr><td>${L(`Received (${x.g.done.length} full month${x.g.done.length === 1 ? '' : 's'}${x.g.done.length ? `, ${monthName(x.g.done[0].m, { month: 'short', year: 'numeric' })} – ${monthName(x.g.done.at(-1).m, { month: 'short', year: 'numeric' })}` : ''})`, `Reçu (${x.g.done.length} mois complet${x.g.done.length === 1 ? '' : 's'}${x.g.done.length ? `, ${monthName(x.g.done[0].m, { month: 'short', year: 'numeric' })} – ${monthName(x.g.done.at(-1).m, { month: 'short', year: 'numeric' })}` : ''})`)}</td><td class="n">${fmt$(x.g.dep)}</td></tr>
+        <tr><td>${L('Spent, with receipts', 'Dépensé, avec reçus')}</td><td class="n">${fmt$(x.g.spent)}</td></tr>
+        <tr class="tot"><td>${L('Not spent', 'Non dépensé')}</td><td class="n">${fmt$(x.g.unspent)}</td></tr>
+        <tr><td>&nbsp;&nbsp;${L('set aside in the TFSA', 'mis de côté au CELI')}</td><td class="n">${fmt$(x.g.tfsa)}</td></tr>
+        <tr><td>&nbsp;&nbsp;${L('not set aside yet', 'pas encore mis de côté')}</td><td class="n">${fmt$(x.g.notAside)}</td></tr>
+        ${x.g.now && c.to >= x.g.now.m + '-01' ? `<tr><td class="faint">${L(`${monthName(x.g.now.m, { month: 'long' })} (in progress): spent so far`, `${monthName(x.g.now.m, { month: 'long' })} (en cours) : dépensé jusqu’ici`)}</td><td class="n faint">${fmt$(x.g.now.spent)} / ${fmt$(x.g.now.target)}</td></tr>` : ''}
+      </tbody></table>
+      ${x.all && (x.all.done.length !== x.g.done.length) ? `<p class="faint">${L(`Since the start (${monthName(x.all.start)}): ${fmt$(x.all.unspent)} not spent, ${fmt$(x.all.tfsa)} of it in the TFSA.`, `Depuis le début (${monthName(x.all.start)}) : ${fmt$(x.all.unspent)} non dépensés, dont ${fmt$(x.all.tfsa)} au CELI.`)}</p>` : ''}
+      <p class="faint">${L('Only purchases with a receipt count. # = the receipt’s number in the attached scans.', 'Seuls les achats avec reçu comptent. # = le numéro du reçu dans les numérisations jointes.')}</p>`;
+  root.innerHTML = `<div class="mn-bar noprint"><button type="button" class="btn sm ghost" data-mn="adpclose">← ${L('Money', 'Argent')}</button><span class="mn-sp"></span>
+      <button type="button" class="btn sm" data-mn="print">🖨 ${L('Print / PDF', 'Imprimer / PDF')}</button><button type="button" class="btn sm" data-mn="adpcopy">📋 ${L('Copy', 'Copier')}</button><button type="button" class="btn sm" data-mn="adpcsv">⬇ CSV</button></div>
+    <div class="card noprint mn-copts"><div class="mn-2"><label class="m2field">${L('From', 'Du')}<input type="date" data-mna="from" value="${c.from}" data-cx="1"></label><label class="m2field">${L('To', 'Au')}<input type="date" data-mna="to" value="${c.to}" data-cx="1"></label></div>
+      <div class="m2pills">${pills.map(([k, n]) => `<button type="button" class="m2pill" data-mnam="${k}">${n}</button>`).join('')}</div>
+      <label class="mn-chk"><input type="checkbox" data-mnac="used"${c.used ? ' checked' : ''}> ${L('Also list used items bought without a receipt (not counted)', 'Lister aussi les articles usagés sans reçu (non comptés)')}</label></div>
+    <div class="card mn-doc" id="claimDoc">
+      <h2>${L('ADP: spending for the child’s well-being', 'ADP : dépenses pour le bien-être de l’enfant')}</h2>
+      <p class="mn-dmeta">${esc(kid)} · ${d(c.from)} – ${d(c.to)} · ${L(`$${num$(MS().perDay) || 5} a day`, `${num$(MS().perDay) || 5} $ par jour`)}${ME.name ? ` · ${L('Prepared by', 'Préparé par')} ${esc(ME.name)}` : ''} · ${new Date().toLocaleDateString(FRL() ? 'fr-CA' : 'en-CA')}</p>
+      ${body}
+    </div>`;
+}
+function adpRange(k){ const cur = monthOf(today());
+  if (k === 'all') { const s = MS().since || ((adpStartMonth() || cur) + '-01'); return { from: s, to: today() }; }
+  const m = monthAdd(cur, +k); return { from: m + '-01', to: +k === 0 ? today() : `${m}-${String(monthDays(m)).padStart(2, '0')}` }; }
+function adpText(){
+  const c = UIM.adp, x = adpReportRows(c); if (!x) return ''; const lines = [L('ADP', 'ADP') + ` · ${kidName(kidIdx())} · ${c.from} – ${c.to}`, ''];
+  x.months.forEach(e => { lines.push(monthName(e.m)); e.buys.forEach(({ r, no }) => lines.push(`  #${no}  ${r.date}  ${r.note || expType(r.type).n()}  ${fmt$(amt(r))}`));
+    if (c.used) e.used.forEach(r => lines.push(`  —  ${r.date}  ${r.note || expType(r.type).n()}  ${fmt$(amt(r))}  (${L('used, no receipt: not counted', 'usagé, sans reçu : non compté')})`));
+    lines.push(`  ${L('Spent', 'Dépensé')} ${fmt$(e.spent)} / ${fmt$(e.target)}${e.ended ? ` · ${L('not spent', 'non dépensé')} ${fmt$(e.unspent)}` : ` · ${L('in progress', 'en cours')}`}`, ''); });
+  lines.push(`${L('Received', 'Reçu')}: ${fmt$(x.g.dep)}`, `${L('Spent, with receipts', 'Dépensé, avec reçus')}: ${fmt$(x.g.spent)}`, `${L('Not spent', 'Non dépensé')}: ${fmt$(x.g.unspent)} (${L('TFSA', 'CELI')} ${fmt$(x.g.tfsa)} · ${L('not set aside yet', 'pas encore mis de côté')} ${fmt$(x.g.notAside)})`);
+  return lines.join('\n');
+}
+function adpCSV(){
+  const c = UIM.adp, x = adpReportRows(c); if (!x) return; const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const rows = [['Receipt #', 'Date', 'Month', 'Item', 'Type', 'Price', 'Counted']];
+  x.months.forEach(e => { e.buys.forEach(({ r, no }) => rows.push([no, r.date, e.m, r.note || '', r.type || '', amt(r).toFixed(2), 'yes']));
+    if (c.used) e.used.forEach(r => rows.push(['', r.date, e.m, r.note || '', r.type || '', amt(r).toFixed(2), 'no (used, no receipt)'])); });
+  rows.push([], ['', '', '', 'Received (full months)', '', x.g.dep.toFixed(2)], ['', '', '', 'Spent with receipts', '', x.g.spent.toFixed(2)], ['', '', '', 'Not spent', '', x.g.unspent.toFixed(2)], ['', '', '', 'Set aside in TFSA', '', x.g.tfsa.toFixed(2)], ['', '', '', 'Not set aside yet', '', x.g.notAside.toFixed(2)]);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + rows.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv' }));
+  a.download = `adp-${c.from}-${c.to}.csv`; document.body.appendChild(a); a.click(); a.remove();
+}
+
 /* ── events ── */
 function wireMoney(){
   const root = $('#moneyRoot'); if (!root) return;
@@ -385,6 +457,7 @@ function wireMoney(){
       return snack(L('✓ Marked as transferred', '✓ Marqué comme transféré'), { undo: () => { list.forEach(r => moneyPut({ ...r, claimed: '' })); renderMoney(); } }); }
     if (ed) { const r = MONEY.rows.find(x => x.id === ed.dataset.mnedit); if (r) mfOpen(r.kind, r); return; }
     if (wk) { mfPaint.last = null; MF = { kind: 'weeks', pid: wk.dataset.mnweeks, r: {} }; openSheet(mfTitle(), ''); return mfPaint(); }
+    const am = e.target.closest('[data-mnam]'); if (am) { Object.assign(UIM.adp, adpRange(am.dataset.mnam)); return renderMoney(); }
     if (cm) { const mm = monthAdd(monthOf(today()), +cm.dataset.mncm); UIM.claim.from = mm + '-01'; UIM.claim.to = `${mm}-${String(monthDays(mm)).padStart(2, '0')}`; return renderMoney(); }
     if (!b) return; const a = b.dataset.mn;
     if (a === 'prev' || a === 'next') { UIM.m = monthAdd(UIM.m, a === 'prev' ? -1 : 1); return renderMoney(); }
@@ -398,12 +471,18 @@ function wireMoney(){
     if (a === 'print') { document.body.classList.add('print-claim'); setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove('print-claim'), 400); }, 50); return; }
     if (a === 'copy') { if (await copyText(claimText())) toast(L('Copied', 'Copié')); return; }
     if (a === 'csv') return claimCSV();
+    if (a === 'adpreport') { UIM.adp = { ...adpRange('all'), used: false }; scrollTo(0, 0); return renderMoney(); }
+    if (a === 'adpclose') { UIM.adp = null; return renderMoney(); }
+    if (a === 'adpcopy') { if (await copyText(adpText())) toast(L('Copied', 'Copié')); return; }
+    if (a === 'adpcsv') return adpCSV();
     if (a === 'markclaimed') { const x = claimRows(UIM.claim), when = today(), list = [...x.trips, ...x.exps];
       list.forEach(r => moneyPut({ ...r, claimed: when })); renderMoney(); snack(L(`✓ ${list.length} marked as claimed`, `✓ ${list.length} marqués comme réclamés`), { undo: () => { list.forEach(r => moneyPut({ ...r, claimed: '' })); renderMoney(); } }); }
   });
   root.addEventListener('change', e => { const t = e.target;
     if (t.dataset.mnc) { UIM.claim[t.dataset.mnc] = t.value; renderMoney(); }
-    if (t.dataset.mncc) { UIM.claim[t.dataset.mncc] = t.checked; renderMoney(); } });
+    if (t.dataset.mncc) { UIM.claim[t.dataset.mncc] = t.checked; renderMoney(); }
+    if (t.dataset.mna) { UIM.adp[t.dataset.mna] = t.value; renderMoney(); }
+    if (t.dataset.mnac) { UIM.adp[t.dataset.mnac] = t.checked; renderMoney(); } });
   // the sheet
   const sb = $('#m2sheetBody'); wireMoneySettings(sb);
   sb?.addEventListener('click', async e => {

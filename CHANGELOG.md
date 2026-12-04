@@ -8,6 +8,11 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.10.0 — 2026-12-04 · CribSheets · Apps Script v1.15
+
+- **ADP balance.** Running total on the ADP card since the placement start: received (ended months), spent with receipts, not spent → set aside in the TFSA vs not set aside yet. The current month is shown separately. Overspending in a month doesn't reduce the other months' remainder.
+- **ADP report.** From the ADP card: each receipted purchase numbered (to match the receipt scans), with date, item, type and price, grouped by month with the month's allowance and remainder, then the balance. Range: since the start / this month / last month / custom. Optional list of used items without a receipt (marked not counted). Print/PDF, Copy, CSV.
+
 ## v3.9.0 — 2026-12-04 · CribSheets · Apps Script v1.15
 
 - **Family Contact → In Person: Visits.** Visits now count as contact, in their own section next to the texts and calls: visits in range and per week, time together and average length, last and next visit, who came (Present), texts/calls between visits vs on visit days, and how calm the drop-offs and pick-ups were. A visit is a drop-off → pick-up pair, a Visit entry, or a past calendar visit with nothing logged (no length). Rows open the day. Shown only with the visits module on; never in viewer or report output beyond what already was.
