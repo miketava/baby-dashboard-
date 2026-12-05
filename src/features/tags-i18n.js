@@ -16,7 +16,7 @@ const TAG_FR = {
   // milestones
   motor: 'motricité', speech: 'langage', feeding: 'alimentation', social: 'social',
   // diapers
-  'light pee': 'peu de pipi', 'medium pee': 'pipi moyen', 'heavy pee': 'beaucoup de pipi', hard: 'dur', formed: 'moulé', loose: 'mou', watery: 'liquide',
+  'light pee': 'peu de pipi', 'medium pee': 'pipi moyen', 'heavy pee': 'beaucoup de pipi', hard: 'dur', formed: 'moulé', soft: 'tendre', loose: 'mou', watery: 'liquide',
   // health
   'head-bump': 'bosse à la tête', rash: 'éruption', mild: 'léger', ear: 'oreille', teething: 'poussée dentaire', fever: 'fièvre', cough: 'toux',
   cold: 'rhume', congestion: 'congestion', vomit: 'vomissement', vomiting: 'vomissements', diarrhea: 'diarrhée', bruise: 'ecchymose', scratch: 'égratignure',

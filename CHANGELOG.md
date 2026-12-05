@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.10.4 — 2026-12-05 · CribSheets · Apps Script v1.15
+
+- **Soft poops.** New consistency tag `soft` (type 5) between Formed (now types 3–4) and Loose (type 6), with its own icon and colour; everywhere the consistency chips and counts appear.
+
 ## v3.10.3 — 2026-12-05 · CribSheets · Apps Script v1.15
 
 - **Milk around naps and bedtime, looser.** A feed belongs to the nearest nap / bedtime from 90 min before its logged start to 30 min after (was: 45 min, with fixed clock cut-offs, bedtime from 17:00). Bedtime uses the day's real bedtime; 3rd+ naps fold into Nap 2. Before the first nap's window = Morning, after bedtime + 30 min = Overnight, anything else = new **Other times** segment, so the stacked bar always sums to the day's total.

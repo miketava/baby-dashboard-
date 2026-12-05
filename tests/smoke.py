@@ -356,9 +356,15 @@ async def redesign_home(b):
   check('Diaper tile opens a sheet with big buttons (≥ 44 px)', await pg.locator('#m2sheet.on .m2big').count() == 3 and not await pg.evaluate(TAP_AUDIT, f'#m2sheet :is({TAPPABLE})'))
   await pg.tap('.m2pill[data-v=hard]'); await pg.tap('[data-mact=poop]'); await pg.wait_for_timeout(300)
   check('one tap saves the diaper with its consistency', await pg.evaluate(cnt) == n0 + 1 and await pg.evaluate("DATA.events.filter(e => e.k === 'diaper' && e.d === todayIdx()).pop().tags.includes('hard')"))
+  # 3.10.4: Soft (type 5), between Formed and Loose
+  await hold(pg, '.m2tile[data-tile=diaper]'); await pg.wait_for_timeout(400)
+  r = await pg.evaluate("[...document.querySelectorAll('.m2pill[data-v]')].map(b => b.dataset.v).filter(v => STOOL_KEYS.includes(v))")
+  check('poop consistency has Soft between Formed and Loose', r == ['hard', 'formed', 'soft', 'loose', 'watery'], r)
+  await pg.tap('.m2pill[data-v=soft]'); await pg.tap('[data-mact=poop]'); await pg.wait_for_timeout(300)
+  check('…and saves as the tag “soft”', await pg.evaluate("DATA.events.filter(e => e.k === 'diaper' && e.d === todayIdx()).pop().tags.join() === 'soft'"))
   check('the snackbar offers Undo and Edit', await pg.locator('#snack.on [data-sn=undo]').count() == 1 and await pg.locator('#snack.on [data-sn=edit]').count() == 1)
   await pg.tap('[data-sn=undo]'); await pg.wait_for_timeout(400)
-  check('Undo removes it again', await pg.evaluate(cnt) == n0)
+  check('Undo removes it again', await pg.evaluate(cnt) == n0 + 1)   # the Soft one stays; the Hard one is undone
   VSWIPE = """([sel, dy]) => { const el = document.querySelector(sel), r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + 120;
     const t = (cy) => new Touch({ identifier: 2, target: el, clientX: x, clientY: cy });
     el.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [t(y)], changedTouches: [t(y)] }));

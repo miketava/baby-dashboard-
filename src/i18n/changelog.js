@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.10.4', date:'2026-12-05',
+    en:['Poop consistency: a new “Soft” choice (type 5: soft blobs with clear edges), between Formed (now types 3–4) and Loose (type 6, mushy). It’s in the diaper buttons, Quick Log, the Health consistency bar and the doctor summary.'],
+    fr:['Consistance des selles : un nouveau choix « Tendres » (type 5 : morceaux mous aux bords nets), entre Moulées (maintenant types 3–4) et Molles (type 6, en bouillie). Il est dans les boutons de couche, l’ajout rapide, la barre de consistance de Santé et le résumé pour le médecin.'] },
   { v:'3.10.3', date:'2026-12-05',
     en:['Daily milk chart: a bottle now counts “around” a nap or bedtime from 90 minutes before it starts (the wind-down) to 30 minutes after, whichever sleep is nearest, so a bottle 35 minutes before a nap lands with that nap. Bedtime is your real bedtime, not a fixed 5 pm. Bottles between those windows go in a new “Other times” part of the bar, so every ounce of the day is in the total.'],
     fr:['Graphique du lait par jour : un biberon compte maintenant « autour » d’une sieste ou du coucher de 90 minutes avant le début (la routine) à 30 minutes après, selon le sommeil le plus proche; un biberon 35 minutes avant la sieste va donc avec cette sieste. Le coucher est l’heure réelle du coucher, pas 17 h fixe. Les biberons entre ces plages vont dans une nouvelle partie « Autres moments » de la barre, pour que tout le lait de la journée soit dans le total.'] },

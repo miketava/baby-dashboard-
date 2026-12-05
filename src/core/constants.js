@@ -137,19 +137,21 @@ const DEFAULT_TEMPLATES = [
 /** Poop consistency, grouped as in the Brussels Infant and Toddler Stool Scale (BITSS) for children in diapers; the type numbers follow the Bristol scale. Stored as a plain tag. */
 const STOOL = () => [
   ['hard',   L('Hard', 'Dures'),     L('types 1–2 · separate lumps or lumpy', 'types 1–2 · boules ou bosselées')],
-  ['formed', L('Formed', 'Moulées'), L('types 3–5 · sausage-shaped or soft blobs', 'types 3–5 · en boudin ou morceaux mous')],
+  ['formed', L('Formed', 'Moulées'), L('types 3–4 · sausage-shaped, holds together', 'types 3–4 · en boudin, se tiennent')],
+  ['soft',   L('Soft', 'Tendres'),   L('type 5 · soft blobs, clear edges', 'type 5 · morceaux mous, bords nets')],
   ['loose',  L('Loose', 'Molles'),   L('type 6 · mushy, ragged edges', 'type 6 · bouillie, bords irréguliers')],
   ['watery', L('Watery', 'Liquides'),L('type 7 · no solid pieces', 'type 7 · sans morceaux solides')],
 ];
-const STOOL_KEYS = ['hard', 'formed', 'loose', 'watery'];
+const STOOL_KEYS = ['hard', 'formed', 'soft', 'loose', 'watery'];
 /** Simple drawn icons for the four groups (original shapes, not the BITSS photos). */
 const STOOL_ICON = {
   hard:   '<circle cx="7" cy="12" r="3.4"/><circle cx="14.5" cy="10" r="3.1"/><circle cx="21.5" cy="12.5" r="3.3"/><circle cx="11" cy="18" r="2.6"/><circle cx="18.5" cy="17.5" r="2.7"/>',
   formed: '<path d="M4 15.5c0-3 2.4-5 5.5-5h9c3.1 0 5.5 2 5.5 5s-2.4 5-5.5 5h-9C6.4 20.5 4 18.5 4 15.5z"/><path d="M10 11.5c.6 1.6.6 6.3 0 8M16 11.5c.6 1.6.6 6.3 0 8" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="1.1"/>',
+  soft:   '<ellipse cx="8.5" cy="15.5" rx="4.6" ry="3.6"/><ellipse cx="17.5" cy="16" rx="4.2" ry="3.3"/><ellipse cx="13" cy="10.5" rx="3.6" ry="2.9"/>',
   loose:  '<path d="M3.5 17c1-3.6 3.6-4.2 5-6.2 1.8 1.4 2.6-.8 4.6.3 1.6-1.4 3.8-.4 4.6 1 1.8-.5 3.5.6 3.8 2.4 1.6.6 2 2.4 1 3.6-1.2 1.4-3 .6-4.4 1.4-1.6.9-3.6.2-5.2.8-1.8.6-3.6-.2-5-.6-1.6-.4-4.6-.4-4.4-2.7z"/>',
   watery: '<path d="M3 18.5c2.2-1.6 4.6-1 6.4-1.8 2-.9 4-.4 5.8-.2 2 .3 4-.8 6-.2 1.6.5 2.4 1.6 1 2.4-2 1.2-4.8.6-7 1.1-2.4.5-5 .3-7.4 0-1.8-.2-5.2.2-4.8-1.3z" opacity=".85"/><path d="M8.5 11.5c0 1.3-.9 2.1-1.8 2.1s-1.8-.8-1.8-2.1S6.7 8.6 6.7 8.6s1.8 1.6 1.8 2.9zM17.5 9.5c0 1.1-.8 1.8-1.5 1.8s-1.5-.7-1.5-1.8.9-2.6 1.5-3.4c.6.8 1.5 2.3 1.5 3.4z" opacity=".7"/>',
 };
-const stoolIcon = (k, sz = 26) => `<svg class="stool-ic" viewBox="0 0 28 24" width="${sz}" height="${Math.round(sz * 24 / 28)}" aria-hidden="true" fill="${{ hard:'#7c3f12', formed:'#a0522d', loose:'#b7791f', watery:'#c9a227' }[k]}">${STOOL_ICON[k]}</svg>`;
+const stoolIcon = (k, sz = 26) => `<svg class="stool-ic" viewBox="0 0 28 24" width="${sz}" height="${Math.round(sz * 24 / 28)}" aria-hidden="true" fill="${{ hard:'#7c3f12', formed:'#a0522d', soft:'#ad6a24', loose:'#b7791f', watery:'#c9a227' }[k]}">${STOOL_ICON[k]}</svg>`;
 /** How wet (v1.40): stored as a tag on Diaper - Wet and Diaper - Wet + Poop rows. */
 const PEE = () => [['light pee', L('Light', 'Peu')], ['medium pee', L('Medium', 'Moyen')], ['heavy pee', L('Heavy', 'Beaucoup')]];
 const PEE_KEYS = ['light pee', 'medium pee', 'heavy pee'];
