@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.10.3 — 2026-12-05 · CribSheets · Apps Script v1.15
+
+- **Milk around naps and bedtime, looser.** A feed belongs to the nearest nap / bedtime from 90 min before its logged start to 30 min after (was: 45 min, with fixed clock cut-offs, bedtime from 17:00). Bedtime uses the day's real bedtime; 3rd+ naps fold into Nap 2. Before the first nap's window = Morning, after bedtime + 30 min = Overnight, anything else = new **Other times** segment, so the stacked bar always sums to the day's total.
+
 ## v3.10.2 — 2026-12-05 · CribSheets · Apps Script v1.15
 
 - **Stipend in two deposits.** Paid the following month: fixed fees on the 1st, the rest on the 15th (weekends → next weekday). Each stipend schedule entry can carry a `fixed` amount (Money settings, or "Amount changed"). The card shows both parts; deposits are tagged `fixed` / `main` in the Way column (older unlabelled deposits fill the 1st's part first). Next-stipend tile, history marks and late/short alerts work per part. No fixed amount → the whole month due by the 15th. New deposits default to the previous month.

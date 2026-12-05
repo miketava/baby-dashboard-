@@ -27,13 +27,13 @@ function renderNutrition(){
   else {
     /* 3.4.5: time-of-day colours, morning warm → night cool, far enough apart to tell in dark mode; segments split by a thin line */
     const dk = document.documentElement.dataset.theme === 'dark';
-    const wc = dk ? { Morning:'#fcd34d', 'Nap 1':'#5eead4', 'Nap 2':'#38bdf8', Bedtime:'#818cf8', Overnight:'#c084fc', Untimed:'#94a3b8' }
-                  : { Morning:'#f59e0b', 'Nap 1':'#14b8a6', 'Nap 2':'#0ea5e9', Bedtime:'#6366f1', Overnight:'#3730a3', Untimed:'#94a3b8' };
+    const wc = dk ? { Morning:'#fcd34d', 'Nap 1':'#5eead4', 'Nap 2':'#38bdf8', Bedtime:'#818cf8', Overnight:'#c084fc', Other:'#fb923c', Untimed:'#94a3b8' }
+                  : { Morning:'#f59e0b', 'Nap 1':'#14b8a6', 'Nap 2':'#0ea5e9', Bedtime:'#6366f1', Overnight:'#3730a3', Other:'#ea580c', Untimed:'#94a3b8' };
     const good = cssVar('--good'), tgt = `${L('Target', 'Cible')} ${fmtOz(t.milkMin)}–${fmtOz(t.milkMax)}`;
-    const wins = Object.keys(wc).filter(w => w !== 'Untimed' || days.some(d => d.milkWin.Untimed));
+    const wins = Object.keys(wc).filter(w => (w !== 'Untimed' && w !== 'Other') || days.some(d => d.milkWin[w]));
     const roll = days.map(d => mean([...Array(7)].map((_, i) => DAYS.get(d.D - i)?.milk)));
     mkChart('chMilk', { type:'bar', data:{ labels, datasets: [
-        ...wins.map(w => ({ label: w === 'Nap 1' ? 'Around Nap 1' : w === 'Nap 2' ? 'Around Nap 2' : w, data: days.map(d => d.milk == null ? null : toDisp(d.milkWin[w]) || null), backgroundColor: wc[w], borderColor: cssVar('--panel'), borderWidth:{ top:1 }, borderSkipped:false, stack:'m', borderRadius:3, order:2 })),
+        ...wins.map(w => ({ label: w === 'Nap 1' ? 'Around Nap 1' : w === 'Nap 2' ? 'Around Nap 2' : w === 'Bedtime' ? L('Around bedtime', 'Autour du coucher') : w === 'Other' ? L('Other times', 'Autres moments') : w, data: days.map(d => d.milk == null ? null : toDisp(d.milkWin[w]) || null), backgroundColor: wc[w], borderColor: cssVar('--panel'), borderWidth:{ top:1 }, borderSkipped:false, stack:'m', borderRadius:3, order:2 })),
         { type:'line', label:'7-day avg', data: roll.map(v => v == null ? null : toDisp(v)), borderColor: cssVar('--text'), backgroundColor: cssVar('--text'), borderWidth:2, pointRadius:2, tension:.3, order:1 },
         { type:'line', label: tgt, data: [], borderColor: good, backgroundColor: dk ? 'rgba(52,211,153,.18)' : 'rgba(16,185,129,.18)', borderDash:[5,4], borderWidth:1.5, pointRadius:0 } ] },   // the target, in the legend instead of over the bars
       options:{ scales:{ x:{ stacked:true, grid:{ display:false } }, y:{ stacked:true, beginAtZero:true, suggestedMax: toDisp(t.milkMax + 3), title:{ display:true, text:MU() } } },

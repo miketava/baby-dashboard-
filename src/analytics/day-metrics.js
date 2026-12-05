@@ -58,13 +58,20 @@ function analyze(){
     const complete24 = wake != null && bed != null && (B > 0 ? wakeOf(D+1) != null : overlapMin(isNight, D*DAY - 1, D*DAY) > 0);
     // Milk: per-feed occasion (relative to the day's naps) + hourly distribution
     const milkEv = evs.filter(e => e.milk != null);
-    const n1 = naps[0]?.st ?? 600, n2 = naps[1]?.st ?? 870;
-    const win = { Morning:0, 'Nap 1':0, 'Nap 2':0, Bedtime:0, Overnight:0, Untimed:0 };
-    const hours = Array(24).fill(0);
+    // 3.10.3: looser: a feed counts “around” a nap or bedtime from 90 min before it starts (the wind-down) to 30 min after (settling),
+    // whichever sleep is nearest; before the first nap's window it's Morning, after bedtime it's Overnight, anything else is Other times.
+    const win = { Morning:0, 'Nap 1':0, 'Nap 2':0, Bedtime:0, Overnight:0, Other:0, Untimed:0 };
+    const hours = Array(24).fill(0), bedM = bed ?? 1170, wakeM = wake ?? 390;
+    const anchors = [...naps.slice(0, 2).map((n, i) => [i ? 'Nap 2' : 'Nap 1', n.st, n.t - D*DAY]), ...naps.slice(2).map(n => ['Nap 2', n.st, n.t - D*DAY]), ['Bedtime', bedM, bedM + 30]]
+      .filter(a => a[1] != null);
+    if (!naps.length) anchors.unshift(['Nap 1', 600, 690], ['Nap 2', 870, 960]);   // no naps logged: the usual times
     milkEv.forEach(e => {
       if (e.st == null) { win.Untimed += e.milk; return; }
       hours[Math.floor(e.st/60)] += e.milk;
-      const w = (e.st >= 1320 || e.st < 300) ? 'Overnight' : e.st >= 1020 ? 'Bedtime' : e.st < n1 - 45 ? 'Morning' : e.st < n2 - 45 ? 'Nap 1' : 'Nap 2';
+      const t = e.st < wakeM - 60 && e.st < 300 ? e.st + 1440 : e.st;   // after midnight belongs to the night
+      let best = null;
+      anchors.forEach(([w, a, end]) => { if (t >= a - 90 && t <= Math.max(a + 30, Math.min(end ?? a, a + 30))) { const d = Math.abs(t - a); if (!best || d < best[1]) best = [w, d]; } });
+      const w = best ? best[0] : t > bedM + 30 || t < wakeM ? 'Overnight' : t < (anchors[0]?.[1] ?? 600) - 90 ? 'Morning' : 'Other';
       win[w] += e.milk;
     });
     const waterEv = evs.filter(e => e.water != null);

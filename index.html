@@ -1994,7 +1994,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.10.2';
+const APP_VERSION = '3.10.3';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -2004,6 +2004,9 @@ const REQUIRED_SCRIPT = '1.15';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.10.3', date:'2026-12-05',
+    en:['Daily milk chart: a bottle now counts “around” a nap or bedtime from 90 minutes before it starts (the wind-down) to 30 minutes after, whichever sleep is nearest, so a bottle 35 minutes before a nap lands with that nap. Bedtime is your real bedtime, not a fixed 5 pm. Bottles between those windows go in a new “Other times” part of the bar, so every ounce of the day is in the total.'],
+    fr:['Graphique du lait par jour : un biberon compte maintenant « autour » d’une sieste ou du coucher de 90 minutes avant le début (la routine) à 30 minutes après, selon le sommeil le plus proche; un biberon 35 minutes avant la sieste va donc avec cette sieste. Le coucher est l’heure réelle du coucher, pas 17 h fixe. Les biberons entre ces plages vont dans une nouvelle partie « Autres moments » de la barre, pour que tout le lait de la journée soit dans le total.'] },
   { v:'3.10.2', date:'2026-12-05',
     en:['Stipend: paid in two deposits the month after, the fixed fees on the 1st and the rest on the 15th (next weekday if it’s a weekend). Add the fixed-fees amount next to the monthly amount in Money settings (or with “Amount changed”) and the card shows both parts, each ✓ when it’s in. A new deposit picks the part that’s due and fills its amount. “Next stipend” and the late / short alerts go part by part. Without a fixed-fees amount, the month is expected in full by the 15th.'],
     fr:['Allocation : versée en deux dépôts le mois suivant, les frais fixes le 1er et le reste le 15 (jour ouvrable suivant si c’est la fin de semaine). Ajoutez le montant des frais fixes à côté du montant mensuel dans les réglages Argent (ou avec « Nouveau montant ») et la carte montre les deux parties, chacune ✓ une fois reçue. Un nouveau dépôt choisit la partie attendue et remplit son montant. « Prochaine allocation » et les alertes de retard ou de manque vont partie par partie. Sans frais fixes indiqués, le mois est attendu au complet d’ici le 15.'] },
@@ -5021,13 +5024,20 @@ function analyze(){
     const complete24 = wake != null && bed != null && (B > 0 ? wakeOf(D+1) != null : overlapMin(isNight, D*DAY - 1, D*DAY) > 0);
     // Milk: per-feed occasion (relative to the day's naps) + hourly distribution
     const milkEv = evs.filter(e => e.milk != null);
-    const n1 = naps[0]?.st ?? 600, n2 = naps[1]?.st ?? 870;
-    const win = { Morning:0, 'Nap 1':0, 'Nap 2':0, Bedtime:0, Overnight:0, Untimed:0 };
-    const hours = Array(24).fill(0);
+    // 3.10.3: looser: a feed counts “around” a nap or bedtime from 90 min before it starts (the wind-down) to 30 min after (settling),
+    // whichever sleep is nearest; before the first nap's window it's Morning, after bedtime it's Overnight, anything else is Other times.
+    const win = { Morning:0, 'Nap 1':0, 'Nap 2':0, Bedtime:0, Overnight:0, Other:0, Untimed:0 };
+    const hours = Array(24).fill(0), bedM = bed ?? 1170, wakeM = wake ?? 390;
+    const anchors = [...naps.slice(0, 2).map((n, i) => [i ? 'Nap 2' : 'Nap 1', n.st, n.t - D*DAY]), ...naps.slice(2).map(n => ['Nap 2', n.st, n.t - D*DAY]), ['Bedtime', bedM, bedM + 30]]
+      .filter(a => a[1] != null);
+    if (!naps.length) anchors.unshift(['Nap 1', 600, 690], ['Nap 2', 870, 960]);   // no naps logged: the usual times
     milkEv.forEach(e => {
       if (e.st == null) { win.Untimed += e.milk; return; }
       hours[Math.floor(e.st/60)] += e.milk;
-      const w = (e.st >= 1320 || e.st < 300) ? 'Overnight' : e.st >= 1020 ? 'Bedtime' : e.st < n1 - 45 ? 'Morning' : e.st < n2 - 45 ? 'Nap 1' : 'Nap 2';
+      const t = e.st < wakeM - 60 && e.st < 300 ? e.st + 1440 : e.st;   // after midnight belongs to the night
+      let best = null;
+      anchors.forEach(([w, a, end]) => { if (t >= a - 90 && t <= Math.max(a + 30, Math.min(end ?? a, a + 30))) { const d = Math.abs(t - a); if (!best || d < best[1]) best = [w, d]; } });
+      const w = best ? best[0] : t > bedM + 30 || t < wakeM ? 'Overnight' : t < (anchors[0]?.[1] ?? 600) - 90 ? 'Morning' : 'Other';
       win[w] += e.milk;
     });
     const waterEv = evs.filter(e => e.water != null);
@@ -6152,13 +6162,13 @@ function renderNutrition(){
   else {
     /* 3.4.5: time-of-day colours, morning warm → night cool, far enough apart to tell in dark mode; segments split by a thin line */
     const dk = document.documentElement.dataset.theme === 'dark';
-    const wc = dk ? { Morning:'#fcd34d', 'Nap 1':'#5eead4', 'Nap 2':'#38bdf8', Bedtime:'#818cf8', Overnight:'#c084fc', Untimed:'#94a3b8' }
-                  : { Morning:'#f59e0b', 'Nap 1':'#14b8a6', 'Nap 2':'#0ea5e9', Bedtime:'#6366f1', Overnight:'#3730a3', Untimed:'#94a3b8' };
+    const wc = dk ? { Morning:'#fcd34d', 'Nap 1':'#5eead4', 'Nap 2':'#38bdf8', Bedtime:'#818cf8', Overnight:'#c084fc', Other:'#fb923c', Untimed:'#94a3b8' }
+                  : { Morning:'#f59e0b', 'Nap 1':'#14b8a6', 'Nap 2':'#0ea5e9', Bedtime:'#6366f1', Overnight:'#3730a3', Other:'#ea580c', Untimed:'#94a3b8' };
     const good = cssVar('--good'), tgt = `${L('Target', 'Cible')} ${fmtOz(t.milkMin)}–${fmtOz(t.milkMax)}`;
-    const wins = Object.keys(wc).filter(w => w !== 'Untimed' || days.some(d => d.milkWin.Untimed));
+    const wins = Object.keys(wc).filter(w => (w !== 'Untimed' && w !== 'Other') || days.some(d => d.milkWin[w]));
     const roll = days.map(d => mean([...Array(7)].map((_, i) => DAYS.get(d.D - i)?.milk)));
     mkChart('chMilk', { type:'bar', data:{ labels, datasets: [
-        ...wins.map(w => ({ label: w === 'Nap 1' ? 'Around Nap 1' : w === 'Nap 2' ? 'Around Nap 2' : w, data: days.map(d => d.milk == null ? null : toDisp(d.milkWin[w]) || null), backgroundColor: wc[w], borderColor: cssVar('--panel'), borderWidth:{ top:1 }, borderSkipped:false, stack:'m', borderRadius:3, order:2 })),
+        ...wins.map(w => ({ label: w === 'Nap 1' ? 'Around Nap 1' : w === 'Nap 2' ? 'Around Nap 2' : w === 'Bedtime' ? L('Around bedtime', 'Autour du coucher') : w === 'Other' ? L('Other times', 'Autres moments') : w, data: days.map(d => d.milk == null ? null : toDisp(d.milkWin[w]) || null), backgroundColor: wc[w], borderColor: cssVar('--panel'), borderWidth:{ top:1 }, borderSkipped:false, stack:'m', borderRadius:3, order:2 })),
         { type:'line', label:'7-day avg', data: roll.map(v => v == null ? null : toDisp(v)), borderColor: cssVar('--text'), backgroundColor: cssVar('--text'), borderWidth:2, pointRadius:2, tension:.3, order:1 },
         { type:'line', label: tgt, data: [], borderColor: good, backgroundColor: dk ? 'rgba(52,211,153,.18)' : 'rgba(16,185,129,.18)', borderDash:[5,4], borderWidth:1.5, pointRadius:0 } ] },   // the target, in the legend instead of over the bars
       options:{ scales:{ x:{ stacked:true, grid:{ display:false } }, y:{ stacked:true, beginAtZero:true, suggestedMax: toDisp(t.milkMax + 3), title:{ display:true, text:MU() } } },

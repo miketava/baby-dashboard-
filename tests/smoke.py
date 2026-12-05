@@ -1437,6 +1437,17 @@ async def filter_note(b):
   check('…Clear resets them and the note goes', await pg.evaluate("[$$('.fltnote').length, F.hidden.length, F.dayType]") == [0, 0, 'all'])
   check('no page errors', not errs, errs[:3]); await ctx.close()
 
+async def milk_windows(b):
+  print('3.10.3: milk counts around a nap or bedtime from 90 min before (wind-down) to 30 min after; anything else is Other times')
+  ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True, at='2026-12-05T21:00:00-05:00')
+  r = await pg.evaluate("""(() => { const iso = '2026-12-04', R = (s, e, c, m) => ({ 'Date': iso, 'Start Time': s, 'End Time': e || '', 'Category': c, ...(m ? { 'Milk (oz)': String(m) } : {}) });
+    DATA.base.records = DATA.base.records.filter(x => x.Date !== iso);
+    DATA.base.records.push(R('06:30', '', 'Wake Up'), R('06:45', '', 'Milk', 6), R('09:15', '', 'Milk', 4), R('10:15', '11:30', 'Nap'), R('12:30', '', 'Milk', 2),
+      R('14:10', '', 'Milk', 4), R('14:45', '16:00', 'Nap'), R('18:20', '', 'Milk', 5), R('19:30', '', 'Bedtime'), R('23:30', '', 'Milk', 3));
+    ingest(DATA.base, DATA.source, DATA.label); const d = DAYS.get(parseDate(iso)); return [d.milk, d.milkWin.Morning, d.milkWin['Nap 1'], d.milkWin['Nap 2'], d.milkWin.Bedtime, d.milkWin.Overnight, d.milkWin.Other]; })()""")
+  check('a feed 60 min before nap 1 is “around Nap 1”; 35 min before nap 2 is “around Nap 2”; 70 min before bed is bedtime; midday is Other times; every ounce lands somewhere', r == [24, 6, 4, 4, 5, 3, 2], r)
+  check('no page errors', not errs, errs[:3]); await ctx.close()
+
 async def care_marks(b):
   print('3.8.2: diapers and meds on the timeline as icons')
   ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True, extra={'showCare': False, 'schema': 4})
@@ -1841,7 +1852,7 @@ async def money_auto_claims(b):
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-    for t in (tomorrow_fold, today_green, filter_note, care_marks, welcome_first_run, coming_tomorrow, fun_stats, nap_future_end, feeding_extras, visit_presets, visit_flag, adp_balance, bath_nights, nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
+    for t in (tomorrow_fold, today_green, filter_note, care_marks, welcome_first_run, coming_tomorrow, fun_stats, nap_future_end, feeding_extras, visit_presets, visit_flag, adp_balance, milk_windows, bath_nights, nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
     await b.close()
   bad = [r for r in results if not r[1]]
   print(f'\n{len(results) - len(bad)} / {len(results)} checks passed' + (f' · FAILED: {", ".join(r[0] for r in bad)}' if bad else ''))
