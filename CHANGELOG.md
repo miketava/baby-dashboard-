@@ -8,6 +8,11 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.13.0 — 2026-12-05 · CribSheets · Apps Script v1.16
+
+- **App use (Stats).** Per device per day: opens (launch, or back after 5+ min away), refreshes (manual ↻ only), active minutes (visible and input within 2 min, 15 s ticks), entries logged (Quick Log appends). Stored in `bld.use.v1`, sent as `{action:'usage', rows}` to the new **App Use** tab (one row per Date + Device, replaced), on sync, every 5 min and via `sendBeacon` when the app is hidden. Stats card: by person (platform split bar), by platform table, minutes per day chart; 7 / 30 / all (`UI.useRange`).
+- **Apps Script v1.16.** `usage` action (the family secret, or a viewer key whose rows are named `👁 <label>`; viewer keys can't do anything else); `usage` in doGet for the family only. Redeploy needed (`REQUIRED_SCRIPT` 1.16).
+
 ## v3.12.0 — 2026-12-05 · CribSheets · Apps Script v1.15
 
 - **Chart → day.** `mkChart` takes `days` (D per x index) or `dayEvs` ([D, id] per point); scatter points carrying `.e` open their entry unless the chart has its own click. Tooltip footer: "Tap again to see the day's entries" (touch) / "Click to…" (mouse). Touch needs a second tap on the same bar within 8 s; mouse opens on click. Wired: daily milk, fluids, sleep per day, routine score, diapers, feeds, family contact per day, temperature.

@@ -1543,6 +1543,24 @@ async def chart_to_day(b):
   check('…“Timeline” shows that day in the timeline', await pg.evaluate("VIEW === 'timeline' && UI.tlDay") == D)
   check('no page errors', not errs, errs[:3]); await ctx.close()
 
+async def app_use(b):
+  print('3.13.0: app use by person and platform (Stats)')
+  ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True, at='2026-12-05T12:00:00-05:00')
+  r = await pg.evaluate("""(() => { ME.name = 'Mike'; const d = USE.days[useToday()]; return [!!USE.device, d?.opens >= 1, usePlatform()]; })()""")
+  check('this device counts its opens, with its platform', r[0] and r[1] and ' · ' in r[2], r)
+  await pg.evaluate("useBump('min', 12); useBump('logs', 2); useBump('refreshes')")
+  await pg.evaluate("""useFromServer([{ date: '2026-12-05', device: 'other', who: 'Tracey', platform: 'iPhone · app', opens: '3', refreshes: '4', min: '25', logs: '5' },
+    { date: '2026-12-04', device: 'other', who: 'Tracey', platform: 'iPhone · app', opens: '2', refreshes: '1', min: '10', logs: '1' },
+    { date: '2026-12-04', device: 'pc', who: 'Tracey', platform: 'Windows · browser', opens: '1', refreshes: '0', min: '30', logs: '0' },
+    { date: '2026-12-05', device: USE.device, who: 'Mike', platform: 'old', opens: '1', refreshes: '0', min: '1', logs: '0' }]); setView('stats')""")
+  await pg.wait_for_timeout(500)
+  t = await pg.evaluate("[$('.use-card')?.innerText || '', $$('.use-card .use-row').length, $$('.use-tbl tbody tr').length, !!CH.chUse]")
+  check('Stats → App use: one row per person (Tracey first, 65 min), each split by platform, and a platform table', t[1] == 2 and t[2] >= 3 and t[0].index('Tracey') < t[0].index('Mike') and '1h 5m' in t[0] and 'iPhone · app 54%' in t[0] and t[3], [t[0][:500], t[1], t[2], t[3]])
+  check('…this device’s own counts win over the Sheet’s older copy of them', await pg.evaluate("useRows().filter(r => r.device === USE.device && r.date === '2026-12-05').length === 1 && useRows().find(r => r.device === USE.device).min >= 12"))
+  await pg.click('[data-userng="7"]'); await pg.wait_for_timeout(200)
+  check('…7 days / 30 days / All', await pg.evaluate("UI.useRange === 7 && $('[data-userng=\"7\"]').classList.contains('on')"))
+  check('no page errors', not errs, errs[:3]); await ctx.close()
+
 async def care_marks(b):
   print('3.8.2: diapers and meds on the timeline as icons')
   ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True, extra={'showCare': False, 'schema': 4})
@@ -1947,7 +1965,7 @@ async def money_auto_claims(b):
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-    for t in (tomorrow_fold, today_green, filter_note, care_marks, welcome_first_run, coming_tomorrow, fun_stats, nap_future_end, feeding_extras, visit_presets, visit_flag, adp_balance, milk_windows, private_and_hold, search_all, chart_to_day, bath_nights, nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
+    for t in (tomorrow_fold, today_green, filter_note, care_marks, welcome_first_run, coming_tomorrow, fun_stats, nap_future_end, feeding_extras, visit_presets, visit_flag, adp_balance, milk_windows, private_and_hold, search_all, chart_to_day, app_use, bath_nights, nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
     await b.close()
   bad = [r for r in results if not r[1]]
   print(f'\n{len(results) - len(bad)} / {len(results)} checks passed' + (f' · FAILED: {", ".join(r[0] for r in bad)}' if bad else ''))

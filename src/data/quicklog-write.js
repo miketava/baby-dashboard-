@@ -31,6 +31,7 @@ async function flushQueue({ quiet=false, includeLocal=false } = {}){
 }
 /** Save a quick-log op: POST to the Sheet when connected, otherwise keep it on this device. */
 async function saveQuickOp(op, row, meta = {}){
+  if (op === 'append' && typeof useBump === 'function') useBump('logs');
   if (op === 'append') row = { ...row, 'Logged At': `${isoOf(todayIdx())} ${fmtTime(nowMin())}:00`, ...(ME.name && !row['Logged By'] ? { 'Logged By': ME.name } : {}) };
   let blankOk;
   if (multiKid() && (op === 'append' || op === 'end')) { if (op === 'append') row = { 'Child': qlKidCell(), ...row }; else { row = { ...row, 'Child': kidName(kidIdx()) }; blankOk = (S.blankKid ?? 0) === kidIdx(); } }

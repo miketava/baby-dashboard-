@@ -1,4 +1,4 @@
-// CribSheets — Apps Script v1.15 — private endpoint for your Google Sheet (read, quick-log, edits, timestamps)
+// CribSheets — Apps Script v1.16 — private endpoint for your Google Sheet (read, quick-log, edits, timestamps)
 // Nothing personal lives in this code. The secret and the viewer keys are kept in this project's Script Properties
 // (⚙ Project Settings → Script properties), set by the dashboard the first time it connects and by its Sharing screen.
 // To update the script: replace ALL of this file with the new version, then Deploy → Manage deployments → ✏️ → New version.
@@ -11,7 +11,7 @@ const SECRET_MIN = 16;
 // show a "Not included: …" line naming those categories. Each key: { label, exclude: [...], from, child, childName, blank }.
 const PRIVATE_COL = /^\s*priv(ate|é|e)/i;   // private columns, never sent to viewer keys (v1.8)
 const SHEET_NAME = 'Daily Log';                     // tab holding one row per event
-const SCRIPT_VERSION = '1.15';                       // the dashboard checks this to tell you when to redeploy
+const SCRIPT_VERSION = '1.16';                       // the dashboard checks this to tell you when to redeploy
 
 // Planned visits from your Google Calendar (optional). Timed events whose title matches VISIT_MATCH, from 60 days back
 // to 60 days ahead, let the dashboard pick the right day template before the visit is logged. Only the date, start and
@@ -119,6 +119,25 @@ function writeMoney_(rows) {
   if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).clearContent();
   if (vals.length) sh.getRange(2, 1, vals.length, MONEY_C.length).setNumberFormat('@').setValues(vals);
   return readMoney_();
+}
+// v1.16: App use: one row per device per day (who, platform, opens, refreshes, minutes on screen, entries logged).
+// Each device sends its own day totals; the row for that device and day is replaced. Never sent to viewer keys.
+const USAGE_SHEET = 'App Use';
+const USAGE_C = ['Date', 'Device', 'Who', 'Platform', 'Opens', 'Refreshes', 'Active Min', 'Entries', 'Updated At'];
+const USAGE_K = { Date:'date', Device:'device', Who:'who', Platform:'platform', Opens:'opens', Refreshes:'refreshes', 'Active Min':'min', Entries:'logs', 'Updated At':'at' };
+function readUsage_() {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(USAGE_SHEET); if (!sh || sh.getLastRow() < 2) return [];
+  const v = sh.getRange(1, 1, sh.getLastRow(), sh.getLastColumn()).getDisplayValues(), h = v.shift();
+  return v.filter(r => r[0]).map(r => { const o = {}; h.forEach((c, i) => { if (USAGE_K[c]) o[USAGE_K[c]] = r[i]; }); return o; });
+}
+function writeUsage_(rows, viewerWho) {
+  const sh = tab_(USAGE_SHEET, USAGE_C), n = sh.getLastRow() - 1, cur = n > 0 ? sh.getRange(2, 1, n, USAGE_C.length).getDisplayValues() : [], at = {};
+  cur.forEach((r, i) => { at[r[0] + '|' + r[1]] = i; });
+  (rows || []).slice(0, 60).forEach(r => { if (!r || !/^\d{4}-\d{2}-\d{2}$/.test(String(r.date)) || !r.device) return;
+    const row = [String(r.date), String(r.device).slice(0, 40), String(viewerWho || r.who || '').slice(0, 60), String(r.platform || '').slice(0, 40),
+      String(Number(r.opens) || 0), String(Number(r.refreshes) || 0), String(Math.round((Number(r.min) || 0) * 10) / 10), String(Number(r.logs) || 0), new Date().toISOString()];
+    const k = row[0] + '|' + row[1]; if (k in at) cur[at[k]] = row; else { at[k] = cur.length; cur.push(row); } });
+  if (cur.length) sh.getRange(2, 1, cur.length, USAGE_C.length).setNumberFormat('@').setValues(cur);
 }
 // Driving distance (one way, km) between two addresses, from Google Maps (no API key needed). v1.15: addresses are looked up
 // in Canada first, and Google's alternative routes come back too (the first is the one Google recommends), with the
@@ -303,6 +322,7 @@ function doGet(e) {
   if (!viewer) try { shared.family = readFamily_(); } catch (err) {}   // v1.12: never to viewer keys
   if (!viewer) try { shared.daySums = dsIndex_(); } catch (err) {}     // v1.13: the dates only, never to viewer keys
   if (!viewer) try { shared.money = readMoney_(); } catch (err) {}      // v1.14: never to viewer keys
+  if (!viewer) try { shared.usage = readUsage_(); } catch (err) {}      // v1.16: never to viewer keys
   // v1.10: saved translations; a viewer key only gets those of the notes it can see
   try { const tr = readTranslations_(), notes = {}; rows.forEach(r => { if (r.Notes) notes[String(r.Notes).trim()] = 1; });
     shared.translations = viewer ? tr.filter(t => notes[t[1]]) : tr; } catch (err) {}
@@ -324,6 +344,10 @@ function doPost(e) {
     }
     const SECRET = secret_();
     if (!SECRET) return out_({ ok: false, unclaimed: true, error: 'Not connected yet: paste this script’s URL into the dashboard.' });
+    if (p.action === 'usage') {                                     // v1.16: app-use counts; a viewer key may send its own (named by its label)
+      const v = p.token !== SECRET ? viewers_()[p.token] : null; if (p.token !== SECRET && !v) return out_({ ok: false, error: 'Unauthorized: token mismatch' });
+      writeUsage_(p.rows || [], v ? '👁 ' + (v.label || 'Viewer') : null); return out_({ ok: true });
+    }
     if (p.token !== SECRET) return out_({ ok: false, error: viewers_()[p.token] ? 'This is a read-only viewer key' : 'Unauthorized: token mismatch' });
     if (p.action === 'viewers') { props_().setProperty('VIEWERS', JSON.stringify(p.viewers && typeof p.viewers === 'object' ? p.viewers : {})); return out_({ ok: true, viewers: Object.keys(viewers_()).length }); }
     if (p.action === 'secret') {                                    // change the secret (every phone needs the new one)

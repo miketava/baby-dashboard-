@@ -1478,6 +1478,13 @@ main{overflow-x:clip}
 <style>
 /* 3.11.1: header icon buttons: icon centred (the buttons are wider than the icon on phones) */
 header.app .btn{justify-content:center}
+/* 3.13.0: app use */
+.use-card{--use0:#6366f1;--use1:#f59e0b;--use2:#10b981;--use3:#ec4899}
+.use-t{margin:14px 0 6px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.02em} .use-row{margin:0 0 12px}
+.use-h{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px} .use-h .faint{font-size:12.5px}
+.use-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:5px 0 4px;min-width:12px} .use-bar span{display:block;height:100%}
+.use-sub{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px} .use-sub i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:0}
+.use-mini{height:4px;border-radius:2px;background:var(--accent);opacity:.55;margin-top:4px}
 /* 3.12.0: day panel tabs */
 .drtabs{display:flex;align-items:center;gap:6px;margin:0 0 12px;position:sticky;top:-1px;z-index:2;background:var(--panel);padding:6px 0} .drtabs .grow{flex:1} .drtabs .m2pill{white-space:nowrap;padding:7px 12px;min-height:44px}
 /* 3.11.0: search */
@@ -2024,16 +2031,20 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.12.0';
+const APP_VERSION = '3.13.0';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
 /** Apps Script version this dashboard expects (doGet reports its own SCRIPT_VERSION). */
-const REQUIRED_SCRIPT = '1.15';
+const REQUIRED_SCRIPT = '1.16';
 /** Newest first. Each entry: version, date, and what changed (English / French). */
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.13.0', date:'2026-12-05',
+    en:['📱 App use, in Stats: who uses CribSheets, how much and on what. For each person: time on screen, days used, last used, opens, refreshes and entries logged, with a split by platform (Android, iPhone, Windows… and app or browser). Then a table by platform and the minutes per day. 7 days, 30 days or all.', 'Each device counts its own: minutes only while the app is showing and being used (touched in the last 2 minutes), refreshes only when you tap ↻. The totals go to a new “App Use” tab in your Sheet so everyone’s phone sees everyone’s; viewer keys send theirs too (named by the key) but never see any of it. Needs the Apps Script update to v1.16; until then you see this device only.'],
+    fr:['📱 Utilisation de l’app, dans Statistiques : qui utilise CribSheets, combien et sur quoi. Pour chaque personne : temps à l’écran, jours d’utilisation, dernière fois, ouvertures, actualisations et entrées notées, avec la part par plateforme (Android, iPhone, Windows… en app ou dans le navigateur). Puis un tableau par plateforme et les minutes par jour. 7 jours, 30 jours ou tout.', 'Chaque appareil compte le sien : les minutes seulement quand l’app est affichée et utilisée (touchée dans les 2 dernières minutes), les actualisations seulement quand vous touchez ↻. Les totaux vont dans un nouvel onglet « App Use » de votre feuille pour que chaque téléphone voie ceux de tout le monde; les clés de lecture envoient les leurs (au nom de la clé) mais n’en voient rien. Demande la mise à jour de l’Apps Script en v1.16; d’ici là, vous voyez seulement cet appareil.'],
+    go: { pane: 'source', en: 'Update the Apps Script', fr: 'Mettre à jour l’Apps Script' } },
   { v:'3.12.0', date:'2026-12-05',
     en:['Charts lead to the day: on a day chart (daily milk, fluids, sleep per day, routine score, diapers, feeds, family contact, temperature), the tooltip now says “Tap again to see the day’s entries”. A second tap on the same bar (a click on a computer) opens that day with everything logged. A temperature point opens its own reading.', 'The day panel has two tabs: 📋 Entries, every logged entry like on Today, and 📊 Summary, the routine score and the day’s totals. It remembers the last one; opening it from a chart or from an entry goes straight to Entries with that entry highlighted. A 🗓️ Timeline button shows the same day in the timeline.'],
     fr:['Les graphiques mènent à la journée : sur un graphique par jour (lait, liquides, sommeil, score de routine, couches, boires, contact famille, température), l’infobulle indique « Touchez encore pour voir les entrées du jour ». Un deuxième toucher sur la même barre (un clic à l’ordinateur) ouvre la journée avec tout ce qui a été noté. Un point de température ouvre sa propre mesure.', 'Le panneau du jour a deux onglets : 📋 Entrées, toutes les entrées comme dans Aujourd’hui, et 📊 Résumé, le score de routine et les totaux. Il se souvient du dernier; ouvert depuis un graphique ou une entrée, il va directement aux Entrées avec l’entrée en évidence. Un bouton 🗓️ Chronologie montre la même journée dans la chronologie.'] },
@@ -3292,7 +3303,7 @@ const ALLERGENS = [
 /* ════════════════════════════════════════════════════════════════════════════
    APPS SCRIPT — read (doGet) + Quick Log append (doPost). Shown in Settings → Setup guide.
    ════════════════════════════════════════════════════════════════════════════ */
-const APPS_SCRIPT = `// CribSheets — Apps Script v1.15 — private endpoint for your Google Sheet (read, quick-log, edits, timestamps)
+const APPS_SCRIPT = `// CribSheets — Apps Script v1.16 — private endpoint for your Google Sheet (read, quick-log, edits, timestamps)
 // Nothing personal lives in this code. The secret and the viewer keys are kept in this project's Script Properties
 // (⚙ Project Settings → Script properties), set by the dashboard the first time it connects and by its Sharing screen.
 // To update the script: replace ALL of this file with the new version, then Deploy → Manage deployments → ✏️ → New version.
@@ -3305,7 +3316,7 @@ const SECRET_MIN = 16;
 // show a "Not included: …" line naming those categories. Each key: { label, exclude: [...], from, child, childName, blank }.
 const PRIVATE_COL = /^\\s*priv(ate|é|e)/i;   // private columns, never sent to viewer keys (v1.8)
 const SHEET_NAME = 'Daily Log';                     // tab holding one row per event
-const SCRIPT_VERSION = '1.15';                       // the dashboard checks this to tell you when to redeploy
+const SCRIPT_VERSION = '1.16';                       // the dashboard checks this to tell you when to redeploy
 
 // Planned visits from your Google Calendar (optional). Timed events whose title matches VISIT_MATCH, from 60 days back
 // to 60 days ahead, let the dashboard pick the right day template before the visit is logged. Only the date, start and
@@ -3413,6 +3424,25 @@ function writeMoney_(rows) {
   if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).clearContent();
   if (vals.length) sh.getRange(2, 1, vals.length, MONEY_C.length).setNumberFormat('@').setValues(vals);
   return readMoney_();
+}
+// v1.16: App use: one row per device per day (who, platform, opens, refreshes, minutes on screen, entries logged).
+// Each device sends its own day totals; the row for that device and day is replaced. Never sent to viewer keys.
+const USAGE_SHEET = 'App Use';
+const USAGE_C = ['Date', 'Device', 'Who', 'Platform', 'Opens', 'Refreshes', 'Active Min', 'Entries', 'Updated At'];
+const USAGE_K = { Date:'date', Device:'device', Who:'who', Platform:'platform', Opens:'opens', Refreshes:'refreshes', 'Active Min':'min', Entries:'logs', 'Updated At':'at' };
+function readUsage_() {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(USAGE_SHEET); if (!sh || sh.getLastRow() < 2) return [];
+  const v = sh.getRange(1, 1, sh.getLastRow(), sh.getLastColumn()).getDisplayValues(), h = v.shift();
+  return v.filter(r => r[0]).map(r => { const o = {}; h.forEach((c, i) => { if (USAGE_K[c]) o[USAGE_K[c]] = r[i]; }); return o; });
+}
+function writeUsage_(rows, viewerWho) {
+  const sh = tab_(USAGE_SHEET, USAGE_C), n = sh.getLastRow() - 1, cur = n > 0 ? sh.getRange(2, 1, n, USAGE_C.length).getDisplayValues() : [], at = {};
+  cur.forEach((r, i) => { at[r[0] + '|' + r[1]] = i; });
+  (rows || []).slice(0, 60).forEach(r => { if (!r || !/^\\d{4}-\\d{2}-\\d{2}$/.test(String(r.date)) || !r.device) return;
+    const row = [String(r.date), String(r.device).slice(0, 40), String(viewerWho || r.who || '').slice(0, 60), String(r.platform || '').slice(0, 40),
+      String(Number(r.opens) || 0), String(Number(r.refreshes) || 0), String(Math.round((Number(r.min) || 0) * 10) / 10), String(Number(r.logs) || 0), new Date().toISOString()];
+    const k = row[0] + '|' + row[1]; if (k in at) cur[at[k]] = row; else { at[k] = cur.length; cur.push(row); } });
+  if (cur.length) sh.getRange(2, 1, cur.length, USAGE_C.length).setNumberFormat('@').setValues(cur);
 }
 // Driving distance (one way, km) between two addresses, from Google Maps (no API key needed). v1.15: addresses are looked up
 // in Canada first, and Google's alternative routes come back too (the first is the one Google recommends), with the
@@ -3597,6 +3627,7 @@ function doGet(e) {
   if (!viewer) try { shared.family = readFamily_(); } catch (err) {}   // v1.12: never to viewer keys
   if (!viewer) try { shared.daySums = dsIndex_(); } catch (err) {}     // v1.13: the dates only, never to viewer keys
   if (!viewer) try { shared.money = readMoney_(); } catch (err) {}      // v1.14: never to viewer keys
+  if (!viewer) try { shared.usage = readUsage_(); } catch (err) {}      // v1.16: never to viewer keys
   // v1.10: saved translations; a viewer key only gets those of the notes it can see
   try { const tr = readTranslations_(), notes = {}; rows.forEach(r => { if (r.Notes) notes[String(r.Notes).trim()] = 1; });
     shared.translations = viewer ? tr.filter(t => notes[t[1]]) : tr; } catch (err) {}
@@ -3618,6 +3649,10 @@ function doPost(e) {
     }
     const SECRET = secret_();
     if (!SECRET) return out_({ ok: false, unclaimed: true, error: 'Not connected yet: paste this script’s URL into the dashboard.' });
+    if (p.action === 'usage') {                                     // v1.16: app-use counts; a viewer key may send its own (named by its label)
+      const v = p.token !== SECRET ? viewers_()[p.token] : null; if (p.token !== SECRET && !v) return out_({ ok: false, error: 'Unauthorized: token mismatch' });
+      writeUsage_(p.rows || [], v ? '👁 ' + (v.label || 'Viewer') : null); return out_({ ok: true });
+    }
     if (p.token !== SECRET) return out_({ ok: false, error: viewers_()[p.token] ? 'This is a read-only viewer key' : 'Unauthorized: token mismatch' });
     if (p.action === 'viewers') { props_().setProperty('VIEWERS', JSON.stringify(p.viewers && typeof p.viewers === 'object' ? p.viewers : {})); return out_({ ok: true, viewers: Object.keys(viewers_()).length }); }
     if (p.action === 'secret') {                                    // change the secret (every phone needs the new one)
@@ -4893,6 +4928,7 @@ let syncing = false;
 async function syncLive({ quiet=false, skipFlush=false } = {}){
   if (!S.endpoint) { if (!quiet) { toast('No endpoint yet — add one in Settings → Data source'); openSettings('source'); } return false; }
   if (syncing) return false; syncing = true; $('#btnRefresh').classList.add('spin');
+  if (!quiet && typeof useBump === 'function') useBump('refreshes');   // 3.13.0: the refreshes someone asks for
   try {
     if (!skipFlush) await flushQueue({ quiet:true });
     const url = new URL(S.endpoint.trim()); url.searchParams.set('token', S.token || ''); url.searchParams.set('_', Date.now());
@@ -4919,6 +4955,7 @@ async function syncLive({ quiet=false, skipFlush=false } = {}){
     if (Array.isArray(data.translations)) { loadTr(data.translations); saveTr(); }   // v1.47: notes in the app's language
     if (Array.isArray(data.daySums) && typeof dsFromServer === 'function') dsFromServer(data.daySums);   // 2.9: which days have a write-up
     if (Array.isArray(data.money) && moneyFromServer(data.money) && VIEW === 'money') renderMoney();   // V9
+    if (typeof useFromServer === 'function') { useFromServer(data.usage); useFlush(); }   // 3.13.0: app use
     if (data.family && typeof famFromServer === 'function' && famFromServer(data.family) && VIEW === 'family') renderFamily();   // V8: family trees
     setTimeout(() => ensureTranslations(), 1500); if (typeof renderVerPill === 'function') renderVerPill();
     if (typeof cfgOnSync === 'function') cfgOnSync(data).catch(e => console.warn('config sync', e));
@@ -4963,6 +5000,7 @@ async function flushQueue({ quiet=false, includeLocal=false } = {}){
 }
 /** Save a quick-log op: POST to the Sheet when connected, otherwise keep it on this device. */
 async function saveQuickOp(op, row, meta = {}){
+  if (op === 'append' && typeof useBump === 'function') useBump('logs');
   if (op === 'append') row = { ...row, 'Logged At': `${isoOf(todayIdx())} ${fmtTime(nowMin())}:00`, ...(ME.name && !row['Logged By'] ? { 'Logged By': ME.name } : {}) };
   let blankOk;
   if (multiKid() && (op === 'append' || op === 'end')) { if (op === 'append') row = { 'Child': qlKidCell(), ...row }; else { row = { ...row, 'Child': kidName(kidIdx()) }; blankOk = (S.blankKid ?? 0) === kidIdx(); } }
@@ -15253,6 +15291,102 @@ function closeSearch(){ $('#mSearch')?.classList.remove('on'); if (!$('.modal.on
     if ((e.key === '/' && !e.target.closest?.('input,textarea,select,[contenteditable]')) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) {
       if ($('#mSearch').classList.contains('on')) return; e.preventDefault(); openSearch(); } });
 })();
+/* ═════════════════════════════════════════════════════════════════════════════
+   3.13.0 — APP USE: who uses CribSheets, how much, on what. Each device counts its own day: opens, refreshes
+   (the ones you ask for), minutes on screen (only while it's showing and touched in the last 2 minutes) and
+   entries logged. The totals go to the Sheet's “App Use” tab (Apps Script v1.16), one row per device and day,
+   so every phone sees everyone's. Viewer keys send theirs too (named by the key's label) but never see any.
+   Shown in Stats: by person, by platform, and minutes per day.
+   ═════════════════════════════════════════════════════════════════════════════ */
+const LS_USE = 'bld.use.v1';
+let USE = lsGet(LS_USE, null) || {};
+USE.device ||= 'd' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); USE.days ||= {}; USE.dirty ||= {}; USE.server ||= [];
+const useSave = () => lsSet(LS_USE, USE);
+function usePlatform(){
+  const ua = navigator.userAgent || '', touch = navigator.maxTouchPoints > 1;
+  const os = /Android/i.test(ua) ? 'Android' : /iPhone|iPod/i.test(ua) ? 'iPhone' : /iPad/i.test(ua) || (/Macintosh/i.test(ua) && touch) ? 'iPad'
+    : /CrOS/i.test(ua) ? 'Chromebook' : /Windows/i.test(ua) ? 'Windows' : /Macintosh|Mac OS/i.test(ua) ? 'Mac' : /Linux/i.test(ua) ? 'Linux' : L('Other', 'Autre');
+  const app = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  return `${os} · ${app ? 'app' : 'browser'}`;
+}
+const useToday = () => isoOf(todayIdx());
+function useBump(k, n = 1){
+  const d = useToday(), x = USE.days[d] ||= { opens: 0, refreshes: 0, min: 0, logs: 0 };
+  x[k] = Math.round(((x[k] || 0) + n) * 100) / 100; USE.dirty[d] = 1; USE.whoAt = ME.name || ''; useSave();
+}
+/** Send this device's changed days (the last 30) to the Sheet. Quietly does nothing until the script is v1.16. */
+let useSending = false;
+async function useFlush({ beacon = false } = {}){
+  if (useSending || !S.endpoint || !S.token || DATA.source !== 'live' || !scriptAtLeast('1.16')) return false;
+  const cut = isoOf(todayIdx() - 30), days = Object.keys(USE.dirty).filter(d => d >= cut); if (!days.length) return true;
+  const plat = usePlatform(), rows = days.map(d => ({ date: d, device: USE.device, who: ME.name || '', platform: plat, ...USE.days[d] }));
+  const body = JSON.stringify({ token: S.token, action: 'usage', rows });
+  if (beacon && navigator.sendBeacon) { if (navigator.sendBeacon(S.endpoint.trim(), new Blob([body], { type: 'text/plain;charset=utf-8' }))) { days.forEach(d => delete USE.dirty[d]); useSave(); } return true; }
+  useSending = true;
+  try { const r = await fetch(S.endpoint.trim(), { method: 'POST', body, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', keepalive: true });
+    const j = JSON.parse(await r.text()); if (j.ok) { rows.forEach(x => { const c = USE.days[x.date]; if (c && ['opens', 'refreshes', 'min', 'logs'].every(k => c[k] === x[k])) delete USE.dirty[x.date]; }); useSave(); } return !!j.ok; }
+  catch (err) { console.warn('app use', err); return false; } finally { useSending = false; }
+}
+/** From the Sheet (every device). */
+function useFromServer(rows){ if (!Array.isArray(rows)) return; USE.server = rows.map(r => ({ date: r.date, device: r.device, who: r.who, platform: r.platform, opens: +r.opens || 0, refreshes: +r.refreshes || 0, min: +r.min || 0, logs: +r.logs || 0 })); useSave(); }
+/** Every device's days, this device's own counts (newer) replacing what the Sheet has for it. */
+function useRows(){
+  const plat = usePlatform(), mine = Object.entries(USE.days).map(([date, x]) => ({ date, device: USE.device, who: ME.name || USE.whoAt || '', platform: plat, ...x, me: true }));
+  const keep = USE.server.filter(r => r.device !== USE.device || !USE.days[r.date]);
+  return [...keep, ...mine];
+}
+
+/* ── counting ── */
+(() => {
+  let lastInput = Date.now(), hiddenAt = null;
+  const touch = () => { lastInput = Date.now(); };
+  ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(ev => addEventListener(ev, touch, { passive: true, capture: true }));
+  useBump('opens');
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); useFlush({ beacon: true }); }
+    else { if (hiddenAt && Date.now() - hiddenAt > 5 * 60000) useBump('opens'); hiddenAt = null; lastInput = Date.now(); } });
+  setInterval(() => { if (document.visibilityState === 'visible' && Date.now() - lastInput < 120000) useBump('min', 0.25); }, 15000);   // 15 s at a time
+  setInterval(() => useFlush(), 5 * 60000);
+})();
+
+/* ── the Stats card ── */
+function appUseHTML(){
+  if (viewOnly()) return '';
+  const rng = UI.useRange || 30, T0 = todayIdx(), cut = rng === 'all' ? '' : isoOf(T0 - rng + 1);
+  const rows = useRows().filter(r => r.date >= cut), shared = DATA.source === 'live' && scriptAtLeast('1.16');
+  const sum = list => list.reduce((a, r) => ({ opens: a.opens + r.opens, refreshes: a.refreshes + r.refreshes, min: a.min + r.min, logs: a.logs + r.logs, days: a.days.add(r.date), last: r.date > a.last ? r.date : a.last }), { opens: 0, refreshes: 0, min: 0, logs: 0, days: new Set(), last: '' });
+  const by = f => { const m = {}; rows.forEach(r => (m[f(r)] ||= []).push(r)); return Object.entries(m).map(([k, l]) => [k, sum(l), l]).sort((a, b) => b[1].min - a[1].min); };
+  const who = r => r.who || L('No name (set “Who’s logging”)', 'Sans nom (« Qui note »)');
+  const people = by(who), plats = by(r => r.platform || '—'), max = Math.max(1, ...people.map(p => p[1].min)), pmax = Math.max(1, ...plats.map(p => p[1].min));
+  const mins = m => m >= 60 ? fmtDur(Math.round(m)) : `${Math.round(m)} min`, lastTxt = d => !d ? '—' : d === useToday() ? L('today', 'aujourd’hui') : esc(fmtDay(parseDate(d), { month: 'short', day: 'numeric' }));
+  const platIc = p => /Android|iPhone|iPad/.test(p) ? '📱' : /Windows|Mac|Linux|Chromebook/.test(p) ? '💻' : '🖥️';
+  const pills = [[7, L('7 days', '7 jours')], [30, L('30 days', '30 jours')], ['all', L('All', 'Tout')]].map(([v, n]) => `<button type="button" class="m2pill${String(rng) === String(v) ? ' on' : ''}" data-userng="${v}">${n}</button>`).join('');
+  const personRow = ([n, s, l]) => { const sp = {}; l.forEach(r => sp[r.platform || '—'] = (sp[r.platform || '—'] || 0) + r.min); const tot = Object.values(sp).reduce((a, b) => a + b, 0) || 1;
+    return `<div class="use-row"><div class="use-h"><b>${esc(n)}</b><span class="faint">${mins(s.min)} · ${L(`${s.days.size} day${s.days.size === 1 ? '' : 's'}`, `${s.days.size} jour${s.days.size === 1 ? '' : 's'}`)} · ${L('last', 'dernier')} ${lastTxt(s.last)}</span></div>
+      <div class="use-bar" style="width:${Math.max(4, s.min / max * 100)}%">${Object.entries(sp).sort((a, b) => b[1] - a[1]).map(([p, m], i) => `<span style="flex:${m / tot};background:var(--use${i % 4})" title="${esc(p)}: ${mins(m)}"></span>`).join('')}</div>
+      <div class="use-sub faint">${Object.entries(sp).sort((a, b) => b[1] - a[1]).map(([p, m], i) => `<span><i style="background:var(--use${i % 4})"></i>${platIc(p)} ${esc(p)} ${Math.round(m / tot * 100)}%</span>`).join('')}<span>· ${plural(s.opens, 'open', 'opens', 'ouverture', 'ouvertures')} · ${plural(s.refreshes, 'refresh', 'refreshes', 'actualisation', 'actualisations')} · ${plural(s.logs, 'entry', 'entries', 'entrée', 'entrées')}</span></div></div>`; };
+  return `<div class="card use-card"><div class="card-head"><div><h2>📱 ${L('App use', 'Utilisation de l’app')}</h2><div class="sub">${L('Who uses CribSheets, how much and on what · minutes on screen while it’s being used', 'Qui utilise CribSheets, combien et sur quoi · minutes à l’écran pendant l’utilisation')}</div></div></div>
+    <div class="m2pills" style="margin-bottom:10px">${pills}</div>
+    ${!shared ? `<p class="hint" style="margin-top:0">${DATA.source === 'live' ? L('Only this device so far: update the Apps Script to v1.16 (Settings → Data source) to see everyone’s.', 'Seulement cet appareil pour l’instant : mettez l’Apps Script à jour (v1.16, Paramètres → Source de données) pour voir tout le monde.') : L('Only this device: connect your Google Sheet to see everyone’s.', 'Seulement cet appareil : connectez votre feuille Google pour voir tout le monde.')}</p>` : ''}
+    ${people.length ? `<h4 class="use-t">${L('By person', 'Par personne')}</h4>${people.map(personRow).join('')}
+    <h4 class="use-t">${L('By platform', 'Par plateforme')}</h4>
+    <div class="tbl-wrap"><table class="dt use-tbl"><thead><tr><th>${L('Platform', 'Plateforme')}</th><th>${L('Who', 'Qui')}</th><th class="n">${L('Time', 'Temps')}</th><th class="n">${L('Opens', 'Ouv.')}</th><th class="n">${L('Refreshes', 'Actual.')}</th><th class="n">${L('Entries', 'Entrées')}</th></tr></thead><tbody>
+      ${plats.map(([p, s, l]) => `<tr><td>${platIc(p)} ${esc(p)}<div class="use-mini" style="width:${Math.max(4, s.min / pmax * 100)}%"></div></td><td>${esc([...new Set(l.map(who))].join(', '))}</td><td class="n">${mins(s.min)}</td><td class="n">${s.opens}</td><td class="n">${s.refreshes}</td><td class="n">${s.logs}</td></tr>`).join('')}</tbody></table></div>
+    <h4 class="use-t">${L('Minutes per day', 'Minutes par jour')}</h4><div class="chartbox" style="height:200px"><canvas id="chUse"></canvas></div>` : `<p class="faint">${L('Nothing yet.', 'Rien encore.')}</p>`}
+    <p class="faint" style="font-size:12px;margin:8px 0 0">${L('Refreshes count the ones you ask for (the ↻ button), not the automatic ones. Each device names itself with “Who’s logging”.', 'Les actualisations comptent celles que vous demandez (le bouton ↻), pas les automatiques. Chaque appareil prend le nom de « Qui note ».')}</p></div>`;
+}
+function useChart(){
+  if (!$('#chUse') || !hasChart()) return; chartBase();
+  const rng = UI.useRange || 30, T0 = todayIdx(), n = rng === 'all' ? Math.min(90, Math.max(7, T0 - Math.min(...useRows().map(r => parseDate(r.date)), T0) + 1)) : rng;
+  const ds = [...Array(n)].map((_, i) => T0 - n + 1 + i), rows = useRows(), people = [...new Set(rows.map(r => r.who || '—'))];
+  const cols = ['#6366f1', '#f59e0b', '#10b981', '#ec4899', '#0ea5e9', '#a855f7'];
+  mkChart('chUse', { type: 'bar', data: { labels: ds.map(D => fmtDay(D, { month: 'short', day: 'numeric' })), datasets: people.map((p, i) => ({ label: p, data: ds.map(D => Math.round(rows.filter(r => (r.who || '—') === p && r.date === isoOf(D)).reduce((a, r) => a + r.min, 0))), backgroundColor: cols[i % cols.length], stack: 'u', borderRadius: 3 })) },
+    options: { scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, title: { display: true, text: 'min' } } }, plugins: { legend: { display: people.length > 1 } } } });
+}
+{ const base = renderStats;
+  renderStats = function(){ base(); const r = $('#statsRoot'); if (!r || viewOnly()) return; r.insertAdjacentHTML('afterbegin', appUseHTML()); useChart(); };
+  document.addEventListener('click', e => { const b = e.target.closest('[data-userng]'); if (!b) return; UI.useRange = b.dataset.userng === 'all' ? 'all' : +b.dataset.userng; saveUI(); renderStats(); });
+}
 /* ════════════════════════════════════════════════════════════════════════════
    22. EVENT WIRING
    ════════════════════════════════════════════════════════════════════════════ */

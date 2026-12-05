@@ -111,6 +111,7 @@ let syncing = false;
 async function syncLive({ quiet=false, skipFlush=false } = {}){
   if (!S.endpoint) { if (!quiet) { toast('No endpoint yet — add one in Settings → Data source'); openSettings('source'); } return false; }
   if (syncing) return false; syncing = true; $('#btnRefresh').classList.add('spin');
+  if (!quiet && typeof useBump === 'function') useBump('refreshes');   // 3.13.0: the refreshes someone asks for
   try {
     if (!skipFlush) await flushQueue({ quiet:true });
     const url = new URL(S.endpoint.trim()); url.searchParams.set('token', S.token || ''); url.searchParams.set('_', Date.now());
@@ -137,6 +138,7 @@ async function syncLive({ quiet=false, skipFlush=false } = {}){
     if (Array.isArray(data.translations)) { loadTr(data.translations); saveTr(); }   // v1.47: notes in the app's language
     if (Array.isArray(data.daySums) && typeof dsFromServer === 'function') dsFromServer(data.daySums);   // 2.9: which days have a write-up
     if (Array.isArray(data.money) && moneyFromServer(data.money) && VIEW === 'money') renderMoney();   // V9
+    if (typeof useFromServer === 'function') { useFromServer(data.usage); useFlush(); }   // 3.13.0: app use
     if (data.family && typeof famFromServer === 'function' && famFromServer(data.family) && VIEW === 'family') renderFamily();   // V8: family trees
     setTimeout(() => ensureTranslations(), 1500); if (typeof renderVerPill === 'function') renderVerPill();
     if (typeof cfgOnSync === 'function') cfgOnSync(data).catch(e => console.warn('config sync', e));

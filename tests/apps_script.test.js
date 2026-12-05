@@ -50,7 +50,7 @@ t('appointments: matched, titled, visits kept apart', () => {
   assert.deepStrictEqual(g2.planned.map(v => v.start), ['12:00'], 'only the parents’ visit is a visit (not “Visite médicale”)');
   assert.deepStrictEqual(g2.appts.map(a => a.title), ['Dentiste Ava', 'Doctor appointment', 'Visite médicale CLSC'], 'cancelled and all-day ones are left out');
   assert.ok(g2.appts.every(a => a.id && a.calendar && /^\d\d:\d\d$/.test(a.start)));
-  assert.strictEqual(g2.scriptVersion, '1.15');
+  assert.strictEqual(g2.scriptVersion, '1.16');
 });
 t('the part before a dash decides: home visit, family visit, appointment', () => {
   const day = (h, d) => { const x = new Date(Date.now() + d * 864e5); x.setUTCHours(h, 0, 0, 0); return x; };
@@ -69,7 +69,7 @@ t('viewer keys get no appointments or settings', () => {
 t('a fresh script is unclaimed until a dashboard claims it', () => {
   const g = load({ claim: false });
   const r = JSON.parse(g.api.doGet({ parameter: { token: '' } }));
-  assert.strictEqual(r.ok, false); assert.strictEqual(r.unclaimed, true); assert.strictEqual(r.scriptVersion, '1.15');
+  assert.strictEqual(r.ok, false); assert.strictEqual(r.unclaimed, true); assert.strictEqual(r.scriptVersion, '1.16');
   assert.strictEqual(g.raw({ action: 'append', token: 'x', row: { Category: 'Meds' } }).unclaimed, true, 'no writes before claim');
   assert.strictEqual(g.raw({ action: 'claim', secret: 'too-short' }).ok, false);
   assert.ok(g.raw({ action: 'claim', secret: 'a-long-enough-secret-123', viewers: { 'view-abc': { label: 'TS', exclude: ['Guest'] } } }).ok);
@@ -103,7 +103,7 @@ t('one-tap updates are gone (v1.11): no selfUpdate flag, the action is refused, 
   const r = g.post({ action: 'selfUpdate', files: { Code: "const SCRIPT_VERSION = '9.0';\nfunction doGet(e) {}" } });
   assert.notStrictEqual(r.version, '9.0');
   const out = g.api.diagnose();
-  assert.ok(/v1\.15/.test(out) && /secret set\): yes/.test(out) && /New version/.test(out), out);
+  assert.ok(/v1\.16/.test(out) && /secret set\): yes/.test(out) && /New version/.test(out), out);
   assert.strictEqual(g.apiCalls.length, 0);
 });
 t('private notes never reach a viewer key (v1.8)', () => {
@@ -199,5 +199,19 @@ t('distance: driving km from Google Maps (Canada, alternatives), cached; no rout
   assert.strictEqual(g.mapsCalls.length, 1, 'same trip (any case) comes from the cache');
   r = g.post({ action: 'distance', from: 'Home', to: 'Nowhere at all' }); assert.strictEqual(r.ok, false); assert.ok(/no route/.test(r.error));
   assert.strictEqual(g.post({ action: 'distance', from: '', to: 'x' }).ok, false);
+});
+t('app use: one row per device and day, replaced by the newer totals; a viewer key may send its own; never to viewers (v1.16)', () => {
+  const g = load();
+  assert.deepStrictEqual(g.get().usage, []);
+  assert.ok(g.post({ action: 'usage', rows: [{ date: '2026-12-05', device: 'd1', who: 'Mike', platform: 'Android · app', opens: 3, refreshes: 5, min: 12.34, logs: 4 }, { date: 'bad', device: 'x' }] }).ok);
+  g.post({ action: 'usage', rows: [{ date: '2026-12-05', device: 'd1', who: 'Mike', platform: 'Android · app', opens: 4, refreshes: 7, min: 20, logs: 6 }, { date: '2026-12-05', device: 'd2', who: 'Tracey', platform: 'iPhone · browser', opens: 1, refreshes: 1, min: 2, logs: 1 }] });
+  let u = g.get().usage; assert.strictEqual(u.length, 2, 'the same device and day is one row');
+  assert.deepStrictEqual([u[0].who, u[0].opens, u[0].refreshes, u[0].min, u[0].logs], ['Mike', '4', '7', '20', '6']);
+  g.post({ action: 'viewers', viewers: { 'view-u': { label: 'TS' } } });
+  assert.ok(g.post({ token: 'view-u', action: 'usage', rows: [{ date: '2026-12-05', device: 'd3', who: 'anything', platform: 'Windows · browser', opens: 1, refreshes: 2, min: 5 }] }).ok, 'a viewer key can send its app use');
+  assert.strictEqual(g.get().usage.find(x => x.device === 'd3').who, '👁 TS', 'named by its label');
+  assert.strictEqual(g.post({ token: 'view-u', action: 'money', rows: [] }).ok, false, 'but nothing else');
+  assert.strictEqual(g.get({ token: 'view-u' }).usage, undefined, 'never sent to a viewer');
+  assert.strictEqual(g.post({ token: 'nope', action: 'usage', rows: [] }).ok, false);
 });
 console.log(`apps_script: ${n} checks passed`);
