@@ -56,7 +56,7 @@ function withQueue(headers, records){
           ...(q.row['Notes'] ? { [H('notes')]: [r[H('notes')], q.row['Notes']].filter(Boolean).join('; ') } : {}),
           ...(q.row['Outcome / Rating'] ? { [H('outcome')]: q.row['Outcome / Rating'] } : {}),
           ...(q.row['Tags'] ? { [H('tags')]: [...new Set([...parseTags(r[H('tags')]), ...parseTags(q.row['Tags'])])].join(', ') } : {}),
-          ...(q.row['Asleep At'] ? { [H('asleep')]: q.row['Asleep At'] } : {}) };
+          ...(q.row['Asleep At'] ? { [H('asleep')]: q.row['Asleep At'] } : {}), ...(q.row['Private Notes'] ? { [H('priv')]: q.row['Private Notes'] } : {}) };
         break;
       }
     }

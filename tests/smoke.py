@@ -1454,6 +1454,33 @@ async def milk_windows(b):
   check('a feed 60 min before nap 1 is “around Nap 1”; 35 min before nap 2 is “around Nap 2”; 70 min before bed is bedtime; midday is Other times; every ounce lands somewhere', r == [24, 6, 4, 4, 5, 3, 2], r)
   check('no page errors', not errs, errs[:3]); await ctx.close()
 
+async def private_and_hold(b):
+  print('3.10.5: private notes kept when editing or ending; press and hold in Quick Log')
+  ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True, extra={'privateNotes': True}, at='2026-12-05T10:00:00-05:00')
+  r = await pg.evaluate("""(() => { editBlock = () => ''; const e = DATA.events.filter(e => e.k === 'handover').pop(); e.priv = 'seemed tired, ask about the new formula'; openEdit(e);
+    return [$('#qlForm [name="Private Notes"]')?.value, QL.row['Private Notes']]; })()""")
+  check('editing a drop-off shows its private note (it was blank, and saving wiped it)', r == ['seemed tired, ask about the new formula'] * 2, r)
+  await pg.evaluate("closeQuickLog()")
+  r = await pg.evaluate("""(() => { const t = { cat: 'Sleep - Nap', st: 540, s: todayIdx() * DAY + 540, d: todayIdx(), priv: 'old' }; QL = { op: 'end', row: { 'Category': t.cat, 'End Time': '10:00', 'Notes': '', 'Outcome / Rating': '' }, target: t };
+    renderQuickLog(); let sent = null; const keep = saveQuickOp; saveQuickOp = (op, row) => { sent = [op, row['Private Notes']]; }; $('#qlForm [name="Private Notes"]').value = 'new';
+    submitQuickLog($('#qlForm')); saveQuickOp = keep; return sent; })()""")
+  check('…ending a nap keeps a private note typed then (added to the one there)', r == ['end', 'old; new'], r)
+  await pg.evaluate("openQuickLog()"); await pg.wait_for_timeout(300)
+  n0 = await pg.evaluate("DATA.events.filter(e => e.k === 'handover').length")
+  i = await pg.evaluate("window.__qlp.findIndex(p => p.label === 'Drop-off')")
+  await hold(pg, f'#qlog .preset[data-p="{i}"]'); await pg.wait_for_timeout(500)
+  r = await pg.evaluate("[$('#qlog').classList.contains('on'), DATA.events.filter(e => e.k === 'handover').length, DATA.events.filter(e => e.k === 'handover').pop().tags.join()]")
+  check('Quick Log: holding Drop-off logs it now (no form)', r[0] is False and r[1] == n0 + 1 and 'drop-off' in r[2], r)
+  await pg.evaluate("openQuickLog()"); await pg.wait_for_timeout(300)
+  i = await pg.evaluate("window.__qlp.findIndex(p => p.cat === 'Milk' && !p.water)")
+  await hold(pg, f'#qlog .preset[data-p="{i}"]'); await pg.wait_for_timeout(400)
+  check('…holding Milk opens its quick sheet (pick an amount)', await pg.evaluate("$('#m2sheet').classList.contains('on') && M2S.kind === 'milk' && !$('#qlog').classList.contains('on')"))
+  await pg.evaluate("closeMini(); openQuickLog()"); await pg.wait_for_timeout(300)
+  i = await pg.evaluate("window.__qlp.findIndex(p => p.cat === 'Bath')")
+  await pg.click(f'#qlog .preset[data-p="{i}"]'); await pg.wait_for_timeout(300)
+  check('…a plain tap still opens the form', await pg.evaluate("!!$('#qlForm') && QL.row.Category === 'Bath'"))
+  check('no page errors', not errs, errs[:3]); await ctx.close()
+
 async def care_marks(b):
   print('3.8.2: diapers and meds on the timeline as icons')
   ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True, extra={'showCare': False, 'schema': 4})
@@ -1858,7 +1885,7 @@ async def money_auto_claims(b):
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-    for t in (tomorrow_fold, today_green, filter_note, care_marks, welcome_first_run, coming_tomorrow, fun_stats, nap_future_end, feeding_extras, visit_presets, visit_flag, adp_balance, milk_windows, bath_nights, nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
+    for t in (tomorrow_fold, today_green, filter_note, care_marks, welcome_first_run, coming_tomorrow, fun_stats, nap_future_end, feeding_extras, visit_presets, visit_flag, adp_balance, milk_windows, private_and_hold, bath_nights, nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
     await b.close()
   bad = [r for r in results if not r[1]]
   print(f'\n{len(results) - len(bad)} / {len(results)} checks passed' + (f' · FAILED: {", ".join(r[0] for r in bad)}' if bad else ''))

@@ -8,6 +8,12 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.10.5 — 2026-12-05 · CribSheets · Apps Script v1.15
+
+- **Fix: private notes on edit.** The edit form didn't load the row's Private Notes, so it showed blank and saving wrote an empty value over it. Now prefilled.
+- **Fix: private notes when ending.** A private note typed in an "End …" form was dropped; it's now sent (appended to the existing one), locally too. Measurements sheet gets a private-notes field.
+- **Quick Log hold.** Press and hold a Quick Log button = log now (snackbar undo/edit); milk / water / food open their quick sheet; detail-only kinds (milestone, incident, behaviour, temperature…) open the form with a note. Tap = form, unchanged.
+
 ## v3.10.4 — 2026-12-05 · CribSheets · Apps Script v1.15
 
 - **Soft poops.** New consistency tag `soft` (type 5) between Formed (now types 3–4) and Loose (type 6), with its own icon and colour; everywhere the consistency chips and counts appear.

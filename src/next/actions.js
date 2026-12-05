@@ -106,7 +106,7 @@ async function saveMeasures(){
     if (!raw) return toast(L(`Enter the ${m.n().toLowerCase()}, or tap it again to leave it out`, `Indiquez ${m.cat === 'Weight' ? 'le poids' : m.cat === 'Height' ? 'la taille' : 'la tête'}, ou touchez-la de nouveau pour l’enlever`), true);
     const val = measWithUnit(raw, m);
     if (parseMeasure(val, m.mk) == null) return toast(L(`Couldn’t read “${raw}”: try e.g. ${m.ph.join(' or ')}`, `Lecture impossible de « ${raw} » : essayez p. ex. ${m.ph.join(' ou ')}`), true);
-    rows.push({ ...blankRow(), 'Date': D, 'Start Time': '', 'Category': m.cat, 'Value': val, 'Notes': s.note || '' }); }
+    rows.push({ ...blankRow(), 'Date': D, 'Start Time': '', 'Category': m.cat, 'Value': val, 'Notes': s.note || '', ...(s.priv ? { 'Private Notes': s.priv } : {}) }); }
   if (!rows.length) return;
   if (!s.wok) {   // 3.3.0: impossible or out-of-line values: fix, change, or confirm before saving
     const warn = on.map((m, i) => { const w = measSanity(m.mk, parseMeasure(rows[i]['Value'], m.mk), parseDate(D), rows[i]['Value']); return w && { ...w, cat: m.cat, n: m.n() }; }).filter(Boolean);
@@ -161,7 +161,7 @@ function renderMini(){
         <div class="m2units" role="group" aria-label="${esc(L('Unit', 'Unité'))}">${MEAS_UNITS[m.mk].map(x => `<button type="button" class="m2unit${x === u ? ' on' : ''}" data-munit="${m.cat}" data-u="${x}" aria-pressed="${x === u}">${MEAS_UL(x)}</button>`).join('')}</div></div></div>`; }).join('')}
       ${on.length ? `<p class="m2hint faint">${L('Pick the unit, or type it with the number (4200 g, 21 lb 6 oz, 760 mm…).', 'Choisissez l’unité, ou écrivez-la avec le nombre (4200 g, 21 lb 6 oz, 760 mm…).')}</p>` : ''}
       <label class="m2field">${L('Date', 'Date')}<input type="date" data-mdate value="${esc(s.date || isoOf(todayIdx()))}" max="${isoOf(todayIdx())}" data-cx="1"></label>
-      <label class="m2field">${L('Notes (optional)', 'Notes (facultatif)')}<input type="text" data-mnote value="${esc(s.note || '')}" placeholder="${esc(L('e.g. 12-month checkup', 'p. ex. visite des 12 mois'))}"></label>
+      <label class="m2field">${L('Notes (optional)', 'Notes (facultatif)')}<input type="text" data-mnote value="${esc(s.note || '')}" placeholder="${esc(L('e.g. 12-month checkup', 'p. ex. visite des 12 mois'))}"></label>${privOn() ? `<label class="m2field">🔒 ${L('Private notes (optional)', 'Notes privées (facultatif)')}<input type="text" data-mpriv value="${esc(s.priv || '')}"></label>` : ''}
       ${(s.warn || []).map(w => measWarnHTML(w, 'data-mw', w.n).replace(/data-mw="(\w+)"/g, `data-mact="w$1:${w.cat}"`)).join('')}
       <button type="button" class="m2big m2save" data-mact="measure"${on.length ? '' : ' disabled'}><b>✓ ${on.length > 1 ? L(`Save ${on.length} measurements`, `Enregistrer ${on.length} mesures`) : L('Save', 'Enregistrer')}</b></button>`;
   } else if (k === 'milk' || k === 'water') {
@@ -192,7 +192,7 @@ function renderMini(){
   $('#m2sheetTitle').textContent = title; box.innerHTML = body;
 }
 document.addEventListener('input', e => { if (M2S?.kind !== 'measure') return; const t = e.target;   // keep what's typed across re-draws
-  if (t.dataset?.mval) { (M2S.sel.v ||= {})[t.dataset.mval] = t.value; M2S.sel.wok = false; } else if (t.dataset && 'mdate' in t.dataset) M2S.sel.date = t.value; else if (t.dataset && 'mnote' in t.dataset) M2S.sel.note = t.value; });
+  if (t.dataset?.mval) { (M2S.sel.v ||= {})[t.dataset.mval] = t.value; M2S.sel.wok = false; } else if (t.dataset && 'mdate' in t.dataset) M2S.sel.date = t.value; else if (t.dataset && 'mnote' in t.dataset) M2S.sel.note = t.value; else if (t.dataset && 'mpriv' in t.dataset) M2S.sel.priv = t.value; });
 document.addEventListener('change', e => { const i = e.target.closest?.('[data-mat]'); if (!i || !M2S) return; M2S.sel.when = i.value || null; haptic(5); renderMini(); });
 /** The full Quick Log form for what the mini sheet was about, with what's picked so far (start time now, end time, notes…). */
 /* 3.2.3: only these sheets have a full form to swipe up to. Others (Measurements, money…) used to fall back to Milk and lose what was typed. */

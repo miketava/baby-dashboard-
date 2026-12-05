@@ -118,7 +118,7 @@ function renderQuickLog(){
     $('#qlTitle').textContent = 'Quick Log';
     const P = qlPresets(); window.__qlp = P;
     const queued = QUEUE.length ? `<p class="queue-note">${QUEUE.length} entr${QUEUE.length>1?'ies':'y'} not yet in the Sheet${S.endpoint ? ' — they retry on every sync.' : ' (no Sheet connected).'}</p>` : '';
-    $('#qlBody').innerHTML = `${qlDraftHTML()}${!ME.name || QL_WHO_EDIT ? qlWhoHTML() : ''}${qlKidPickerHTML()}${smartRowHTML(P)}${qlPresetsHTML(P)}${queued}
+    $('#qlBody').innerHTML = `${qlDraftHTML()}${!ME.name || QL_WHO_EDIT ? qlWhoHTML() : ''}${qlKidPickerHTML()}${smartRowHTML(P)}<p class="faint qlholdhint" style="font-size:12px;margin:0 0 6px">${L('Tap for the form · press and hold to log it now', 'Touchez pour le formulaire · maintenez pour noter tout de suite')}</p>${qlPresetsHTML(P)}${queued}
       ${!S.endpoint ? '<p class="queue-note">Connect your Sheet (Settings → Data source) and redeploy the Apps Script with <b>doPost</b> to save straight into Google Sheets.</p>' : ''}${ME.name && !QL_WHO_EDIT ? qlWhoHTML() : ''}`;
     return;
   }
@@ -193,6 +193,31 @@ function stoolChipsHTML(tagsStr){
 }
 /** Open Quick Log straight into a form for a given row (e.g. from the tooth chart). */
 function openQuickLogWith(row){ if (viewOnly()) return toast(L('This is a view-only connection — logging is done by the family', 'Accès en lecture seulement — la famille fait les entrées')); QL = { op:'append', row:{ 'Date': isoOf(todayIdx()), 'Start Time':'', 'End Time':'', 'Duration (min)':'', 'Category':'', 'Milk (oz)':'', 'Notes':'', 'Water (ml)':'', 'Tags':'', 'Outcome / Rating':'', 'Value':'', ...row } }; renderQuickLog(); $('#qlog').classList.add('on'); $('#scrim').classList.add('on'); }
+/** 3.10.5: press and hold a Quick Log button = the quick way, like the home tiles: log it now (undo / edit in the snackbar),
+    or open its quick sheet (milk, water, food). Things that need details (an amount, a milestone, an incident) still open the form. */
+function qlQuick(i){
+  const p = window.__qlp?.[i]; if (!p || !canLog()) return; haptic(25);
+  if (p.op === 'end' && p.target) { closeQuickLog(); return quickEnd(p.target); }
+  if (p.instant || p.brush || p.checkin || p.measure) return pickPreset(i);
+  if (p.water) { closeQuickLog(); return openMini('water'); }
+  if (p.meal) { closeQuickLog(); return openMini('meal'); }
+  if (p.cat === 'Milk' && !p.milk) { closeQuickLog(); return openMini(mod('newborn') ? 'feed' : 'milk'); }
+  const k = catKind(p.cat);
+  if (p.value || p.allDay || ['incident', 'behaviour', 'milestone', 'contact', 'other', ''].includes(k)) { toast(L('This one needs details: here’s the form', 'Celle-ci demande des détails : voici le formulaire')); return pickPreset(i); }
+  const row = blankRow(); row['Category'] = p.cat;
+  if (p.tags) row['Tags'] = p.tags; if (p.notes) row['Notes'] = p.notes; if (p.present) row['Present'] = p.present;
+  closeQuickLog(); return quickAppend(row, p.label);
+}
+{ let hold = null; const SEL = '#qlog .preset[data-p]';
+  const cancel = () => { if (hold) { clearTimeout(hold.t); hold.b.classList.remove('holding'); if (!hold.fired) hold = null; } };
+  document.addEventListener('pointerdown', e => { const b = e.target.closest?.(SEL); if (!b) return; cancel();
+    hold = { b, x: e.clientX, y: e.clientY, fired: false }; b.classList.add('holding');
+    hold.t = setTimeout(() => { if (!hold) return; hold.fired = true; b.classList.remove('holding'); qlQuick(+b.dataset.p); }, 520); }, { passive: true });
+  document.addEventListener('pointermove', e => { if (hold && !hold.fired && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 10) cancel(); }, { passive: true });
+  document.addEventListener('pointerup', cancel, { passive: true }); document.addEventListener('pointercancel', cancel, { passive: true });
+  document.addEventListener('click', e => { if (hold?.fired && e.target.closest?.(SEL)) { e.stopImmediatePropagation(); e.preventDefault(); hold = null; } }, true);
+  document.addEventListener('contextmenu', e => { if (e.target.closest?.(SEL)) e.preventDefault(); });
+}
 async function pickPreset(i){
   const p = window.__qlp[i]; if (!p) return;
   if (p.checkin) { closeQuickLog(); return openCheckin(); }
@@ -229,6 +254,7 @@ async function submitQuickLog0(form, fd){
     const tgt = QL.target, en = parseTime(fd['End Time']); if (en == null) return toast('Pick an end time', true);
     const endAbs = (en < tgt.st ? tgt.d + 1 : tgt.d) * DAY + en;
     const row = { 'Category': tgt.cat, 'End Time': fmtTime(en), 'Duration (min)': endAbs - tgt.s, 'Notes': fd['Notes'] || '', 'Outcome / Rating': fd['Outcome / Rating'] || '' };
+    if (fd['Private Notes']?.trim()) row['Private Notes'] = [tgt.priv, fd['Private Notes'].trim()].filter(Boolean).join('; ');   // 3.10.5: kept (it was dropped), added to any already there
     if (fd['Tags']?.trim()) row['Tags'] = fd['Tags'].trim();                 // v1.27: soothing methods, merged into the row's tags
     if (fd['Asleep At']?.trim()) { const a = parseTime(fd['Asleep At']); let aa = a == null ? null : tgt.d * DAY + a; if (aa != null && aa < tgt.s - 60) aa += DAY;
       if (aa == null || aa < tgt.s || aa >= endAbs) return toast(L('“Asleep at” has to be between going up and the end time', '« Endormi·e à » doit être entre le début et la fin'), true);

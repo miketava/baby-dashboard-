@@ -998,6 +998,10 @@ main{overflow-x:clip}
   .m2tile,.m2primary,.m2second{position:relative;overflow:hidden;-webkit-touch-callout:none;user-select:none}
   .m2tile::after,.m2primary::after,.m2second::after{content:'';position:absolute;inset:0;background:color-mix(in srgb,var(--accent) 22%,transparent);transform:scaleX(0);transform-origin:left;pointer-events:none;border-radius:inherit}
   .m2tile.holding::after,.m2primary.holding::after,.m2second.holding::after{transform:scaleX(1);transition:transform .52s linear}
+  /* 3.10.5: Quick Log's buttons too */
+  #qlog .preset{position:relative;overflow:hidden;-webkit-touch-callout:none;user-select:none}
+  #qlog .preset::after{content:'';position:absolute;inset:0;background:color-mix(in srgb,var(--accent) 22%,transparent);transform:scaleX(0);transform-origin:left;pointer-events:none;border-radius:inherit}
+  #qlog .preset.holding::after{transform:scaleX(1);transition:transform .52s linear}
   .m2when{gap:6px} .m2when .m2pill{padding-left:11px;padding-right:11px}
   .m2at{display:inline-flex;align-items:center;gap:4px;position:relative}
   .m2at{padding-top:0;padding-bottom:0} .m2at input{border:0;background:transparent;font:inherit;color:inherit;min-height:44px;height:44px;padding:0;width:96px}
@@ -1994,7 +1998,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.10.4';
+const APP_VERSION = '3.10.5';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -2004,6 +2008,9 @@ const REQUIRED_SCRIPT = '1.15';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.10.5', date:'2026-12-05',
+    en:['🔒 Private notes: editing an entry (a drop-off, a pick-up, anything) now shows its private note. It used to open blank, and saving could wipe it. A private note typed when ending a nap, a visit or anything in progress is now kept (added to the one already there), and Measurements has a private-notes box too.', 'Quick Log: press and hold a button to log it right now, like the home tiles (Undo and Edit in the bar that pops up). Milk, water and food open their quick sheet; things that need details still open the form. A plain tap opens the form as before.'],
+    fr:['🔒 Notes privées : modifier une entrée (un départ, un retour, n’importe quoi) montre maintenant sa note privée. Elle s’ouvrait vide et l’enregistrement pouvait l’effacer. Une note privée écrite en terminant une sieste, une visite ou autre chose en cours est maintenant gardée (ajoutée à celle déjà là), et Mesures a aussi une case de notes privées.', 'Entrée rapide : maintenez un bouton pour noter tout de suite, comme les tuiles de l’accueil (Annuler et Modifier dans la barre qui apparaît). Lait, eau et nourriture ouvrent leur feuille rapide; ce qui demande des détails ouvre encore le formulaire. Un simple toucher ouvre le formulaire, comme avant.'] },
   { v:'3.10.4', date:'2026-12-05',
     en:['Poop consistency: a new “Soft” choice (type 5: soft blobs with clear edges), between Formed (now types 3–4) and Loose (type 6, mushy). It’s in the diaper buttons, Quick Log, the Health consistency bar and the doctor summary.'],
     fr:['Consistance des selles : un nouveau choix « Tendres » (type 5 : morceaux mous aux bords nets), entre Moulées (maintenant types 3–4) et Molles (type 6, en bouillie). Il est dans les boutons de couche, l’ajout rapide, la barre de consistance de Santé et le résumé pour le médecin.'] },
@@ -4796,7 +4803,7 @@ function withQueue(headers, records){
           ...(q.row['Notes'] ? { [H('notes')]: [r[H('notes')], q.row['Notes']].filter(Boolean).join('; ') } : {}),
           ...(q.row['Outcome / Rating'] ? { [H('outcome')]: q.row['Outcome / Rating'] } : {}),
           ...(q.row['Tags'] ? { [H('tags')]: [...new Set([...parseTags(r[H('tags')]), ...parseTags(q.row['Tags'])])].join(', ') } : {}),
-          ...(q.row['Asleep At'] ? { [H('asleep')]: q.row['Asleep At'] } : {}) };
+          ...(q.row['Asleep At'] ? { [H('asleep')]: q.row['Asleep At'] } : {}), ...(q.row['Private Notes'] ? { [H('priv')]: q.row['Private Notes'] } : {}) };
         break;
       }
     }
@@ -9978,7 +9985,7 @@ function renderQuickLog(){
     $('#qlTitle').textContent = 'Quick Log';
     const P = qlPresets(); window.__qlp = P;
     const queued = QUEUE.length ? `<p class="queue-note">${QUEUE.length} entr${QUEUE.length>1?'ies':'y'} not yet in the Sheet${S.endpoint ? ' — they retry on every sync.' : ' (no Sheet connected).'}</p>` : '';
-    $('#qlBody').innerHTML = `${qlDraftHTML()}${!ME.name || QL_WHO_EDIT ? qlWhoHTML() : ''}${qlKidPickerHTML()}${smartRowHTML(P)}${qlPresetsHTML(P)}${queued}
+    $('#qlBody').innerHTML = `${qlDraftHTML()}${!ME.name || QL_WHO_EDIT ? qlWhoHTML() : ''}${qlKidPickerHTML()}${smartRowHTML(P)}<p class="faint qlholdhint" style="font-size:12px;margin:0 0 6px">${L('Tap for the form · press and hold to log it now', 'Touchez pour le formulaire · maintenez pour noter tout de suite')}</p>${qlPresetsHTML(P)}${queued}
       ${!S.endpoint ? '<p class="queue-note">Connect your Sheet (Settings → Data source) and redeploy the Apps Script with <b>doPost</b> to save straight into Google Sheets.</p>' : ''}${ME.name && !QL_WHO_EDIT ? qlWhoHTML() : ''}`;
     return;
   }
@@ -10053,6 +10060,31 @@ function stoolChipsHTML(tagsStr){
 }
 /** Open Quick Log straight into a form for a given row (e.g. from the tooth chart). */
 function openQuickLogWith(row){ if (viewOnly()) return toast(L('This is a view-only connection — logging is done by the family', 'Accès en lecture seulement — la famille fait les entrées')); QL = { op:'append', row:{ 'Date': isoOf(todayIdx()), 'Start Time':'', 'End Time':'', 'Duration (min)':'', 'Category':'', 'Milk (oz)':'', 'Notes':'', 'Water (ml)':'', 'Tags':'', 'Outcome / Rating':'', 'Value':'', ...row } }; renderQuickLog(); $('#qlog').classList.add('on'); $('#scrim').classList.add('on'); }
+/** 3.10.5: press and hold a Quick Log button = the quick way, like the home tiles: log it now (undo / edit in the snackbar),
+    or open its quick sheet (milk, water, food). Things that need details (an amount, a milestone, an incident) still open the form. */
+function qlQuick(i){
+  const p = window.__qlp?.[i]; if (!p || !canLog()) return; haptic(25);
+  if (p.op === 'end' && p.target) { closeQuickLog(); return quickEnd(p.target); }
+  if (p.instant || p.brush || p.checkin || p.measure) return pickPreset(i);
+  if (p.water) { closeQuickLog(); return openMini('water'); }
+  if (p.meal) { closeQuickLog(); return openMini('meal'); }
+  if (p.cat === 'Milk' && !p.milk) { closeQuickLog(); return openMini(mod('newborn') ? 'feed' : 'milk'); }
+  const k = catKind(p.cat);
+  if (p.value || p.allDay || ['incident', 'behaviour', 'milestone', 'contact', 'other', ''].includes(k)) { toast(L('This one needs details: here’s the form', 'Celle-ci demande des détails : voici le formulaire')); return pickPreset(i); }
+  const row = blankRow(); row['Category'] = p.cat;
+  if (p.tags) row['Tags'] = p.tags; if (p.notes) row['Notes'] = p.notes; if (p.present) row['Present'] = p.present;
+  closeQuickLog(); return quickAppend(row, p.label);
+}
+{ let hold = null; const SEL = '#qlog .preset[data-p]';
+  const cancel = () => { if (hold) { clearTimeout(hold.t); hold.b.classList.remove('holding'); if (!hold.fired) hold = null; } };
+  document.addEventListener('pointerdown', e => { const b = e.target.closest?.(SEL); if (!b) return; cancel();
+    hold = { b, x: e.clientX, y: e.clientY, fired: false }; b.classList.add('holding');
+    hold.t = setTimeout(() => { if (!hold) return; hold.fired = true; b.classList.remove('holding'); qlQuick(+b.dataset.p); }, 520); }, { passive: true });
+  document.addEventListener('pointermove', e => { if (hold && !hold.fired && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 10) cancel(); }, { passive: true });
+  document.addEventListener('pointerup', cancel, { passive: true }); document.addEventListener('pointercancel', cancel, { passive: true });
+  document.addEventListener('click', e => { if (hold?.fired && e.target.closest?.(SEL)) { e.stopImmediatePropagation(); e.preventDefault(); hold = null; } }, true);
+  document.addEventListener('contextmenu', e => { if (e.target.closest?.(SEL)) e.preventDefault(); });
+}
 async function pickPreset(i){
   const p = window.__qlp[i]; if (!p) return;
   if (p.checkin) { closeQuickLog(); return openCheckin(); }
@@ -10089,6 +10121,7 @@ async function submitQuickLog0(form, fd){
     const tgt = QL.target, en = parseTime(fd['End Time']); if (en == null) return toast('Pick an end time', true);
     const endAbs = (en < tgt.st ? tgt.d + 1 : tgt.d) * DAY + en;
     const row = { 'Category': tgt.cat, 'End Time': fmtTime(en), 'Duration (min)': endAbs - tgt.s, 'Notes': fd['Notes'] || '', 'Outcome / Rating': fd['Outcome / Rating'] || '' };
+    if (fd['Private Notes']?.trim()) row['Private Notes'] = [tgt.priv, fd['Private Notes'].trim()].filter(Boolean).join('; ');   // 3.10.5: kept (it was dropped), added to any already there
     if (fd['Tags']?.trim()) row['Tags'] = fd['Tags'].trim();                 // v1.27: soothing methods, merged into the row's tags
     if (fd['Asleep At']?.trim()) { const a = parseTime(fd['Asleep At']); let aa = a == null ? null : tgt.d * DAY + a; if (aa != null && aa < tgt.s - 60) aa += DAY;
       if (aa == null || aa < tgt.s || aa >= endAbs) return toast(L('“Asleep at” has to be between going up and the end time', '« Endormi·e à » doit être entre le début et la fin'), true);
@@ -10135,7 +10168,7 @@ function openEdit(ev){
   if ($('.modal.on')) closeModals();
   const r = ev.raw || {}, en = ev.t != null ? fmtTime(ev.t % DAY) : (r.end || '');
   QL = { op:'update', ev, row: { 'Date': isoOf(ev.d), 'Start Time': ev.allDay ? '' : fmtTime(ev.st), 'End Time': ev.t != null ? en : '', 'Duration (min)': '', 'Category': ev.cat,
-    'Milk (oz)': ev.milk ?? '', 'Notes': ev.notes || '', 'Water (ml)': ev.water ?? '', 'Tags': ev.tags.join(', '), 'Outcome / Rating': ev.outcome || '', 'Value': r.value || '', 'Present': r.present || '', 'Given By': r.givenby || '', ...(r.kid ? { 'Child': r.kid } : {}) } };
+    'Milk (oz)': ev.milk ?? '', 'Notes': ev.notes || '', 'Water (ml)': ev.water ?? '', 'Tags': ev.tags.join(', '), 'Outcome / Rating': ev.outcome || '', 'Value': r.value || '', 'Present': r.present || '', 'Given By': r.givenby || '', 'Private Notes': ev.priv || '', ...(r.kid ? { 'Child': r.kid } : {}) } };
   hideTip(); renderQuickLog(); $('#qlog').classList.add('on'); $('#scrim').classList.add('on');
 }
 async function deleteEdited(){
@@ -12840,7 +12873,7 @@ async function saveMeasures(){
     if (!raw) return toast(L(`Enter the ${m.n().toLowerCase()}, or tap it again to leave it out`, `Indiquez ${m.cat === 'Weight' ? 'le poids' : m.cat === 'Height' ? 'la taille' : 'la tête'}, ou touchez-la de nouveau pour l’enlever`), true);
     const val = measWithUnit(raw, m);
     if (parseMeasure(val, m.mk) == null) return toast(L(`Couldn’t read “${raw}”: try e.g. ${m.ph.join(' or ')}`, `Lecture impossible de « ${raw} » : essayez p. ex. ${m.ph.join(' ou ')}`), true);
-    rows.push({ ...blankRow(), 'Date': D, 'Start Time': '', 'Category': m.cat, 'Value': val, 'Notes': s.note || '' }); }
+    rows.push({ ...blankRow(), 'Date': D, 'Start Time': '', 'Category': m.cat, 'Value': val, 'Notes': s.note || '', ...(s.priv ? { 'Private Notes': s.priv } : {}) }); }
   if (!rows.length) return;
   if (!s.wok) {   // 3.3.0: impossible or out-of-line values: fix, change, or confirm before saving
     const warn = on.map((m, i) => { const w = measSanity(m.mk, parseMeasure(rows[i]['Value'], m.mk), parseDate(D), rows[i]['Value']); return w && { ...w, cat: m.cat, n: m.n() }; }).filter(Boolean);
@@ -12895,7 +12928,7 @@ function renderMini(){
         <div class="m2units" role="group" aria-label="${esc(L('Unit', 'Unité'))}">${MEAS_UNITS[m.mk].map(x => `<button type="button" class="m2unit${x === u ? ' on' : ''}" data-munit="${m.cat}" data-u="${x}" aria-pressed="${x === u}">${MEAS_UL(x)}</button>`).join('')}</div></div></div>`; }).join('')}
       ${on.length ? `<p class="m2hint faint">${L('Pick the unit, or type it with the number (4200 g, 21 lb 6 oz, 760 mm…).', 'Choisissez l’unité, ou écrivez-la avec le nombre (4200 g, 21 lb 6 oz, 760 mm…).')}</p>` : ''}
       <label class="m2field">${L('Date', 'Date')}<input type="date" data-mdate value="${esc(s.date || isoOf(todayIdx()))}" max="${isoOf(todayIdx())}" data-cx="1"></label>
-      <label class="m2field">${L('Notes (optional)', 'Notes (facultatif)')}<input type="text" data-mnote value="${esc(s.note || '')}" placeholder="${esc(L('e.g. 12-month checkup', 'p. ex. visite des 12 mois'))}"></label>
+      <label class="m2field">${L('Notes (optional)', 'Notes (facultatif)')}<input type="text" data-mnote value="${esc(s.note || '')}" placeholder="${esc(L('e.g. 12-month checkup', 'p. ex. visite des 12 mois'))}"></label>${privOn() ? `<label class="m2field">🔒 ${L('Private notes (optional)', 'Notes privées (facultatif)')}<input type="text" data-mpriv value="${esc(s.priv || '')}"></label>` : ''}
       ${(s.warn || []).map(w => measWarnHTML(w, 'data-mw', w.n).replace(/data-mw="(\w+)"/g, `data-mact="w$1:${w.cat}"`)).join('')}
       <button type="button" class="m2big m2save" data-mact="measure"${on.length ? '' : ' disabled'}><b>✓ ${on.length > 1 ? L(`Save ${on.length} measurements`, `Enregistrer ${on.length} mesures`) : L('Save', 'Enregistrer')}</b></button>`;
   } else if (k === 'milk' || k === 'water') {
@@ -12926,7 +12959,7 @@ function renderMini(){
   $('#m2sheetTitle').textContent = title; box.innerHTML = body;
 }
 document.addEventListener('input', e => { if (M2S?.kind !== 'measure') return; const t = e.target;   // keep what's typed across re-draws
-  if (t.dataset?.mval) { (M2S.sel.v ||= {})[t.dataset.mval] = t.value; M2S.sel.wok = false; } else if (t.dataset && 'mdate' in t.dataset) M2S.sel.date = t.value; else if (t.dataset && 'mnote' in t.dataset) M2S.sel.note = t.value; });
+  if (t.dataset?.mval) { (M2S.sel.v ||= {})[t.dataset.mval] = t.value; M2S.sel.wok = false; } else if (t.dataset && 'mdate' in t.dataset) M2S.sel.date = t.value; else if (t.dataset && 'mnote' in t.dataset) M2S.sel.note = t.value; else if (t.dataset && 'mpriv' in t.dataset) M2S.sel.priv = t.value; });
 document.addEventListener('change', e => { const i = e.target.closest?.('[data-mat]'); if (!i || !M2S) return; M2S.sel.when = i.value || null; haptic(5); renderMini(); });
 /** The full Quick Log form for what the mini sheet was about, with what's picked so far (start time now, end time, notes…). */
 /* 3.2.3: only these sheets have a full form to swipe up to. Others (Measurements, money…) used to fall back to Milk and lose what was typed. */
