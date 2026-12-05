@@ -13,7 +13,7 @@ function renderPatterns(){
     options:{ scales:{ y:{ min:0, max:100 }, x:{ grid:{ display:false } } }, plugins:{ legend:{ display:false },
       tooltip:{ callbacks:{ afterLabel: c => c.datasetIndex ? '' : SCORE_PARTS.map(([k, l]) => { const p = sd[c.dataIndex].score.parts[k]; return p.v == null ? null : `${l}: ${Math.round(p.v*100)}%`; }).filter(Boolean).join('\n') } },
       guides:{ lines:[{ value:S.score.good, color:cssVar('--good'), dash:[3,3], label:'good' }, { value:S.score.ok, color:cssVar('--warn'), dash:[3,3], label:'ok' }] } },
-      onClick: (_e, els) => { if (els[0]) openDrawer(sd[els[0].index].D); } }, plugins:[guidesPlugin] });
+      }, plugins:[guidesPlugin], days: sd.map(d => d.D) });
   $('#findBox').innerHTML = `<ul class="find">${findings(days).map(f => `<li>${esc(f)}</li>`).join('')}</ul>`;
   renderCocoon();
   if (!mod('visits')) return;

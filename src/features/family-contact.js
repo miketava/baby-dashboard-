@@ -81,7 +81,7 @@ function renderContact(){
   if (hasChart()) {
     chartBase();
     const chans = CONTACT.channel.items.filter(k => list.some(x => x.c.channel === k)), CHC = { text:'#0ea5e9', phone:'#22c55e', email:'#a855f7', video:'#f59e0b', 'in-person':'#ec4899' };
-    mkChart('chCtDay', { type:'bar', data:{ labels: days.map(d => fmtDayShort(d.D)), datasets: chans.map(k => ({ label: ctL(k), data: days.map(d => list.filter(x => x.e.d === d.D && x.c.channel === k).length), backgroundColor: CHC[k], stack:'a', borderRadius:3 })) },
+    mkChart('chCtDay', { type:'bar', days: days.map(d => d.D), data:{ labels: days.map(d => fmtDayShort(d.D)), datasets: chans.map(k => ({ label: ctL(k), data: days.map(d => list.filter(x => x.e.d === d.D && x.c.channel === k).length), backgroundColor: CHC[k], stack:'a', borderRadius:3 })) },
       options:{ scales:{ y:{ beginAtZero:true, ticks:{ precision:0 } }, x:{ grid:{ display:false } } } } });
     const hrs = Array.from({ length:24 }, (_, h) => h), timed = list.filter(x => x.e.st != null);
     mkChart('chCtHour', { type:'bar', data:{ labels: hrs.map(h => pad(h) + ':00'), datasets:[{ label: L('Contacts', 'Contacts'), data: hrs.map(h => timed.filter(x => Math.floor(x.e.st / 60) === h).length), backgroundColor:'#0ea5e9', borderRadius:3 }] },

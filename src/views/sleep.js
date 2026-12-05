@@ -37,7 +37,7 @@ function renderSleep(){
       { label:L('Naps', 'Siestes'), data: sd.map(d => (d.daySleep || 0) / 60), backgroundColor:'#a5b4fc', stack:'s', borderRadius:3 },
       { type:'line', label:L('7-day average', 'Moyenne 7 jours'), data: avg7, borderColor:'#f59e0b', borderWidth:2, pointRadius:0, tension:.3, spanGaps:true } ] },
     options:{ scales:{ x:{ stacked:true, grid:{ display:false } }, y:{ stacked:true, beginAtZero:true, ticks:{ callback: v => v + 'h' } } },
-      plugins:{ tooltip:{ callbacks:{ label: c => `${c.dataset.label}: ${c.raw == null ? '—' : fmtDur(Math.round(c.raw * 60))}` } } }, onClick: (e, els, ch) => { const el = els[0]; if (el) openDrawer(sd[el.index].D); } } });
+      plugins:{ tooltip:{ callbacks:{ label: c => `${c.dataset.label}: ${c.raw == null ? '—' : fmtDur(Math.round(c.raw * 60))}` } } }, } , days: sd.map(d => d.D) });
   { const full = sd.filter(d => d.nightKnown), a = mean(full.map(tot)), an = mean(full.map(d => d.nightSleep)), ad = mean(sd.map(d => d.daySleep));
     const last7 = full.slice(-7), prev7 = full.slice(-14, -7), dl = last7.length >= 4 && prev7.length >= 4 ? mean(last7.map(tot)) - mean(prev7.map(tot)) : null;
     $('#sdTake').textContent = a == null ? L('Log a few full nights to see daily totals.', 'Notez quelques nuits complètes pour voir les totaux.') : L(`About ${fmtDur(Math.round(a))} a day: ${fmtDur(Math.round(an))} at night + ${fmtDur(Math.round(ad))} of naps.${dl != null && Math.abs(dl) >= 20 ? ` The last 7 days are ${fmtDur(Math.round(Math.abs(dl)))} ${dl > 0 ? 'more' : 'less'} a day than the 7 before.` : ''}`,

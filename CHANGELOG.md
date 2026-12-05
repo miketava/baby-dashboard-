@@ -8,6 +8,11 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.12.0 — 2026-12-05 · CribSheets · Apps Script v1.15
+
+- **Chart → day.** `mkChart` takes `days` (D per x index) or `dayEvs` ([D, id] per point); scatter points carrying `.e` open their entry unless the chart has its own click. Tooltip footer: "Tap again to see the day's entries" (touch) / "Click to…" (mouse). Touch needs a second tap on the same bar within 8 s; mouse opens on click. Wired: daily milk, fluids, sleep per day, routine score, diapers, feeds, family contact per day, temperature.
+- **Day panel tabs.** Entries (default, the evlist) / Summary (score parts + totals), remembered in `UI.drTab`; `openDrawer(D, evId, tab)` — an entry or a chart opens on Entries. 🗓️ Timeline button: sets `UI.tlDay`, opens the timeline on that day (phone day layout) or scrolls to its row (strips), flashed.
+
 ## v3.11.1 — 2026-12-05 · CribSheets · Apps Script v1.15
 
 - **Fix:** header icon buttons centre their icon (`justify-content:center`); on phones the buttons are wider than the icon and it sat to the left.

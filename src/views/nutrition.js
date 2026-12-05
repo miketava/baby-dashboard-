@@ -32,7 +32,7 @@ function renderNutrition(){
     const good = cssVar('--good'), tgt = `${L('Target', 'Cible')} ${fmtOz(t.milkMin)}–${fmtOz(t.milkMax)}`;
     const wins = Object.keys(wc).filter(w => (w !== 'Untimed' && w !== 'Other') || days.some(d => d.milkWin[w]));
     const roll = days.map(d => mean([...Array(7)].map((_, i) => DAYS.get(d.D - i)?.milk)));
-    mkChart('chMilk', { type:'bar', data:{ labels, datasets: [
+    mkChart('chMilk', { type:'bar', days: days.map(d => d.D), data:{ labels, datasets: [
         ...wins.map(w => ({ label: w === 'Nap 1' ? 'Around Nap 1' : w === 'Nap 2' ? 'Around Nap 2' : w === 'Bedtime' ? L('Around bedtime', 'Autour du coucher') : w === 'Other' ? L('Other times', 'Autres moments') : w, data: days.map(d => d.milk == null ? null : toDisp(d.milkWin[w]) || null), backgroundColor: wc[w], borderColor: cssVar('--panel'), borderWidth:{ top:1 }, borderSkipped:false, stack:'m', borderRadius:3, order:2 })),
         { type:'line', label:'7-day avg', data: roll.map(v => v == null ? null : toDisp(v)), borderColor: cssVar('--text'), backgroundColor: cssVar('--text'), borderWidth:2, pointRadius:2, tension:.3, order:1 },
         { type:'line', label: tgt, data: [], borderColor: good, backgroundColor: dk ? 'rgba(52,211,153,.18)' : 'rgba(16,185,129,.18)', borderDash:[5,4], borderWidth:1.5, pointRadius:0 } ] },   // the target, in the legend instead of over the bars
@@ -48,7 +48,7 @@ function renderNutrition(){
   }
   // Total fluids
   const hasWater = days.some(d => d.water != null);
-  mkChart('chFluids', { type:'bar', data:{ labels, datasets:[
+  mkChart('chFluids', { type:'bar', days: days.map(d => d.D), data:{ labels, datasets:[
       { label:'Milk (ml)', data: days.map(d => d.milk == null ? null : Math.round(d.milk * OZ_ML)), backgroundColor:'#38bdf8', stack:'f', borderRadius:3 },
       ...(hasWater ? [{ label:'Water (ml)', data: days.map(d => d.water), backgroundColor:'#2dd4bf', stack:'f', borderRadius:3 }] : []) ] },
     options:{ scales:{ x:{ stacked:true, grid:{ display:false } }, y:{ stacked:true, beginAtZero:true, title:{ display:true, text:'ml' } } },

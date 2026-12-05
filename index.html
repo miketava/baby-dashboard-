@@ -1478,6 +1478,8 @@ main{overflow-x:clip}
 <style>
 /* 3.11.1: header icon buttons: icon centred (the buttons are wider than the icon on phones) */
 header.app .btn{justify-content:center}
+/* 3.12.0: day panel tabs */
+.drtabs{display:flex;align-items:center;gap:6px;margin:0 0 12px;position:sticky;top:-1px;z-index:2;background:var(--panel);padding:6px 0} .drtabs .grow{flex:1} .drtabs .m2pill{white-space:nowrap;padding:7px 12px;min-height:44px}
 /* 3.11.0: search */
 #mSearch .box{max-width:720px;display:flex;flex-direction:column}
 .srhead{gap:8px} .srhead input{flex:1;min-width:0;font:inherit;font-size:17px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--border);background:var(--panel);color:var(--text)} .srhead input:focus{outline:none;border-color:var(--accent)}
@@ -2022,7 +2024,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.11.1';
+const APP_VERSION = '3.12.0';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -2032,6 +2034,9 @@ const REQUIRED_SCRIPT = '1.15';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.12.0', date:'2026-12-05',
+    en:['Charts lead to the day: on a day chart (daily milk, fluids, sleep per day, routine score, diapers, feeds, family contact, temperature), the tooltip now says “Tap again to see the day’s entries”. A second tap on the same bar (a click on a computer) opens that day with everything logged. A temperature point opens its own reading.', 'The day panel has two tabs: 📋 Entries, every logged entry like on Today, and 📊 Summary, the routine score and the day’s totals. It remembers the last one; opening it from a chart or from an entry goes straight to Entries with that entry highlighted. A 🗓️ Timeline button shows the same day in the timeline.'],
+    fr:['Les graphiques mènent à la journée : sur un graphique par jour (lait, liquides, sommeil, score de routine, couches, boires, contact famille, température), l’infobulle indique « Touchez encore pour voir les entrées du jour ». Un deuxième toucher sur la même barre (un clic à l’ordinateur) ouvre la journée avec tout ce qui a été noté. Un point de température ouvre sa propre mesure.', 'Le panneau du jour a deux onglets : 📋 Entrées, toutes les entrées comme dans Aujourd’hui, et 📊 Résumé, le score de routine et les totaux. Il se souvient du dernier; ouvert depuis un graphique ou une entrée, il va directement aux Entrées avec l’entrée en évidence. Un bouton 🗓️ Chronologie montre la même journée dans la chronologie.'] },
   { v:'3.11.1', date:'2026-12-05',
     en:['The icons in the header buttons (search, refresh, settings) are centred on phones.'],
     fr:['Les icônes des boutons de l’en-tête (recherche, actualiser, paramètres) sont centrées sur téléphone.'] },
@@ -5937,7 +5942,9 @@ function hideTip(){ tip.classList.remove('on'); }
    13. DAY DRAWER (click-to-inspect)
    ════════════════════════════════════════════════════════════════════════════ */
 let drawerDay = null, drawerEv = null;
-function openDrawer(D, evId=null){
+/** 3.12.0: the day panel has two tabs: Entries (every logged entry, like Today) and Summary (score and totals). tab: 'entries' | 'summary' (default: the last one used). */
+function openDrawer(D, evId=null, tab=null){
+  if (tab || evId != null) { UI.drTab = tab || 'entries'; saveUI(); }
   if (!DAYS.get(D)) { const ev = evId != null ? evById(evId) : null; return ev ? openEdit(ev) : toast(L('That day isn’t in the loaded data', 'Ce jour n’est pas dans les données chargées'), true); }   // 3.3.0: a day outside the tracked days (a measurement from last year) opens the entry itself
   drawerDay = D; drawerEv = evId; renderDrawer(); $('#drawer').classList.add('on'); $('#scrim').classList.add('on'); }
 function closeDrawer(){ drawerDay = null; $('#drawer').classList.remove('on'); if (!$('.modal.on') && !$('.sheet.on')) $('#scrim').classList.remove('on'); }
@@ -5962,9 +5969,12 @@ function renderDrawer(){ setTimeout(syncDrawerArrows, 0);
   const partsHTML = sc ? `<div class="row sp" style="margin-bottom:6px"><b>Routine score</b><span style="font-size:20px;font-weight:750;color:${scoreCol(sc.score)}">${sc.score ?? '—'}${sc.score != null ? '<span class="faint" style="font-size:12px"> / 100' + (sc.partial ? ' ' + L('so far', 'jusqu’ici') : '') + '</span>' : ''}</span></div>
     <div class="parts">${SCORE_PARTS.map(([k, l]) => { const p = sc.parts[k]; return `<div class="pr"><div>${l} <span class="faint">· ${esc(p.detail)}${+W[k] ? '' : ' · weight 0'}</span>${!+W[k] ? '' : pipsHTML(p.v, +W[k])}</div><div style="text-align:right;font-weight:650;white-space:nowrap">${p.v == null ? '<span class="faint">n/a</span>' : `${+(p.v * W[k]).toFixed(1)}<span class="faint" style="font-weight:500"> / ${W[k]}</span>`}</div></div>`; }).join('')}</div>
     ${sc.score == null ? '<div class="hint" style="margin:-8px 0 12px">Needs at least 3 scored components.</div>' : ''}<div class="row wrap" style="gap:4px;margin-bottom:12px">${iconsHTML(m, 12)}</div>` : '';
-  $('#drBody').innerHTML = partsHTML + `<div class="totals">${tot.map(([k,v]) => `<div><div class="k">${k}</div><div class="v">${v}</div></div>`).join('')}</div>
+  const tab = UI.drTab === 'summary' ? 'summary' : 'entries', n = carry.length + own.length;
+  const tabs = `<div class="drtabs" role="tablist"><button type="button" role="tab" class="m2pill${tab === 'entries' ? ' on' : ''}" data-drtab="entries" aria-selected="${tab === 'entries'}">📋 ${L('Entries', 'Entrées')} <span class="faint">${n}</span></button><button type="button" role="tab" class="m2pill${tab === 'summary' ? ' on' : ''}" data-drtab="summary" aria-selected="${tab === 'summary'}">📊 ${L('Summary', 'Résumé')}</button><span class="grow"></span><button type="button" class="btn sm ghost" data-drtl title="${esc(L('Show this day in the timeline', 'Voir ce jour dans la chronologie'))}">🗓️ ${L('Timeline', 'Chronologie')}</button></div>`;
+  const list = `<ul class="evlist">${carry.map(e => li(e, true)).join('')}${own.map(e => li(e, false)).join('')}</ul>${n ? '' : `<p class="faint">${L('Nothing logged this day.', 'Rien de noté ce jour-là.')}</p>`}`;
+  $('#drBody').innerHTML = tabs + (tab === 'entries' ? list : partsHTML + `<div class="totals">${tot.map(([k,v]) => `<div><div class="k">${k}</div><div class="v">${v}</div></div>`).join('')}</div>
     <div class="hint" style="margin:-6px 0 12px">Night metrics refer to the night ${+S.dayBoundary > 0 ? 'after' : 'before'} this day (day boundary ${fmtTime(+S.dayBoundary)}).${m.complete24 ? '' : ' *24h sleep is partial — missing the adjoining night.'}</div>
-    <ul class="evlist">${carry.map(e => li(e, true)).join('')}${own.map(e => li(e, false)).join('')}</ul>`;
+    `);
   const hit = $('#drBody li.hit'); if (hit) hit.scrollIntoView({ block:'center' });
 }
 /* v1.24.4 — Day panel: previous / next day in calendar order (first logged day … today), with a slide animation.
@@ -5992,6 +6002,13 @@ function goDrawerDay(dir, { fromDrag = 0 } = {}){
   };
 }
 
+
+/* 3.12.0: the day panel's tabs, and “Timeline”: closes the panel and shows that day in the timeline, flashed. */
+$('#drawer')?.addEventListener('click', e => {
+  const t = e.target.closest('[data-drtab]'); if (t) { UI.drTab = t.dataset.drtab; saveUI(); haptic(5); return renderDrawer(); }
+  if (e.target.closest('[data-drtl]')) { const D = drawerDay; closeDrawer(); UI.tlDay = D; saveUI(); setView('timeline');   // phones (day layout) open on that day
+    setTimeout(() => { const row = $(`#v-timeline [data-day="${D}"]`) || $(`#v-timeline .dvdate[data-dvday="${D}"]`); if (row) { row.scrollIntoView({ block: 'center' }); row.classList.add('srflash'); setTimeout(() => row.classList.remove('srflash'), 2200); } else toast(L('That day is outside the filtered range', 'Ce jour est hors de la période filtrée')); }, 150); }
+});
 /* ════════════════════════════════════════════════════════════════════════════
    14. CHART.JS HELPERS
    ════════════════════════════════════════════════════════════════════════════ */
@@ -6041,7 +6058,28 @@ function mkChart(id, cfg){
   const cv = document.getElementById(id); if (!cv) return;
   const box = cv.parentElement; box.querySelector('.empty')?.remove(); cv.style.display = '';
   if (!hasChart()) { cv.style.display = 'none'; box.insertAdjacentHTML('beforeend', '<div class="empty"><b>Charts unavailable</b>Chart.js could not load (offline?). Tables and the timeline still work.</div>'); return; }
+  chartDayLink(cfg);
   CH[id] = new Chart(cv, i18nChart(cfg));
+}
+/** 3.12.0: a day chart opens its day. cfg.days = the day (D) of each bar / point; a scatter point carrying its entry (raw.e) opens that entry.
+    Mouse: click. Touch: the first tap shows the tooltip (“Tap again to see the day”), a second tap on the same bar opens the day panel. */
+const touchOnly = () => matchMedia('(hover: none)').matches;
+function chartDayLink(cfg){
+  const days = cfg.days, evs = cfg.dayEvs; delete cfg.days; delete cfg.dayEvs;
+  const at = (el, ch) => { const raw = ch.data.datasets[el.datasetIndex]?.data?.[el.index];
+    if (raw && typeof raw === 'object' && raw.e?.d != null) return [raw.e.d, raw.e.id];
+    if (evs?.[el.index]) return evs[el.index]; if (days && days[el.index] != null) return [days[el.index], null]; return null; };
+  const scatterEv = cfg.type === 'scatter' && cfg.data?.datasets?.some(d => d.data?.some?.(p => p?.e?.d != null));
+  if (!days && !evs && (!scatterEv || cfg.options?.onClick)) return;   // a chart with its own click (growth: its row in the table) keeps it
+  cfg.options ||= {}; const own = cfg.options.onClick;
+  cfg.options.onClick = (e, els, ch) => { const el = els[0]; if (!el) return; const t = at(el, ch); if (!t || !DAYS.has(t[0])) return own?.(e, els, ch);
+    if (touchOnly()) { const k = el.datasetIndex + ':' + el.index; if (ch.$tap !== k || Date.now() - ch.$tapAt > 8000) { ch.$tap = k; ch.$tapAt = Date.now(); return; } ch.$tap = null; }
+    openDrawer(t[0], t[1], 'entries'); };
+  cfg.options.plugins ||= {}; cfg.options.plugins.tooltip ||= {}; const cb = cfg.options.plugins.tooltip.callbacks ||= {}, f0 = cb.footer;
+  cb.footer = items => { const base = f0 ? f0(items) : ''; const t = items[0] && at({ datasetIndex: items[0].datasetIndex, index: items[0].dataIndex }, items[0].chart);
+    if (!t || !DAYS.has(t[0])) return base; const hint = touchOnly() ? L('Tap again to see the day’s entries ›', 'Touchez encore pour voir les entrées du jour ›') : L('Click to see the day’s entries ›', 'Cliquez pour voir les entrées du jour ›');
+    return [].concat(base || [], hint); };
+  cfg.options.onHover = (e, els) => { const c = e.native?.target; if (c) c.style.cursor = els.length ? 'pointer' : ''; };
 }
 function chartEmpty(id, msg){ if (CH[id]) { CH[id].destroy(); delete CH[id]; } const cv = document.getElementById(id); cv.style.display = 'none'; const box = cv.parentElement; box.querySelector('.empty')?.remove(); box.insertAdjacentHTML('beforeend', `<div class="empty">${msg}</div>`); }
 const hhmmTick = v => fmtTime(v);
@@ -6113,7 +6151,7 @@ function renderSleep(){
       { label:L('Naps', 'Siestes'), data: sd.map(d => (d.daySleep || 0) / 60), backgroundColor:'#a5b4fc', stack:'s', borderRadius:3 },
       { type:'line', label:L('7-day average', 'Moyenne 7 jours'), data: avg7, borderColor:'#f59e0b', borderWidth:2, pointRadius:0, tension:.3, spanGaps:true } ] },
     options:{ scales:{ x:{ stacked:true, grid:{ display:false } }, y:{ stacked:true, beginAtZero:true, ticks:{ callback: v => v + 'h' } } },
-      plugins:{ tooltip:{ callbacks:{ label: c => `${c.dataset.label}: ${c.raw == null ? '—' : fmtDur(Math.round(c.raw * 60))}` } } }, onClick: (e, els, ch) => { const el = els[0]; if (el) openDrawer(sd[el.index].D); } } });
+      plugins:{ tooltip:{ callbacks:{ label: c => `${c.dataset.label}: ${c.raw == null ? '—' : fmtDur(Math.round(c.raw * 60))}` } } }, } , days: sd.map(d => d.D) });
   { const full = sd.filter(d => d.nightKnown), a = mean(full.map(tot)), an = mean(full.map(d => d.nightSleep)), ad = mean(sd.map(d => d.daySleep));
     const last7 = full.slice(-7), prev7 = full.slice(-14, -7), dl = last7.length >= 4 && prev7.length >= 4 ? mean(last7.map(tot)) - mean(prev7.map(tot)) : null;
     $('#sdTake').textContent = a == null ? L('Log a few full nights to see daily totals.', 'Notez quelques nuits complètes pour voir les totaux.') : L(`About ${fmtDur(Math.round(a))} a day: ${fmtDur(Math.round(an))} at night + ${fmtDur(Math.round(ad))} of naps.${dl != null && Math.abs(dl) >= 20 ? ` The last 7 days are ${fmtDur(Math.round(Math.abs(dl)))} ${dl > 0 ? 'more' : 'less'} a day than the 7 before.` : ''}`,
@@ -6209,7 +6247,7 @@ function renderNutrition(){
     const good = cssVar('--good'), tgt = `${L('Target', 'Cible')} ${fmtOz(t.milkMin)}–${fmtOz(t.milkMax)}`;
     const wins = Object.keys(wc).filter(w => (w !== 'Untimed' && w !== 'Other') || days.some(d => d.milkWin[w]));
     const roll = days.map(d => mean([...Array(7)].map((_, i) => DAYS.get(d.D - i)?.milk)));
-    mkChart('chMilk', { type:'bar', data:{ labels, datasets: [
+    mkChart('chMilk', { type:'bar', days: days.map(d => d.D), data:{ labels, datasets: [
         ...wins.map(w => ({ label: w === 'Nap 1' ? 'Around Nap 1' : w === 'Nap 2' ? 'Around Nap 2' : w === 'Bedtime' ? L('Around bedtime', 'Autour du coucher') : w === 'Other' ? L('Other times', 'Autres moments') : w, data: days.map(d => d.milk == null ? null : toDisp(d.milkWin[w]) || null), backgroundColor: wc[w], borderColor: cssVar('--panel'), borderWidth:{ top:1 }, borderSkipped:false, stack:'m', borderRadius:3, order:2 })),
         { type:'line', label:'7-day avg', data: roll.map(v => v == null ? null : toDisp(v)), borderColor: cssVar('--text'), backgroundColor: cssVar('--text'), borderWidth:2, pointRadius:2, tension:.3, order:1 },
         { type:'line', label: tgt, data: [], borderColor: good, backgroundColor: dk ? 'rgba(52,211,153,.18)' : 'rgba(16,185,129,.18)', borderDash:[5,4], borderWidth:1.5, pointRadius:0 } ] },   // the target, in the legend instead of over the bars
@@ -6225,7 +6263,7 @@ function renderNutrition(){
   }
   // Total fluids
   const hasWater = days.some(d => d.water != null);
-  mkChart('chFluids', { type:'bar', data:{ labels, datasets:[
+  mkChart('chFluids', { type:'bar', days: days.map(d => d.D), data:{ labels, datasets:[
       { label:'Milk (ml)', data: days.map(d => d.milk == null ? null : Math.round(d.milk * OZ_ML)), backgroundColor:'#38bdf8', stack:'f', borderRadius:3 },
       ...(hasWater ? [{ label:'Water (ml)', data: days.map(d => d.water), backgroundColor:'#2dd4bf', stack:'f', borderRadius:3 }] : []) ] },
     options:{ scales:{ x:{ stacked:true, grid:{ display:false } }, y:{ stacked:true, beginAtZero:true, title:{ display:true, text:'ml' } } },
@@ -6675,7 +6713,7 @@ function renderPatterns(){
     options:{ scales:{ y:{ min:0, max:100 }, x:{ grid:{ display:false } } }, plugins:{ legend:{ display:false },
       tooltip:{ callbacks:{ afterLabel: c => c.datasetIndex ? '' : SCORE_PARTS.map(([k, l]) => { const p = sd[c.dataIndex].score.parts[k]; return p.v == null ? null : `${l}: ${Math.round(p.v*100)}%`; }).filter(Boolean).join('\n') } },
       guides:{ lines:[{ value:S.score.good, color:cssVar('--good'), dash:[3,3], label:'good' }, { value:S.score.ok, color:cssVar('--warn'), dash:[3,3], label:'ok' }] } },
-      onClick: (_e, els) => { if (els[0]) openDrawer(sd[els[0].index].D); } }, plugins:[guidesPlugin] });
+      }, plugins:[guidesPlugin], days: sd.map(d => d.D) });
   $('#findBox').innerHTML = `<ul class="find">${findings(days).map(f => `<li>${esc(f)}</li>`).join('')}</ul>`;
   renderCocoon();
   if (!mod('visits')) return;
@@ -7102,7 +7140,7 @@ function renderFeeding(days){
     </div>`;
   if (hasChart()) chartBase();
   const labels = all.map(dayLabel);
-  mkChart('chFeeds', { type:'bar', data:{ labels, datasets:[
+  mkChart('chFeeds', { type:'bar', days: all.map(d => d.D), data:{ labels, datasets:[
       { label:'Breast', data: all.map(d => FEEDS.filter(f => f.d === d.D && f.type === 'breast').length), backgroundColor: catColor('Breastfeed'), stack:'f', borderRadius:3, yAxisID:'y' },
       { label:'Bottle / mixed', data: all.map(d => FEEDS.filter(f => f.d === d.D && f.type !== 'breast').length), backgroundColor:'#38bdf8', stack:'f', borderRadius:3, yAxisID:'y' },
       { type:'line', label:'Longest stretch (h)', data: all.map(d => d.longestGap == null ? null : +(d.longestGap / 60).toFixed(1)), borderColor: cssVar('--text'), pointRadius:2, borderWidth:2, tension:.3, yAxisID:'y1' } ] },
@@ -7124,7 +7162,7 @@ function renderDiaperChart(days){
   if (!$('#chDiapers')) return;
   if (hasChart()) chartBase();
   const t = T(), ds = days.filter(d => d.wet || d.poop);
-  mkChart('chDiapers', { type:'bar', data:{ labels: ds.map(dayLabel), datasets:[
+  mkChart('chDiapers', { type:'bar', days: ds.map(d => d.D), data:{ labels: ds.map(dayLabel), datasets:[
       { label:'Wet', data: ds.map(d => d.wet), backgroundColor: catColor('Diaper - Wet'), stack:'d', borderRadius:3 },
       { label:'Dirty', data: ds.map(d => d.poop), backgroundColor: catColor('Diaper - Poop'), stack:'d', borderRadius:3 } ] },
     options:{ scales:{ x:{ stacked:true, grid:{ display:false } }, y:{ stacked:true, beginAtZero:true, ticks:{ stepSize:2 } } },
@@ -7261,7 +7299,7 @@ function renderTemps(days){
   if (!mod('health') || !ev.length) { $('#tempBox').innerHTML = ''; return; }
   $('#tempBox').innerHTML = `<h4 style="margin:14px 0 6px;font-size:13px;color:var(--muted)">🌡️ Temperature readings</h4><div class="chartbox" style="height:200px"><canvas id="chTemp"></canvas></div>`;
   if (hasChart()) chartBase();
-  mkChart('chTemp', { type:'line', data:{ labels: ev.map(e => fmtDayShort(e.d) + ' ' + fmtTime(e.st)), datasets:[{ label:'Temperature', data: ev.map(e => +(metric() ? e.mv : e.mv * 9 / 5 + 32).toFixed(1)), borderColor:'#ef4444', backgroundColor:'#ef4444', pointRadius:4, tension:.2 }] },
+  mkChart('chTemp', { type:'line', dayEvs: ev.map(e => [e.d, e.id]), data:{ labels: ev.map(e => fmtDayShort(e.d) + ' ' + fmtTime(e.st)), datasets:[{ label:'Temperature', data: ev.map(e => +(metric() ? e.mv : e.mv * 9 / 5 + 32).toFixed(1)), borderColor:'#ef4444', backgroundColor:'#ef4444', pointRadius:4, tension:.2 }] },
     options:{ plugins:{ legend:{ display:false }, tooltip:{ callbacks:{ label: c => fmtTemp(ev[c.dataIndex].mv) + (ev[c.dataIndex].notes ? ' · ' + ev[c.dataIndex].notes : '') } } }, scales:{ y:{ title:{ display:true, text: metric() ? '°C' : '°F' } }, x:{ grid:{ display:false } } } } });
 }
 /* ── 3.3.0: growth measurements that look off ──
@@ -7620,7 +7658,7 @@ function renderContact(){
   if (hasChart()) {
     chartBase();
     const chans = CONTACT.channel.items.filter(k => list.some(x => x.c.channel === k)), CHC = { text:'#0ea5e9', phone:'#22c55e', email:'#a855f7', video:'#f59e0b', 'in-person':'#ec4899' };
-    mkChart('chCtDay', { type:'bar', data:{ labels: days.map(d => fmtDayShort(d.D)), datasets: chans.map(k => ({ label: ctL(k), data: days.map(d => list.filter(x => x.e.d === d.D && x.c.channel === k).length), backgroundColor: CHC[k], stack:'a', borderRadius:3 })) },
+    mkChart('chCtDay', { type:'bar', days: days.map(d => d.D), data:{ labels: days.map(d => fmtDayShort(d.D)), datasets: chans.map(k => ({ label: ctL(k), data: days.map(d => list.filter(x => x.e.d === d.D && x.c.channel === k).length), backgroundColor: CHC[k], stack:'a', borderRadius:3 })) },
       options:{ scales:{ y:{ beginAtZero:true, ticks:{ precision:0 } }, x:{ grid:{ display:false } } } } });
     const hrs = Array.from({ length:24 }, (_, h) => h), timed = list.filter(x => x.e.st != null);
     mkChart('chCtHour', { type:'bar', data:{ labels: hrs.map(h => pad(h) + ':00'), datasets:[{ label: L('Contacts', 'Contacts'), data: hrs.map(h => timed.filter(x => Math.floor(x.e.st / 60) === h).length), backgroundColor:'#0ea5e9', borderRadius:3 }] },

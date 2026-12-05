@@ -91,7 +91,7 @@ function renderFeeding(days){
     </div>`;
   if (hasChart()) chartBase();
   const labels = all.map(dayLabel);
-  mkChart('chFeeds', { type:'bar', data:{ labels, datasets:[
+  mkChart('chFeeds', { type:'bar', days: all.map(d => d.D), data:{ labels, datasets:[
       { label:'Breast', data: all.map(d => FEEDS.filter(f => f.d === d.D && f.type === 'breast').length), backgroundColor: catColor('Breastfeed'), stack:'f', borderRadius:3, yAxisID:'y' },
       { label:'Bottle / mixed', data: all.map(d => FEEDS.filter(f => f.d === d.D && f.type !== 'breast').length), backgroundColor:'#38bdf8', stack:'f', borderRadius:3, yAxisID:'y' },
       { type:'line', label:'Longest stretch (h)', data: all.map(d => d.longestGap == null ? null : +(d.longestGap / 60).toFixed(1)), borderColor: cssVar('--text'), pointRadius:2, borderWidth:2, tension:.3, yAxisID:'y1' } ] },
@@ -113,7 +113,7 @@ function renderDiaperChart(days){
   if (!$('#chDiapers')) return;
   if (hasChart()) chartBase();
   const t = T(), ds = days.filter(d => d.wet || d.poop);
-  mkChart('chDiapers', { type:'bar', data:{ labels: ds.map(dayLabel), datasets:[
+  mkChart('chDiapers', { type:'bar', days: ds.map(d => d.D), data:{ labels: ds.map(dayLabel), datasets:[
       { label:'Wet', data: ds.map(d => d.wet), backgroundColor: catColor('Diaper - Wet'), stack:'d', borderRadius:3 },
       { label:'Dirty', data: ds.map(d => d.poop), backgroundColor: catColor('Diaper - Poop'), stack:'d', borderRadius:3 } ] },
     options:{ scales:{ x:{ stacked:true, grid:{ display:false } }, y:{ stacked:true, beginAtZero:true, ticks:{ stepSize:2 } } },
@@ -250,6 +250,6 @@ function renderTemps(days){
   if (!mod('health') || !ev.length) { $('#tempBox').innerHTML = ''; return; }
   $('#tempBox').innerHTML = `<h4 style="margin:14px 0 6px;font-size:13px;color:var(--muted)">🌡️ Temperature readings</h4><div class="chartbox" style="height:200px"><canvas id="chTemp"></canvas></div>`;
   if (hasChart()) chartBase();
-  mkChart('chTemp', { type:'line', data:{ labels: ev.map(e => fmtDayShort(e.d) + ' ' + fmtTime(e.st)), datasets:[{ label:'Temperature', data: ev.map(e => +(metric() ? e.mv : e.mv * 9 / 5 + 32).toFixed(1)), borderColor:'#ef4444', backgroundColor:'#ef4444', pointRadius:4, tension:.2 }] },
+  mkChart('chTemp', { type:'line', dayEvs: ev.map(e => [e.d, e.id]), data:{ labels: ev.map(e => fmtDayShort(e.d) + ' ' + fmtTime(e.st)), datasets:[{ label:'Temperature', data: ev.map(e => +(metric() ? e.mv : e.mv * 9 / 5 + 32).toFixed(1)), borderColor:'#ef4444', backgroundColor:'#ef4444', pointRadius:4, tension:.2 }] },
     options:{ plugins:{ legend:{ display:false }, tooltip:{ callbacks:{ label: c => fmtTemp(ev[c.dataIndex].mv) + (ev[c.dataIndex].notes ? ' · ' + ev[c.dataIndex].notes : '') } } }, scales:{ y:{ title:{ display:true, text: metric() ? '°C' : '°F' } }, x:{ grid:{ display:false } } } } });
 }
