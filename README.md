@@ -2,7 +2,7 @@
 
 <!-- The app's name lives in src/core/version.js (APP_NAME); the build keeps this heading, the manifest, sw.js and the Apps Script headers in step. -->
 
-**Version 3.14.0** · [Changelog](CHANGELOG.md) · English / Français
+**Version 3.14.1** · [Changelog](CHANGELOG.md) · English / Français
 
 *The baby log that spots the patterns.* A private, free log and dashboard for a baby's or toddler's sleep, feeding, development and daily routine. Your log lives in **your own Google Sheet**. The dashboard is a single web page you can host for free, install on your phone, and share with whoever helps care for your child.
 

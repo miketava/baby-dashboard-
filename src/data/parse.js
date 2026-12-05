@@ -25,9 +25,10 @@ const FIELD_RULES = [
   ['present', k => k === 'present' || k === 'attendance' || k === 'whowasthere' || k === 'presents' || k === 'présents' || k === 'people'],   // 3.4.0: who was at a visit
   ['content', k => k === 'content' || k === 'show' || k === 'watched' || k === 'contenu' || k === 'émission' || k === 'emission'],   // 3.14.0: screen time
   ['episode', k => k === 'episode' || k === 'épisode'],
+  ['link',    k => k === 'link' || k === 'url' || k === 'lien' || k === 'watchlink'],   // 3.14.1
   ['kid',     k => k === 'child' || k === 'kid' || k === 'baby' || k === 'enfant' || k === 'childname' || k === 'children'],
 ];
-const FIELD_CANON = { date:'Date', start:'Start Time', end:'End Time', dur:'Duration (min)', cat:'Category', milk:'Milk (oz)', notes:'Notes', priv:'Private Notes', water:'Water (ml)', tags:'Tags', outcome:'Outcome / Rating', logged:'Logged At', noted:'Noted At', value:'Value', asleep:'Asleep At', kid:'Child', edited:'Edited At', mood:'Mood', qtype:'Question Type', by:'Logged By', present:'Present', givenby:'Given By' , content:'Content', episode:'Episode' };
+const FIELD_CANON = { date:'Date', start:'Start Time', end:'End Time', dur:'Duration (min)', cat:'Category', milk:'Milk (oz)', notes:'Notes', priv:'Private Notes', water:'Water (ml)', tags:'Tags', outcome:'Outcome / Rating', logged:'Logged At', noted:'Noted At', value:'Value', asleep:'Asleep At', kid:'Child', edited:'Edited At', mood:'Mood', qtype:'Question Type', by:'Logged By', present:'Present', givenby:'Given By' , content:'Content', episode:'Episode', link:'Link' };
 function mapHeaders(headers){
   const map = {}, extras = [];
   headers.forEach(h => {

@@ -64,7 +64,7 @@ function wire(){
   renderVerPill();
   $('#planList').onclick = e => { if (e.target.closest('#planPast')) { UI.planPast = !UI.planPast; saveUI(); renderTodayPlan(); } };
   $('#todayEv').onclick = e => { if (e.target.closest('#todayEvMore')) { UI.todayEvAll = !UI.todayEvAll; saveUI(); renderTodayEntries(); return; }
-    const li = e.target.closest('li[data-ev]'); if (li && !e.target.closest('[data-edit]')) { const ev = evById(li.dataset.ev); if (ev) openDrawer(ev.d, ev.id); } };
+    const li = e.target.closest('li[data-ev]'); if (li && !e.target.closest('[data-edit], a')) { const ev = evById(li.dataset.ev); if (ev) openDrawer(ev.d, ev.id); } };
   $('#btnCopyDay').onclick = () => copyDayLog();
   document.addEventListener('click', e => { const g = e.target.closest?.('[data-medgive]'); if (g) { e.stopPropagation(); giveMed(+g.dataset.medgive, typeof M2S !== 'undefined' && M2S && M2S.kind === 'meds' ? m2When() : null); } }, true);
   $('#btnPastMeasure').onclick = () => openMeasure([{ weight: 'Weight', length: 'Height', head: 'Head Circumference' }[UI.growthMk || 'weight']]);   // 2.9.8: the measurements sheet, starting with the measure on screen (date editable)

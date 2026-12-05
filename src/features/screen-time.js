@@ -38,13 +38,30 @@ const scrStars = o => { const s = String(o || ''); const n = (s.match(/★/g) ||
 function scrInfo(e){
   const c = { screen: '', kind: '', platform: '', mood: [], flags: [], other: [] };
   e.tags.forEach(t => { const h = scrTag(t); if (!h) return c.other.push(t); const [g, v] = h; if (SCREEN[g].single) c[g] = v; else if (!c[g].includes(v)) c[g].push(v); });
-  c.content = String(e.raw?.content || '').trim(); c.episode = String(e.raw?.episode || '').trim(); c.stars = scrStars(e.outcome);
+  c.content = String(e.raw?.content || '').trim(); c.episode = String(e.raw?.episode || '').trim(); c.stars = scrStars(e.outcome); c.link = scrSafeUrl(e.raw?.link);
   const T0 = todayIdx(), live = e.t == null && e.st != null && e.d === T0 && nowMin() >= e.st && nowMin() - e.st < 8 * 60;
   c.live = live; c.raw = e.t != null ? Math.max(0, e.dur ?? (e.t - e.s)) : live ? nowMin() - e.st : 0;
   c.bg = c.flags.includes('background'); c.call = c.kind === 'video-call';
   c.min = c.call ? 0 : c.bg ? c.raw / 2 : c.raw;
   return c;
 }
+/* ── 3.14.1: links. A pasted link (Share → Copy link in the app) opens that exact video or show; without one, a search on its platform.
+   On a phone with the app installed, youtube.com, netflix.com, disneyplus.com, primevideo.com and tv.apple.com links open in the app. ── */
+const scrSafeUrl = u => { u = String(u || '').trim(); if (!u) return ''; if (!/^https?:\/\//i.test(u) && /^[\w-]+(\.[\w-]+)+\//.test(u)) u = 'https://' + u; try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch { return ''; } };
+const SCR_HOSTS = [[/youtu\.?be|youtube\.com/, 'youtube'], [/youtubekids\.com/, 'youtube-kids'], [/netflix\.com/, 'netflix'], [/disneyplus\.com|disney\.com/, 'disney-plus'], [/primevideo\.com|amazon\.(ca|com)/, 'prime-video'],
+  [/tv\.apple\.com/, 'apple-tv'], [/crave\.ca/, 'crave'], [/paramountplus\.com/, 'paramount-plus'], [/tou\.tv|radio-canada\.ca/, 'tou-tv']];
+const scrHostPlatform = u => { try { const h = new URL(u).hostname; return (SCR_HOSTS.find(([re]) => re.test(h)) || [])[1] || ''; } catch { return ''; } };
+/** Where to search a title on each platform (only the ones whose search address is stable); the others open the service. */
+const SCR_SEARCH = { youtube: q => `https://www.youtube.com/results?search_query=${q}`, 'youtube-kids': q => `https://www.youtubekids.com/search?q=${q}`, netflix: q => `https://www.netflix.com/search?q=${q}`,
+  'prime-video': q => `https://www.primevideo.com/search/?phrase=${q}`, 'apple-tv': q => `https://tv.apple.com/ca/search?term=${q}`, 'disney-plus': () => 'https://www.disneyplus.com/search',
+  crave: () => 'https://www.crave.ca/', 'paramount-plus': () => 'https://www.paramountplus.com/ca/', 'tou-tv': () => 'https://ici.tou.tv/' };
+/** [url, how] for a title: its own link, a search on its platform, or JustWatch (which shows where it streams in Canada). */
+function scrLinkFor(content, platform, link, episode){
+  if (link) return [link, 'link']; if (!content) return null; const q = encodeURIComponent(platform === 'youtube' && episode ? `${content} ${episode}` : content);
+  if (SCR_SEARCH[platform]) return [SCR_SEARCH[platform](q), SCR_SEARCH[platform].length ? 'search' : 'open'];
+  return [`https://www.justwatch.com/ca/search?q=${q}`, 'where'];
+}
+const scrLinkHTML = (l, label) => !l ? '' : `<a class="scrlink" href="${esc(l[0])}" target="_blank" rel="noopener noreferrer" title="${esc(l[0])}">${label || (l[1] === 'link' ? L('▶ Open', '▶ Ouvrir') : l[1] === 'search' ? L('🔎 Find it', '🔎 Trouver') : l[1] === 'open' ? L('↗ Open app', '↗ Ouvrir l’app') : L('🔎 Where to watch', '🔎 Où regarder'))}</a>`;
 const scrEvents = days => { const set = days ? new Set(days.map(d => d.D)) : null; return DATA.events.filter(e => e.k === 'screen' && (!set || set.has(e.d))).map(e => ({ e, c: scrInfo(e) })); };
 /** The daily limit (minutes) for the child shown: their own, or by age. null = no limit. */
 function scrLimit(){
@@ -59,7 +76,7 @@ const scrToday = () => scrEvents([{ D: todayIdx() }]).reduce((a, x) => a + x.c.m
 
 /* ── Quick Log: the pills ── */
 function scrHistory(){ const m = {}; scrEvents().forEach(({ e, c }) => { if (!c.content) return; const k = c.content.toLowerCase(); const x = m[k] ||= { name: c.content, n: 0, kind: '', platform: '', last: 0, episode: '' };
-  x.n++; if (e.s >= x.last) { x.last = e.s; x.kind = c.kind || x.kind; x.platform = c.platform || x.platform; x.episode = c.episode || x.episode; x.screen = c.screen || x.screen; } }); return m; }
+  x.n++; if (e.s >= x.last) { x.last = e.s; x.kind = c.kind || x.kind; x.platform = c.platform || x.platform; x.episode = c.episode || x.episode; x.screen = c.screen || x.screen; x.link = c.link || x.link; } }); return m; }
 function scrSuggest(kind){
   const h = Object.values(scrHistory()), fav = k => S.screen?.favs?.[k] ?? SCR_FAVS[k] ?? [], own = kind ? fav(kind) : ['tv-show', 'online-video', 'movie'].flatMap(fav);
   const mine = h.filter(x => !kind || !x.kind || x.kind === kind).sort((a, b) => b.n - a.n || b.last - a.last).map(x => x.name);
@@ -74,6 +91,7 @@ function screenChipsHTML(row){
     <datalist id="scrContentList">${Object.values(scrHistory()).map(x => `<option value="${esc(x.name)}">`).join('')}</datalist>
     ${sug.length ? `<div class="chips scrsug">${sug.map(s => `<button type="button" class="chip ${c.toLowerCase() === s.toLowerCase() ? '' : 'off'}" data-scrc="${esc(s)}">${esc(s)}</button>`).join('')}</div>` : ''}
     <label class="field">${L('Episode', 'Épisode')} <span class="faint">${L('(optional, e.g. S2 E5 “Sleepytime”)', '(facultatif)')}</span><input type="text" name="Episode" value="${esc(row['Episode'] || '')}"></label>
+    <label class="field">${L('Link', 'Lien')} <span class="faint">${L('(optional: in the app, Share → Copy link, and paste it here)', '(facultatif : dans l’app, Partager → Copier le lien, et collez-le ici)')}</span><input type="url" name="Link" inputmode="url" value="${esc(row['Link'] || '')}" placeholder="https://youtu.be/…"></label>
     ${kind === 'video-call' ? '' : grp('platform')}${grp('mood')}${grp('flags')}
     <p class="faint" style="font-size:12px;margin:4px 0 0">${L('Video calls are logged but don’t count toward the limit; in the background counts half.', 'Les appels vidéo sont notés sans compter dans la limite; en arrière-plan compte pour moitié.')}</p></div>`;
 }
@@ -81,6 +99,11 @@ function screenChipsHTML(row){
 function screenEndChipsHTML(tgt){ const c = tgt ? scrInfo(tgt) : null;
   return `<div class="full ctchips scrchips">${c?.content ? `<p style="margin:0 0 6px">📺 <b>${esc(c.content)}</b>${c.episode ? ' · ' + esc(c.episode) : ''}${c.platform ? ` <span class="faint">· ${esc(scrPlain(c.platform))}</span>` : ''}</p>` : ''}
     <div class="ctg"><span class="faint">${L(...SCR_GROUP_L.mood)}${L(' (any)', ' (plusieurs)')}</span><div class="chips">${SCREEN.mood.items.map(t => `<span class="chip ${c?.mood.includes(t) ? '' : 'off'}" data-tag="${t}">${esc(scrL(t))}</span>`).join('')}</div></div></div>`; }
+/** Pasting a link picks its platform (and the kind, for YouTube). */
+document.addEventListener('input', e => { const t = e.target; if (!t.matches?.('#qlForm [name=Link]')) return; const p = scrHostPlatform(scrSafeUrl(t.value)); if (!p) return;
+  const tg = $('#qlForm [name=Tags]'); let cur = tg.value.split(',').map(x => x.trim()).filter(Boolean);
+  const set = (g, v) => { cur = cur.filter(x => (scrTag(x) || [])[0] !== g); cur.push(v); $$(`#qlForm [data-single="${g}"]`).forEach(c => c.classList.toggle('off', c.dataset.tag !== v)); };
+  set('platform', p); if (/youtube/.test(p) && !cur.some(x => (scrTag(x) || [])[0] === 'kind')) set('kind', 'online-video'); tg.value = cur.join(', '); });
 /** Tapping a title fills it in and brings back where and how she watched it last time. */
 document.addEventListener('click', e => {
   const b = e.target.closest('#qlForm [data-scrc]'); if (!b) return; e.preventDefault();
@@ -88,6 +111,7 @@ document.addEventListener('click', e => {
   const h = scrHistory()[name.toLowerCase()], tg = $('#qlForm [name=Tags]'); if (!h || !tg) return;
   let cur = tg.value.split(',').map(x => x.trim()).filter(Boolean);
   [['kind', h.kind], ['platform', h.platform], ['screen', h.screen]].forEach(([g, v]) => { if (!v || cur.some(t => (scrTag(t) || [])[0] === g)) return; cur.push(v); $$(`#qlForm [data-single="${g}"]`).forEach(c => c.classList.toggle('off', c.dataset.tag !== v)); });
+  const lk = $('#qlForm [name=Link]'); if (lk && !lk.value && h.link) lk.value = h.link;
   tg.value = cur.join(', '); const ep = $('#qlForm [name=Episode]'); if (ep && !ep.value && h.episode) ep.placeholder = L(`last time: ${h.episode}`, `la dernière fois : ${h.episode}`);
 });
 
@@ -117,13 +141,14 @@ function renderScreen(){
     + kpiTile(L('Over the limit', 'Au-delà de la limite'), lim == null ? '—' : over, lim == null ? L('no limit set', 'aucune limite') : L(`days · ${scrLimitWhy()}`, `jours · ${scrLimitWhy()}`))
     + (calls.length ? kpiTile(L('Video calls', 'Appels vidéo'), calls.length, L(`${fmtDur(calls.reduce((a, x) => a + x.c.raw, 0))} · not counted`, `${fmtDur(calls.reduce((a, x) => a + x.c.raw, 0))} · non comptés`)) : '');
   // greatest hits: what she enjoys most
-  const hits = {}; list.forEach(({ e, c }) => { if (!c.content || c.call) return; const k = c.content.toLowerCase(); const h = hits[k] ||= { name: c.content, n: 0, min: 0, stars: [], plats: {}, eps: [], moods: {}, last: 0 };
+  const hits = {}; list.forEach(({ e, c }) => { if (!c.content || c.call) return; const k = c.content.toLowerCase(); const h = hits[k] ||= { name: c.content, n: 0, min: 0, stars: [], plats: {}, eps: [], moods: {}, last: 0, link: '', linkAt: 0 };
+    if (c.link && e.s >= h.linkAt) { h.link = c.link; h.linkAt = e.s; }
     h.n++; h.min += c.raw; if (c.stars) h.stars.push(c.stars); if (c.platform) h.plats[c.platform] = (h.plats[c.platform] || 0) + 1; if (c.episode) h.eps.push([e.s, c.episode]); c.mood.forEach(m => h.moods[m] = (h.moods[m] || 0) + 1); h.last = Math.max(h.last, e.s); });
   const hl = Object.values(hits).map(h => ({ ...h, avg: h.stars.length ? h.stars.reduce((a, b) => a + b, 0) / h.stars.length : null })).sort((a, b) => (b.avg ?? 0) - (a.avg ?? 0) || b.n - a.n);
   const star = n => n == null ? '<span class="faint">—</span>' : `<span class="scrstars" title="${n.toFixed(1)}">${'★'.repeat(Math.round(n))}<span class="faint">${'★'.repeat(5 - Math.round(n))}</span></span>`;
   const topOf = o => Object.entries(o).sort((a, b) => b[1] - a[1])[0]?.[0];
-  const hitsHTML = hl.length ? `<div class="tbl-wrap"><table class="dt scrhits"><thead><tr><th>${L('Show', 'Contenu')}</th><th>${L('Enjoyed', 'Aimé')}</th><th>${L('Where', 'Où')}</th><th class="n">${L('Times', 'Fois')}</th><th>${L('Last episode', 'Dernier épisode')}</th><th>${L('Usually', 'D’habitude')}</th></tr></thead><tbody>
-    ${hl.slice(0, 15).map(h => `<tr><td><b>${esc(h.name)}</b></td><td>${star(h.avg)}</td><td>${topOf(h.plats) ? esc(scrPlain(topOf(h.plats))) : '<span class="faint">—</span>'}</td><td class="n">${h.n}</td><td>${h.eps.length ? esc(h.eps.sort((a, b) => b[0] - a[0])[0][1]) : '<span class="faint">—</span>'}</td><td>${topOf(h.moods) ? esc(scrL(topOf(h.moods))) : ''}</td></tr>`).join('')}</tbody></table></div>`
+  const hitsHTML = hl.length ? `<div class="tbl-wrap"><table class="dt scrhits"><thead><tr><th>${L('Show', 'Contenu')}</th><th>${L('Enjoyed', 'Aimé')}</th><th>${L('Where', 'Où')}</th><th class="n">${L('Times', 'Fois')}</th><th>${L('Last episode', 'Dernier épisode')}</th><th>${L('Usually', 'D’habitude')}</th><th>${L('Watch', 'Regarder')}</th></tr></thead><tbody>
+    ${hl.slice(0, 15).map(h => `<tr><td><b>${esc(h.name)}</b></td><td>${star(h.avg)}</td><td>${topOf(h.plats) ? esc(scrPlain(topOf(h.plats))) : '<span class="faint">—</span>'}</td><td class="n">${h.n}</td><td>${h.eps.length ? esc(h.eps.sort((a, b) => b[0] - a[0])[0][1]) : '<span class="faint">—</span>'}</td><td>${topOf(h.moods) ? esc(scrL(topOf(h.moods))) : ''}</td><td>${scrLinkHTML(scrLinkFor(h.name, topOf(h.plats), h.link, h.eps.length ? h.eps.sort((a, b) => b[0] - a[0])[0][1] : ''))}</td></tr>`).join('')}</tbody></table></div>`
     : `<p class="faint">${L('Log what was watched (and give it stars) to build the greatest hits.', 'Notez ce qui a été regardé (avec des étoiles) pour bâtir les grands succès.')}</p>`;
   const moods = {}; list.forEach(({ c }) => c.mood.forEach(m => moods[m] = (moods[m] || 0) + 1));
   root.innerHTML = `<div class="card"><div class="card-head"><div><h2>📺 ${L('Screen time', 'Temps d’écran')}</h2><div class="sub">${L('Minutes that count toward the limit: video calls don’t, the background counts half', 'Minutes comptées dans la limite : pas les appels vidéo, l’arrière-plan pour moitié')}</div></div></div>
@@ -147,7 +172,7 @@ function renderScreen(){
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-scrby]'); if (b) { UI.scrBy = b.dataset.scrby; saveUI(); return renderScreen(); }
-  if (e.target.closest('[data-scrcopy]')) { const hl = $$('.scrhits tbody tr').map(tr => [...tr.children].map(td => td.textContent.replace(/★+/g, s => s).trim()).filter(Boolean).join(' · ')); copyText(L(`${kidName(kidIdx())}'s favourites:\n`, `Les préférés de ${kidName(kidIdx())} :\n`) + hl.join('\n')).then(ok => ok && toast(L('Copied', 'Copié'))); }
+  if (e.target.closest('[data-scrcopy]')) { const hl = $$('.scrhits tbody tr').map(tr => { const a = tr.querySelector('a.scrlink'); return [...tr.children].slice(0, -1).map(td => td.textContent.trim()).filter(x => x && x !== '—').join(' · ') + (a ? '\n   ' + a.href : ''); }); copyText(L(`${kidName(kidIdx())}'s favourites:\n`, `Les préférés de ${kidName(kidIdx())} :\n`) + hl.join('\n')).then(ok => ok && toast(L('Copied', 'Copié'))); }
 });
 document.addEventListener('change', e => {
   const t = e.target; if (t.matches?.('[data-scrlim]')) { S.screen ||= {}; S.screen.limit ||= {}; if (t.value === '') delete S.screen.limit[kidIdx()]; else S.screen.limit[kidIdx()] = +t.value; saveSettings(); renderScreen(); }

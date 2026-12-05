@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.14.1 — 2026-12-05 · CribSheets · Apps Script v1.16
+
+- **Screen time links.** New **Link** column (http/https only); pasting one sets the platform from its host. `scrLinkFor`: the row's link, else a search URL (YouTube, YouTube Kids, Netflix, Prime Video, Apple TV CA), the service's home (Disney+, Crave, Paramount+, Tou.tv — no stable search address), else JustWatch Canada. Shown in Greatest hits (Watch column, included in Copy) and on screen entries in the day panel. The latest link per title is remembered and filled in from the quick pick.
+
 ## v3.14.0 — 2026-12-05 · CribSheets · Apps Script v1.16
 
 - **Screen time** (`features/screen-time.js`, module `screen`: on by itself from 18 months with a DOB, else via Settings). Category "Screen Time" (kind `screen`, durational). Tags: screen / kind / platform (single), mood (multi), `background`; Outcome / Rating ★–★★★★★; new columns **Content** and **Episode** (added by the script on first use). Counted minutes: video calls 0, background ×0.5. Limit per child `S.screen.limit[kid]` (blank = by age: 0 before 24 mo, 60 to 5 y, 120 after); favourites `S.screen.favs`. Quick Log pills + content quick picks (history first) that restore last platform/screen/episode; End form asks mood + stars. Today budget pill (red over the limit), toast after a save that goes over. Section: KPIs, stacked bars by content / platform / screen / kind with the limit line, moods, Greatest hits (avg stars, top platform, last episode, copy).
