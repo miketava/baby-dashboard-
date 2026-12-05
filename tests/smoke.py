@@ -1246,13 +1246,13 @@ async def money(b):
   check('＋ Stipend deposit is filled with the expected amount', await pg.input_value('#m2sheetBody [data-mfv=amount]') == '2400')
   await pg.fill('#m2sheetBody [data-mfv=amount]', '2310'); await pg.wait_for_timeout(800)
   await pg.click('#m2sheetBody [data-mfchk=newbase]'); await pg.click('#m2sheetBody [data-mfdo=save]'); await pg.wait_for_timeout(300)
-  r = await pg.evaluate("[stipExpected('2026-10'), stipExpected('2026-11'), stipExpected('2026-12'), stipMonth('2026-11').got]")
-  check('…a different amount can become the new monthly amount from that month on', r == [2400, 2310, 2310, 2310], r)
-  check('…October with no deposit is flagged', await pg.evaluate("moneyAlerts().some(a => /No stipend logged for October/.test(a[1]))"))
+  r = await pg.evaluate("[stipExpected('2026-09'), stipExpected('2026-10'), stipExpected('2026-11'), stipMonth('2026-10').got]")
+  check('…a different amount can become the new monthly amount from that month on (logged in November: it’s October’s)', r == [2400, 2310, 2310, 2310], r)
+  check('…September with no deposit is flagged', await pg.evaluate("moneyAlerts().some(a => /No stipend logged for September/.test(a[1]))"))
   r = await pg.evaluate("""(() => { const keep = { ...S.money }; S.money.since = '2026-11-11'; S.money.until = '2027-03-15'; S.money.stipend = [{ id: 's1', from: '2026-11-01', amount: '2400' }];
-    const out = [stipExpected('2026-10'), stipExpected('2026-11'), stipExpected('2026-12'), stipExpected('2027-03'), stipExpected('2027-04'), isoOf(stipPayDate('2026-10')), isoOf(stipPayDate('2026-11')), isoOf(stipPayDate('2027-01')), enrichMonth('2027-03').target];
+    const out = [stipExpected('2026-10'), stipExpected('2026-11'), stipExpected('2026-12'), stipExpected('2027-03'), stipExpected('2027-04'), isoOf(stipPay1('2026-10')), isoOf(stipPay1('2026-11')), isoOf(stipPay1('2027-01')), enrichMonth('2027-03').target, isoOf(stipPay2('2026-10')), isoOf(stipPay2('2026-11'))];
     Object.assign(S.money, keep); return out; })()""")
-  check('stipend: prorated for the first and last month of the placement, paid on the 1st of the next month (next weekday if a weekend)', r == [None, 1600, 2400, 1161.29, None, '2026-11-02', '2026-12-01', '2027-02-01', 75], r)
+  check('stipend: prorated for the first and last month of the placement, paid the next month on the 1st and the 15th (next weekday if a weekend)', r == [None, 1600, 2400, 1161.29, None, '2026-11-02', '2026-12-01', '2027-02-01', 75, '2026-11-16', '2026-12-15'], r)
   # QPIP
   await pg.evaluate("""S.money.parents = [{ id: 'p1', name: 'Tracey', weekly: '', weeks: ['2026-10-25', '2026-11-01', '2026-11-08', '2026-11-15', '2026-11-22'] }]; saveSettings(); renderMoney()""")
   check('QPIP: weeks run Sunday to Saturday', await pg.evaluate("weekIso(parseDate('2026-11-20'))") == '2026-11-15')
@@ -1791,7 +1791,26 @@ async def money_month_end(b):
   check('claim report: the ADP list has the receipts and the TFSA, total $145 (no used or donated items)', all(x in t for x in ['TFSA', 'Set aside for October 2026', '$145.00']) and 'used, no receipt' not in t, t[-500:])
   await pg.evaluate("UIM.claim = null; UIM.m = null; renderMoney()"); await pg.wait_for_timeout(200)
   t = await pg.evaluate("$('.mn-tile.next')?.textContent || ''")
-  check('“Next stipend” tile: the amount and when (prorated months say how many days)', '$2,400' in t and 'Dec 1' in t and 'November' in t, t)
+  check('“Next stipend” tile: the amount and when (prorated months say how many days)', '$2,400' in t and 'Dec 15' in t and 'November' in t, t)
+  # 3.10.2: two deposits: fixed fees on the 1st, the rest on the 15th
+  await pg.evaluate("S.money.stipend = [{ id: 's', from: '2026-10-01', amount: '2400', fixed: '400' }]; S.money.since = '2026-10-01'; saveSettings(); renderMoney()"); await pg.wait_for_timeout(200)
+  t = await pg.evaluate("$('.mn-tile.next')?.textContent || ''")
+  check('split stipend: the next tile is the 1st’s fixed fees ($400, Dec 1)', '$400' in t and 'Dec 1' in t and 'fixed fees' in t, t)
+  r = await pg.evaluate("stipMonth('2026-11').parts.map(p => [p.part, p.exp, isoOf(p.pay)])")
+  check('…November: $400 on Dec 1, $2,000 on Dec 15', r == [['fixed', 400, '2026-12-01'], ['main', 2000, '2026-12-15']], r)
+  await pg.click('[data-mnadd=stipend]'); await pg.wait_for_timeout(300)
+  r = await pg.evaluate("[MF.r.for, MF.r.way, $('#m2sheetBody [data-mfv=amount]').value, $$('#m2sheetBody [data-mfset=way]').length]")
+  check('…a new deposit: for October, the 1st’s part first, $400 filled in, both parts to pick from', r == ['2026-10', 'fixed', '400', 2], r)
+  await pg.click('#m2sheetBody [data-mfset=way][data-v=main]'); await pg.wait_for_timeout(100)
+  check('…picking “15th · the rest” fills $2,000', await pg.input_value('#m2sheetBody [data-mfv=amount]') == '2000')
+  await pg.click('#m2sheetBody [data-mfset=way][data-v=fixed]'); await pg.click('#m2sheetBody [data-mfdo=save]'); await pg.wait_for_timeout(300)
+  r = await pg.evaluate("(s => s.parts.map(p => p.got))(stipMonth('2026-10'))")
+  check('…the 1st’s deposit fills that part only', r == [400, 0], r)
+  await pg.evaluate("UIM.m = '2026-10'; renderMoney()"); await pg.wait_for_timeout(200)
+  t = await pg.evaluate("$('.mn-parts')?.innerText || ''")
+  check('…the card shows both parts: 1st ✓ received, 15th still to come', '✓ received' in t and '15th · the rest' in t and '$2,000' in t, t)
+  r = await pg.evaluate("moneyAlerts().filter(a => a[0] === '🏛️' && /October/.test(a[1])).map(a => a[1])")
+  check('…the alert names only the missing part (Oct’s rest, due Nov 16)', len(r) == 1 and '15th · the rest' in r[0] and '$2,000' in r[0], r)
   check('no page errors', not errs, errs[:3]); await ctx.close()
 
 async def money_auto_claims(b):

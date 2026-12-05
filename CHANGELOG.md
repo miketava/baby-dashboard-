@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.10.2 — 2026-12-05 · CribSheets · Apps Script v1.15
+
+- **Stipend in two deposits.** Paid the following month: fixed fees on the 1st, the rest on the 15th (weekends → next weekday). Each stipend schedule entry can carry a `fixed` amount (Money settings, or "Amount changed"). The card shows both parts; deposits are tagged `fixed` / `main` in the Way column (older unlabelled deposits fill the 1st's part first). Next-stipend tile, history marks and late/short alerts work per part. No fixed amount → the whole month due by the 15th. New deposits default to the previous month.
+
 ## v3.10.1 — 2026-12-04 · CribSheets · Apps Script v1.15
 
 - **Mixed receipts.** ADP expense types can be multi-selected (e.g. Toys + Books), stored as `toys,books` in the Type column. One receipt, counted once; split evenly in the by-type chips. Non-ADP types stay single-select.

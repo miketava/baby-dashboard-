@@ -179,10 +179,24 @@ function placedDays(m){ const M = MS(), first = monthFirst(m), last = first + mo
 /** 3.0.5: what the month should pay: the monthly amount, prorated for a partial first or last month of the placement. */
 function stipExpected(m){ const base = stipBase(m); if (base == null) return null; const dp = placedDays(m), days = monthDays(m);
   if (!dp) return null; return Math.round(base * dp / days * 100) / 100; }
-/** Paid on the 1st of the following month, or the next weekday when the 1st is a weekend. */
-function stipPayDate(m){ const D = monthFirst(monthAdd(m, 1)), w = dsJS(D).getDay(); return D + (w === 6 ? 2 : w === 0 ? 1 : 0); }
+/** 3.10.2: paid in two parts the following month: the fixed fees on the 1st, the rest on the 15th (next weekday when either falls on a weekend).
+    With no fixed-fees amount set, it's one expectation, complete by the 15th. Prorated months prorate both parts. */
+const stipWk = D => { const w = dsJS(D).getDay(); return D + (w === 6 ? 2 : w === 0 ? 1 : 0); };
+function stipPay1(m){ return stipWk(monthFirst(monthAdd(m, 1))); }
+function stipPay2(m){ return stipWk(monthFirst(monthAdd(m, 1)) + 14); }
+const stipPayDate = stipPay2;
+/** The fixed fees (paid on the 1st) of the schedule entry in force for a month, or null. */
+function stipFixedBase(m){ let v = null; stipSched().forEach(x => { if (monthOf(x.from) <= m) v = num$(x.fixed); }); return v != null && v > 0 ? v : null; }
 function stipMonth(m){ const rows = moneyRows().filter(r => r.kind === 'stipend' && (r.for || monthOf(r.date)) === m && forKid(r)), dp = placedDays(m), days = monthDays(m);
-  return { m, expected: stipExpected(m), base: stipBase(m), dp, days, partial: dp > 0 && dp < days, pay: stipPayDate(m), got: rows.reduce((s, r) => s + amt(r), 0), rows }; }
+  const expected = stipExpected(m), fb = stipFixedBase(m), got = rows.reduce((s, r) => s + amt(r), 0), base = stipBase(m);
+  const fixedExp = expected != null && fb != null && base ? Math.round(Math.min(fb, base) * dp / days * 100) / 100 : null;
+  const lab = w => rows.filter(r => r.way === w).reduce((s, r) => s + amt(r), 0), un = rows.filter(r => r.way !== 'fixed' && r.way !== 'main').reduce((s, r) => s + amt(r), 0);
+  let parts;
+  if (fixedExp != null) { const gf = lab('fixed') + Math.min(un, Math.max(0, fixedExp - lab('fixed')));   // an unlabelled deposit fills the 1st's part first
+    parts = [{ part: 'fixed', exp: fixedExp, pay: stipPay1(m), got: gf }, { part: 'main', exp: Math.round((expected - fixedExp) * 100) / 100, pay: stipPay2(m), got: got - gf }]; }
+  else parts = [{ part: 'all', exp: expected, pay: stipPay2(m), got }];
+  return { m, expected, base, fixedBase: fb, dp, days, partial: dp > 0 && dp < days, pay: stipPay2(m), pay1: stipPay1(m), got, rows, parts, split: fixedExp != null }; }
+const stipPartName = p => p === 'fixed' ? L('1st · fixed fees', '1er · frais fixes') : p === 'main' ? L('15th · the rest', '15 · le reste') : L('Stipend', 'Allocation');
 
 /* ── QPIP: leave weeks per parent, deposits matched to the weeks they pay ── */
 /** Maximum insurable earnings by year (Revenu Québec); later years use the latest known until updated. */
@@ -233,9 +247,11 @@ function moneyAlerts(){
     const pm = monthAdd(cur, -1), p = enrichMonth(pm);
     if (p.target > 0 && !p.settled) out.push(['💝', L(`${monthName(pm, { month: 'long' })}: ${fmt$(p.left, false)} of the $${num$(MS().perDay) || 5} a day not accounted for: log what's missing or put it in the TFSA`, `${monthName(pm, { month: 'long' })} : ${fmt$(p.left, false)} des ${num$(MS().perDay) || 5} $ par jour pas encore justifiés : notez ce qui manque ou placez-les dans le CELI`)]);
     { const t = tfsaTotals(); if (t.todo > 0.5) out.push(['🏦', L(`${fmt$(t.todo, false)} to transfer to the TFSA`, `${fmt$(t.todo, false)} à transférer dans le CELI`)]); }
-    [monthAdd(cur, -3), monthAdd(cur, -2), monthAdd(cur, -1)].forEach(m => { const s = stipMonth(m); if (s.expected == null || stipSched()[0]?.from.slice(0, 7) > m || s.pay + 3 > T0) return;   // flagged 3 days after its payment date
-      if (!s.got) out.push(['🏛️', L(`No stipend logged for ${monthName(m, { month: 'long' })} (${fmt$(s.expected)} expected)`, `Aucune allocation notée pour ${monthName(m, { month: 'long' })} (${fmt$(s.expected)} prévus)`)]);
-      else if (s.got < s.expected - 0.5) out.push(['🏛️', L(`${monthName(m, { month: 'long' })} stipend ${fmt$(s.expected - s.got)} short`, `Allocation de ${monthName(m, { month: 'long' })} : ${fmt$(s.expected - s.got)} de moins`)]); });
+    [monthAdd(cur, -3), monthAdd(cur, -2), monthAdd(cur, -1)].forEach(m => { const s = stipMonth(m); if (s.expected == null || stipSched()[0]?.from.slice(0, 7) > m) return;
+      s.parts.forEach(p => { if (p.exp == null || p.pay + 3 > T0) return;   // flagged 3 days after its payment date
+        const what = s.split ? ` (${stipPartName(p.part)})` : '', mn = monthName(m, { month: 'long' });
+        if (!p.got) out.push(['🏛️', L(`No stipend logged for ${mn}${what}: ${fmt$(p.exp)} expected`, `Aucune allocation notée pour ${mn}${what} : ${fmt$(p.exp)} prévus`)]);
+        else if (p.got < p.exp - 0.5) out.push(['🏛️', L(`${mn} stipend${what} ${fmt$(p.exp - p.got)} short`, `Allocation de ${mn}${what} : ${fmt$(p.exp - p.got)} de moins`)]); }); });
   }
   if (placeMoneyOn()) claimMonths().forEach(c => { const due = fmtDay(c.due, { month: 'short', day: 'numeric' });
     out.push(['📄', c.due >= T0 ? L(`${monthName(c.m, { month: 'long' })} mileage and expenses (${fmt$(c.total)}) to claim by ${due}`, `Kilométrage et dépenses de ${monthName(c.m, { month: 'long' })} (${fmt$(c.total)}) à réclamer d’ici le ${due}`)
