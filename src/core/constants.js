@@ -30,6 +30,7 @@ const DEFAULT_CATS = {
   'Outing / Excursion':   { color:'#22c55e', icon:'🛒' },
   'Guest':                { color:'#a855f7', icon:'👥' },
   'Family Contact':       { color:'#0ea5e9', icon:'💬' },
+  'Screen Time':          { color:'#14b8a6', icon:'📺' },   // 3.14.0
   'Play':                 { color:'#f97316', icon:'🧸' },   // play logged during the day (activity, with whom, attention)
   'Check-in - Language':  { color:'#14b8a6', icon:'🗣️' }, 'Check-in - Emotional': { color:'#14b8a6', icon:'💗' }, 'Check-in - Feeding': { color:'#14b8a6', icon:'🍽️' },
   'Check-in - Play':      { color:'#14b8a6', icon:'🧸' }, 'Check-in - Sleep':     { color:'#14b8a6', icon:'😴' }, 'Check-in - Parents': { color:'#14b8a6', icon:'📱' },
@@ -69,7 +70,7 @@ const KIND_GROUP = { night:'Sleep', nap:'Sleep', awake:'Alert', milk:'Nutrition'
   nurse:'Nutrition', pump:'Nutrition', tummy:'Routine', growth:'Health', tooth:'Health', brush:'Care', temp:'Health', vaccine:'Health',
   medical:'Health', incident:'Health', milestone:'Health', diaper:'Care', meds:'Care', other:'Other' };
 /** Kinds that represent a span of time: a row with a start but no end is "in progress" if recent. */
-const DURATIONAL = new Set(['night','nap','awake','visit','homevisit','outing','guest','medical','car','bath','nurse','tummy','pump']);
+const DURATIONAL = new Set(['night','nap','awake','visit','homevisit','outing','guest','medical','car','bath','nurse','tummy','pump','screen']);
 /** Kinds that are pinned to the date header instead of the time grid. */
 const RIBBON = new Set(['milestone','incident','growth','tooth','vaccine']);
 
@@ -81,9 +82,10 @@ const OUTCOMES = {
   handover: ['Calm','Unsettled','Distressed'],       // child's state at drop-off / pick-up
   behaviour:['Positive','Mixed','Difficult'],
   contact:  ['Positive','Neutral','Difficult'],         // tone of a contact with the birth family
+  screen:   ['★','★★','★★★','★★★★','★★★★★'],          // 3.14.0: how much she enjoyed it
 };
 const OUTCOME_TONE = { 'Ate Well':'good', 'Easy':'good', 'Resolved':'good', 'Partial':'mid', 'Fussy':'mid', 'Monitor':'mid', 'Refused':'bad', 'Rough':'bad', 'Follow-up Needed':'bad',
-  'Calm':'good', 'Unsettled':'mid', 'Distressed':'bad', 'Positive':'good', 'Mixed':'mid', 'Difficult':'bad', 'Neutral':'mid' };
+  'Calm':'good', 'Unsettled':'mid', 'Distressed':'bad', 'Positive':'good', 'Mixed':'mid', 'Difficult':'bad', 'Neutral':'mid', '★★★★★':'good', '★★★★':'good', '★★★':'mid', '★★':'bad', '★':'bad' };
 /** Reaction vocabulary: tags (and a few Notes keywords) that are counted as difficult / positive reactions. */
 const REACT_NEG = ['clingy','upset','upset-at-handover','tantrum','crying','inconsolable','regression','night-terror','aggressive','hitting','biting','withdrawn','not-eating','fussy','screaming','separation-anxiety'];
 const REACT_POS = ['happy','settled','calm','playful','content','smiling','engaged','affectionate'];

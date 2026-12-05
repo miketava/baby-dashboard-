@@ -23,9 +23,11 @@ const FIELD_RULES = [
   ['asleep',  k => k === 'asleepat' || k === 'asleep' || k === 'fellasleep' || k === 'fellasleepat' || k.startsWith('endormi')],
   ['givenby', k => k === 'givenby' || k === 'fedby' || k === 'donnépar' || k === 'donnepar'],   // 3.6.0: who gave the bottle
   ['present', k => k === 'present' || k === 'attendance' || k === 'whowasthere' || k === 'presents' || k === 'présents' || k === 'people'],   // 3.4.0: who was at a visit
+  ['content', k => k === 'content' || k === 'show' || k === 'watched' || k === 'contenu' || k === 'émission' || k === 'emission'],   // 3.14.0: screen time
+  ['episode', k => k === 'episode' || k === 'épisode'],
   ['kid',     k => k === 'child' || k === 'kid' || k === 'baby' || k === 'enfant' || k === 'childname' || k === 'children'],
 ];
-const FIELD_CANON = { date:'Date', start:'Start Time', end:'End Time', dur:'Duration (min)', cat:'Category', milk:'Milk (oz)', notes:'Notes', priv:'Private Notes', water:'Water (ml)', tags:'Tags', outcome:'Outcome / Rating', logged:'Logged At', noted:'Noted At', value:'Value', asleep:'Asleep At', kid:'Child', edited:'Edited At', mood:'Mood', qtype:'Question Type', by:'Logged By', present:'Present', givenby:'Given By' };
+const FIELD_CANON = { date:'Date', start:'Start Time', end:'End Time', dur:'Duration (min)', cat:'Category', milk:'Milk (oz)', notes:'Notes', priv:'Private Notes', water:'Water (ml)', tags:'Tags', outcome:'Outcome / Rating', logged:'Logged At', noted:'Noted At', value:'Value', asleep:'Asleep At', kid:'Child', edited:'Edited At', mood:'Mood', qtype:'Question Type', by:'Logged By', present:'Present', givenby:'Given By' , content:'Content', episode:'Episode' };
 function mapHeaders(headers){
   const map = {}, extras = [];
   headers.forEach(h => {

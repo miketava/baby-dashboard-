@@ -204,6 +204,11 @@
   .dvnav{display:flex;align-items:center;gap:8px;margin:4px -4px 8px;padding:6px 4px;position:sticky;top:0;z-index:6;background:var(--panel);border-radius:0 0 14px 14px}
   .dvnav .btn{min-width:52px;min-height:48px;font-size:22px;justify-content:center;border-radius:14px}
   .dvnav .btn:disabled{opacity:.35}
+  .dvdate{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}
+  .dvdate > span{white-space:nowrap} .dvdate .dvrel{font-size:11.5px;font-weight:600;color:var(--muted)}
+  .dvdate.istoday{border-color:var(--good,#10b981);box-shadow:0 0 0 2px color-mix(in srgb,var(--good,#10b981) 45%,transparent)} .dvdate.istoday .dvrel{color:var(--good,#10b981)}
+  .dvdate.past{border-color:color-mix(in srgb,var(--warn,#f59e0b) 70%,transparent);background:color-mix(in srgb,var(--warn,#f59e0b) 10%,var(--panel2))} .dvdate.past .dvrel{color:var(--warn,#d97706)}
+  .dvnav .dvtoday{white-space:nowrap;font-weight:650;font-size:14px;padding:0 12px;color:var(--good,#10b981);border-color:color-mix(in srgb,var(--good,#10b981) 55%,transparent)} .dvtoday[hidden]{display:none}
   .dvdate{flex:1;min-height:48px;border:1px solid var(--border);border-radius:14px;background:var(--panel2);color:var(--text);font:inherit;font-weight:650;font-size:15px;cursor:pointer}
   .dvchips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 0 12px;padding-bottom:2px}
   .dvc{flex:none;display:flex;flex-direction:column;min-width:80px;min-height:48px;padding:6px 12px;border-radius:14px;border:1px solid var(--border);background:var(--panel);color:var(--text);font:inherit;text-align:left}

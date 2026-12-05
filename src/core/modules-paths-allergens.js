@@ -27,13 +27,14 @@ const MODULES = [
   ['familyTree',   'Family trees',             'Your family and the birth family as two browsable trees (first names only), backed up to the Sheet and never shared'],
   ['money',        'Money',                    'Expenses, income and QPIP parental leave weeks and deposits'],
   ['placementMoney','Placement money',         'The ADP ($5 a day) for the child’s well-being, the monthly stipend, mileage and the claim report'],
+  ['screen',       'Screen time',              'Shows, videos and movies: how long, what, where it’s on, how she was and how much she liked it, against a daily limit. On by itself from 18 months'],
   ['badges',       'Badges & achievements',                   'Tiered badges for logging, diapers, sleep, foods and more, with a little celebration when one unlocks'],
 ];
-const ALL_ON = Object.fromEntries(MODULES.map(([k]) => [k, true]));
+const ALL_ON = Object.fromEntries(MODULES.filter(([k]) => k !== 'screen').map(([k]) => [k, true]));   // screen time follows the child's age unless set
 /** How the setup wizard groups the features. */
 const MOD_GROUPS = [
   ['Sleep & routine', 'Sommeil et routine', ['schedule', 'reminders', 'quicklog', 'badges']],
-  ['Feeding & health', 'Alimentation et santé', ['newborn', 'food', 'hydration', 'diapers', 'growth', 'teeth', 'health', 'milestones']],
+  ['Feeding & health', 'Alimentation et santé', ['newborn', 'food', 'hydration', 'diapers', 'growth', 'teeth', 'health', 'milestones', 'screen']],
   ['Placement & caseworker', 'Placement et intervenant', ['visits', 'workerReports', 'checkins', 'familyContact', 'cocooning', 'familyTree', 'placementMoney']],
   ['Money', 'Argent', ['money']],
 ];

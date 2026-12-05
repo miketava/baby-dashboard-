@@ -1561,6 +1561,44 @@ async def app_use(b):
   check('…7 days / 30 days / All', await pg.evaluate("UI.useRange === 7 && $('[data-userng=\"7\"]').classList.contains('on')"))
   check('no page errors', not errs, errs[:3]); await ctx.close()
 
+async def screen_time(b):
+  print('3.14.0: screen time (log, limit, greatest hits) and the timeline’s Today button')
+  ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True, at='2026-12-05T16:00:00-05:00')
+  r = await pg.evaluate("[mod('screen'), (todayIdx() - parseDate(childDob())) / 30.44 < 18]")
+  check('screen time is off for a child under 18 months (until turned on)', r == [False, True], r)
+  await pg.evaluate("S.profile.dob = isoOf(todayIdx() - 600); applyModules()")
+  check('…and on by itself from 18 months', await pg.evaluate("mod('screen') && scrLimit() === 0 && catKind('Screen Time') === 'screen'"))
+  await pg.evaluate("""(() => { const R = (d, s, e, tags, content, ep, oc) => ({ 'Date': d, 'Start Time': s, 'End Time': e, 'Category': 'Screen Time', 'Tags': tags, 'Content': content, 'Episode': ep || '', 'Outcome / Rating': oc || '' });
+    DATA.base.records.push(R('2026-12-05', '09:00', '09:25', 'tv, tv-show, disney-plus, engaged', 'Bluey', 'S2E5 Sleepytime', '★★★★★'), R('2026-12-05', '14:00', '14:30', 'tablet, online-video, youtube, zoned-out', 'Ms Rachel', '', '★★★'),
+      R('2026-12-04', '10:00', '10:20', 'phone, video-call', 'Grandma', '', ''), R('2026-12-04', '17:00', '18:00', 'tv, movie, disney-plus, background', 'Toy Story', '', '★★★★'), R('2026-12-03', '09:00', '09:10', 'tv, tv-show, disney-plus, playful', 'Bluey', 'S1E1', '★★★★'));
+    DATA.base.headers.push('Content', 'Episode'); ingest(DATA.base, DATA.source, DATA.label); })()""")
+  r = await pg.evaluate("[scrToday(), scrEvents().map(x => [x.c.content, x.c.min, x.c.stars])]")
+  check('counted minutes: video calls 0, background half; stars read from ★', r[0] == 55 and ['Grandma', 0, None] in r[1] and ['Toy Story', 30, 4] in r[1] and ['Bluey', 25, 5] in r[1], r)
+  await pg.evaluate("setView('today')"); await pg.wait_for_timeout(300)
+  t = await pg.evaluate("[...$$('#todayBody .bpill')].map(b => b.innerText).find(t => /Screen time/.test(t)) || ''")
+  check('Today: a screen-time pill, flagged over the limit (none before 2)', '55m' in t and '⚠' in t, t)
+  await pg.evaluate("setView('screen')"); await pg.wait_for_timeout(400)
+  t = await pg.evaluate("[$('#screenRoot').innerText, [...$$('.scrhits tbody tr')].map(r => r.cells[0].innerText), !!CH.chScreen]")
+  check('Screen time section: KPIs, greatest hits by stars (Bluey first, on Disney+), the chart', t[1][:1] == ['Bluey'] and 'Disney+' in t[0] and t[2], [t[0][:300], t[1]])
+  await pg.click('[data-scrby=platform]'); await pg.wait_for_timeout(200)
+  check('…bars by platform', await pg.evaluate("UI.scrBy === 'platform' && CH.chScreen.data.datasets.map(d => d.label).includes('Disney+')"))
+  await pg.fill('[data-scrlim]', '30'); await pg.dispatch_event('[data-scrlim]', 'change'); await pg.wait_for_timeout(200)
+  check('…a limit per child (30 min)', await pg.evaluate("scrLimit() === 30 && S.screen.limit[kidIdx()] === 30"))
+  await pg.evaluate("openQuickLogWith({ 'Category': 'Screen Time', 'Start Time': '15:00' })"); await pg.wait_for_timeout(300)
+  await pg.click('#qlForm [data-scrc="Bluey"]'); await pg.wait_for_timeout(150)
+  r = await pg.evaluate("[$('#qlForm [name=Content]').value, $('#qlForm [name=Tags]').value, $('#qlForm [name=Episode]').placeholder, [...$$('#qlForm [name=\"Outcome / Rating\"] option')].map(o => o.value).slice(-1)[0]]")
+  check('Quick Log: tapping Bluey fills it in, with where and how it was watched last time, and the last episode; stars to rate', r[0] == 'Bluey' and 'disney-plus' in r[1] and 'tv-show' in r[1] and 'S2E5' in r[2] and r[3] == '★★★★★', r)
+  await pg.evaluate("closeQuickLog(); S.profile.modules.screen = false; applyModules()")
+  check('turned off: no section, no pill', await pg.evaluate("!NAV().some(t => t.v === 'screen') && !mod('screen')"))
+  check('no page errors', not errs, errs[:3]); await ctx.close()
+  ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True)
+  await pg.evaluate("UI.tlDay = todayIdx() - 3; setView('timeline')"); await pg.wait_for_timeout(400)
+  r = await pg.evaluate("[$('.dvdate').classList.contains('past'), $('.dvdate .dvrel').textContent, $('[data-dvtoday]').hidden]")
+  check('Timeline on an older day: marked (“3 days ago”) with a Today button', r == [True, '3 days ago', False], r)
+  await pg.click('[data-dvtoday]'); await pg.wait_for_timeout(600)
+  check('…Today goes back to today, green', await pg.evaluate("UI.tlDay === todayIdx() && $('.dvdate').classList.contains('istoday') && $('[data-dvtoday]').hidden"))
+  check('no page errors (timeline)', not errs, errs[:3]); await ctx.close()
+
 async def care_marks(b):
   print('3.8.2: diapers and meds on the timeline as icons')
   ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True, extra={'showCare': False, 'schema': 4})
@@ -1965,7 +2003,7 @@ async def money_auto_claims(b):
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-    for t in (tomorrow_fold, today_green, filter_note, care_marks, welcome_first_run, coming_tomorrow, fun_stats, nap_future_end, feeding_extras, visit_presets, visit_flag, adp_balance, milk_windows, private_and_hold, search_all, chart_to_day, app_use, bath_nights, nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
+    for t in (tomorrow_fold, today_green, filter_note, care_marks, welcome_first_run, coming_tomorrow, fun_stats, nap_future_end, feeding_extras, visit_presets, visit_flag, adp_balance, milk_windows, private_and_hold, search_all, chart_to_day, app_use, screen_time, bath_nights, nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
     await b.close()
   bad = [r for r in results if not r[1]]
   print(f'\n{len(results) - len(bad)} / {len(results)} checks passed' + (f' · FAILED: {", ".join(r[0] for r in bad)}' if bad else ''))

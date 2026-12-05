@@ -1106,6 +1106,11 @@ main{overflow-x:clip}
   .dvnav{display:flex;align-items:center;gap:8px;margin:4px -4px 8px;padding:6px 4px;position:sticky;top:0;z-index:6;background:var(--panel);border-radius:0 0 14px 14px}
   .dvnav .btn{min-width:52px;min-height:48px;font-size:22px;justify-content:center;border-radius:14px}
   .dvnav .btn:disabled{opacity:.35}
+  .dvdate{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}
+  .dvdate > span{white-space:nowrap} .dvdate .dvrel{font-size:11.5px;font-weight:600;color:var(--muted)}
+  .dvdate.istoday{border-color:var(--good,#10b981);box-shadow:0 0 0 2px color-mix(in srgb,var(--good,#10b981) 45%,transparent)} .dvdate.istoday .dvrel{color:var(--good,#10b981)}
+  .dvdate.past{border-color:color-mix(in srgb,var(--warn,#f59e0b) 70%,transparent);background:color-mix(in srgb,var(--warn,#f59e0b) 10%,var(--panel2))} .dvdate.past .dvrel{color:var(--warn,#d97706)}
+  .dvnav .dvtoday{white-space:nowrap;font-weight:650;font-size:14px;padding:0 12px;color:var(--good,#10b981);border-color:color-mix(in srgb,var(--good,#10b981) 55%,transparent)} .dvtoday[hidden]{display:none}
   .dvdate{flex:1;min-height:48px;border:1px solid var(--border);border-radius:14px;background:var(--panel2);color:var(--text);font:inherit;font-weight:650;font-size:15px;cursor:pointer}
   .dvchips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 0 12px;padding-bottom:2px}
   .dvc{flex:none;display:flex;flex-direction:column;min-width:80px;min-height:48px;padding:6px 12px;border-radius:14px;border:1px solid var(--border);background:var(--panel);color:var(--text);font:inherit;text-align:left}
@@ -1817,6 +1822,7 @@ header.app .btn{justify-content:center}
     </div>
     <div class="grid2" id="ciAreas" style="margin-top:14px"></div>
   </section>
+  <section class="view" id="v-screen" data-mod="screen"><div id="screenRoot"></div></section>
   <section class="view" id="v-contact" data-mod="familyContact">
     <div class="card">
       <div class="card-head"><div><h2>Family Contact</h2><div class="sub" id="ctSub" data-keep></div></div></div>
@@ -2031,7 +2037,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.13.0';
+const APP_VERSION = '3.14.0';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -2041,6 +2047,9 @@ const REQUIRED_SCRIPT = '1.16';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.14.0', date:'2026-12-05',
+    en:['📺 Screen time: log it like a nap (start it now and end it later, or with both times) with pills for the screen (TV, tablet, phone, computer), what it was (TV show, online video, movie, video call), where it’s on (YouTube, Disney+, Netflix, Prime Video, Apple TV, Crave, Paramount+, Tou.tv…), how the child was (engaged, playful, zoned out, restless, upset when it ended, calm, sleepy, scared) and ★ to ★★★★★ for how much it was enjoyed. Type the show or tap a quick pick (her own most-watched first, then favourites you can edit); picking one brings back its usual platform and screen and shows the last episode.', 'A daily limit per child, by age unless you set one (CPS: none before 2, 1 hour a day from 2 to 5). Video calls are logged but don’t count; TV in the background counts half. Today shows a screen-time pill that turns red over the limit, and saving one that goes over warns you.', 'A Screen time section: today, per day and days over the limit, minutes per day stacked by show, platform, screen or kind against the limit line, the moods, and the Greatest hits (best rated first, where it’s on, the last episode) with Copy for grandparents and sitters. On by itself from 18 months; Settings → Child & features turns it on sooner.', 'Timeline (phone): the day button says “yesterday” or “3 days ago” in amber when you’re not on today (green “today” when you are), with a Today » button to jump back.'],
+    fr:['📺 Temps d’écran : notez-le comme une sieste (commencez maintenant et terminez plus tard, ou avec les deux heures) avec des pastilles pour l’écran (télé, tablette, téléphone, ordinateur), le type (émission, vidéo en ligne, film, appel vidéo), où ça joue (YouTube, Disney+, Netflix, Prime Video, Apple TV, Crave, Paramount+, Tou.tv…), comment était l’enfant (captivé·e, enjoué·e, dans la lune, agité·e, fâché·e à la fin, calme, endormi·e, effrayé·e) et ★ à ★★★★★ selon le plaisir. Tapez l’émission ou touchez un choix rapide (ses plus regardées d’abord, puis vos favoris modifiables); en choisir une ramène sa plateforme et son écran habituels et montre le dernier épisode.', 'Une limite par jour et par enfant, selon l’âge à moins d’en choisir une (SCP : aucun écran avant 2 ans, 1 h par jour de 2 à 5 ans). Les appels vidéo sont notés sans compter; la télé en arrière-plan compte pour moitié. Aujourd’hui montre une pastille de temps d’écran qui devient rouge au-delà de la limite, et enregistrer une séance qui la dépasse vous avertit.', 'Une section Temps d’écran : aujourd’hui, par jour et jours au-delà de la limite, minutes par jour empilées par émission, plateforme, écran ou type avec la ligne de la limite, les humeurs, et les Grands succès (les mieux notés d’abord, où ça joue, le dernier épisode) avec Copier pour les grands-parents et les gardiens. Activée d’elle-même à 18 mois; Paramètres → Enfant et fonctions l’active plus tôt.', 'Chronologie (téléphone) : le bouton du jour indique « hier » ou « il y a 3 jours » en ambre quand vous n’êtes pas sur aujourd’hui (« aujourd’hui » en vert sinon), avec un bouton Auj. » pour revenir.'] },
   { v:'3.13.0', date:'2026-12-05',
     en:['📱 App use, in Stats: who uses CribSheets, how much and on what. For each person: time on screen, days used, last used, opens, refreshes and entries logged, with a split by platform (Android, iPhone, Windows… and app or browser). Then a table by platform and the minutes per day. 7 days, 30 days or all.', 'Each device counts its own: minutes only while the app is showing and being used (touched in the last 2 minutes), refreshes only when you tap ↻. The totals go to a new “App Use” tab in your Sheet so everyone’s phone sees everyone’s; viewer keys send theirs too (named by the key) but never see any of it. Needs the Apps Script update to v1.16; until then you see this device only.'],
     fr:['📱 Utilisation de l’app, dans Statistiques : qui utilise CribSheets, combien et sur quoi. Pour chaque personne : temps à l’écran, jours d’utilisation, dernière fois, ouvertures, actualisations et entrées notées, avec la part par plateforme (Android, iPhone, Windows… en app ou dans le navigateur). Puis un tableau par plateforme et les minutes par jour. 7 jours, 30 jours ou tout.', 'Chaque appareil compte le sien : les minutes seulement quand l’app est affichée et utilisée (touchée dans les 2 dernières minutes), les actualisations seulement quand vous touchez ↻. Les totaux vont dans un nouvel onglet « App Use » de votre feuille pour que chaque téléphone voie ceux de tout le monde; les clés de lecture envoient les leurs (au nom de la clé) mais n’en voient rien. Demande la mise à jour de l’Apps Script en v1.16; d’ici là, vous voyez seulement cet appareil.'],
@@ -2944,6 +2953,7 @@ const DEFAULT_CATS = {
   'Outing / Excursion':   { color:'#22c55e', icon:'🛒' },
   'Guest':                { color:'#a855f7', icon:'👥' },
   'Family Contact':       { color:'#0ea5e9', icon:'💬' },
+  'Screen Time':          { color:'#14b8a6', icon:'📺' },   // 3.14.0
   'Play':                 { color:'#f97316', icon:'🧸' },   // play logged during the day (activity, with whom, attention)
   'Check-in - Language':  { color:'#14b8a6', icon:'🗣️' }, 'Check-in - Emotional': { color:'#14b8a6', icon:'💗' }, 'Check-in - Feeding': { color:'#14b8a6', icon:'🍽️' },
   'Check-in - Play':      { color:'#14b8a6', icon:'🧸' }, 'Check-in - Sleep':     { color:'#14b8a6', icon:'😴' }, 'Check-in - Parents': { color:'#14b8a6', icon:'📱' },
@@ -2983,7 +2993,7 @@ const KIND_GROUP = { night:'Sleep', nap:'Sleep', awake:'Alert', milk:'Nutrition'
   nurse:'Nutrition', pump:'Nutrition', tummy:'Routine', growth:'Health', tooth:'Health', brush:'Care', temp:'Health', vaccine:'Health',
   medical:'Health', incident:'Health', milestone:'Health', diaper:'Care', meds:'Care', other:'Other' };
 /** Kinds that represent a span of time: a row with a start but no end is "in progress" if recent. */
-const DURATIONAL = new Set(['night','nap','awake','visit','homevisit','outing','guest','medical','car','bath','nurse','tummy','pump']);
+const DURATIONAL = new Set(['night','nap','awake','visit','homevisit','outing','guest','medical','car','bath','nurse','tummy','pump','screen']);
 /** Kinds that are pinned to the date header instead of the time grid. */
 const RIBBON = new Set(['milestone','incident','growth','tooth','vaccine']);
 
@@ -2995,9 +3005,10 @@ const OUTCOMES = {
   handover: ['Calm','Unsettled','Distressed'],       // child's state at drop-off / pick-up
   behaviour:['Positive','Mixed','Difficult'],
   contact:  ['Positive','Neutral','Difficult'],         // tone of a contact with the birth family
+  screen:   ['★','★★','★★★','★★★★','★★★★★'],          // 3.14.0: how much she enjoyed it
 };
 const OUTCOME_TONE = { 'Ate Well':'good', 'Easy':'good', 'Resolved':'good', 'Partial':'mid', 'Fussy':'mid', 'Monitor':'mid', 'Refused':'bad', 'Rough':'bad', 'Follow-up Needed':'bad',
-  'Calm':'good', 'Unsettled':'mid', 'Distressed':'bad', 'Positive':'good', 'Mixed':'mid', 'Difficult':'bad', 'Neutral':'mid' };
+  'Calm':'good', 'Unsettled':'mid', 'Distressed':'bad', 'Positive':'good', 'Mixed':'mid', 'Difficult':'bad', 'Neutral':'mid', '★★★★★':'good', '★★★★':'good', '★★★':'mid', '★★':'bad', '★':'bad' };
 /** Reaction vocabulary: tags (and a few Notes keywords) that are counted as difficult / positive reactions. */
 const REACT_NEG = ['clingy','upset','upset-at-handover','tantrum','crying','inconsolable','regression','night-terror','aggressive','hitting','biting','withdrawn','not-eating','fussy','screaming','separation-anxiety'];
 const REACT_POS = ['happy','settled','calm','playful','content','smiling','engaged','affectionate'];
@@ -3256,13 +3267,14 @@ const MODULES = [
   ['familyTree',   'Family trees',             'Your family and the birth family as two browsable trees (first names only), backed up to the Sheet and never shared'],
   ['money',        'Money',                    'Expenses, income and QPIP parental leave weeks and deposits'],
   ['placementMoney','Placement money',         'The ADP ($5 a day) for the child’s well-being, the monthly stipend, mileage and the claim report'],
+  ['screen',       'Screen time',              'Shows, videos and movies: how long, what, where it’s on, how she was and how much she liked it, against a daily limit. On by itself from 18 months'],
   ['badges',       'Badges & achievements',                   'Tiered badges for logging, diapers, sleep, foods and more, with a little celebration when one unlocks'],
 ];
-const ALL_ON = Object.fromEntries(MODULES.map(([k]) => [k, true]));
+const ALL_ON = Object.fromEntries(MODULES.filter(([k]) => k !== 'screen').map(([k]) => [k, true]));   // screen time follows the child's age unless set
 /** How the setup wizard groups the features. */
 const MOD_GROUPS = [
   ['Sleep & routine', 'Sommeil et routine', ['schedule', 'reminders', 'quicklog', 'badges']],
-  ['Feeding & health', 'Alimentation et santé', ['newborn', 'food', 'hydration', 'diapers', 'growth', 'teeth', 'health', 'milestones']],
+  ['Feeding & health', 'Alimentation et santé', ['newborn', 'food', 'hydration', 'diapers', 'growth', 'teeth', 'health', 'milestones', 'screen']],
   ['Placement & caseworker', 'Placement et intervenant', ['visits', 'workerReports', 'checkins', 'familyContact', 'cocooning', 'familyTree', 'placementMoney']],
   ['Money', 'Argent', ['money']],
 ];
@@ -4539,7 +4551,9 @@ if (STORED_SETTINGS && !STORED_SETTINGS.profile) S.profile = { ...S.profile, onb
 /** Is a feature module switched on? (Everything is on until the setup wizard says otherwise.) */
 /** Features added after a family set up the dashboard default to their path (adoption / placement only). */
 const PATH_ONLY = { familyContact:['placement'], cocooning:['placement'], checkins:['placement'], placementMoney:['placement'] };
-const mod = k => { if ((k === 'quicklog' || k === 'badges' || k === 'familyTree' || k === 'money' || k === 'placementMoney') && viewOnly()) return false; const v = S.profile?.modules?.[k]; if (v === undefined && PATH_ONLY[k]) return PATH_ONLY[k].includes(S.profile?.path || 'placement'); return v !== false; };
+const mod = k => { if ((k === 'quicklog' || k === 'badges' || k === 'familyTree' || k === 'money' || k === 'placementMoney') && viewOnly()) return false; const v = S.profile?.modules?.[k]; if (v === undefined && k === 'screen') return scrAgeOn(); if (v === undefined && PATH_ONLY[k]) return PATH_ONLY[k].includes(S.profile?.path || 'placement'); return v !== false; };
+/** 3.14.0: screen time turns on by itself at 18 months (date of birth known). */
+const scrAgeOn = () => { const dob = S.profile?.dob || (DATA?.source === 'demo' && typeof demoDob === 'function' ? demoDob() : ''); return !!dob && (todayIdx() - parseDate(dob)) / 30.44 >= 18; };
 /** Connected with a read-only viewer key (the server says so) — no Quick Log, scope shown everywhere. */
 const viewOnly = () => !!DATA?.viewer;
 /** Who is using this device (first name). Kept per device, never in the exported config, so each caregiver sets their own. */
@@ -4581,6 +4595,7 @@ function catKind(n){
   if (/medical|appoint|doctor|clinic|vaccin|pediatric|check-?up|dentist|specialist|therap/.test(s)) return 'medical';
   if (/health|incident|injur|bump|rash|fever|sick|\bill\b|teeth|teething|fall/.test(s)) return 'incident';
   if (/family contact|bio[ -]?(family|mom|mum|dad|parents?)|birth (family|parents?|mom|mum)|parent contact|contact (with|from) (the )?(bio|birth|family)/.test(s)) return 'contact';
+  if (/screen|\btv\b|t[ée]l[ée]\b|television|youtube|cartoon|\bmovie|video call|facetime|[ée]cran/.test(s)) return 'screen';   // 3.14.0
   if (/guest|visitor|company over|people over|family over|friends? over/.test(s)) return 'guest';
   if (/home ?visit|in-home/.test(s)) return 'homevisit';
   if (/visit/.test(s)) return 'visit';
@@ -4638,6 +4653,7 @@ const OUT_ALIAS = { good:'Ate Well', ate:'Ate Well', ateall:'Ate Well', accepted
   easy:'Easy', fussy:'Fussy', rough:'Rough', hard:'Rough', followup:'Follow-up Needed', followupneeded:'Follow-up Needed', needsfollowup:'Follow-up Needed', watch:'Monitor', monitoring:'Monitor', resolved:'Resolved', fine:'Resolved', ok:'Resolved' };
 function canonOutcome(raw){
   const s = String(raw ?? '').trim(); if (!s) return { v:'' };
+  if (/[★⭐]/.test(s)) return { v: '★'.repeat(Math.min(5, (s.match(/[★⭐]/g) || []).length)) };   // 3.14.0: screen-time stars
   const n = norm(s);
   const exact = OUT_ALL.find(o => norm(o) === n) || OUT_ALIAS[n]; if (exact) return { v: exact };
   let best = null, bd = 9; for (const o of OUT_ALL) { const d = lev(n, norm(o)); if (d < bd) { bd = d; best = o; } }
@@ -4671,9 +4687,11 @@ const FIELD_RULES = [
   ['asleep',  k => k === 'asleepat' || k === 'asleep' || k === 'fellasleep' || k === 'fellasleepat' || k.startsWith('endormi')],
   ['givenby', k => k === 'givenby' || k === 'fedby' || k === 'donnépar' || k === 'donnepar'],   // 3.6.0: who gave the bottle
   ['present', k => k === 'present' || k === 'attendance' || k === 'whowasthere' || k === 'presents' || k === 'présents' || k === 'people'],   // 3.4.0: who was at a visit
+  ['content', k => k === 'content' || k === 'show' || k === 'watched' || k === 'contenu' || k === 'émission' || k === 'emission'],   // 3.14.0: screen time
+  ['episode', k => k === 'episode' || k === 'épisode'],
   ['kid',     k => k === 'child' || k === 'kid' || k === 'baby' || k === 'enfant' || k === 'childname' || k === 'children'],
 ];
-const FIELD_CANON = { date:'Date', start:'Start Time', end:'End Time', dur:'Duration (min)', cat:'Category', milk:'Milk (oz)', notes:'Notes', priv:'Private Notes', water:'Water (ml)', tags:'Tags', outcome:'Outcome / Rating', logged:'Logged At', noted:'Noted At', value:'Value', asleep:'Asleep At', kid:'Child', edited:'Edited At', mood:'Mood', qtype:'Question Type', by:'Logged By', present:'Present', givenby:'Given By' };
+const FIELD_CANON = { date:'Date', start:'Start Time', end:'End Time', dur:'Duration (min)', cat:'Category', milk:'Milk (oz)', notes:'Notes', priv:'Private Notes', water:'Water (ml)', tags:'Tags', outcome:'Outcome / Rating', logged:'Logged At', noted:'Noted At', value:'Value', asleep:'Asleep At', kid:'Child', edited:'Edited At', mood:'Mood', qtype:'Question Type', by:'Logged By', present:'Present', givenby:'Given By' , content:'Content', episode:'Episode' };
 function mapHeaders(headers){
   const map = {}, extras = [];
   headers.forEach(h => {
@@ -5450,6 +5468,7 @@ function renderView(){
   else if (VIEW === 'health') { renderHealth(); renderVaccines(); renderTeethSleep(); renderMedsCard(); }
   else if (VIEW === 'patterns') { renderTrends(); renderPatterns(); }
   else if (VIEW === 'contact') renderContact();
+  else if (VIEW === 'screen') renderScreen();
   else if (VIEW === 'checkins') renderCheckins();
   else if (VIEW === 'awards') renderAwards();
   else if (VIEW === 'stats') renderStats();
@@ -7665,7 +7684,7 @@ function contactChipsHTML(tagsStr){
 function toggleTagChip(tg){
   const inp = $('#qlForm [name=Tags]'), t = tg.dataset.tag, g = tg.dataset.single;
   let cur = inp.value.split(',').map(x => x.trim()).filter(Boolean); const on = cur.includes(t);
-  if (g) { const grp = CONTACT[g]?.items || PLAY_SINGLE[g]?.() || ({ stool: STOOL_KEYS, pee: PEE_KEYS })[g] || []; cur = cur.filter(x => !grp.includes(x)); $$(`#qlForm [data-single="${g}"]`).forEach(c => c.classList.add('off')); if (!on) { cur.push(t); tg.classList.remove('off'); } }
+  if (g) { const grp = CONTACT[g]?.items || (typeof SCREEN !== 'undefined' && SCREEN[g]?.items) || PLAY_SINGLE[g]?.() || ({ stool: STOOL_KEYS, pee: PEE_KEYS })[g] || []; cur = cur.filter(x => !grp.includes(x)); $$(`#qlForm [data-single="${g}"]`).forEach(c => c.classList.add('off')); if (!on) { cur.push(t); tg.classList.remove('off'); } }
   else if (on) { cur = cur.filter(x => x !== t); tg.classList.add('off'); } else { cur.push(t); tg.classList.remove('off'); }
   inp.value = cur.join(', ');
 }
@@ -10049,7 +10068,7 @@ function qlPresets(){
   if (mod('teeth')) P.push({ e:'🪥', label:L('Brush teeth', 'Brosser les dents'), cat:'Brush Teeth', brush:true, sub:L('one tap · gums count too', 'un toucher · les gencives aussi') });   // 3.6.0
   if (mod('health')) P.push({ e:'🌡️', label:'Temperature', cat:'Temperature', value:true });
   if (mod('health')) P.push({ e:'✚', label:'Log Incident', cat:'Health / Incident' }, { e:'🩺', label:'Appointment', cat:'Medical / Appointment', start:true });
-  P.push({ e:'🛁', label:'Bath', cat:'Bath', start:true }, { e:'🚗', label:'Car Ride', cat:'Car Ride', start:true }, { e:'🛒', label:'Outing', cat:'Outing / Excursion', start:true }, ...(mod('checkins') ? [{ e:'📝', label:L('Day check-in', 'Bilan du jour'), checkin:true }] : []), { e:'🧸', label:L('Play', 'Jeu'), cat:'Play', start:true }, ...(mod('familyContact') ? [{ e:'💬', label:L('Family contact', 'Contact famille'), cat:'Family Contact', tags: S.lastContactTags || 'text, from-family' }] : []), ...(mod('cocooning') ? [{ e:'👥', label:'Guests', cat:'Guest', start:true }] : []), { e:'✏️', label:'Custom…', cat:'' });
+  P.push({ e:'🛁', label:'Bath', cat:'Bath', start:true }, { e:'🚗', label:'Car Ride', cat:'Car Ride', start:true }, { e:'🛒', label:'Outing', cat:'Outing / Excursion', start:true }, ...(mod('checkins') ? [{ e:'📝', label:L('Day check-in', 'Bilan du jour'), checkin:true }] : []), { e:'🧸', label:L('Play', 'Jeu'), cat:'Play', start:true }, ...(mod('screen') ? [{ e:'📺', label:L('Screen time', 'Temps d’écran'), cat:'Screen Time', start:true }] : []), ...(mod('familyContact') ? [{ e:'💬', label:L('Family contact', 'Contact famille'), cat:'Family Contact', tags: S.lastContactTags || 'text, from-family' }] : []), ...(mod('cocooning') ? [{ e:'👥', label:'Guests', cat:'Guest', start:true }] : []), { e:'✏️', label:'Custom…', cat:'' });
   return P;
 }
 /* v1.24 — Quick Log buttons in groups with small headings. */
@@ -10096,7 +10115,7 @@ function renderQuickLog(){
     return;
   }
   const f = QL, catKindNow = f.row['Category'] ? catKind(f.row['Category']) : '';
-  const ocOpts = f.op === 'end' ? (isSleep({ k: catKindNow }) ? OUTCOMES.sleep : []) : catKindNow === 'contact' ? OUTCOMES.contact : catKindNow === 'meal' ? OUTCOMES.meal : (catKindNow === 'nap' || catKindNow === 'night') ? OUTCOMES.sleep : (catKindNow === 'incident' || catKindNow === 'medical') ? OUTCOMES.incident : catKindNow === 'handover' ? OUTCOMES.handover : catKindNow === 'behaviour' ? OUTCOMES.behaviour : [];
+  const ocOpts = f.op === 'end' ? (isSleep({ k: catKindNow }) ? OUTCOMES.sleep : catKindNow === 'screen' ? OUTCOMES.screen : []) : catKindNow === 'screen' ? OUTCOMES.screen : catKindNow === 'contact' ? OUTCOMES.contact : catKindNow === 'meal' ? OUTCOMES.meal : (catKindNow === 'nap' || catKindNow === 'night') ? OUTCOMES.sleep : (catKindNow === 'incident' || catKindNow === 'medical') ? OUTCOMES.incident : catKindNow === 'handover' ? OUTCOMES.handover : catKindNow === 'behaviour' ? OUTCOMES.behaviour : [];
   const sugg = catKindNow === 'behaviour' || catKindNow === 'awake' ? [...REACT_NEG.slice(0, 10), ...REACT_POS.slice(0, 5)] : catKindNow === 'handover' ? [...HANDOVER_TAGS, 'upset-at-handover', 'calm'] : catKindNow === 'milestone' ? ['motor','speech','feeding','social'] : catKindNow === 'meal' ? ['new-food','accepted','refused','self-fed'] : [];
   $('#qlTitle').textContent = f.both ? L('Log wet + poop diaper', 'Noter couche pipi + caca') : f.op === 'update' ? L('Edit entry', 'Modifier l’entrée') : f.op === 'end' ? `End ${f.row['Category']}` : f.row['Category'] ? L(`Log ${f.row['Category']}`, `Noter : ${catL(f.row['Category'])}`) : 'Custom entry';
   /* 3.6.1: no breastfeeding / pumping choices unless breastfeeding is in use (never pushed on the adoption path) */
@@ -10112,6 +10131,7 @@ function renderQuickLog(){
       <label class="field">End time<input type="time" name="End Time" value="${v('End Time')}" required></label>
       ${agoChips('End Time', L('Ended', 'Fin'))}
       ${isSleep({ k: catKindNow }) && !/car/i.test(f.row['Category']) ? asleepFieldHTML(f.row, fmtTime(f.target.st)) : ''}
+      ${catKindNow === 'screen' ? `<label class="field">Tags <span class="faint">(comma-separated)</span><input type="text" name="Tags" value="${v('Tags')}"></label>${screenEndChipsHTML(f.target)}` : ''}
       ${isSleep({ k: catKindNow }) || catKindNow === 'awake' ? `<label class="field">Tags <span class="faint">(comma-separated)</span><input type="text" name="Tags" value="${v('Tags')}"></label>${soothChipsHTML(f.row['Tags'], catKindNow === 'awake' ? 'awake' : 'sleep')}` : ''}`
     : `${catTilesHTML(f, known, catKindNow, v)}
       <label class="field tfield">Date<input type="date" name="Date" value="${v('Date')}" required></label>
@@ -10129,7 +10149,7 @@ function renderQuickLog(){
       <label class="field">Tags <span class="faint">(comma-separated)</span><input type="text" name="Tags" value="${v('Tags')}" placeholder="${catKindNow === 'meal' ? 'eggs, toast, new-food' : catKindNow === 'milestone' ? 'motor, speech, feeding' : 'tags'}"></label>
       ${catKindNow === 'meds' ? medPickHTML(f.row) : ''}
       ${isWetCat(f.row['Category']) && /diaper|couche/i.test(f.row['Category']) ? peeChipsHTML(f.row['Tags']) : ''}${isPoopCat(f.row['Category']) ? stoolChipsHTML(f.row['Tags']) : ''}
-      ${catKindNow === 'contact' ? contactChipsHTML(f.row['Tags']) : catKindNow === 'play' ? playChipsHTML(f.row['Tags']) : (isSleep({ k: catKindNow }) && !/car/i.test(f.row['Category'] || '')) || catKindNow === 'awake' ? soothChipsHTML(f.row['Tags'], catKindNow === 'awake' ? 'awake' : 'sleep') : ''}${sugg.length && catKindNow !== 'contact' && catKindNow !== 'play' && catKindNow !== 'awake' && !isSleep({ k: catKindNow }) ? `<div class="full chips" id="qlTagChips">${sugg.map(t => `<span class="chip ${String(f.row['Tags'] || '').split(/\s*,\s*/).includes(t) ? '' : 'off'}" data-tag="${esc(t)}" style="text-decoration:none">${esc(t)}</span>`).join('')}</div>` : ''}`}
+      ${catKindNow === 'screen' ? screenChipsHTML(f.row) : ''}${catKindNow === 'contact' ? contactChipsHTML(f.row['Tags']) : catKindNow === 'play' ? playChipsHTML(f.row['Tags']) : (isSleep({ k: catKindNow }) && !/car/i.test(f.row['Category'] || '')) || catKindNow === 'awake' ? soothChipsHTML(f.row['Tags'], catKindNow === 'awake' ? 'awake' : 'sleep') : ''}${sugg.length && catKindNow !== 'contact' && catKindNow !== 'play' && catKindNow !== 'awake' && !isSleep({ k: catKindNow }) ? `<div class="full chips" id="qlTagChips">${sugg.map(t => `<span class="chip ${String(f.row['Tags'] || '').split(/\s*,\s*/).includes(t) ? '' : 'off'}" data-tag="${esc(t)}" style="text-decoration:none">${esc(t)}</span>`).join('')}</div>` : ''}`}
     ${showOutcome ? `<label class="field">Outcome / Rating<select name="Outcome / Rating"><option value="">—</option>${[...ocOpts, ...(has('Outcome / Rating') && !ocOpts.includes(f.row['Outcome / Rating']) ? [f.row['Outcome / Rating']] : [])].map(o => `<option value="${esc(o)}" ${f.row['Outcome / Rating'] === o ? 'selected' : ''}>${esc(ocL(o))}</option>`).join('')}</select></label>` : ''}
     ${privOn() || f.row['Private Notes'] ? `<label class="field full privfield">🔒 ${L('Private notes', 'Notes privées')} <span class="faint">${L('· only for the family, never in reports or shared', '· pour la famille seulement, jamais dans les rapports ni partagées')}</span><textarea name="Private Notes" rows="2">${v('Private Notes')}</textarea></label>` : ''}
     <label class="field full">Notes<textarea name="Notes" rows="2" placeholder="${catKindNow === 'milestone' ? 'e.g. First steps!' : catKindNow === 'incident' ? 'What happened?' : ''}">${v('Notes')}</textarea></label>
@@ -11846,6 +11866,7 @@ const NAV = () => [
   { v:'sleep',     ic:'😴', g:'analysis',  n:L('Sleep', 'Sommeil') },
   { v:'nutrition', ic:'🍼', g:'analysis',  n:L('Feeding', 'Alimentation') },
   { v:'health',    ic:'🩺', g:'analysis',  n:L('Health & Growth', 'Santé et croissance') },
+  { v:'screen',    ic:'📺', g:'analysis',  n:L('Screen time', 'Temps d’écran'), mod:'screen' },   // 3.14.0
   { v:'contact',   ic:'💬', g:'placement', n:L('Birth Family', 'Famille biologique'), mod:'familyContact' },
   { v:'family',    ic:'🌳', g: S.profile?.path === 'placement' || !S.profile?.path ? 'placement' : 'fun', n:L('Family tree', 'Arbre familial'), mod:'familyTree' },
   { v:'money',     ic:'💰', g:'money',     n:L('Money', 'Argent'), mod:'money' },   // V9
@@ -13552,8 +13573,8 @@ function renderDayView(){
   const card = box.querySelector('.dvcard');
   if (card && box.querySelector('.dvmode button.on')?.dataset.dvmode === 'day') {
     card.querySelector('.card-head h2').textContent = dvLabel(D);
-    const dt = card.querySelector('.dvdate'); dt.textContent = fmtDay(D, { weekday: 'short', month: 'long', day: 'numeric' }); dt.dataset.dvday = D;
-    card.querySelector('[data-dvgo="-1"]').disabled = D <= first; card.querySelector('[data-dvgo="1"]').disabled = D >= T0;
+    const dt = card.querySelector('.dvdate'); dt.innerHTML = dvDateHTML(D, T0); dt.dataset.dvday = D; dt.classList.toggle('istoday', D === T0); dt.classList.toggle('past', D < T0);
+    card.querySelector('[data-dvgo="-1"]').disabled = D <= first; card.querySelector('[data-dvgo="1"]').disabled = D >= T0; card.querySelector('[data-dvtoday]').hidden = D >= T0;
     let ch = card.querySelector('.dvchips'); if (!ch) { card.querySelector('.dvnav').insertAdjacentHTML('afterend', '<div class="dvchips"></div>'); ch = card.querySelector('.dvchips'); }
     ch.innerHTML = chips; ch.hidden = !chips;
     const ag = card.querySelector('.dvag'); ag.innerHTML = `${hours}${blocks}${vs}${lk}${mk}${now}${segs.length || marks.length ? '' : `<p class="dvempty">${L('Nothing logged this day', 'Rien de noté ce jour-là')}</p>`}`;
@@ -13563,13 +13584,17 @@ function renderDayView(){
     <div class="card dvcard" data-noswipe>
       <div class="card-head"><div><h2>${esc(dvLabel(D))}</h2><div class="sub">${L('Tap a block for details and to edit · swipe sideways or ‹ › for other days · the funnel hides categories', 'Touchez un bloc pour les détails et pour modifier · glissez de côté ou ‹ › pour les autres jours · l’entonnoir masque des catégories')}</div></div></div>
       <div class="dvnav"><button type="button" class="btn" data-dvgo="-1" ${D <= first ? 'disabled' : ''} aria-label="${esc(L('Previous day', 'Jour précédent'))}">‹</button>
-        <button type="button" class="dvdate" data-dvday="${D}">${esc(fmtDay(D, { weekday: 'short', month: 'long', day: 'numeric' }))}</button>
-        <button type="button" class="btn" data-dvgo="1" ${D >= T0 ? 'disabled' : ''} aria-label="${esc(L('Next day', 'Jour suivant'))}">›</button></div>
+        <button type="button" class="dvdate${D === T0 ? ' istoday' : D < T0 ? ' past' : ''}" data-dvday="${D}">${dvDateHTML(D, T0)}</button>
+        <button type="button" class="btn" data-dvgo="1" ${D >= T0 ? 'disabled' : ''} aria-label="${esc(L('Next day', 'Jour suivant'))}">›</button>
+        <button type="button" class="btn dvtoday" data-dvtoday ${D >= T0 ? 'hidden' : ''}>${L('Today', 'Auj.')} »</button></div>
       ${chips ? `<div class="dvchips">${chips}</div>` : ''}
       <div class="dvag" style="height:${y(24 * 60)}px">${hours}${blocks}${vs}${lk}${mk}${now}${segs.length || marks.length ? '' : `<p class="dvempty">${L('Nothing logged this day', 'Rien de noté ce jour-là')}</p>`}</div>
     </div>`;
   dvFirstScroll(D, segs);
 }
+/** 3.14.0: the day button says when it isn't today (“3 days ago”), green when it is. */
+function dvDateHTML(D, T0){ const n = T0 - D;
+  return `<span>${esc(fmtDay(D, { weekday: 'short', month: n > 0 ? 'short' : 'long', day: 'numeric' }))}</span>${n === 0 ? `<small class="dvrel">${L('today', 'aujourd’hui')}</small>` : n > 0 ? `<small class="dvrel">${n === 1 ? L('yesterday', 'hier') : L(`${n} days ago`, `il y a ${n} jours`)}</small>` : ''}`; }
 /** Once when the Timeline is opened: bring now (today) or the morning into view. Changing day never scrolls. */
 function dvFirstScroll(D, segs){
   if (DV_SCROLLED || VIEW !== 'timeline') return; DV_SCROLLED = true;
@@ -13599,6 +13624,7 @@ function dvInfo(id){
   box.addEventListener('click', e => {
     const md = e.target.closest('[data-dvmode]'); if (md) { UI.tlMode = md.dataset.dvmode; saveUI(); haptic(5); renderTimeline(); return; }
     const g = e.target.closest('[data-dvgo]'); if (g) return dvGo(+g.dataset.dvgo);
+    if (e.target.closest('[data-dvtoday]')) { const d = todayIdx() - dvDay(); if (d > 0) dvGo(d); return; }   // 3.14.0: back to today in one tap
     const d = e.target.closest('[data-dvday]'); if (d) return openDrawer(+d.dataset.dvday);
     const b = e.target.closest('[data-dvev]'); if (b) { haptic(5); return dvInfo(b.dataset.dvev); }
   });
@@ -15049,7 +15075,7 @@ const SR_SYN = [
   ['language', 'langue', 'french', 'english', 'francais', 'anglais', 'translate', 'translation', 'traduction'], ['target', 'targets', 'cible', 'cibles', 'goal', 'goals'],
   ['template', 'templates', 'modele', 'modeles', 'schedule', 'horaire', 'routine'], ['score', 'routine', 'ring'], ['badge', 'badges', 'achievement', 'achievements', 'award', 'awards', 'trophy'],
   ['story', 'book', 'histoire', 'livre', 'summary', 'summaries', 'resume', 'resumes', 'journal', 'diary'], ['checkin', 'check', 'bilan', 'bilans', 'questionnaire'],
-  ['mood', 'behaviour', 'behavior', 'reaction', 'humeur', 'cry', 'crying', 'fussy', 'tantrum', 'pleurs'], ['bath', 'bain'], ['music', 'musique', 'song', 'lullaby', 'white', 'noise'],
+  ['mood', 'behaviour', 'behavior', 'reaction', 'humeur', 'cry', 'crying', 'fussy', 'tantrum', 'pleurs'], ['bath', 'bain'], ['screen', 'screens', 'ecran', 'ecrans', 'tv', 'tele', 'television', 'youtube', 'netflix', 'disney', 'show', 'shows', 'movie', 'movies', 'film', 'cartoon', 'watch', 'watched', 'bluey'], ['music', 'musique', 'song', 'lullaby', 'white', 'noise'],
   ['guest', 'guests', 'invite', 'invites', 'visitor', 'visitors'], ['outing', 'outings', 'sortie', 'sorties', 'park', 'excursion'], ['allergen', 'allergens', 'allergy', 'allergie', 'allergies'],
   ['export', 'import', 'backup', 'sauvegarde', 'csv', 'json', 'restore'], ['category', 'categories', 'categorie', 'color', 'colour', 'couleur'], ['filter', 'filters', 'filtre', 'filtres', 'preset', 'presets'],
   ['stats', 'statistics', 'statistiques', 'fun', 'numbers', 'totals'], ['calendar', 'calendrier', 'upcoming', 'coming', 'agenda'], ['who', 'present', 'attendance', 'people', 'qui', 'gave', 'giver'],
@@ -15111,6 +15137,8 @@ function srFeatures(){
     srItem('logguest', '👥', 'Log guests at home', 'Noter des invités', 'Who came over, and where.', 'Qui est venu, et où.', 'guest visitors company', { ql: 'Guest' }, { log: 1 }),
     srItem('logcontact', '💬', 'Log contact with the birth family', 'Noter un contact avec la famille biologique', 'Texts, calls and emails: who, how, what about.', 'Textos, appels, courriels.', 'contact text call birth family', { ql: 'Family Contact' }, { log: 1, mod: 'familyContact' }),
     srItem('logmood', '🙂', 'Log a reaction / mood', 'Noter une réaction / humeur', 'Fussy, calm, upset: with tags.', 'Agitée, calme, contrariée.', 'mood reaction behaviour fussy upset calm', { ql: 'Behaviour' }, { log: 1 }),
+    srItem('logscreen', '📺', 'Log screen time', 'Noter du temps d’écran', 'Start it now or log it after: screen, show, platform, how she was and stars.', 'Commencez maintenant ou notez après : écran, émission, plateforme, humeur et étoiles.', 'screen tv show movie youtube video watch netflix disney bluey', { ql: 'Screen Time' }, { log: 1, mod: 'screen' }),
+    srItem('screen', '📺', 'Screen time & greatest hits', 'Temps d’écran et grands succès', 'Minutes per day against the limit, by show, platform or screen, and what she enjoys most.', 'Minutes par jour, par émission, plateforme ou écran, et ce qu’elle aime le plus.', 'screen time limit tv favourites greatest hits shows', { view: 'screen' }, { mod: 'screen' }),
     srItem('logbath', '🛁', 'Log a bath', 'Noter un bain', 'Bath cadence and its link to good nights are under Feeding.', 'Fréquence des bains.', 'bath', { ql: 'Bath' }, { log: 1 }),
     srItem('logcheckin', '📝', 'Daily check-in', 'Bilan du jour', 'The end-of-day form: language, feelings, feeding, play, sleep.', 'Le formulaire de fin de journée.', 'checkin check bilan form questions', { fn: () => openCheckin() }, { log: 1, mod: 'checkins' }),
     srItem('logexpense', '🧾', 'Log an expense / receipt', 'Noter une dépense / un reçu', 'Money: what for (several types for a mixed receipt), new or used, receipt.', 'Argent : pour quoi, neuf ou usagé, reçu.', 'expense receipt purchase bought adp', { fn: () => { setView('money'); setTimeout(() => mfOpen('expense'), 80); } }, { log: 1, mod: 'money' }),
@@ -15387,6 +15415,163 @@ function useChart(){
   renderStats = function(){ base(); const r = $('#statsRoot'); if (!r || viewOnly()) return; r.insertAdjacentHTML('afterbegin', appUseHTML()); useChart(); };
   document.addEventListener('click', e => { const b = e.target.closest('[data-userng]'); if (!b) return; UI.useRange = b.dataset.userng === 'all' ? 'all' : +b.dataset.userng; saveUI(); renderStats(); });
 }
+/* ═════════════════════════════════════════════════════════════════════════════
+   3.14.0 — SCREEN TIME. Category “Screen Time” (timed, like a nap): start and end, and in existing columns:
+     Tags = screen (tv / tablet / phone / computer), kind (tv-show / online-video / movie / video-call),
+            platform (youtube, disney-plus, netflix…), mood (engaged, playful, zoned-out…), background
+     Outcome / Rating = ★ to ★★★★★ (how much she enjoyed it) · new columns Content (“Bluey”) and Episode.
+   Counts toward the daily limit: video calls don't; TV in the background counts half.
+   The limit is per child (default by age, Canadian Paediatric Society: none before 2, 1 h a day from 2 to 5).
+   On by itself from 18 months (with a date of birth); Settings → Child & features turns it on earlier.
+   ═════════════════════════════════════════════════════════════════════════════ */
+const SCREEN = {
+  screen:   { single: true,  items: ['tv', 'tablet', 'phone', 'computer'] },
+  kind:     { single: true,  items: ['tv-show', 'online-video', 'movie', 'video-call'] },
+  platform: { single: true,  items: ['youtube', 'youtube-kids', 'disney-plus', 'netflix', 'prime-video', 'apple-tv', 'crave', 'paramount-plus', 'tou-tv', 'live-tv', 'other-platform'] },
+  mood:     { single: false, items: ['engaged', 'playful', 'zoned-out', 'restless', 'upset-when-ended', 'calm', 'sleepy', 'scared'] },
+  flags:    { single: false, items: ['background'] },
+};
+const SCR_L = {
+  tv: ['📺 TV', '📺 Télé'], tablet: ['📱 Tablet', '📱 Tablette'], phone: ['📱 Phone', '📱 Téléphone'], computer: ['💻 Computer', '💻 Ordinateur'],
+  'tv-show': ['TV show', 'Émission'], 'online-video': ['Online video', 'Vidéo en ligne'], movie: ['Movie', 'Film'], 'video-call': ['Video call', 'Appel vidéo'],
+  youtube: ['YouTube', 'YouTube'], 'youtube-kids': ['YouTube Kids', 'YouTube Kids'], 'disney-plus': ['Disney+', 'Disney+'], netflix: ['Netflix', 'Netflix'], 'prime-video': ['Prime Video', 'Prime Video'],
+  'apple-tv': ['Apple TV', 'Apple TV'], crave: ['Crave', 'Crave'], 'paramount-plus': ['Paramount+', 'Paramount+'], 'tou-tv': ['ICI Tou.tv', 'ICI Tou.tv'], 'live-tv': ['Live TV', 'Télé en direct'], 'other-platform': ['Other', 'Autre'],
+  engaged: ['🤩 Engaged', '🤩 Captivé·e'], playful: ['💃 Playful', '💃 Enjoué·e'], 'zoned-out': ['😶 Zoned out', '😶 Dans la lune'], restless: ['🙃 Restless', '🙃 Agité·e'],
+  'upset-when-ended': ['😢 Upset when it ended', '😢 Fâché·e à la fin'], calm: ['😌 Calm', '😌 Calme'], sleepy: ['😴 Sleepy', '😴 Endormi·e'], scared: ['😨 Scared', '😨 Effrayé·e'],
+  background: ['🔈 In the background', '🔈 En arrière-plan'],
+};
+const SCR_GROUP_L = { screen: ['Screen', 'Écran'], kind: ['What', 'Quoi'], platform: ['Where it’s on', 'Où ça joue'], get mood(){ const n = kidName(kidIdx()); return [`How ${n} was`, `Comment était ${n}`]; }, flags: ['', ''] };
+const scrL = t => SCR_L[t] ? L(...SCR_L[t]) : t;
+const scrPlain = t => scrL(t).replace(/^\p{Extended_Pictographic}️?\s*/u, '');
+/** A few favourites to start with, by kind; the ones she actually watches move to the front by themselves. */
+const SCR_FAVS = { 'tv-show': ['Bluey', 'Sesame Street', 'Daniel Tiger', 'Peppa Pig', 'Paw Patrol', 'Hey Duggee', 'Puffin Rock'], 'online-video': ['Ms Rachel', 'Super Simple Songs', 'Cocomelon', 'Blippi'],
+  movie: ['Toy Story', 'Moana', 'Frozen', 'Encanto', 'Finding Nemo'], 'video-call': [] };
+const SCR_ALIAS = { yt: 'youtube', 'you-tube': 'youtube', disney: 'disney-plus', 'disney+': 'disney-plus', prime: 'prime-video', amazon: 'prime-video', 'apple-tv+': 'apple-tv', paramount: 'paramount-plus', 'paramount+': 'paramount-plus',
+  toutv: 'tou-tv', 'tou.tv': 'tou-tv', television: 'tv', ipad: 'tablet', show: 'tv-show', 'tv show': 'tv-show', video: 'online-video', film: 'movie', facetime: 'video-call', 'video call': 'video-call', 'zoned out': 'zoned-out', bg: 'background' };
+function scrTag(t){ const k = String(t).trim().toLowerCase(), a = SCR_ALIAS[k] || SCR_ALIAS[k.replace(/-/g, ' ')] || k.replace(/\s+/g, '-');
+  for (const [g, d] of Object.entries(SCREEN)) if (d.items.includes(a)) return [g, a]; return null; }
+const scrStars = o => { const s = String(o || ''); const n = (s.match(/★/g) || []).length || +(s.match(/^\s*([1-5])\b/) || [])[1] || 0; return n || null; };
+/** Structured view of a Screen Time row (min = counted toward the limit). */
+function scrInfo(e){
+  const c = { screen: '', kind: '', platform: '', mood: [], flags: [], other: [] };
+  e.tags.forEach(t => { const h = scrTag(t); if (!h) return c.other.push(t); const [g, v] = h; if (SCREEN[g].single) c[g] = v; else if (!c[g].includes(v)) c[g].push(v); });
+  c.content = String(e.raw?.content || '').trim(); c.episode = String(e.raw?.episode || '').trim(); c.stars = scrStars(e.outcome);
+  const T0 = todayIdx(), live = e.t == null && e.st != null && e.d === T0 && nowMin() >= e.st && nowMin() - e.st < 8 * 60;
+  c.live = live; c.raw = e.t != null ? Math.max(0, e.dur ?? (e.t - e.s)) : live ? nowMin() - e.st : 0;
+  c.bg = c.flags.includes('background'); c.call = c.kind === 'video-call';
+  c.min = c.call ? 0 : c.bg ? c.raw / 2 : c.raw;
+  return c;
+}
+const scrEvents = days => { const set = days ? new Set(days.map(d => d.D)) : null; return DATA.events.filter(e => e.k === 'screen' && (!set || set.has(e.d))).map(e => ({ e, c: scrInfo(e) })); };
+/** The daily limit (minutes) for the child shown: their own, or by age. null = no limit. */
+function scrLimit(){
+  const own = S.screen?.limit?.[kidIdx()]; if (own === '' || own === 'none') return null; if (own != null && !isNaN(+own)) return +own;
+  const dob = childDob(); if (!dob) return 60; const mo = (todayIdx() - parseDate(dob)) / 30.44;
+  return mo < 24 ? 0 : mo < 60 ? 60 : 120;
+}
+const scrLimitWhy = () => { const own = S.screen?.limit?.[kidIdx()]; if (own != null && own !== '') return L('your limit', 'votre limite');
+  const dob = childDob(); const mo = dob ? (todayIdx() - parseDate(dob)) / 30.44 : null;
+  return mo != null && mo < 24 ? L('none before 2 (CPS)', 'aucun avant 2 ans (SCP)') : L('1 h a day from 2 to 5 (CPS)', '1 h par jour de 2 à 5 ans (SCP)'); };
+const scrToday = () => scrEvents([{ D: todayIdx() }]).reduce((a, x) => a + x.c.min, 0);
+
+/* ── Quick Log: the pills ── */
+function scrHistory(){ const m = {}; scrEvents().forEach(({ e, c }) => { if (!c.content) return; const k = c.content.toLowerCase(); const x = m[k] ||= { name: c.content, n: 0, kind: '', platform: '', last: 0, episode: '' };
+  x.n++; if (e.s >= x.last) { x.last = e.s; x.kind = c.kind || x.kind; x.platform = c.platform || x.platform; x.episode = c.episode || x.episode; x.screen = c.screen || x.screen; } }); return m; }
+function scrSuggest(kind){
+  const h = Object.values(scrHistory()), fav = k => S.screen?.favs?.[k] ?? SCR_FAVS[k] ?? [], own = kind ? fav(kind) : ['tv-show', 'online-video', 'movie'].flatMap(fav);
+  const mine = h.filter(x => !kind || !x.kind || x.kind === kind).sort((a, b) => b.n - a.n || b.last - a.last).map(x => x.name);
+  return [...new Set([...mine, ...own])].slice(0, 12);
+}
+function screenChipsHTML(row){
+  const tags = parseTags(row['Tags']), cur = new Set(tags.map(t => (scrTag(t) || [, t])[1])), kind = [...cur].find(t => SCREEN.kind.items.includes(t)) || '';
+  const grp = (g, show = SCREEN[g].items) => `<div class="ctg"><span class="faint">${L(...SCR_GROUP_L[g])}${SCREEN[g].single || g === 'flags' ? '' : L(' (any)', ' (plusieurs)')}</span><div class="chips">${show.map(t => `<span class="chip ${cur.has(t) ? '' : 'off'}" data-tag="${t}"${SCREEN[g].single ? ` data-single="${g}"` : ''}>${esc(scrL(t))}</span>`).join('')}</div></div>`;
+  const sug = scrSuggest(kind), c = String(row['Content'] || '');
+  return `<div class="full ctchips scrchips">${grp('screen')}${grp('kind')}
+    <label class="field">${L(`What ${kidName(kidIdx())} watched`, `Ce que ${kidName(kidIdx())} a regardé`)}<input type="text" name="Content" value="${esc(c)}" list="scrContentList" placeholder="${esc(L('e.g. Bluey', 'p. ex. Bluey'))}"></label>
+    <datalist id="scrContentList">${Object.values(scrHistory()).map(x => `<option value="${esc(x.name)}">`).join('')}</datalist>
+    ${sug.length ? `<div class="chips scrsug">${sug.map(s => `<button type="button" class="chip ${c.toLowerCase() === s.toLowerCase() ? '' : 'off'}" data-scrc="${esc(s)}">${esc(s)}</button>`).join('')}</div>` : ''}
+    <label class="field">${L('Episode', 'Épisode')} <span class="faint">${L('(optional, e.g. S2 E5 “Sleepytime”)', '(facultatif)')}</span><input type="text" name="Episode" value="${esc(row['Episode'] || '')}"></label>
+    ${kind === 'video-call' ? '' : grp('platform')}${grp('mood')}${grp('flags')}
+    <p class="faint" style="font-size:12px;margin:4px 0 0">${L('Video calls are logged but don’t count toward the limit; in the background counts half.', 'Les appels vidéo sont notés sans compter dans la limite; en arrière-plan compte pour moitié.')}</p></div>`;
+}
+/** Ending a session: how she was (the tags join the row's), and the stars below. */
+function screenEndChipsHTML(tgt){ const c = tgt ? scrInfo(tgt) : null;
+  return `<div class="full ctchips scrchips">${c?.content ? `<p style="margin:0 0 6px">📺 <b>${esc(c.content)}</b>${c.episode ? ' · ' + esc(c.episode) : ''}${c.platform ? ` <span class="faint">· ${esc(scrPlain(c.platform))}</span>` : ''}</p>` : ''}
+    <div class="ctg"><span class="faint">${L(...SCR_GROUP_L.mood)}${L(' (any)', ' (plusieurs)')}</span><div class="chips">${SCREEN.mood.items.map(t => `<span class="chip ${c?.mood.includes(t) ? '' : 'off'}" data-tag="${t}">${esc(scrL(t))}</span>`).join('')}</div></div></div>`; }
+/** Tapping a title fills it in and brings back where and how she watched it last time. */
+document.addEventListener('click', e => {
+  const b = e.target.closest('#qlForm [data-scrc]'); if (!b) return; e.preventDefault();
+  const inp = $('#qlForm [name=Content]'), name = b.dataset.scrc; inp.value = name; $$('#qlForm [data-scrc]').forEach(x => x.classList.toggle('off', x !== b)); haptic(5);
+  const h = scrHistory()[name.toLowerCase()], tg = $('#qlForm [name=Tags]'); if (!h || !tg) return;
+  let cur = tg.value.split(',').map(x => x.trim()).filter(Boolean);
+  [['kind', h.kind], ['platform', h.platform], ['screen', h.screen]].forEach(([g, v]) => { if (!v || cur.some(t => (scrTag(t) || [])[0] === g)) return; cur.push(v); $$(`#qlForm [data-single="${g}"]`).forEach(c => c.classList.toggle('off', c.dataset.tag !== v)); });
+  tg.value = cur.join(', '); const ep = $('#qlForm [name=Episode]'); if (ep && !ep.value && h.episode) ep.placeholder = L(`last time: ${h.episode}`, `la dernière fois : ${h.episode}`);
+});
+
+/* ── Today: a pill with today's screen time against the limit ── */
+{ const base = budgetHTML;
+  budgetHTML = function(S0){ const h = base(S0); if (!mod('screen')) return h; const m = scrToday(), lim = scrLimit(), live = scrEvents([{ D: todayIdx() }]).find(x => x.c.live);
+    if (!m && !live) return h;
+    const over = lim != null && m > lim, pct = lim ? Math.min(100, m / lim * 100) : 100;
+    return h + `<div class="bpill${over ? ' over' : ''}"><div class="row"><span class="k">📺 ${L('Screen time', 'Temps d’écran')}${live ? ` <span class="pill" style="font-size:11px">${L('on now', 'en cours')}</span>` : ''}</span><span class="v"${over ? ' style="color:var(--bad);font-weight:700"' : ''}>${fmtDur(Math.round(m))}${lim != null ? ` / ${lim ? fmtDur(lim) : L('none', 'aucun')}` : ''}${over ? ' ⚠' : ''}</span></div>${lim ? `<div class="meter"><i style="width:${pct}%;${over ? 'background:var(--bad)' : ''}"></i></div>` : ''}</div>`; };
+}
+/** After saving, a heads-up when today goes over the limit. */
+function scrCheckAfterSave(){ if (!mod('screen')) return; const m = scrToday(), lim = scrLimit(); if (lim == null || m <= lim) return;
+  const k = 'scrWarn:' + todayIdx() + ':' + kidIdx(); if (UI[k] && m - UI[k] < 15) return; UI[k] = m; saveUI();
+  toast(lim ? L(`📺 ${fmtDur(Math.round(m))} of screen time today: over the ${fmtDur(lim)} limit`, `📺 ${fmtDur(Math.round(m))} d’écran aujourd’hui : plus que la limite de ${fmtDur(lim)}`) : L(`📺 ${fmtDur(Math.round(m))} of screen time today (no screen time before 2 is the guidance)`, `📺 ${fmtDur(Math.round(m))} d’écran aujourd’hui (aucun écran avant 2 ans est la recommandation)`), true); }
+
+/* ── The Screen time section ── */
+const SCR_BY = [['content', 'Show', 'Contenu'], ['platform', 'Platform', 'Plateforme'], ['screen', 'Screen', 'Écran'], ['kind', 'Kind', 'Type']];
+function renderScreen(){
+  const root = $('#screenRoot'); if (!root || !mod('screen')) return;
+  if (CH.chScreen) { CH.chScreen.destroy(); delete CH.chScreen; }   // before its canvas is replaced
+  const days = visibleDays().filter(d => d.D <= todayIdx()), list = scrEvents(days), lim = scrLimit(), by = UI.scrBy || 'content';
+  const perDay = days.map(d => list.filter(x => x.e.d === d.D).reduce((a, x) => a + x.c.min, 0)), used = perDay.filter(m => m > 0);
+  const avg = days.length ? perDay.reduce((a, b) => a + b, 0) / days.length : 0, over = lim != null ? perDay.filter(m => m > lim).length : 0;
+  const tot = list.reduce((a, x) => a + x.c.raw, 0), calls = list.filter(x => x.c.call);
+  const kpi = kpiTile(L('Today', 'Aujourd’hui'), fmtDur(Math.round(scrToday())), lim != null ? (lim ? L(`limit ${fmtDur(lim)}`, `limite ${fmtDur(lim)}`) : L('limit: none before 2', 'limite : aucun avant 2 ans')) : '')
+    + kpiTile(L('Per day', 'Par jour'), fmtDur(Math.round(avg)), L(`${used.length} of ${days.length} days with screens`, `${used.length} jours sur ${days.length} avec écran`))
+    + kpiTile(L('Over the limit', 'Au-delà de la limite'), lim == null ? '—' : over, lim == null ? L('no limit set', 'aucune limite') : L(`days · ${scrLimitWhy()}`, `jours · ${scrLimitWhy()}`))
+    + (calls.length ? kpiTile(L('Video calls', 'Appels vidéo'), calls.length, L(`${fmtDur(calls.reduce((a, x) => a + x.c.raw, 0))} · not counted`, `${fmtDur(calls.reduce((a, x) => a + x.c.raw, 0))} · non comptés`)) : '');
+  // greatest hits: what she enjoys most
+  const hits = {}; list.forEach(({ e, c }) => { if (!c.content || c.call) return; const k = c.content.toLowerCase(); const h = hits[k] ||= { name: c.content, n: 0, min: 0, stars: [], plats: {}, eps: [], moods: {}, last: 0 };
+    h.n++; h.min += c.raw; if (c.stars) h.stars.push(c.stars); if (c.platform) h.plats[c.platform] = (h.plats[c.platform] || 0) + 1; if (c.episode) h.eps.push([e.s, c.episode]); c.mood.forEach(m => h.moods[m] = (h.moods[m] || 0) + 1); h.last = Math.max(h.last, e.s); });
+  const hl = Object.values(hits).map(h => ({ ...h, avg: h.stars.length ? h.stars.reduce((a, b) => a + b, 0) / h.stars.length : null })).sort((a, b) => (b.avg ?? 0) - (a.avg ?? 0) || b.n - a.n);
+  const star = n => n == null ? '<span class="faint">—</span>' : `<span class="scrstars" title="${n.toFixed(1)}">${'★'.repeat(Math.round(n))}<span class="faint">${'★'.repeat(5 - Math.round(n))}</span></span>`;
+  const topOf = o => Object.entries(o).sort((a, b) => b[1] - a[1])[0]?.[0];
+  const hitsHTML = hl.length ? `<div class="tbl-wrap"><table class="dt scrhits"><thead><tr><th>${L('Show', 'Contenu')}</th><th>${L('Enjoyed', 'Aimé')}</th><th>${L('Where', 'Où')}</th><th class="n">${L('Times', 'Fois')}</th><th>${L('Last episode', 'Dernier épisode')}</th><th>${L('Usually', 'D’habitude')}</th></tr></thead><tbody>
+    ${hl.slice(0, 15).map(h => `<tr><td><b>${esc(h.name)}</b></td><td>${star(h.avg)}</td><td>${topOf(h.plats) ? esc(scrPlain(topOf(h.plats))) : '<span class="faint">—</span>'}</td><td class="n">${h.n}</td><td>${h.eps.length ? esc(h.eps.sort((a, b) => b[0] - a[0])[0][1]) : '<span class="faint">—</span>'}</td><td>${topOf(h.moods) ? esc(scrL(topOf(h.moods))) : ''}</td></tr>`).join('')}</tbody></table></div>`
+    : `<p class="faint">${L('Log what was watched (and give it stars) to build the greatest hits.', 'Notez ce qui a été regardé (avec des étoiles) pour bâtir les grands succès.')}</p>`;
+  const moods = {}; list.forEach(({ c }) => c.mood.forEach(m => moods[m] = (moods[m] || 0) + 1));
+  root.innerHTML = `<div class="card"><div class="card-head"><div><h2>📺 ${L('Screen time', 'Temps d’écran')}</h2><div class="sub">${L('Minutes that count toward the limit: video calls don’t, the background counts half', 'Minutes comptées dans la limite : pas les appels vidéo, l’arrière-plan pour moitié')}</div></div></div>
+      <div class="kpis">${kpi}</div>
+      <div class="row wrap" style="gap:8px;align-items:center;margin:10px 0 4px"><span class="faint">${L('Bars by', 'Barres par')}</span><div class="m2pills">${SCR_BY.map(([k, en, fr]) => `<button type="button" class="m2pill${by === k ? ' on' : ''}" data-scrby="${k}">${L(en, fr)}</button>`).join('')}</div></div>
+      <div class="chartbox" style="height:260px"><canvas id="chScreen"></canvas></div>
+      ${Object.keys(moods).length ? `<div class="chips" style="margin-top:8px">${Object.entries(moods).sort((a, b) => b[1] - a[1]).map(([m, n]) => `<span class="chip">${esc(scrL(m))} · ${n}</span>`).join('')}</div>` : ''}</div>
+    <div class="card" style="margin-top:14px"><div class="card-head"><div><h2>⭐ ${L('Greatest hits', 'Ses grands succès')}</h2><div class="sub">${L(`What ${kidName(kidIdx())} enjoys most, and where to find it: for grandparents and sitters`, `Ce que ${kidName(kidIdx())} aime le plus, et où le trouver : pour les grands-parents et les gardiens`)}</div></div><button type="button" class="btn sm" data-scrcopy>📋 ${L('Copy', 'Copier')}</button></div>${hitsHTML}</div>
+    <div class="card" style="margin-top:14px"><div class="card-head"><div><h2>⚙️ ${L('Limit and favourites', 'Limite et favoris')}</h2><div class="sub">${esc(kidName(kidIdx()))}</div></div></div>
+      <label class="field">${L('Daily limit (minutes)', 'Limite par jour (minutes)')} <span class="faint">${L(`blank = by age: ${scrLimitWhy()}`, `vide = selon l’âge : ${scrLimitWhy()}`)}</span><input type="number" min="0" step="5" data-scrlim value="${esc(S.screen?.limit?.[kidIdx()] ?? '')}" placeholder="${lim ?? ''}"></label>
+      ${['tv-show', 'online-video', 'movie'].map(k => `<label class="field">${L(`Favourites: ${scrPlain(k)}`, `Favoris : ${scrPlain(k)}`)} <span class="faint">${L('(comma-separated, shown as quick picks)', '(séparés par des virgules)')}</span><input type="text" data-scrfav="${k}" value="${esc((S.screen?.favs?.[k] ?? SCR_FAVS[k]).join(', '))}"></label>`).join('')}</div>`;
+  if (hasChart()) {
+    chartBase(); const key = x => by === 'content' ? (x.c.content || L('(not named)', '(sans nom)')) : by === 'platform' ? (x.c.platform ? scrPlain(x.c.platform) : '—') : by === 'screen' ? (x.c.screen ? scrPlain(x.c.screen) : '—') : (x.c.kind ? scrPlain(x.c.kind) : '—');
+    const keys = Object.entries(list.filter(x => x.c.min > 0).reduce((m, x) => (m[key(x)] = (m[key(x)] || 0) + x.c.min, m), {})).sort((a, b) => b[1] - a[1]).map(([k]) => k);
+    const top = keys.slice(0, 8), cols = ['#6366f1', '#f59e0b', '#10b981', '#ec4899', '#0ea5e9', '#a855f7', '#ef4444', '#84cc16', '#94a3b8'];
+    const ds = [...top, ...(keys.length > 8 ? ['…'] : [])].map((k, i) => ({ label: k === '…' ? L('Other', 'Autres') : k, data: days.map(d => Math.round(list.filter(x => x.e.d === d.D && (k === '…' ? !top.includes(key(x)) : key(x) === k)).reduce((a, x) => a + x.c.min, 0))), backgroundColor: cols[i % cols.length], stack: 's', borderRadius: 3 }));
+    mkChart('chScreen', { type: 'bar', days: days.map(d => d.D), data: { labels: days.map(dayLabel), datasets: ds },
+      options: { scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, suggestedMax: lim ? lim * 1.2 : undefined, ticks: { callback: v => v + ' min' } } },
+        plugins: { guides: { lines: lim ? [{ value: lim, color: cssVar('--bad'), dash: [4, 4], label: L('limit', 'limite') }] : [] }, tooltip: { callbacks: { footer: items => { const D = days[items[0].dataIndex]?.D, t = perDay[items[0].dataIndex]; return lim != null && t > lim ? L(`${Math.round(t)} min · ${Math.round(t - lim)} over`, `${Math.round(t)} min · ${Math.round(t - lim)} de trop`) : `${Math.round(t)} min`; } } } } }, plugins: [guidesPlugin] });
+  }
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-scrby]'); if (b) { UI.scrBy = b.dataset.scrby; saveUI(); return renderScreen(); }
+  if (e.target.closest('[data-scrcopy]')) { const hl = $$('.scrhits tbody tr').map(tr => [...tr.children].map(td => td.textContent.replace(/★+/g, s => s).trim()).filter(Boolean).join(' · ')); copyText(L(`${kidName(kidIdx())}'s favourites:\n`, `Les préférés de ${kidName(kidIdx())} :\n`) + hl.join('\n')).then(ok => ok && toast(L('Copied', 'Copié'))); }
+});
+document.addEventListener('change', e => {
+  const t = e.target; if (t.matches?.('[data-scrlim]')) { S.screen ||= {}; S.screen.limit ||= {}; if (t.value === '') delete S.screen.limit[kidIdx()]; else S.screen.limit[kidIdx()] = +t.value; saveSettings(); renderScreen(); }
+  if (t.matches?.('[data-scrfav]')) { S.screen ||= {}; S.screen.favs ||= {}; S.screen.favs[t.dataset.scrfav] = t.value.split(',').map(x => x.trim()).filter(Boolean); saveSettings(); }
+});
+
+{ const base = saveQuickOp; saveQuickOp = async function(op, row, meta){ const r = await base(op, row, meta); if (catKind(row?.['Category'] || '') === 'screen') setTimeout(scrCheckAfterSave, 400); return r; }; }
 /* ════════════════════════════════════════════════════════════════════════════
    22. EVENT WIRING
    ════════════════════════════════════════════════════════════════════════════ */

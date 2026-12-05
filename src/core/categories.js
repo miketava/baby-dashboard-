@@ -25,6 +25,7 @@ function catKind(n){
   if (/medical|appoint|doctor|clinic|vaccin|pediatric|check-?up|dentist|specialist|therap/.test(s)) return 'medical';
   if (/health|incident|injur|bump|rash|fever|sick|\bill\b|teeth|teething|fall/.test(s)) return 'incident';
   if (/family contact|bio[ -]?(family|mom|mum|dad|parents?)|birth (family|parents?|mom|mum)|parent contact|contact (with|from) (the )?(bio|birth|family)/.test(s)) return 'contact';
+  if (/screen|\btv\b|t[ée]l[ée]\b|television|youtube|cartoon|\bmovie|video call|facetime|[ée]cran/.test(s)) return 'screen';   // 3.14.0
   if (/guest|visitor|company over|people over|family over|friends? over/.test(s)) return 'guest';
   if (/home ?visit|in-home/.test(s)) return 'homevisit';
   if (/visit/.test(s)) return 'visit';
@@ -82,6 +83,7 @@ const OUT_ALIAS = { good:'Ate Well', ate:'Ate Well', ateall:'Ate Well', accepted
   easy:'Easy', fussy:'Fussy', rough:'Rough', hard:'Rough', followup:'Follow-up Needed', followupneeded:'Follow-up Needed', needsfollowup:'Follow-up Needed', watch:'Monitor', monitoring:'Monitor', resolved:'Resolved', fine:'Resolved', ok:'Resolved' };
 function canonOutcome(raw){
   const s = String(raw ?? '').trim(); if (!s) return { v:'' };
+  if (/[★⭐]/.test(s)) return { v: '★'.repeat(Math.min(5, (s.match(/[★⭐]/g) || []).length)) };   // 3.14.0: screen-time stars
   const n = norm(s);
   const exact = OUT_ALL.find(o => norm(o) === n) || OUT_ALIAS[n]; if (exact) return { v: exact };
   let best = null, bd = 9; for (const o of OUT_ALL) { const d = lev(n, norm(o)); if (d < bd) { bd = d; best = o; } }

@@ -8,6 +8,11 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.14.0 — 2026-12-05 · CribSheets · Apps Script v1.16
+
+- **Screen time** (`features/screen-time.js`, module `screen`: on by itself from 18 months with a DOB, else via Settings). Category "Screen Time" (kind `screen`, durational). Tags: screen / kind / platform (single), mood (multi), `background`; Outcome / Rating ★–★★★★★; new columns **Content** and **Episode** (added by the script on first use). Counted minutes: video calls 0, background ×0.5. Limit per child `S.screen.limit[kid]` (blank = by age: 0 before 24 mo, 60 to 5 y, 120 after); favourites `S.screen.favs`. Quick Log pills + content quick picks (history first) that restore last platform/screen/episode; End form asks mood + stars. Today budget pill (red over the limit), toast after a save that goes over. Section: KPIs, stacked bars by content / platform / screen / kind with the limit line, moods, Greatest hits (avg stars, top platform, last episode, copy).
+- **Timeline (phone day view):** date button marked today (green) or "N days ago" (amber), and a Today » button.
+
 ## v3.13.0 — 2026-12-05 · CribSheets · Apps Script v1.16
 
 - **App use (Stats).** Per device per day: opens (launch, or back after 5+ min away), refreshes (manual ↻ only), active minutes (visible and input within 2 min, 15 s ticks), entries logged (Quick Log appends). Stored in `bld.use.v1`, sent as `{action:'usage', rows}` to the new **App Use** tab (one row per Date + Device, replaced), on sync, every 5 min and via `sendBeacon` when the app is hidden. Stats card: by person (platform split bar), by platform table, minutes per day chart; 7 / 30 / all (`UI.useRange`).

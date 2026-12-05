@@ -74,6 +74,7 @@ function renderView(){
   else if (VIEW === 'health') { renderHealth(); renderVaccines(); renderTeethSleep(); renderMedsCard(); }
   else if (VIEW === 'patterns') { renderTrends(); renderPatterns(); }
   else if (VIEW === 'contact') renderContact();
+  else if (VIEW === 'screen') renderScreen();
   else if (VIEW === 'checkins') renderCheckins();
   else if (VIEW === 'awards') renderAwards();
   else if (VIEW === 'stats') renderStats();

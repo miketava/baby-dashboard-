@@ -49,8 +49,8 @@ function renderDayView(){
   const card = box.querySelector('.dvcard');
   if (card && box.querySelector('.dvmode button.on')?.dataset.dvmode === 'day') {
     card.querySelector('.card-head h2').textContent = dvLabel(D);
-    const dt = card.querySelector('.dvdate'); dt.textContent = fmtDay(D, { weekday: 'short', month: 'long', day: 'numeric' }); dt.dataset.dvday = D;
-    card.querySelector('[data-dvgo="-1"]').disabled = D <= first; card.querySelector('[data-dvgo="1"]').disabled = D >= T0;
+    const dt = card.querySelector('.dvdate'); dt.innerHTML = dvDateHTML(D, T0); dt.dataset.dvday = D; dt.classList.toggle('istoday', D === T0); dt.classList.toggle('past', D < T0);
+    card.querySelector('[data-dvgo="-1"]').disabled = D <= first; card.querySelector('[data-dvgo="1"]').disabled = D >= T0; card.querySelector('[data-dvtoday]').hidden = D >= T0;
     let ch = card.querySelector('.dvchips'); if (!ch) { card.querySelector('.dvnav').insertAdjacentHTML('afterend', '<div class="dvchips"></div>'); ch = card.querySelector('.dvchips'); }
     ch.innerHTML = chips; ch.hidden = !chips;
     const ag = card.querySelector('.dvag'); ag.innerHTML = `${hours}${blocks}${vs}${lk}${mk}${now}${segs.length || marks.length ? '' : `<p class="dvempty">${L('Nothing logged this day', 'Rien de noté ce jour-là')}</p>`}`;
@@ -60,13 +60,17 @@ function renderDayView(){
     <div class="card dvcard" data-noswipe>
       <div class="card-head"><div><h2>${esc(dvLabel(D))}</h2><div class="sub">${L('Tap a block for details and to edit · swipe sideways or ‹ › for other days · the funnel hides categories', 'Touchez un bloc pour les détails et pour modifier · glissez de côté ou ‹ › pour les autres jours · l’entonnoir masque des catégories')}</div></div></div>
       <div class="dvnav"><button type="button" class="btn" data-dvgo="-1" ${D <= first ? 'disabled' : ''} aria-label="${esc(L('Previous day', 'Jour précédent'))}">‹</button>
-        <button type="button" class="dvdate" data-dvday="${D}">${esc(fmtDay(D, { weekday: 'short', month: 'long', day: 'numeric' }))}</button>
-        <button type="button" class="btn" data-dvgo="1" ${D >= T0 ? 'disabled' : ''} aria-label="${esc(L('Next day', 'Jour suivant'))}">›</button></div>
+        <button type="button" class="dvdate${D === T0 ? ' istoday' : D < T0 ? ' past' : ''}" data-dvday="${D}">${dvDateHTML(D, T0)}</button>
+        <button type="button" class="btn" data-dvgo="1" ${D >= T0 ? 'disabled' : ''} aria-label="${esc(L('Next day', 'Jour suivant'))}">›</button>
+        <button type="button" class="btn dvtoday" data-dvtoday ${D >= T0 ? 'hidden' : ''}>${L('Today', 'Auj.')} »</button></div>
       ${chips ? `<div class="dvchips">${chips}</div>` : ''}
       <div class="dvag" style="height:${y(24 * 60)}px">${hours}${blocks}${vs}${lk}${mk}${now}${segs.length || marks.length ? '' : `<p class="dvempty">${L('Nothing logged this day', 'Rien de noté ce jour-là')}</p>`}</div>
     </div>`;
   dvFirstScroll(D, segs);
 }
+/** 3.14.0: the day button says when it isn't today (“3 days ago”), green when it is. */
+function dvDateHTML(D, T0){ const n = T0 - D;
+  return `<span>${esc(fmtDay(D, { weekday: 'short', month: n > 0 ? 'short' : 'long', day: 'numeric' }))}</span>${n === 0 ? `<small class="dvrel">${L('today', 'aujourd’hui')}</small>` : n > 0 ? `<small class="dvrel">${n === 1 ? L('yesterday', 'hier') : L(`${n} days ago`, `il y a ${n} jours`)}</small>` : ''}`; }
 /** Once when the Timeline is opened: bring now (today) or the morning into view. Changing day never scrolls. */
 function dvFirstScroll(D, segs){
   if (DV_SCROLLED || VIEW !== 'timeline') return; DV_SCROLLED = true;
@@ -96,6 +100,7 @@ function dvInfo(id){
   box.addEventListener('click', e => {
     const md = e.target.closest('[data-dvmode]'); if (md) { UI.tlMode = md.dataset.dvmode; saveUI(); haptic(5); renderTimeline(); return; }
     const g = e.target.closest('[data-dvgo]'); if (g) return dvGo(+g.dataset.dvgo);
+    if (e.target.closest('[data-dvtoday]')) { const d = todayIdx() - dvDay(); if (d > 0) dvGo(d); return; }   // 3.14.0: back to today in one tap
     const d = e.target.closest('[data-dvday]'); if (d) return openDrawer(+d.dataset.dvday);
     const b = e.target.closest('[data-dvev]'); if (b) { haptic(5); return dvInfo(b.dataset.dvev); }
   });

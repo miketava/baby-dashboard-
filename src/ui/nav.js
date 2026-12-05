@@ -23,6 +23,7 @@ const NAV = () => [
   { v:'sleep',     ic:'😴', g:'analysis',  n:L('Sleep', 'Sommeil') },
   { v:'nutrition', ic:'🍼', g:'analysis',  n:L('Feeding', 'Alimentation') },
   { v:'health',    ic:'🩺', g:'analysis',  n:L('Health & Growth', 'Santé et croissance') },
+  { v:'screen',    ic:'📺', g:'analysis',  n:L('Screen time', 'Temps d’écran'), mod:'screen' },   // 3.14.0
   { v:'contact',   ic:'💬', g:'placement', n:L('Birth Family', 'Famille biologique'), mod:'familyContact' },
   { v:'family',    ic:'🌳', g: S.profile?.path === 'placement' || !S.profile?.path ? 'placement' : 'fun', n:L('Family tree', 'Arbre familial'), mod:'familyTree' },
   { v:'money',     ic:'💰', g:'money',     n:L('Money', 'Argent'), mod:'money' },   // V9
