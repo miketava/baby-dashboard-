@@ -102,6 +102,7 @@ next/fold.js
 next/bbar.js
 next/family-tree.js
 next/wiring.js
+features/search.js
 boot/event-wiring.js
 boot/boot.js
 ui/back-button.js

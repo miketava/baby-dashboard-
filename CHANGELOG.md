@@ -8,6 +8,12 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.11.0 — 2026-12-05 · CribSheets · Apps Script v1.15
+
+- **Search everything** (`features/search.js`). 🔍 in the header, `/` or Ctrl/⌘-K. Sections: Features (curated catalog of where to log / see each thing, plus every section card on the page), Logs (events: category, notes, private notes [not for viewer keys], tags, Present, Given By, value; money rows), Day summaries (cached text), Reports, Settings (every pane, its headings and field labels, harvested per language; plus aliases like Apps Script, viewer keys, private notes), What's new (changelog). Kind pills, per-section limit 5/10/20 (`S.searchMax`) with Show all, recent searches (`UI.srRecent`).
+- Matching: accent/case-insensitive, prefix, substring, Levenshtein typos (1, or 2 for long words), synonym groups EN/FR, spaces ignored ("apps script" = "appscript"), all words required (one in two may be missing when nothing else is found).
+- Going to a result: view + Health tab + card (unfolded, flashed), Settings pane + field, the entry's day in the day panel, report modes, Quick Log forms / quick sheets. Turned-off features are listed and lead to Settings → Child & features.
+
 ## v3.10.5 — 2026-12-05 · CribSheets · Apps Script v1.15
 
 - **Fix: private notes on edit.** The edit form didn't load the row's Private Notes, so it showed blank and saving wrote an empty value over it. Now prefilled.
