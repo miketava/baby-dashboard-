@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.11.1 — 2026-12-05 · CribSheets · Apps Script v1.15
+
+- **Fix:** header icon buttons centre their icon (`justify-content:center`); on phones the buttons are wider than the icon and it sat to the left.
+
 ## v3.11.0 — 2026-12-05 · CribSheets · Apps Script v1.15
 
 - **Search everything** (`features/search.js`). 🔍 in the header, `/` or Ctrl/⌘-K. Sections: Features (curated catalog of where to log / see each thing, plus every section card on the page), Logs (events: category, notes, private notes [not for viewer keys], tags, Present, Given By, value; money rows), Day summaries (cached text), Reports, Settings (every pane, its headings and field labels, harvested per language; plus aliases like Apps Script, viewer keys, private notes), What's new (changelog). Kind pills, per-section limit 5/10/20 (`S.searchMax`) with Show all, recent searches (`UI.srRecent`).

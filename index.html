@@ -1476,6 +1476,8 @@ main{overflow-x:clip}
 </style>
 
 <style>
+/* 3.11.1: header icon buttons: icon centred (the buttons are wider than the icon on phones) */
+header.app .btn{justify-content:center}
 /* 3.11.0: search */
 #mSearch .box{max-width:720px;display:flex;flex-direction:column}
 .srhead{gap:8px} .srhead input{flex:1;min-width:0;font:inherit;font-size:17px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--border);background:var(--panel);color:var(--text)} .srhead input:focus{outline:none;border-color:var(--accent)}
@@ -2020,7 +2022,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.11.0';
+const APP_VERSION = '3.11.1';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -2030,6 +2032,9 @@ const REQUIRED_SCRIPT = '1.15';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.11.1', date:'2026-12-05',
+    en:['The icons in the header buttons (search, refresh, settings) are centred on phones.'],
+    fr:['Les icônes des boutons de l’en-tête (recherche, actualiser, paramètres) sont centrées sur téléphone.'] },
   { v:'3.11.0', date:'2026-12-05',
     en:['🔍 Search everything: the magnifying glass in the header (or “/” on a keyboard). Type “teeth” and it shows where to log a new tooth, the teeth chart, brushing, your entries that mention teeth, the settings and what’s new about it. Pills narrow it to Features, Logs, Day summaries, Reports, Settings or What’s new; each section shows the first 5 (or 10 or 20) with “Show all”.', 'A result takes you there: the section, the Health tab, the card (opened and highlighted), the settings page and the field, the log entry’s day, the report. Features that are turned off are still found, with a way to turn them on.', 'It knows other words for things (poop / stool / caca, apps script / appscript, receipt / reçu, viewer key / caseworker), English and French, and small typos. Your entries are searched by category, notes, private notes, tags, who was there and who gave a bottle; recent searches are kept.'],
     fr:['🔍 Tout chercher : la loupe dans l’en-tête (ou « / » au clavier). Tapez « dents » : elle montre où noter une nouvelle dent, le schéma des dents, le brossage, vos entrées qui parlent de dents, les paramètres et les nouveautés liées. Des pastilles filtrent par Fonctions, Entrées, Résumés, Rapports, Paramètres ou Nouveautés; chaque section montre les 5 premiers (ou 10, ou 20) avec « Voir tout ».', 'Un résultat vous y amène : la section, l’onglet Santé, la carte (ouverte et mise en évidence), la page de paramètres et le champ, la journée de l’entrée, le rapport. Les fonctions désactivées sont trouvées quand même, avec un moyen de les activer.', 'Elle connaît d’autres mots pour les mêmes choses (caca / selles / poop, apps script, reçu / receipt, clé de lecture / intervenant), en français et en anglais, et les petites fautes. Vos entrées sont cherchées par catégorie, notes, notes privées, étiquettes, qui était là et qui a donné le biberon; les recherches récentes sont gardées.'] },

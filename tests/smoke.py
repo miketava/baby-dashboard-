@@ -1484,6 +1484,8 @@ async def private_and_hold(b):
 async def search_all(b):
   print('3.11.0: search everything from the header')
   ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True, extra={'privateNotes': True})
+  r = await pg.evaluate("['#btnSearch','#btnRefresh','#btnSettings'].map(s => { const b = $(s).getBoundingClientRect(), c = $(s + ' svg').getBoundingClientRect(); return Math.abs((c.left - b.left) - (b.right - c.right)) <= 1; })")
+  check('header icons are centred in their buttons', all(r), r)
   await pg.click('#btnSearch'); await pg.wait_for_timeout(300)
   check('🔍 in the header opens search, with the box focused and kind pills', await pg.evaluate("$('#mSearch').classList.contains('on') && document.activeElement === $('#srQ') && $$('#srKinds [data-skind]').length === 7"))
   await pg.fill('#srQ', 'teeth'); await pg.wait_for_timeout(400)
