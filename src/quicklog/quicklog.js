@@ -285,3 +285,21 @@ async function submitQuickLog0(form, fd){
   closeQuickLog();
   saveQuickOp('append', row);
 }
+
+/* 3.15.1: a blank End time starts from the Start time plus how long this kind of entry usually lasts (median of the
+   last 15 days for that category), not from now: filling in last night's waking the next morning no longer opens at 10:00. */
+const QL_TYPICAL = { awake: 20, nap: 60, night: 600, bath: 20, nurse: 20, pump: 20, tummy: 10, screen: 30, visit: 120, homevisit: 60, outing: 60, guest: 120, medical: 45, car: 30, play: 30, contact: 15 };
+function typicalDur(catName){
+  const k = catKind(catName), T0 = todayIdx(), c = canonCat(catName);
+  const d = DATA.events.filter(e => e.d >= T0 - 15 && e.t != null && e.dur > 0 && e.dur < 16 * 60 && canonCat(e.cat) === c).map(e => e.dur).sort((a, b) => a - b);
+  if (d.length >= 2) return d[Math.floor(d.length / 2)];
+  return QL_TYPICAL[k] ?? 15;
+}
+{ const fill = e => {
+    const inp = e.target.closest?.('#qlForm input[name="End Time"]'); if (!inp || inp.value) return;
+    const st = parseTime($('#qlForm [name="Start Time"]')?.value ?? ''); if (st == null) return;
+    const cat = $('#qlForm [name="Category"]')?.value || QL?.row?.['Category'] || ''; if (!cat) return;
+    inp.value = fmtTime((st + typicalDur(cat)) % (24 * 60)); inp.dataset.autofill = '1';
+  };
+  document.addEventListener('pointerdown', fill, true); document.addEventListener('focusin', fill, true);
+}

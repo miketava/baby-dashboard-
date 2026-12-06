@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.15.1 — 2026-12-06 · CribSheets · Apps Script v1.16
+
+- **End time from the start.** Tapping (pointerdown / focus) a blank End Time in the Quick Log form fills Start + `typicalDur(category)`: median duration of that category over the last 15 days (≥ 2 entries), else a per-kind default (awake 20, nap 60, bath 20…, 15). Existing values are never touched.
+
 ## v3.15.0 — 2026-12-06 · CribSheets · Apps Script v1.16
 
 - **Pumping** (`features/pumping.js`, only when `breastOn()`). Pump rows: Value = total, new **Left** / **Right** columns, tags for side, destination (fed-now / fridge / freezer / discarded), place (home / work / out / car), comfort, `unusual-colour`. Left + Right fill the total and side live; Value / Left / Right are also sent when ending a session. Feeding → Pumping card: per day / per session / L·R split, stacked per-day chart (left, right, not split; taps open the day), per-place averages, comfort chips, pump & flange setup (`S.pumpSetup`).

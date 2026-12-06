@@ -1671,6 +1671,18 @@ async def pumping_stash(b):
   check('still breastfeeding after the newborn weeks: the Milk sheet has Breast left / right', await pg.evaluate("!mod('newborn') && breastOn() && !!$('#m2sheet [data-mact=\"feed:left\"]') && !!$('#m2sheet [data-mact=\"feed:right\"]')"))
   check('no page errors (routine)', not errs, errs[:3]); await ctx.close()
 
+async def end_from_start(b):
+  print('3.15.1: a blank End time starts from the Start time + how long it usually lasts')
+  ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True, at='2026-12-06T10:00:00-05:00')
+  await pg.evaluate("openQuickLogWith({ 'Category': 'Bath', 'Date': isoOf(todayIdx() - 1), 'Start Time': '02:10' })"); await pg.wait_for_timeout(300)
+  want = await pg.evaluate("fmtTime(130 + typicalDur('Bath'))")
+  await pg.click('#qlForm input[name="End Time"]'); await pg.wait_for_timeout(100)
+  check('tapping a blank End time fills Start + the usual length, not now', await pg.input_value('#qlForm input[name="End Time"]') == want and want != '10:00', want)
+  await pg.fill('#qlForm input[name="End Time"]', '03:00'); await pg.click('#qlForm input[name="End Time"]')
+  check('…and never replaces a time already there', await pg.input_value('#qlForm input[name="End Time"]') == '03:00')
+  check('usual length comes from the last 15 days (median), else a sensible default', await pg.evaluate("typicalDur('Sleep - Nap') > 20 && typicalDur('Something new') === 15"))
+  check('no page errors', not errs, errs[:3]); await ctx.close()
+
 async def care_marks(b):
   print('3.8.2: diapers and meds on the timeline as icons')
   ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True, extra={'showCare': False, 'schema': 4})
@@ -2075,7 +2087,7 @@ async def money_auto_claims(b):
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-    for t in (tomorrow_fold, today_green, filter_note, care_marks, welcome_first_run, coming_tomorrow, fun_stats, nap_future_end, feeding_extras, visit_presets, visit_flag, adp_balance, milk_windows, private_and_hold, search_all, chart_to_day, app_use, screen_time, plan_three, pumping_stash, bath_nights, nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
+    for t in (tomorrow_fold, today_green, filter_note, care_marks, welcome_first_run, coming_tomorrow, fun_stats, nap_future_end, feeding_extras, visit_presets, visit_flag, adp_balance, milk_windows, private_and_hold, search_all, chart_to_day, app_use, screen_time, plan_three, pumping_stash, end_from_start, bath_nights, nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
     await b.close()
   bad = [r for r in results if not r[1]]
   print(f'\n{len(results) - len(bad)} / {len(results)} checks passed' + (f' · FAILED: {", ".join(r[0] for r in bad)}' if bad else ''))

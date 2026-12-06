@@ -2060,7 +2060,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.15.0';
+const APP_VERSION = '3.15.1';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -2070,6 +2070,9 @@ const REQUIRED_SCRIPT = '1.16';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.15.1', date:'2026-12-06',
+    en:['Filling in an older entry: tapping a blank End time now starts from its Start time plus how long that kind of entry usually lasts (the middle value of the last 15 days, e.g. a night waking ~20 min), instead of the current time. A time already there is never changed.'],
+    fr:['Pour compléter une entrée passée : toucher une heure de fin vide part maintenant de l’heure de début plus la durée habituelle de ce type d’entrée (la valeur du milieu des 15 derniers jours, p. ex. un réveil de nuit ~20 min), au lieu de l’heure actuelle. Une heure déjà là n’est jamais changée.'] },
   { v:'3.15.0', date:'2026-12-06',
     en:['🧴 Pumping: a Pump entry now takes each side (left, right, or both with the total added up), where the milk went (fed now, fridge, freezer, discarded), where it was pumped (home, work, out, car), comfort (pain, engorged, plugged duct, a sore or red spot) and a flag for pink, red or rusty milk. Under Feeding, a Pumping card shows output per day by side, per session, by place, any comfort notes, and your pump and flange size.', '🧊 Milk stash: milk pumped to the fridge or freezer joins it by itself. Each bag or bottle is drawn with its amount and its use-by date, oldest first (CDC: fridge 4 days; freezer best within 6 months, up to 12; thawed, 24 hours and never refrozen). Set her portion with the slider and each shelf shows how many portions it holds; ＋ adds a portion. Tap a bottle to give it (logs the bottle), thaw it, freeze it, change the amount or toss it. A bottle of breast milk logged elsewhere asks to take it from the stash, and Today shows the stash with a ⚠ when something’s due. Shared with every phone through the Sheet (no Apps Script update).', 'Still breastfeeding after the newborn weeks: the Milk sheet has Breast left / right, with which side started or ended the last feed.'],
     fr:['🧴 Tire-lait : une entrée Tire-lait prend maintenant chaque côté (gauche, droit, ou les deux avec le total additionné), où est allé le lait (donné tout de suite, frigo, congélateur, jeté), où il a été tiré (maison, travail, sortie, auto), le confort (douleur, engorgement, canal bouché, zone rouge ou sensible) et un signal pour du lait rosé, rouge ou rouille. Sous Alimentation, une carte Tire-lait montre la production par jour et par côté, par séance, par lieu, les notes de confort, et votre tire-lait et votre téterelle.', '🧊 Réserve de lait : le lait tiré au frigo ou au congélateur s’y ajoute seul. Chaque sac ou bouteille est dessiné avec sa quantité et sa date limite, les plus vieux d’abord (CDC : frigo 4 jours; congélateur idéalement 6 mois, jusqu’à 12; décongelé, 24 heures et jamais recongelé). Réglez sa portion avec le curseur et chaque tablette montre combien de portions elle contient; ＋ ajoute une portion. Touchez une bouteille pour la donner (le biberon est noté), la décongeler, la congeler, changer la quantité ou la jeter. Un biberon de lait maternel noté ailleurs propose de le retirer de la réserve, et Aujourd’hui montre la réserve avec un ⚠ quand quelque chose arrive à échéance. Partagée avec chaque téléphone par la feuille (sans mise à jour de l’Apps Script).', 'Toujours allaitée après les premières semaines : la feuille Lait a Sein gauche / droit, avec le côté qui a commencé ou fini le dernier boire.'] },
@@ -10328,6 +10331,24 @@ async function submitQuickLog0(form, fd){
   if (QL.op === 'update') { const ev = QL.ev; closeQuickLog(); return saveQuickOp('update', row, { rowNum: ev.sheetRow, match: ev.match, localId: ev.local ? ev.localId : null }); }
   closeQuickLog();
   saveQuickOp('append', row);
+}
+
+/* 3.15.1: a blank End time starts from the Start time plus how long this kind of entry usually lasts (median of the
+   last 15 days for that category), not from now: filling in last night's waking the next morning no longer opens at 10:00. */
+const QL_TYPICAL = { awake: 20, nap: 60, night: 600, bath: 20, nurse: 20, pump: 20, tummy: 10, screen: 30, visit: 120, homevisit: 60, outing: 60, guest: 120, medical: 45, car: 30, play: 30, contact: 15 };
+function typicalDur(catName){
+  const k = catKind(catName), T0 = todayIdx(), c = canonCat(catName);
+  const d = DATA.events.filter(e => e.d >= T0 - 15 && e.t != null && e.dur > 0 && e.dur < 16 * 60 && canonCat(e.cat) === c).map(e => e.dur).sort((a, b) => a - b);
+  if (d.length >= 2) return d[Math.floor(d.length / 2)];
+  return QL_TYPICAL[k] ?? 15;
+}
+{ const fill = e => {
+    const inp = e.target.closest?.('#qlForm input[name="End Time"]'); if (!inp || inp.value) return;
+    const st = parseTime($('#qlForm [name="Start Time"]')?.value ?? ''); if (st == null) return;
+    const cat = $('#qlForm [name="Category"]')?.value || QL?.row?.['Category'] || ''; if (!cat) return;
+    inp.value = fmtTime((st + typicalDur(cat)) % (24 * 60)); inp.dataset.autofill = '1';
+  };
+  document.addEventListener('pointerdown', fill, true); document.addEventListener('focusin', fill, true);
 }
 /* ── Edit / delete an existing entry (✏️ in the day view, press-and-hold or right-click anywhere) ── */
 /** Why an entry can't be edited here, or '' when it can. */
