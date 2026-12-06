@@ -277,12 +277,14 @@ function renderDoctorReport(R){
 
   /* 6 · Health */
   const h = docHealth(days, a, b, last);
-  if (h.fev.length || h.notes.length || h.meds.length || h.vax.length || h.missed.size) {
+  const crl = typeof docCreamsLine === 'function' ? docCreamsLine(a, b) : '';
+  if (h.fev.length || h.notes.length || h.meds.length || h.vax.length || h.missed.size || crl) {
     const lines = [
       `<b>${L('Fever', 'Fièvre')}${CO()}</b> ${h.fev.length ? L(`${h.feverDays} day${h.feverDays > 1 ? 's' : ''}, max ${fmtTemp(h.feverMax)}`, `${h.feverDays} jour${h.feverDays > 1 ? 's' : ''}, max ${fmtTemp(h.feverMax)}`) + ` (${[...new Set(h.fev.map(e => e.d))].map(dshort).join(', ')})` : L('none ≥ 38 °C logged', 'aucune ≥ 38 °C notée')}`,
       h.notes.length ? `<b>${L('Illness &amp; health notes', 'Maladies et notes de santé')}${CO()}</b> ${h.notes.slice(0, 6).map(e => `${dshort(e.d)} ${noteOf(e)}${e.outcome ? ` <span class="${e.outcome === 'Follow-up Needed' ? 'flag' : 'sub'}">[${esc(ocL(e.outcome))}]</span>` : ''}`).join(' · ')}${h.notes.length > 6 ? ` · ${L(`+${h.notes.length - 6} more`, `+${h.notes.length - 6} autres`)}` : ''}` : '',
       h.meds.length || h.missed.size ? `<b>${L('Medications', 'Médicaments')}${CO()}</b> ${[...h.meds.map(m => `${esc(m.name)}${m.dose ? ' ' + esc(m.dose) : ''} · ${L(`${m.days.size} day${m.days.size > 1 ? 's' : ''}`, `${m.days.size} jour${m.days.size > 1 ? 's' : ''}`)}${h.missed.get(m.name) ? ` · <span class="flag">${L(`${h.missed.get(m.name)} missed`, `${h.missed.get(m.name)} oubliée${h.missed.get(m.name) > 1 ? 's' : ''}`)}</span>` : ''}`),
         ...[...h.missed].filter(([n]) => !h.meds.some(m => m.name === n)).map(([n, c]) => `${esc(n)} · <span class="flag">${L(`${c} missed`, `${c} oubliée${c > 1 ? 's' : ''}`)}</span>`)].join(' · ')}` : '',
+      crl,
       h.vax.length ? `<b>${L('Vaccines', 'Vaccins')}${CO()}</b> ${h.vax.map(v => `${dshort(v.e.d)} ${esc(v.s ? (v.s.to ? L('4–6 y', '4–6 ans') : L(`${v.s.mo}-month`, `${v.s.mo} mois`)) : (v.e.notes || v.e.tags.join(', ') || catL(v.e.cat)))}${v.after.length ? ` → ${v.after.join(', ')}` : ` → ${L('no reaction logged', 'aucune réaction notée')}`}`).join(' · ')}` : '',
     ].filter(Boolean);
     if (h.feverDays) flags.push(L(`Fever on ${h.feverDays} day${h.feverDays > 1 ? 's' : ''} (max ${fmtTemp(h.feverMax)})`, `Fièvre ${h.feverDays} jour${h.feverDays > 1 ? 's' : ''} (max ${fmtTemp(h.feverMax)})`));

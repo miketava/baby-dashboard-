@@ -31,6 +31,8 @@ const DEFAULT_CATS = {
   'Guest':                { color:'#a855f7', icon:'👥' },
   'Family Contact':       { color:'#0ea5e9', icon:'💬' },
   'Screen Time':          { color:'#14b8a6', icon:'📺' },   // 3.14.0
+  'Grooming':             { color:'#f472b6', icon:'✂️' },   // 3.16.0
+  'Potty':                { color:'#eab308', icon:'🚽' },
   'Play':                 { color:'#f97316', icon:'🧸' },   // play logged during the day (activity, with whom, attention)
   'Check-in - Language':  { color:'#14b8a6', icon:'🗣️' }, 'Check-in - Emotional': { color:'#14b8a6', icon:'💗' }, 'Check-in - Feeding': { color:'#14b8a6', icon:'🍽️' },
   'Check-in - Play':      { color:'#14b8a6', icon:'🧸' }, 'Check-in - Sleep':     { color:'#14b8a6', icon:'😴' }, 'Check-in - Parents': { color:'#14b8a6', icon:'📱' },

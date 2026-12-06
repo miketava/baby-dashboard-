@@ -20,11 +20,13 @@ function catKind(n){
   if (/behaviou?r|mood|reaction|emotion/.test(s)) return 'behaviour';
   if (/awake|restless|waking|cry|fuss|tantrum/.test(s)) return 'awake';
   if (/milestone|achievement|first (word|step)/.test(s)) return 'milestone';
-  if (/diaper|nappy|poop|potty/.test(s)) return 'diaper';
+  if (/potty|toilet training|pull-?ups?\b|propret[ée]|\bpot\b/.test(s)) return 'potty';   // 3.16.0
+  if (/diaper|nappy|poop/.test(s)) return 'diaper';
   if (/\bmeds?\b|medicine|medication|dose|vitamin/.test(s)) return 'meds';
   if (/medical|appoint|doctor|clinic|vaccin|pediatric|check-?up|dentist|specialist|therap/.test(s)) return 'medical';
   if (/health|incident|injur|bump|rash|fever|sick|\bill\b|teeth|teething|fall/.test(s)) return 'incident';
   if (/family contact|bio[ -]?(family|mom|mum|dad|parents?)|birth (family|parents?|mom|mum)|parent contact|contact (with|from) (the )?(bio|birth|family)/.test(s)) return 'contact';
+  if (/groom|nail|ongle|hair ?cut|coupe de cheveux/.test(s)) return 'groom';
   if (/screen|\btv\b|t[ée]l[ée]\b|television|youtube|cartoon|\bmovie|video call|facetime|[ée]cran/.test(s)) return 'screen';   // 3.14.0
   if (/guest|visitor|company over|people over|family over|friends? over/.test(s)) return 'guest';
   if (/home ?visit|in-home/.test(s)) return 'homevisit';

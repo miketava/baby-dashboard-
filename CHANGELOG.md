@@ -8,6 +8,14 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.16.0 — 2026-12-06 · CribSheets · Apps Script v1.16
+
+- **Grooming & skin** (`features/care-potty.js`, module `grooming`). Category "Grooming" (kind `groom`): tags nails / haircut / hair-wash / cream / nose / ears, hands / feet, clipper / file / grinder / scissors, at-home / salon; Value = cream name. Quick sheet (tile), Health → Care card (last done per item, haircut count, first haircut → Milestone row), nail reminders (7 / 14 days) on Today.
+- **Creams** (`S.creams`, Config-synced): name, area, perDay, from / until, why, replaces. Check-offs (hold the tile, Today pill, glance chip n/perDay), 14-day strip, Change cream (old ends yesterday with why) / Stop; doctor summary line with adherence and history.
+- **Potty training** (module `potty`). Category "Potty" (kind `potty`): pee / poop / both / nothing / dry-check / dry-night, in-potty / accident, asked / prompted, dry / wet, sticker / treat / praise. Tile + quick sheet, glance chip, Today pill with time since last pee (amber after `S.potty.every`, default 90 min), section: KPIs (today, % in the potty, % asked, accident-free streak, dry checks / nights), stacked per-day chart.
+- **Age offers.** `screen` and `potty` default off and are offered on Today (phone home and the details) at 18 months: on / in a month / no (`S.profile.offered`).
+- Glance chips on the phone home for screen time, potty, creams and the milk stash (the Today pills only show in the details view on phones).
+
 ## v3.15.1 — 2026-12-06 · CribSheets · Apps Script v1.16
 
 - **End time from the start.** Tapping (pointerdown / focus) a blank End Time in the Quick Log form fills Start + `typicalDur(category)`: median duration of that category over the last 15 days (≥ 2 entries), else a per-kind default (awake 20, nap 60, bath 20…, 15). Existing values are never touched.

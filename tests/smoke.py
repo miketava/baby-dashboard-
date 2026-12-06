@@ -1566,8 +1566,14 @@ async def screen_time(b):
   ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True, at='2026-12-05T16:00:00-05:00')
   r = await pg.evaluate("[mod('screen'), (todayIdx() - parseDate(childDob())) / 30.44 < 18]")
   check('screen time is off for a child under 18 months (until turned on)', r == [False, True], r)
-  await pg.evaluate("S.profile.dob = isoOf(todayIdx() - 600); applyModules()")
-  check('…and on by itself from 18 months', await pg.evaluate("mod('screen') && scrLimit() === 0 && catKind('Screen Time') === 'screen'"))
+  await pg.evaluate("S.profile.dob = isoOf(todayIdx() - 600); delete S.profile.modules.screen; delete S.profile.modules.potty; saveSettings(); renderAll()")
+  r = await pg.evaluate("[!mod('screen'), [...$$('#m2home .offer [data-offer]')].map(b => b.dataset.offer + ':' + b.dataset.ans)]")
+  check('…at 18 months it’s offered on Today (potty training first), not turned on by itself', r[0] and r[1][:3] == ['potty:on', 'potty:later', 'potty:no'], r)
+  await pg.click('#m2home [data-offer=potty][data-ans=later]'); await pg.wait_for_timeout(200)
+  r = await pg.evaluate("[S.profile.offered.potty, [...$$('#m2home .offer [data-offer]')].map(b => b.dataset.offer)[0]]")
+  check('…“In a month” waits 30 days; then screen time is offered', r[0] == 'later:' + '2027-01-04' and r[1] == 'screen', r)
+  await pg.click('#m2home [data-offer=screen][data-ans=on]'); await pg.wait_for_timeout(200)
+  check('…“Turn it on” turns it on', await pg.evaluate("mod('screen') && scrLimit() === 0 && catKind('Screen Time') === 'screen' && !$('#m2home .offer')"))
   await pg.evaluate("""(() => { const R = (d, s, e, tags, content, ep, oc) => ({ 'Date': d, 'Start Time': s, 'End Time': e, 'Category': 'Screen Time', 'Tags': tags, 'Content': content, 'Episode': ep || '', 'Outcome / Rating': oc || '' });
     DATA.base.records.push(R('2026-12-05', '09:00', '09:25', 'tv, tv-show, disney-plus, engaged', 'Bluey', 'S2E5 Sleepytime', '★★★★★'), R('2026-12-05', '14:00', '14:30', 'tablet, online-video, youtube, zoned-out', 'Ms Rachel', '', '★★★'),
       R('2026-12-04', '10:00', '10:20', 'phone, video-call', 'Grandma', '', ''), R('2026-12-04', '17:00', '18:00', 'tv, movie, disney-plus, background', 'Toy Story', '', '★★★★'), R('2026-12-03', '09:00', '09:10', 'tv, tv-show, disney-plus, playful', 'Bluey', 'S1E1', '★★★★'));
@@ -1681,6 +1687,43 @@ async def end_from_start(b):
   await pg.fill('#qlForm input[name="End Time"]', '03:00'); await pg.click('#qlForm input[name="End Time"]')
   check('…and never replaces a time already there', await pg.input_value('#qlForm input[name="End Time"]') == '03:00')
   check('usual length comes from the last 15 days (median), else a sensible default', await pg.evaluate("typicalDur('Sleep - Nap') > 20 && typicalDur('Something new') === 15"))
+  check('no page errors', not errs, errs[:3]); await ctx.close()
+
+async def grooming_potty(b):
+  print('3.16.0: grooming & creams, potty training')
+  ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True, at='2026-12-06T12:00:00-05:00')
+  await pg.click('.m2tile[data-tile=groom]'); await pg.wait_for_timeout(300)
+  for sel in ['[data-gtog=what][data-v=nails]', '[data-gtog=nails][data-v=hands]', '[data-gtog=nails][data-v=feet]', '[data-gtog=tools][data-v=clipper]', '[data-gtog=tools][data-v=grinder]']: await pg.click('#m2sheetBody ' + sel)
+  await pg.click('#m2sheetBody [data-gsave]'); await pg.wait_for_timeout(400)
+  r = await pg.evaluate("DATA.events.filter(e => e.k === 'groom').map(e => [e.cat, e.tags.join()])")
+  check('Grooming tile: nails on hands and feet with a clipper and a Dremel, in one entry', r == [['Grooming', 'nails,hands,feet,clipper,grinder']], r)
+  await pg.evaluate("snackFlush(); UI.healthTab = 'care'; setView('health')"); await pg.wait_for_timeout(300)
+  t = await pg.evaluate("$('#groomBox').innerText")
+  check('Health → Care: last done, with the tools', 'Fingernails' in t and 'today' in t and 'Grinder (Dremel)' in t, t[:200])
+  await pg.click('[data-cradd]'); await pg.fill('[data-crf=name]', 'Aveeno Eczema'); await pg.fill('[data-crf=area]', 'cheeks'); await pg.click('[data-crsave]'); await pg.wait_for_timeout(200)
+  check('a cream: 3 times a day by default', await pg.evaluate("creams().length === 1 && creams()[0].perDay === 3 && creamActive(creams()[0])"))
+  await pg.evaluate("setView('today')"); await pg.wait_for_timeout(200)
+  await hold(pg, '.m2tile[data-tile=groom]'); await pg.wait_for_timeout(500)
+  r = await pg.evaluate("[creamUses(creams()[0], todayIdx()), [...$$('.m2chip')].map(c => c.innerText.replace(/\\n/g, ' ')).find(t => /cream/.test(t))]")
+  check('holding the Grooming tile checks off the cream; the glance chip shows 1/3', r[0] == 1 and r[1] and '1/3' in r[1], r)
+  await pg.evaluate("snackFlush(); setView('health')"); await pg.wait_for_timeout(200)
+  await pg.click('[data-crswitch]'); await pg.fill('[data-crf=name]', 'CeraVe Baby'); await pg.fill('[data-crf=why]', 'still red after 2 weeks'); await pg.click('[data-crsave]'); await pg.wait_for_timeout(200)
+  r = await pg.evaluate("[creams().filter(c => creamActive(c)).map(c => c.name), creams().find(c => c.name === 'Aveeno Eczema')?.why, $('#groomBox .gr-past')?.textContent || '']")
+  check('Change cream: the new one takes over; the old one is kept with what didn’t work', r[0] == ['CeraVe Baby'] and r[1] == 'still red after 2 weeks' and 'still red' in r[2], r)
+  check('…and the doctor summary lists them', await pg.evaluate("/CeraVe Baby/.test(docCreamsLine(todayIdx() - 30, todayIdx())) && /still red/.test(docCreamsLine(todayIdx() - 30, todayIdx()))"))
+  check('creams are shared through the Sheet', await pg.evaluate("CFG_GLOBAL_KEYS.includes('creams') && CFG_GLOBAL_KEYS.includes('potty')"))
+  # potty
+  await pg.evaluate("S.profile.modules.potty = true; saveSettings(); renderAll(); setView('today')"); await pg.wait_for_timeout(300)
+  await pg.click('.m2tile[data-tile=potty]'); await pg.wait_for_timeout(300)
+  await pg.click('#m2sheetBody [data-mpick=how][data-v=asked]'); await pg.click('#m2sheetBody [data-mpick=reward][data-v=sticker]')
+  await pg.click('#m2sheetBody [data-mact="potty:pee"]'); await pg.wait_for_timeout(400)
+  await pg.evaluate("snackFlush(); openMini('potty')"); await pg.click('#m2sheetBody [data-mact="potty:acc-pee"]'); await pg.wait_for_timeout(300)
+  await pg.evaluate("snackFlush(); openMini('potty')"); await pg.click('#m2sheetBody [data-mact="potty:dry"]'); await pg.wait_for_timeout(300)
+  r = await pg.evaluate("DATA.events.filter(e => e.k === 'potty').map(e => e.tags.join())")
+  check('Potty tile: in the potty (they asked, a sticker), an accident, a dry check', r == ['pee,in-potty,asked,sticker', 'pee,accident', 'dry-check,dry'], r)
+  await pg.evaluate("snackFlush(); setView('potty')"); await pg.wait_for_timeout(300)
+  t = await pg.evaluate("$('#pottyRoot').textContent")
+  check('Potty training section: today, in the potty 50%, asked 100%, dry checks, the chart, the reminder setting', '50%' in t and '100%' in t and 'Dry checks' in t and await pg.evaluate("!!CH.chPotty && !!$('[data-pottyevery]')"), t[:300])
   check('no page errors', not errs, errs[:3]); await ctx.close()
 
 async def care_marks(b):
@@ -2087,7 +2130,7 @@ async def money_auto_claims(b):
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-    for t in (tomorrow_fold, today_green, filter_note, care_marks, welcome_first_run, coming_tomorrow, fun_stats, nap_future_end, feeding_extras, visit_presets, visit_flag, adp_balance, milk_windows, private_and_hold, search_all, chart_to_day, app_use, screen_time, plan_three, pumping_stash, end_from_start, bath_nights, nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
+    for t in (tomorrow_fold, today_green, filter_note, care_marks, welcome_first_run, coming_tomorrow, fun_stats, nap_future_end, feeding_extras, visit_presets, visit_flag, adp_balance, milk_windows, private_and_hold, search_all, chart_to_day, app_use, screen_time, plan_three, pumping_stash, end_from_start, grooming_potty, bath_nights, nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
     await b.close()
   bad = [r for r in results if not r[1]]
   print(f'\n{len(results) - len(bad)} / {len(results)} checks passed' + (f' · FAILED: {", ".join(r[0] for r in bad)}' if bad else ''))
