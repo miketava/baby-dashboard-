@@ -581,6 +581,14 @@
 <style>
 /* 3.11.1: header icon buttons: icon centred (the buttons are wider than the icon on phones) */
 header.app .btn{justify-content:center}
+/* 3.14.2: Today's plan, folded: just happened · now · next */
+.pl3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:2px 0 8px}
+.pl3b{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;min-height:96px;padding:10px;border-radius:14px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font:inherit;cursor:pointer;min-width:0}
+.pl3b small{font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);font-weight:650} .pl3b b{font-size:14px;line-height:1.2;overflow-wrap:anywhere} .pl3t{font-size:12.5px;color:var(--muted)}
+.pl3b .pl-did,.pl3b .pl-miss,.pl3b .pl-tag{font-size:11.5px;margin:0}
+.pl3b.now{border-color:var(--good,#10b981);box-shadow:0 0 0 2px color-mix(in srgb,var(--good,#10b981) 35%,transparent)} .pl3b.next{border-color:color-mix(in srgb,var(--accent) 55%,transparent)} .pl3b.was{opacity:.92}
+.pl-full{width:100%;margin:0 0 6px}
+@media (max-width:360px){ .pl3{grid-template-columns:1fr} .pl3b{min-height:0} }
 /* 3.13.0: app use */
 .use-card{--use0:#6366f1;--use1:#f59e0b;--use2:#10b981;--use3:#ec4899}
 .use-t{margin:14px 0 6px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.02em} .use-row{margin:0 0 12px}

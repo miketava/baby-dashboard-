@@ -229,7 +229,23 @@ function renderTodayPlan(){
       : tp.shift ? chip(`↔ ${esc(shiftNote(tp).replace(/^\s*\(|\)\s*$/g, '').trim())}`) : '';
     $('#planSub').innerHTML = `<div class="pchips">${chip(`${isOverride0() ? '📌' : '✨'} <b>${esc(tp.name)}</b>`, L('Change it in the Today box above', 'À changer dans l’encadré Aujourd’hui ci-dessus'))}${pv ? chip(`🗓️ ${L('calendar visit', 'visite agenda')}`) : ''}${ap ? chip(`${ap.home ? '🏠' : '🩺'} ${esc(ap.title)} ${fmtTime(ap.st)}`) : ''}${shiftChip}${beds.length > 1 ? chip(`🌙 ${L('bedtime follows the bridge nap', 'coucher selon la sieste de transition')}`) : ''}</div>`;
   }
-  $('#planList').innerHTML = (nPast ? `<button class="btn sm ghost pl-more" id="planPast">${open ? L('Hide earlier', 'Masquer le début de journée') : L(`Earlier today (${nPast}) ▸`, `Plus tôt aujourd’hui (${nPast}) ▸`)}</button>` : '')
+  // 3.14.2: folded, the plan is three boxes (just happened · now · next); “Full schedule” opens the whole list (remembered)
+  const full = !!UI.planFull, lastI = (() => { let j = -1; items.forEach((it, k) => { if (isPast(it) && !isNow(it) && (nextI < 0 || k < nextI)) j = k; }); return j; })(), curI = items.findIndex(isNow);
+  const live = DATA.events.filter(e => e.ongoing && e.d >= todayIdx() - 1).sort((a, b) => b.s - a.s)[0];
+  const box = (cls, lbl, k, body) => `<button type="button" class="pl3b ${cls}" data-plk="${k}"><small>${lbl}</small>${body}</button>`;
+  const itemBody = (it, extra) => `<b>${esc(it.label)}</b><span class="pl3t">${fmtTime(it.a)}${it.b != null ? '–' + fmtTime(it.b) : ''}</span>${extra || ''}`;
+  const lastIt = items[lastI], lastAct = lastIt ? planActual(lastIt, m, new Set()) : null;
+  const just = lastIt ? box('was', L('Just happened', 'Vient de se passer'), lastI, itemBody(lastIt, lastAct ? `<span class="pl-did">✓ ${lastAct.replace(/<(?!\/?span\b)/g, '&lt;')}</span>` : ['nap', 'meal', 'wake'].includes(lastIt.kind) && !lastIt.optional ? `<span class="pl-miss">${L('not logged', 'non noté')}</span>` : ''))
+    : box('was empty', L('Just happened', 'Vient de se passer'), -1, `<span class="faint">${L('Nothing yet', 'Rien encore')}</span>`);
+  const nowB = curI >= 0 ? box('now', L('Now', 'Maintenant'), curI, itemBody(items[curI], `<span class="pl-tag now">${L(`${fmtDur(items[curI].b - now)} left`, `encore ${fmtDur(items[curI].b - now)}`)}</span>`))
+    : live ? box('now', L('Now', 'Maintenant'), -1, `<b>${cat(live.cat).icon} ${esc(catL(live.cat))}</b><span class="pl3t">${L(`since ${fmtTime(live.st)}`, `depuis ${fmtTime(live.st)}`)}</span><span class="pl-tag now">${fmtDur(Math.max(0, now - ((live.s - todayIdx() * DAY))))}</span>`)
+    : box('now', L('Now', 'Maintenant'), -1, `<b>${m.wake != null ? L('Awake', 'Éveillé·e') : L('Free time', 'Temps libre')}</b><span class="pl3t">${nextI >= 0 ? L(`until ${fmtTime(items[nextI].a)}`, `jusqu’à ${fmtTime(items[nextI].a)}`) : ''}</span>`);
+  const nextB = nextI >= 0 ? box('next', L('Next', 'Ensuite'), nextI, itemBody(items[nextI], `<span class="pl-tag next">${L(`in ${fmtDur(items[nextI].a - now)}`, `dans ${fmtDur(items[nextI].a - now)}`)}</span>`))
+    : box('next empty', L('Next', 'Ensuite'), -1, `<span class="faint">${L('Nothing else today', 'Rien d’autre aujourd’hui')}</span>`);
+  const three = `<div class="pl3">${just}${nowB}${nextB}</div>`;
+  const tog = `<button class="btn sm ghost pl-full" id="planFull" aria-expanded="${full}">${full ? L('Show less ▴', 'Moins ▴') : L(`Full schedule (${items.length}) ▾`, `Horaire complet (${items.length}) ▾`)}</button>`;
+  if (!full) { $('#planList').innerHTML = three + tog; $('#upBox').innerHTML = upcomingBoxHTML(m); return; }
+  $('#planList').innerHTML = three + tog + (nPast ? `<button class="btn sm ghost pl-more" id="planPast">${open ? L('Hide earlier', 'Masquer le début de journée') : L(`Earlier today (${nPast}) ▸`, `Plus tôt aujourd’hui (${nPast}) ▸`)}</button>` : '')
     + `<div class="pl${open ? ' showpast' : ''}">${rows.join('')}${medPlanRows()}</div>`
     ;
   $('#upBox').innerHTML = upcomingBoxHTML(m);   // v1.43: its own collapsible box above the plan

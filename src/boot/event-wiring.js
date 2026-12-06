@@ -62,7 +62,10 @@ function wire(){
   $('#moreFoot').onclick = e => { const b = e.target.closest('[data-lang]'); if (!b || b.dataset.lang === S.lang) return; setLang(b.dataset.lang); renderNav(); haptic(8); };   // stays open, now in the other language
   $('#verPill').onclick = () => openSettings('about');
   renderVerPill();
-  $('#planList').onclick = e => { if (e.target.closest('#planPast')) { UI.planPast = !UI.planPast; saveUI(); renderTodayPlan(); } };
+  $('#planList').onclick = e => { if (e.target.closest('#planPast')) { UI.planPast = !UI.planPast; saveUI(); renderTodayPlan(); }
+    if (e.target.closest('#planFull')) { UI.planFull = !UI.planFull; saveUI(); haptic(5); renderTodayPlan(); }
+    const b = e.target.closest('[data-plk]'); if (b) { const k = +b.dataset.plk; UI.planFull = true; if (k >= 0 && b.classList.contains('was')) UI.planPast = true; saveUI(); renderTodayPlan();   // 3.14.2: a box opens the full schedule at that row
+      if (k >= 0) requestAnimationFrame(() => { const r = $$('#planList .pl-row')[k]; if (r) { r.scrollIntoView({ block: 'center', behavior: 'smooth' }); r.classList.add('srflash'); setTimeout(() => r.classList.remove('srflash'), 1800); } }); } };
   $('#todayEv').onclick = e => { if (e.target.closest('#todayEvMore')) { UI.todayEvAll = !UI.todayEvAll; saveUI(); renderTodayEntries(); return; }
     const li = e.target.closest('li[data-ev]'); if (li && !e.target.closest('[data-edit], a')) { const ev = evById(li.dataset.ev); if (ev) openDrawer(ev.d, ev.id); } };
   $('#btnCopyDay').onclick = () => copyDayLog();

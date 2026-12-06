@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.14.2 — 2026-12-06 · CribSheets · Apps Script v1.16
+
+- **Today's plan, folded.** Just happened / Now / Next boxes (Now: the plan item in progress, else what's ongoing, else awake until the next item) and a Full schedule toggle (`UI.planFull`, kept like `UI.planPast`). A box opens the full list scrolled to its row (Just happened also opens "earlier today").
+
 ## v3.14.1 — 2026-12-05 · CribSheets · Apps Script v1.16
 
 - **Screen time links.** New **Link** column (http/https only); pasting one sets the platform from its host. `scrLinkFor`: the row's link, else a search URL (YouTube, YouTube Kids, Netflix, Prime Video, Apple TV CA), the service's home (Disney+, Crave, Paramount+, Tou.tv — no stable search address), else JustWatch Canada. Shown in Greatest hits (Watch column, included in Copy) and on screen entries in the day panel. The latest link per title is remembered and filled in from the quick pick.

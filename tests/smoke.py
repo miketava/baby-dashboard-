@@ -1608,6 +1608,23 @@ async def screen_time(b):
   check('…Today goes back to today, green', await pg.evaluate("UI.tlDay === todayIdx() && $('.dvdate').classList.contains('istoday') && $('[data-dvtoday]').hidden"))
   check('no page errors (timeline)', not errs, errs[:3]); await ctx.close()
 
+async def plan_three(b):
+  print('3.14.2: Today’s plan folded to just happened · now · next; full schedule and “earlier” remembered')
+  ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True, at='2026-12-05T13:10:00-05:00')
+  await pg.wait_for_timeout(300)
+  r = await pg.evaluate("[[...$$('#planList .pl3b small')].map(x => x.textContent), $$('#planList .pl-row').length, $('#planFull')?.textContent]")
+  check('folded: three boxes and a Full schedule button, no long list', r[0] == ['Just happened', 'Now', 'Next'] and r[1] == 0 and 'Full schedule' in r[2], r)
+  r = await pg.evaluate("[...$$('#planList .pl3b b')].map(x => x.textContent)")
+  check('…Lunch just happened, awake now, wind-down next', r[0] == 'Lunch' and r[1] == 'Awake' and 'Wind-down' in r[2], r)
+  await pg.click('.pl3b.next'); await pg.wait_for_timeout(300)
+  check('tapping a box opens the full schedule', await pg.evaluate("UI.planFull && $$('#planList .pl-row').length > 5"))
+  await pg.click('#planPast'); await pg.wait_for_timeout(200)
+  await pg.reload(); await pg.wait_for_timeout(800)
+  check('…the full schedule and “earlier today” stay open after a reload', await pg.evaluate("UI.planFull === true && UI.planPast === true && !!$('#planList .pl.showpast')"))
+  await pg.click('#planFull'); await pg.wait_for_timeout(200)
+  check('…Show less folds it again', await pg.evaluate("!UI.planFull && !$$('#planList .pl-row').length"))
+  check('no page errors', not errs, errs[:3]); await ctx.close()
+
 async def care_marks(b):
   print('3.8.2: diapers and meds on the timeline as icons')
   ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True, extra={'showCare': False, 'schema': 4})
@@ -2012,7 +2029,7 @@ async def money_auto_claims(b):
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-    for t in (tomorrow_fold, today_green, filter_note, care_marks, welcome_first_run, coming_tomorrow, fun_stats, nap_future_end, feeding_extras, visit_presets, visit_flag, adp_balance, milk_windows, private_and_hold, search_all, chart_to_day, app_use, screen_time, bath_nights, nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
+    for t in (tomorrow_fold, today_green, filter_note, care_marks, welcome_first_run, coming_tomorrow, fun_stats, nap_future_end, feeding_extras, visit_presets, visit_flag, adp_balance, milk_windows, private_and_hold, search_all, chart_to_day, app_use, screen_time, plan_three, bath_nights, nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
     await b.close()
   bad = [r for r in results if not r[1]]
   print(f'\n{len(results) - len(bad)} / {len(results)} checks passed' + (f' · FAILED: {", ".join(r[0] for r in bad)}' if bad else ''))

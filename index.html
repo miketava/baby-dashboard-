@@ -1483,6 +1483,14 @@ main{overflow-x:clip}
 <style>
 /* 3.11.1: header icon buttons: icon centred (the buttons are wider than the icon on phones) */
 header.app .btn{justify-content:center}
+/* 3.14.2: Today's plan, folded: just happened · now · next */
+.pl3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:2px 0 8px}
+.pl3b{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;min-height:96px;padding:10px;border-radius:14px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font:inherit;cursor:pointer;min-width:0}
+.pl3b small{font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);font-weight:650} .pl3b b{font-size:14px;line-height:1.2;overflow-wrap:anywhere} .pl3t{font-size:12.5px;color:var(--muted)}
+.pl3b .pl-did,.pl3b .pl-miss,.pl3b .pl-tag{font-size:11.5px;margin:0}
+.pl3b.now{border-color:var(--good,#10b981);box-shadow:0 0 0 2px color-mix(in srgb,var(--good,#10b981) 35%,transparent)} .pl3b.next{border-color:color-mix(in srgb,var(--accent) 55%,transparent)} .pl3b.was{opacity:.92}
+.pl-full{width:100%;margin:0 0 6px}
+@media (max-width:360px){ .pl3{grid-template-columns:1fr} .pl3b{min-height:0} }
 /* 3.13.0: app use */
 .use-card{--use0:#6366f1;--use1:#f59e0b;--use2:#10b981;--use3:#ec4899}
 .use-t{margin:14px 0 6px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.02em} .use-row{margin:0 0 12px}
@@ -2038,7 +2046,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.14.1';
+const APP_VERSION = '3.14.2';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -2048,6 +2056,9 @@ const REQUIRED_SCRIPT = '1.16';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.14.2', date:'2026-12-06',
+    en:['Today’s plan is shorter: three boxes, Just happened (with ✓ when it was logged), Now and Next (“in 1h 15m”), and a Full schedule button for the whole list. Tapping a box opens the full schedule at that line. Whether it’s open, and “Earlier today”, are remembered for next time.'],
+    fr:['Le plan du jour est plus court : trois cases, Vient de se passer (avec ✓ si c’est noté), Maintenant et Ensuite (« dans 1 h 15 »), et un bouton Horaire complet pour toute la liste. Toucher une case ouvre l’horaire complet à cette ligne. Qu’il soit ouvert, et « Plus tôt aujourd’hui », sont gardés pour la prochaine fois.'] },
   { v:'3.14.1', date:'2026-12-05',
     en:['Screen time links: a Link field (in the app, Share → Copy link, and paste it), which also picks the platform. Without a link, each title still gets one: a search on YouTube, YouTube Kids, Netflix, Prime Video or Apple TV; the app for Disney+, Crave, Paramount+ and Tou.tv; or “Where to watch” (JustWatch Canada) when the platform isn’t known. They show in Greatest hits (and its Copy, for grandparents and sitters) and on the entry in the day panel; on a phone, they open in the app when it’s installed.'],
     fr:['Liens pour le temps d’écran : un champ Lien (dans l’app, Partager → Copier le lien, puis collez-le), qui choisit aussi la plateforme. Sans lien, chaque titre en a quand même un : une recherche sur YouTube, YouTube Kids, Netflix, Prime Video ou Apple TV; l’app pour Disney+, Crave, Paramount+ et Tou.tv; ou « Où regarder » (JustWatch Canada) quand la plateforme n’est pas connue. Ils sont dans les Grands succès (et leur Copier, pour les grands-parents et les gardiens) et sur l’entrée dans le panneau du jour; sur téléphone, ils s’ouvrent dans l’app si elle est installée.'] },
@@ -5945,7 +5956,23 @@ function renderTodayPlan(){
       : tp.shift ? chip(`↔ ${esc(shiftNote(tp).replace(/^\s*\(|\)\s*$/g, '').trim())}`) : '';
     $('#planSub').innerHTML = `<div class="pchips">${chip(`${isOverride0() ? '📌' : '✨'} <b>${esc(tp.name)}</b>`, L('Change it in the Today box above', 'À changer dans l’encadré Aujourd’hui ci-dessus'))}${pv ? chip(`🗓️ ${L('calendar visit', 'visite agenda')}`) : ''}${ap ? chip(`${ap.home ? '🏠' : '🩺'} ${esc(ap.title)} ${fmtTime(ap.st)}`) : ''}${shiftChip}${beds.length > 1 ? chip(`🌙 ${L('bedtime follows the bridge nap', 'coucher selon la sieste de transition')}`) : ''}</div>`;
   }
-  $('#planList').innerHTML = (nPast ? `<button class="btn sm ghost pl-more" id="planPast">${open ? L('Hide earlier', 'Masquer le début de journée') : L(`Earlier today (${nPast}) ▸`, `Plus tôt aujourd’hui (${nPast}) ▸`)}</button>` : '')
+  // 3.14.2: folded, the plan is three boxes (just happened · now · next); “Full schedule” opens the whole list (remembered)
+  const full = !!UI.planFull, lastI = (() => { let j = -1; items.forEach((it, k) => { if (isPast(it) && !isNow(it) && (nextI < 0 || k < nextI)) j = k; }); return j; })(), curI = items.findIndex(isNow);
+  const live = DATA.events.filter(e => e.ongoing && e.d >= todayIdx() - 1).sort((a, b) => b.s - a.s)[0];
+  const box = (cls, lbl, k, body) => `<button type="button" class="pl3b ${cls}" data-plk="${k}"><small>${lbl}</small>${body}</button>`;
+  const itemBody = (it, extra) => `<b>${esc(it.label)}</b><span class="pl3t">${fmtTime(it.a)}${it.b != null ? '–' + fmtTime(it.b) : ''}</span>${extra || ''}`;
+  const lastIt = items[lastI], lastAct = lastIt ? planActual(lastIt, m, new Set()) : null;
+  const just = lastIt ? box('was', L('Just happened', 'Vient de se passer'), lastI, itemBody(lastIt, lastAct ? `<span class="pl-did">✓ ${lastAct.replace(/<(?!\/?span\b)/g, '&lt;')}</span>` : ['nap', 'meal', 'wake'].includes(lastIt.kind) && !lastIt.optional ? `<span class="pl-miss">${L('not logged', 'non noté')}</span>` : ''))
+    : box('was empty', L('Just happened', 'Vient de se passer'), -1, `<span class="faint">${L('Nothing yet', 'Rien encore')}</span>`);
+  const nowB = curI >= 0 ? box('now', L('Now', 'Maintenant'), curI, itemBody(items[curI], `<span class="pl-tag now">${L(`${fmtDur(items[curI].b - now)} left`, `encore ${fmtDur(items[curI].b - now)}`)}</span>`))
+    : live ? box('now', L('Now', 'Maintenant'), -1, `<b>${cat(live.cat).icon} ${esc(catL(live.cat))}</b><span class="pl3t">${L(`since ${fmtTime(live.st)}`, `depuis ${fmtTime(live.st)}`)}</span><span class="pl-tag now">${fmtDur(Math.max(0, now - ((live.s - todayIdx() * DAY))))}</span>`)
+    : box('now', L('Now', 'Maintenant'), -1, `<b>${m.wake != null ? L('Awake', 'Éveillé·e') : L('Free time', 'Temps libre')}</b><span class="pl3t">${nextI >= 0 ? L(`until ${fmtTime(items[nextI].a)}`, `jusqu’à ${fmtTime(items[nextI].a)}`) : ''}</span>`);
+  const nextB = nextI >= 0 ? box('next', L('Next', 'Ensuite'), nextI, itemBody(items[nextI], `<span class="pl-tag next">${L(`in ${fmtDur(items[nextI].a - now)}`, `dans ${fmtDur(items[nextI].a - now)}`)}</span>`))
+    : box('next empty', L('Next', 'Ensuite'), -1, `<span class="faint">${L('Nothing else today', 'Rien d’autre aujourd’hui')}</span>`);
+  const three = `<div class="pl3">${just}${nowB}${nextB}</div>`;
+  const tog = `<button class="btn sm ghost pl-full" id="planFull" aria-expanded="${full}">${full ? L('Show less ▴', 'Moins ▴') : L(`Full schedule (${items.length}) ▾`, `Horaire complet (${items.length}) ▾`)}</button>`;
+  if (!full) { $('#planList').innerHTML = three + tog; $('#upBox').innerHTML = upcomingBoxHTML(m); return; }
+  $('#planList').innerHTML = three + tog + (nPast ? `<button class="btn sm ghost pl-more" id="planPast">${open ? L('Hide earlier', 'Masquer le début de journée') : L(`Earlier today (${nPast}) ▸`, `Plus tôt aujourd’hui (${nPast}) ▸`)}</button>` : '')
     + `<div class="pl${open ? ' showpast' : ''}">${rows.join('')}${medPlanRows()}</div>`
     ;
   $('#upBox').innerHTML = upcomingBoxHTML(m);   // v1.43: its own collapsible box above the plan
@@ -15666,7 +15693,10 @@ function wire(){
   $('#moreFoot').onclick = e => { const b = e.target.closest('[data-lang]'); if (!b || b.dataset.lang === S.lang) return; setLang(b.dataset.lang); renderNav(); haptic(8); };   // stays open, now in the other language
   $('#verPill').onclick = () => openSettings('about');
   renderVerPill();
-  $('#planList').onclick = e => { if (e.target.closest('#planPast')) { UI.planPast = !UI.planPast; saveUI(); renderTodayPlan(); } };
+  $('#planList').onclick = e => { if (e.target.closest('#planPast')) { UI.planPast = !UI.planPast; saveUI(); renderTodayPlan(); }
+    if (e.target.closest('#planFull')) { UI.planFull = !UI.planFull; saveUI(); haptic(5); renderTodayPlan(); }
+    const b = e.target.closest('[data-plk]'); if (b) { const k = +b.dataset.plk; UI.planFull = true; if (k >= 0 && b.classList.contains('was')) UI.planPast = true; saveUI(); renderTodayPlan();   // 3.14.2: a box opens the full schedule at that row
+      if (k >= 0) requestAnimationFrame(() => { const r = $$('#planList .pl-row')[k]; if (r) { r.scrollIntoView({ block: 'center', behavior: 'smooth' }); r.classList.add('srflash'); setTimeout(() => r.classList.remove('srflash'), 1800); } }); } };
   $('#todayEv').onclick = e => { if (e.target.closest('#todayEvMore')) { UI.todayEvAll = !UI.todayEvAll; saveUI(); renderTodayEntries(); return; }
     const li = e.target.closest('li[data-ev]'); if (li && !e.target.closest('[data-edit], a')) { const ev = evById(li.dataset.ev); if (ev) openDrawer(ev.d, ev.id); } };
   $('#btnCopyDay').onclick = () => copyDayLog();
