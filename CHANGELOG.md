@@ -8,6 +8,12 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.15.0 — 2026-12-06 · CribSheets · Apps Script v1.16
+
+- **Pumping** (`features/pumping.js`, only when `breastOn()`). Pump rows: Value = total, new **Left** / **Right** columns, tags for side, destination (fed-now / fridge / freezer / discarded), place (home / work / out / car), comfort, `unusual-colour`. Left + Right fill the total and side live; Value / Left / Right are also sent when ending a session. Feeding → Pumping card: per day / per session / L·R split, stacked per-day chart (left, right, not split; taps open the day), per-place averages, comfort chips, pump & flange setup (`S.pumpSetup`).
+- **Milk stash** (`S.stash`: portion + items {where, oz, pumped, frozen, thawed}), synced via Config (`CFG_GLOBAL_KEYS` + `stash`, `pumpSetup`). CDC ages: fridge 4 d, thawed 24 h (no refreeze), freezer best 6 mo / max 12 mo from first frozen. Bottle tiles per shelf (fill = amount ÷ portion, use-by line, ⚠ past), portion slider, ＋ portion; actions give (logs a breast-milk bottle), thaw, freeze, amount, toss; "Still right" check. Pump saves to fridge/freezer add items; a breast-milk bottle logged elsewhere offers "Take it" (oldest first). Today budget pill with fridge/freezer totals and due count.
+- Milk sheet shows Breast left / right (with last-feed side hints) when breastfeeding without the Newborn module.
+
 ## v3.14.2 — 2026-12-06 · CribSheets · Apps Script v1.16
 
 - **Today's plan, folded.** Just happened / Now / Next boxes (Now: the plan item in progress, else what's ongoing, else awake until the next item) and a Full schedule toggle (`UI.planFull`, kept like `UI.planPast`). A box opens the full list scrolled to its row (Just happened also opens "earlier today").

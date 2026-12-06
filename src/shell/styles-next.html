@@ -615,3 +615,16 @@ header.app .btn{justify-content:center}
 @media (min-width:721px){ .srkinds{flex-wrap:wrap} #mSearch .box{max-height:84vh} #mSearch{align-items:flex-start;padding-top:8vh} }
 </style>
 <style>/* 3.14.1 */ .scrlink{white-space:nowrap;font-weight:600;text-decoration:none;color:var(--accent)} .scrlink:hover{text-decoration:underline}</style>
+<style>/* 3.15.0: milk stash & pumping */
+.stpor{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 10px;font-size:14px} .stpor input{flex:1;min-width:140px;min-height:44px}
+.stwarn{margin:0 0 8px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad);font-size:13px}
+.stshelf{border:1px solid var(--border);border-radius:14px;padding:8px 10px;margin:0 0 8px} .stshelf.freezer{background:color-mix(in srgb,#93c5fd 10%,transparent)} .stshelf.fridge{background:color-mix(in srgb,#fde68a 8%,transparent)}
+.sth{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px;margin-bottom:6px}
+.stbottles{display:flex;flex-wrap:wrap;gap:6px}
+.stb{display:flex;flex-direction:column;align-items:center;gap:1px;width:64px;min-height:84px;padding:4px 2px;border:1px solid transparent;border-radius:12px;background:var(--panel);color:var(--text);font:inherit;cursor:pointer}
+.stb b{font-size:12px} .stb small{font-size:10px;color:var(--muted);text-align:center;line-height:1.15} .stb.soon small{color:var(--warn,#d97706);font-weight:650} .stb.over{border-color:var(--bad)} .stb.over small{color:var(--bad);font-weight:650}
+.stb.sel{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 35%,transparent)}
+.stb.add{justify-content:center;border:1.5px dashed var(--border);background:none} .stb.add span{font-size:24px;color:var(--accent)}
+.stact{border:1px solid var(--accent);border-radius:12px;padding:8px 10px;margin:0 0 8px;font-size:14px} .stact .bad{color:var(--bad)} .stact .m2pills{margin-top:6px}
+.pumpsetup{margin-top:10px} .pumpsetup summary{cursor:pointer;font-size:14px}
+</style>

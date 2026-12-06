@@ -53,6 +53,7 @@ function withQueue(headers, records){
         const r = recs[i]; if (canonCat(r[H('cat')]) !== canonCat(q.row['Category']) || String(r[H('end')] ?? '').trim() || !String(r[H('start')] ?? '').trim()) continue;
         if (q.row['Child'] && !kidRowMatch(r[H('kid')], q.row['Child'], q.blankOk)) continue;
         recs[i] = { ...r, [H('end')]: q.row['End Time'], [H('dur')]: q.row['Duration (min)'] ?? '', _local:true, _localId:q.id,
+          ...Object.fromEntries([['Value', 'value'], ['Left', 'left'], ['Right', 'right']].filter(([k]) => q.row[k]).map(([k, f]) => [H(f), q.row[k]])),   // 3.15.0: amounts given when ending
           ...(q.row['Notes'] ? { [H('notes')]: [r[H('notes')], q.row['Notes']].filter(Boolean).join('; ') } : {}),
           ...(q.row['Outcome / Rating'] ? { [H('outcome')]: q.row['Outcome / Rating'] } : {}),
           ...(q.row['Tags'] ? { [H('tags')]: [...new Set([...parseTags(r[H('tags')]), ...parseTags(q.row['Tags'])])].join(', ') } : {}),
