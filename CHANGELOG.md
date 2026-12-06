@@ -8,6 +8,11 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.17.0 — 2026-12-06 · CribSheets · Apps Script v1.16
+
+- **Books & stories** (`features/books.js`, module `books`, on by default). Category "Story Time" (kind `book`): Content = title, Given By = reader, Value = times in a row, Outcome = ★–★★★★★. Tags: format (board-book, soft-book, touch-and-feel, picture-book, chapter-book), moment (bedtime, nap-time, daytime, calming, car; guessed from the time and today's plan), engagement (fussy, listening, chewing, turning-pages, pointing, naming, reading-along, asked-for-it, picked-it).
+- Story tile + quick sheet, Quick Log preset and form chips (a known title fills its format), toast on a reading "first", glance chip. Section `books`: KPIs, stacked per-day chart by moment (chart → day), favourites table with Copy, "A reader growing" steps. `S.books.favs` Config-synced. Search entries and synonyms.
+
 ## v3.16.0 — 2026-12-06 · CribSheets · Apps Script v1.16
 
 - **Grooming & skin** (`features/care-potty.js`, module `grooming`). Category "Grooming" (kind `groom`): tags nails / haircut / hair-wash / cream / nose / ears, hands / feet, clipper / file / grinder / scissors, at-home / salon; Value = cream name. Quick sheet (tile), Health → Care card (last done per item, haircut count, first haircut → Milestone row), nail reminders (7 / 14 days) on Today.

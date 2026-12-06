@@ -107,6 +107,7 @@ features/app-use.js
 features/screen-time.js
 features/pumping.js
 features/care-potty.js
+features/books.js
 boot/event-wiring.js
 boot/boot.js
 ui/back-button.js

@@ -1539,6 +1539,16 @@ header.app .btn{justify-content:center}
 .offer{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:14px;border:1px solid color-mix(in srgb,var(--accent) 50%,transparent);background:color-mix(in srgb,var(--accent) 8%,var(--panel));margin:0 0 10px} .offer p{margin:4px 0 0;font-size:13px;color:var(--muted)}
 </style>
 
+<style>
+/* 3.17.0 — books & stories */
+.bksteps{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
+.bkstep{border:1px solid var(--line,#e5e7eb);border-radius:12px;padding:10px 12px;opacity:.55;display:flex;flex-direction:column;gap:2px}
+.bkstep.on{opacity:1;border-color:#8b5cf6;background:color-mix(in srgb,#8b5cf6 8%,transparent)}
+.bkstep small{color:var(--muted,#6b7280)}
+.bstars .m2pill{color:#f59e0b}
+.bookfav td{vertical-align:top}
+</style>
+
 <!-- ═════════════════════════════ Header ═════════════════════════════ -->
 <header class="app">
   <h1><span aria-hidden="true">🌙</span><span id="appTitle">CribSheets</span><span id="appSub" class="appsub" hidden></span></h1>
@@ -1859,6 +1869,7 @@ header.app .btn{justify-content:center}
     <div class="grid2" id="ciAreas" style="margin-top:14px"></div>
   </section>
   <section class="view" id="v-screen" data-mod="screen"><div id="screenRoot"></div></section>
+  <section class="view" id="v-books" data-mod="books"><div id="booksRoot"></div></section>
   <section class="view" id="v-potty" data-mod="potty"><div id="pottyRoot"></div></section>
   <section class="view" id="v-contact" data-mod="familyContact">
     <div class="card">
@@ -2074,7 +2085,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.16.0';
+const APP_VERSION = '3.17.0';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -2084,6 +2095,9 @@ const REQUIRED_SCRIPT = '1.16';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.17.0', date:'2026-12-06',
+    en:['📚 Books & stories: a Story tile on Today. Pick the book (the ones read most come up first, or type a new title), when it was read (it guesses bedtime or before a nap from the time and today’s plan), how she was with it (fussy, listening, grabbing or chewing, turning pages, pointing when asked, naming things, finishing lines, asked for it, picked it herself), stars for how much it was enjoyed, and how many times in a row. The kind of book (board, soft / felt, touch-and-feel, picture book, chapter book) is remembered per title.', '🌱 The first time she turns the pages, points when asked or reads along is celebrated when you save, and the new Books & stories section shows the stories per day by moment (tap a bar for the day), the share read at bedtime, how many books are in the rotation, her favourites (with Copy, for grandparents) and “A reader growing”: when each step first happened and how often lately. On by default; turn it off in Settings → Features.'],
+    fr:['📚 Livres et histoires : une tuile Histoire sur Aujourd’hui. Choisissez le livre (les plus lus d’abord, ou tapez un nouveau titre), le moment (coucher ou avant la sieste, deviné selon l’heure et le plan du jour), comment elle était (agitée, écoute, attrape ou mâchouille, tourne les pages, pointe quand on demande, nomme des choses, finit les phrases, l’a demandé, l’a choisi), des étoiles pour le plaisir, et combien de fois de suite. Le type de livre (cartonné, tissu / feutre, à toucher, album, roman) est retenu pour chaque titre.', '🌱 La première fois qu’elle tourne les pages, pointe ou lit avec vous est soulignée à l’enregistrement, et la nouvelle section Livres et histoires montre les histoires par jour selon le moment (touchez une barre pour la journée), la part au coucher, combien de livres sont en rotation, ses préférés (avec Copier, pour les grands-parents) et « Un lecteur qui grandit » : la première fois pour chaque étape et sa fréquence récente. Activé par défaut; désactivable dans Réglages → Fonctions.'] },
   { v:'3.16.0', date:'2026-12-06',
     en:['✂️ Grooming & skin: a Grooming tile for nails (hands, feet or both, with the clipper, file, Dremel-style grinder or scissors, any mix), haircuts (at home or a salon; the first one is added to the milestones), hair washes, nose and ears. Health → Care → Grooming & skin shows when each was last done, and Today reminds you about nails after a week (fingers) or two (toes).', '🧴 Creams: add the cream the doctor suggested (where on the body, times a day) and check off each application: hold the Grooming tile, or tap it and pick Cream. A chip shows 1/3 for today and a strip the last two weeks. “Change cream” stops the old one with what didn’t work and starts the new one; the history and how often each was applied go in the doctor summary.', '🚽 Potty training: a Potty tile with big buttons (pee or poop in the potty, sat with nothing, accidents, dry check dry or wet, dry overnight), who started it (they asked or you prompted) and a reward. A Potty training section shows the success rate, how often they asked, days without accidents, dry checks and nights, per-day bars, and a reminder to try after a set time since the last pee.', 'Features for older children are now offered on Today when the child is old enough (potty training and screen time at 18 months), with Turn it on, In a month or No thanks, instead of turning on by themselves.'],
     fr:['✂️ Soins et peau : une tuile Soins pour les ongles (mains, pieds ou les deux, avec coupe-ongles, lime, ponceuse genre Dremel ou ciseaux, au choix), les coupes de cheveux (maison ou salon; la première s’ajoute aux étapes), les lavages de cheveux, le nez et les oreilles. Santé → Soins → Soins et peau montre la dernière fois pour chacun, et Aujourd’hui rappelle les ongles après une semaine (mains) ou deux (pieds).', '🧴 Crèmes : ajoutez la crème suggérée par le médecin (où, combien de fois par jour) et cochez chaque application : maintenez la tuile Soins, ou touchez-la et choisissez Crème. Une pastille montre 1/3 pour aujourd’hui et une bande les deux dernières semaines. « Changer de crème » arrête l’ancienne avec ce qui n’a pas marché et commence la nouvelle; l’historique et l’assiduité vont dans le résumé pour le médecin.', '🚽 Propreté : une tuile Pot avec de grands boutons (pipi ou caca dans le pot, assis·e sans rien, accidents, vérification sec ou mouillé, sec la nuit), qui l’a demandé (l’enfant ou vous) et une récompense. Une section Propreté montre le taux de réussite, la part demandée par l’enfant, les jours sans accident, les vérifications et les nuits, des barres par jour, et un rappel pour essayer après un délai depuis le dernier pipi.', 'Les fonctions pour les plus grands sont maintenant proposées dans Aujourd’hui quand l’enfant a l’âge (propreté et temps d’écran à 18 mois), avec L’activer, Dans un mois ou Non merci, au lieu de s’activer seules.'] },
@@ -3006,6 +3020,7 @@ const DEFAULT_CATS = {
   'Guest':                { color:'#a855f7', icon:'👥' },
   'Family Contact':       { color:'#0ea5e9', icon:'💬' },
   'Screen Time':          { color:'#14b8a6', icon:'📺' },   // 3.14.0
+  'Story Time':           { color:'#8b5cf6', icon:'📚' },   // 3.17.0
   'Grooming':             { color:'#f472b6', icon:'✂️' },   // 3.16.0
   'Potty':                { color:'#eab308', icon:'🚽' },
   'Play':                 { color:'#f97316', icon:'🧸' },   // play logged during the day (activity, with whom, attention)
@@ -3059,7 +3074,8 @@ const OUTCOMES = {
   handover: ['Calm','Unsettled','Distressed'],       // child's state at drop-off / pick-up
   behaviour:['Positive','Mixed','Difficult'],
   contact:  ['Positive','Neutral','Difficult'],         // tone of a contact with the birth family
-  screen:   ['★','★★','★★★','★★★★','★★★★★'],          // 3.14.0: how much she enjoyed it
+  screen:   ['★','★★','★★★','★★★★','★★★★★'],
+  book:     ['★','★★','★★★','★★★★','★★★★★'],          // 3.17.0          // 3.14.0: how much she enjoyed it
 };
 const OUTCOME_TONE = { 'Ate Well':'good', 'Easy':'good', 'Resolved':'good', 'Partial':'mid', 'Fussy':'mid', 'Monitor':'mid', 'Refused':'bad', 'Rough':'bad', 'Follow-up Needed':'bad',
   'Calm':'good', 'Unsettled':'mid', 'Distressed':'bad', 'Positive':'good', 'Mixed':'mid', 'Difficult':'bad', 'Neutral':'mid', '★★★★★':'good', '★★★★':'good', '★★★':'mid', '★★':'bad', '★':'bad' };
@@ -3323,6 +3339,7 @@ const MODULES = [
   ['placementMoney','Placement money',         'The ADP ($5 a day) for the child’s well-being, the monthly stipend, mileage and the claim report'],
   ['grooming',     'Grooming & skin',          'Nails (hands, feet, which tool), haircuts, hair washes, nose and ears, and creams (e.g. for eczema) checked off each time, with the ones that didn’t work'],
   ['potty',        'Potty training',           'Potty tries and accidents in a tap, who started it, dry checks and dry nights, with a reminder to try. Offered at 18 months'],
+  ['books',        'Books & stories',          'Stories read: which book, when (bedtime, before a nap, daytime), how much it was enjoyed and how the child was with it — from listening to turning pages, pointing and reading along'],
   ['screen',       'Screen time',              'Shows, videos and movies: how long, what, where it’s on, how the child was and how much it was enjoyed, against a daily limit. Offered at 18 months'],
   ['badges',       'Badges & achievements',                   'Tiered badges for logging, diapers, sleep, foods and more, with a little celebration when one unlocks'],
 ];
@@ -3330,7 +3347,7 @@ const ALL_ON = Object.fromEntries(MODULES.filter(([k]) => !['screen', 'potty'].i
 /** How the setup wizard groups the features. */
 const MOD_GROUPS = [
   ['Sleep & routine', 'Sommeil et routine', ['schedule', 'reminders', 'quicklog', 'badges']],
-  ['Feeding & health', 'Alimentation et santé', ['newborn', 'food', 'hydration', 'diapers', 'growth', 'teeth', 'health', 'milestones', 'grooming', 'potty', 'screen']],
+  ['Feeding & health', 'Alimentation et santé', ['newborn', 'food', 'hydration', 'diapers', 'growth', 'teeth', 'health', 'milestones', 'grooming', 'potty', 'screen', 'books']],
   ['Placement & caseworker', 'Placement et intervenant', ['visits', 'workerReports', 'checkins', 'familyContact', 'cocooning', 'familyTree', 'placementMoney']],
   ['Money', 'Argent', ['money']],
 ];
@@ -4650,6 +4667,7 @@ function catKind(n){
   if (/medical|appoint|doctor|clinic|vaccin|pediatric|check-?up|dentist|specialist|therap/.test(s)) return 'medical';
   if (/health|incident|injur|bump|rash|fever|sick|\bill\b|teeth|teething|fall/.test(s)) return 'incident';
   if (/family contact|bio[ -]?(family|mom|mum|dad|parents?)|birth (family|parents?|mom|mum)|parent contact|contact (with|from) (the )?(bio|birth|family)/.test(s)) return 'contact';
+  if (/stor(y|ies)|\bbooks?\b|\bread(ing)?\b|lecture|histoire|livres?\b/.test(s)) return 'book';   // 3.17.0
   if (/groom|nail|ongle|hair ?cut|coupe de cheveux/.test(s)) return 'groom';
   if (/screen|\btv\b|t[ée]l[ée]\b|television|youtube|cartoon|\bmovie|video call|facetime|[ée]cran/.test(s)) return 'screen';   // 3.14.0
   if (/guest|visitor|company over|people over|family over|friends? over/.test(s)) return 'guest';
@@ -5530,6 +5548,7 @@ function renderView(){
   else if (VIEW === 'contact') renderContact();
   else if (VIEW === 'screen') renderScreen();
   else if (VIEW === 'potty') renderPotty();
+  else if (VIEW === 'books') renderBooks();
   else if (VIEW === 'checkins') renderCheckins();
   else if (VIEW === 'awards') renderAwards();
   else if (VIEW === 'stats') renderStats();
@@ -7761,7 +7780,7 @@ function contactChipsHTML(tagsStr){
 function toggleTagChip(tg){
   const inp = $('#qlForm [name=Tags]'), t = tg.dataset.tag, g = tg.dataset.single;
   let cur = inp.value.split(',').map(x => x.trim()).filter(Boolean); const on = cur.includes(t);
-  if (g) { const grp = CONTACT[g]?.items || (typeof SCREEN !== 'undefined' && SCREEN[g]?.items) || (typeof PUMP !== 'undefined' && PUMP[g]?.items) || PLAY_SINGLE[g]?.() || ({ stool: STOOL_KEYS, pee: PEE_KEYS })[g] || []; cur = cur.filter(x => !grp.includes(x)); $$(`#qlForm [data-single="${g}"]`).forEach(c => c.classList.add('off')); if (!on) { cur.push(t); tg.classList.remove('off'); } }
+  if (g) { const grp = CONTACT[g]?.items || (typeof SCREEN !== 'undefined' && SCREEN[g]?.items) || (typeof PUMP !== 'undefined' && PUMP[g]?.items) || (typeof BOOKS !== 'undefined' && BOOKS[g]?.items) || PLAY_SINGLE[g]?.() || ({ stool: STOOL_KEYS, pee: PEE_KEYS })[g] || []; cur = cur.filter(x => !grp.includes(x)); $$(`#qlForm [data-single="${g}"]`).forEach(c => c.classList.add('off')); if (!on) { cur.push(t); tg.classList.remove('off'); } }
   else if (on) { cur = cur.filter(x => x !== t); tg.classList.add('off'); } else { cur.push(t); tg.classList.remove('off'); }
   inp.value = cur.join(', ');
 }
@@ -10147,7 +10166,7 @@ function qlPresets(){
   if (mod('teeth')) P.push({ e:'🪥', label:L('Brush teeth', 'Brosser les dents'), cat:'Brush Teeth', brush:true, sub:L('one tap · gums count too', 'un toucher · les gencives aussi') });   // 3.6.0
   if (mod('health')) P.push({ e:'🌡️', label:'Temperature', cat:'Temperature', value:true });
   if (mod('health')) P.push({ e:'✚', label:'Log Incident', cat:'Health / Incident' }, { e:'🩺', label:'Appointment', cat:'Medical / Appointment', start:true });
-  P.push({ e:'🛁', label:'Bath', cat:'Bath', start:true }, { e:'🚗', label:'Car Ride', cat:'Car Ride', start:true }, { e:'🛒', label:'Outing', cat:'Outing / Excursion', start:true }, ...(mod('checkins') ? [{ e:'📝', label:L('Day check-in', 'Bilan du jour'), checkin:true }] : []), { e:'🧸', label:L('Play', 'Jeu'), cat:'Play', start:true }, ...(mod('screen') ? [{ e:'📺', label:L('Screen time', 'Temps d’écran'), cat:'Screen Time', start:true }] : []), ...(mod('familyContact') ? [{ e:'💬', label:L('Family contact', 'Contact famille'), cat:'Family Contact', tags: S.lastContactTags || 'text, from-family' }] : []), ...(mod('cocooning') ? [{ e:'👥', label:'Guests', cat:'Guest', start:true }] : []), { e:'✏️', label:'Custom…', cat:'' });
+  P.push({ e:'🛁', label:'Bath', cat:'Bath', start:true }, { e:'🚗', label:'Car Ride', cat:'Car Ride', start:true }, { e:'🛒', label:'Outing', cat:'Outing / Excursion', start:true }, ...(mod('checkins') ? [{ e:'📝', label:L('Day check-in', 'Bilan du jour'), checkin:true }] : []), { e:'🧸', label:L('Play', 'Jeu'), cat:'Play', start:true }, ...(mod('books') ? [{ e:'📚', label:L('Story', 'Histoire'), cat:'Story Time' }] : []), ...(mod('screen') ? [{ e:'📺', label:L('Screen time', 'Temps d’écran'), cat:'Screen Time', start:true }] : []), ...(mod('familyContact') ? [{ e:'💬', label:L('Family contact', 'Contact famille'), cat:'Family Contact', tags: S.lastContactTags || 'text, from-family' }] : []), ...(mod('cocooning') ? [{ e:'👥', label:'Guests', cat:'Guest', start:true }] : []), { e:'✏️', label:'Custom…', cat:'' });
   return P;
 }
 /* v1.24 — Quick Log buttons in groups with small headings. */
@@ -10194,7 +10213,7 @@ function renderQuickLog(){
     return;
   }
   const f = QL, catKindNow = f.row['Category'] ? catKind(f.row['Category']) : '';
-  const ocOpts = f.op === 'end' ? (isSleep({ k: catKindNow }) ? OUTCOMES.sleep : catKindNow === 'screen' ? OUTCOMES.screen : []) : catKindNow === 'screen' ? OUTCOMES.screen : catKindNow === 'contact' ? OUTCOMES.contact : catKindNow === 'meal' ? OUTCOMES.meal : (catKindNow === 'nap' || catKindNow === 'night') ? OUTCOMES.sleep : (catKindNow === 'incident' || catKindNow === 'medical') ? OUTCOMES.incident : catKindNow === 'handover' ? OUTCOMES.handover : catKindNow === 'behaviour' ? OUTCOMES.behaviour : [];
+  const ocOpts = f.op === 'end' ? (isSleep({ k: catKindNow }) ? OUTCOMES.sleep : catKindNow === 'screen' ? OUTCOMES.screen : []) : catKindNow === 'screen' ? OUTCOMES.screen : catKindNow === 'book' ? OUTCOMES.book : catKindNow === 'contact' ? OUTCOMES.contact : catKindNow === 'meal' ? OUTCOMES.meal : (catKindNow === 'nap' || catKindNow === 'night') ? OUTCOMES.sleep : (catKindNow === 'incident' || catKindNow === 'medical') ? OUTCOMES.incident : catKindNow === 'handover' ? OUTCOMES.handover : catKindNow === 'behaviour' ? OUTCOMES.behaviour : [];
   const sugg = catKindNow === 'behaviour' || catKindNow === 'awake' ? [...REACT_NEG.slice(0, 10), ...REACT_POS.slice(0, 5)] : catKindNow === 'handover' ? [...HANDOVER_TAGS, 'upset-at-handover', 'calm'] : catKindNow === 'milestone' ? ['motor','speech','feeding','social'] : catKindNow === 'meal' ? ['new-food','accepted','refused','self-fed'] : [];
   $('#qlTitle').textContent = f.both ? L('Log wet + poop diaper', 'Noter couche pipi + caca') : f.op === 'update' ? L('Edit entry', 'Modifier l’entrée') : f.op === 'end' ? `End ${f.row['Category']}` : f.row['Category'] ? L(`Log ${f.row['Category']}`, `Noter : ${catL(f.row['Category'])}`) : 'Custom entry';
   /* 3.6.1: no breastfeeding / pumping choices unless breastfeeding is in use (never pushed on the adoption path) */
@@ -10228,7 +10247,7 @@ function renderQuickLog(){
       <label class="field">Tags <span class="faint">(comma-separated)</span><input type="text" name="Tags" value="${v('Tags')}" placeholder="${catKindNow === 'meal' ? 'eggs, toast, new-food' : catKindNow === 'milestone' ? 'motor, speech, feeding' : 'tags'}"></label>
       ${catKindNow === 'meds' ? medPickHTML(f.row) : ''}
       ${isWetCat(f.row['Category']) && /diaper|couche/i.test(f.row['Category']) ? peeChipsHTML(f.row['Tags']) : ''}${isPoopCat(f.row['Category']) ? stoolChipsHTML(f.row['Tags']) : ''}
-      ${catKindNow === 'screen' ? screenChipsHTML(f.row) : ''}${catKindNow === 'pump' ? pumpChipsHTML(f.row) : ''}${catKindNow === 'contact' ? contactChipsHTML(f.row['Tags']) : catKindNow === 'play' ? playChipsHTML(f.row['Tags']) : (isSleep({ k: catKindNow }) && !/car/i.test(f.row['Category'] || '')) || catKindNow === 'awake' ? soothChipsHTML(f.row['Tags'], catKindNow === 'awake' ? 'awake' : 'sleep') : ''}${sugg.length && catKindNow !== 'contact' && catKindNow !== 'play' && catKindNow !== 'awake' && !isSleep({ k: catKindNow }) ? `<div class="full chips" id="qlTagChips">${sugg.map(t => `<span class="chip ${String(f.row['Tags'] || '').split(/\s*,\s*/).includes(t) ? '' : 'off'}" data-tag="${esc(t)}" style="text-decoration:none">${esc(t)}</span>`).join('')}</div>` : ''}`}
+      ${catKindNow === 'screen' ? screenChipsHTML(f.row) : ''}${catKindNow === 'book' ? bookChipsHTML(f.row) : ''}${catKindNow === 'pump' ? pumpChipsHTML(f.row) : ''}${catKindNow === 'contact' ? contactChipsHTML(f.row['Tags']) : catKindNow === 'play' ? playChipsHTML(f.row['Tags']) : (isSleep({ k: catKindNow }) && !/car/i.test(f.row['Category'] || '')) || catKindNow === 'awake' ? soothChipsHTML(f.row['Tags'], catKindNow === 'awake' ? 'awake' : 'sleep') : ''}${sugg.length && catKindNow !== 'book' && catKindNow !== 'contact' && catKindNow !== 'play' && catKindNow !== 'awake' && !isSleep({ k: catKindNow }) ? `<div class="full chips" id="qlTagChips">${sugg.map(t => `<span class="chip ${String(f.row['Tags'] || '').split(/\s*,\s*/).includes(t) ? '' : 'off'}" data-tag="${esc(t)}" style="text-decoration:none">${esc(t)}</span>`).join('')}</div>` : ''}`}
     ${showOutcome ? `<label class="field">Outcome / Rating<select name="Outcome / Rating"><option value="">—</option>${[...ocOpts, ...(has('Outcome / Rating') && !ocOpts.includes(f.row['Outcome / Rating']) ? [f.row['Outcome / Rating']] : [])].map(o => `<option value="${esc(o)}" ${f.row['Outcome / Rating'] === o ? 'selected' : ''}>${esc(ocL(o))}</option>`).join('')}</select></label>` : ''}
     ${privOn() || f.row['Private Notes'] ? `<label class="field full privfield">🔒 ${L('Private notes', 'Notes privées')} <span class="faint">${L('· only for the family, never in reports or shared', '· pour la famille seulement, jamais dans les rapports ni partagées')}</span><textarea name="Private Notes" rows="2">${v('Private Notes')}</textarea></label>` : ''}
     <label class="field full">Notes<textarea name="Notes" rows="2" placeholder="${catKindNow === 'milestone' ? 'e.g. First steps!' : catKindNow === 'incident' ? 'What happened?' : ''}">${v('Notes')}</textarea></label>
@@ -11709,7 +11728,7 @@ function renderStats(){ const r = $('#statsRoot'); if (!r) return;
    ════════════════════════════════════════════════════════════════════════════ */
 const LS_CFGSYNC = 'bld.cfgsync.v1';
 const CFG_CHILD_KEYS = KID_KEYS.filter(k => k !== 'meds');
-const CFG_GLOBAL_KEYS = ['people', 'kids', 'blankKid', 'title', 'dayBoundary', 'foodWords', 'presets', 'catColors', 'checkinAt', 'contactRules', 'vaxSchedule', 'todayTpl', 'apptFor', 'apptIgnoreCals', 'libSeen', 'share', 'trendAck', 'trendFrom', 'dupKeep', 'badges', 'privateNotes', 'music', 'musicTipOff', 'musicTipLater', 'money', 'stash', 'pumpSetup', 'creams', 'potty'];   // V9: money settings (places, rates, stipend amounts, leave weeks)   // share: viewer keys, so “Copy script” has them on every device
+const CFG_GLOBAL_KEYS = ['people', 'kids', 'blankKid', 'title', 'dayBoundary', 'foodWords', 'presets', 'catColors', 'checkinAt', 'contactRules', 'vaxSchedule', 'todayTpl', 'apptFor', 'apptIgnoreCals', 'libSeen', 'share', 'trendAck', 'trendFrom', 'dupKeep', 'badges', 'privateNotes', 'music', 'musicTipOff', 'musicTipLater', 'money', 'stash', 'pumpSetup', 'creams', 'potty', 'books'];   // V9: money settings (places, rates, stipend amounts, leave weeks)   // share: viewer keys, so “Copy script” has them on every device
 const MED_SHEET_COLS = ['Child', 'Name', 'Dose', 'Times', 'From', 'Until', 'Note'];
 let CFGS = lsGet(LS_CFGSYNC, null) || { hash: {}, at: null };
 let cfgApplying = false, cfgPushTimer = null, cfgReady = false;
@@ -11965,6 +11984,7 @@ const NAV = () => [
   { v:'nutrition', ic:'🍼', g:'analysis',  n:L('Feeding', 'Alimentation') },
   { v:'health',    ic:'🩺', g:'analysis',  n:L('Health & Growth', 'Santé et croissance') },
   { v:'screen',    ic:'📺', g:'analysis',  n:L('Screen time', 'Temps d’écran'), mod:'screen' },   // 3.14.0
+  { v:'books',     ic:'📚', g:'analysis',  n:L('Books & stories', 'Livres et histoires'), mod:'books' },   // 3.17.0
   { v:'potty',     ic:'🚽', g:'analysis',  n:L('Potty training', 'Propreté'), mod:'potty' },   // 3.16.0
   { v:'contact',   ic:'💬', g:'placement', n:L('Birth Family', 'Famille biologique'), mod:'familyContact' },
   { v:'family',    ic:'🌳', g: S.profile?.path === 'placement' || !S.profile?.path ? 'placement' : 'fun', n:L('Family tree', 'Arbre familial'), mod:'familyTree' },
@@ -15177,7 +15197,7 @@ const SR_SYN = [
   ['language', 'langue', 'french', 'english', 'francais', 'anglais', 'translate', 'translation', 'traduction'], ['target', 'targets', 'cible', 'cibles', 'goal', 'goals'],
   ['template', 'templates', 'modele', 'modeles', 'schedule', 'horaire', 'routine'], ['score', 'routine', 'ring'], ['badge', 'badges', 'achievement', 'achievements', 'award', 'awards', 'trophy'],
   ['story', 'book', 'histoire', 'livre', 'summary', 'summaries', 'resume', 'resumes', 'journal', 'diary'], ['checkin', 'check', 'bilan', 'bilans', 'questionnaire'],
-  ['mood', 'behaviour', 'behavior', 'reaction', 'humeur', 'cry', 'crying', 'fussy', 'tantrum', 'pleurs'], ['bath', 'bain'], ['nail', 'nails', 'ongle', 'ongles', 'clip', 'clipper', 'dremel', 'grinder', 'manicure', 'trim'], ['haircut', 'hair', 'cheveux', 'coupe', 'barber', 'salon'], ['cream', 'creams', 'creme', 'cremes', 'lotion', 'eczema', 'ointment', 'moisturizer', 'rash'], ['potty', 'pot', 'toilet', 'proprete', 'pullup', 'pull-up', 'accident', 'accidents'], ['screen', 'screens', 'ecran', 'ecrans', 'tv', 'tele', 'television', 'youtube', 'netflix', 'disney', 'show', 'shows', 'movie', 'movies', 'film', 'cartoon', 'watch', 'watched', 'bluey'], ['music', 'musique', 'song', 'lullaby', 'white', 'noise'],
+  ['mood', 'behaviour', 'behavior', 'reaction', 'humeur', 'cry', 'crying', 'fussy', 'tantrum', 'pleurs'], ['bath', 'bain'], ['nail', 'nails', 'ongle', 'ongles', 'clip', 'clipper', 'dremel', 'grinder', 'manicure', 'trim'], ['haircut', 'hair', 'cheveux', 'coupe', 'barber', 'salon'], ['cream', 'creams', 'creme', 'cremes', 'lotion', 'eczema', 'ointment', 'moisturizer', 'rash'], ['potty', 'pot', 'toilet', 'proprete', 'pullup', 'pull-up', 'accident', 'accidents'], ['screen', 'screens', 'ecran', 'ecrans', 'tv', 'tele', 'television', 'youtube', 'netflix', 'disney', 'show', 'shows', 'movie', 'movies', 'film', 'cartoon', 'watch', 'watched', 'bluey'], ['book', 'books', 'livre', 'livres', 'story', 'stories', 'histoire', 'histoires', 'read', 'reading', 'lecture', 'bedtime', 'conte'], ['music', 'musique', 'song', 'lullaby', 'white', 'noise'],
   ['guest', 'guests', 'invite', 'invites', 'visitor', 'visitors'], ['outing', 'outings', 'sortie', 'sorties', 'park', 'excursion'], ['allergen', 'allergens', 'allergy', 'allergie', 'allergies'],
   ['export', 'import', 'backup', 'sauvegarde', 'csv', 'json', 'restore'], ['category', 'categories', 'categorie', 'color', 'colour', 'couleur'], ['filter', 'filters', 'filtre', 'filtres', 'preset', 'presets'],
   ['stats', 'statistics', 'statistiques', 'fun', 'numbers', 'totals'], ['calendar', 'calendrier', 'upcoming', 'coming', 'agenda'], ['who', 'present', 'attendance', 'people', 'qui', 'gave', 'giver'],
@@ -15245,6 +15265,8 @@ function srFeatures(){
     srItem('stash', '🧊', 'Milk stash (fridge & freezer)', 'Réserve de lait (frigo et congélateur)', 'Feeding → Milk stash: bottles and bags, portion size, use-by dates, oldest first.', 'Alimentation → Réserve de lait.', 'stash freezer fridge frozen breast milk bags portions thaw', { view: 'nutrition', el: '#stashBox' }),
     srItem('loggroom', '✂️', 'Log nails, a haircut, a cream…', 'Noter ongles, coupe, crème…', 'Grooming: nails (hands / feet, which tool), haircut, hair wash, nose, ears, cream.', 'Soins : ongles, coupe, lavage, nez, oreilles, crème.', 'nails clip clipper dremel grinder file haircut hair cut cream lotion eczema grooming', { mini: 'groom' }, { log: 1, mod: 'grooming' }),
     srItem('creams', '🧴', 'Creams (e.g. eczema): what’s in use, change it', 'Crèmes (p. ex. eczéma)', 'Health → Care → Grooming & skin: times a day, checked off, and the ones that didn’t work.', 'Santé → Soins → Soins et peau.', 'cream creams eczema lotion skin rash moisturizer ointment', { view: 'health', tab: 'care', el: '#groomBox' }, { mod: 'grooming' }),
+    srItem('logbook', '📚', 'Log a story', 'Noter une histoire', 'Which book, bedtime or daytime, how she was with it (turning pages, pointing, reading along) and stars.', 'Quel livre, coucher ou journée, comment elle était (tourne les pages, pointe, lit avec) et étoiles.', 'book story read bedtime board felt', { mini: 'book' }, { log: 1, mod: 'books' }),
+    srItem('books', '📚', 'Books & stories', 'Livres et histoires', 'Favourite books, stories per day by moment, and the reading firsts.', 'Livres préférés, histoires par jour, et les premières fois.', 'books favourites rotation reader progress pointing', { view: 'books' }, { mod: 'books' }),
     srItem('logpotty', '🚽', 'Log a potty try or accident', 'Noter un essai ou un accident', 'Pee or poop in the potty, sat with nothing, accidents, dry checks, dry nights; who started it and a reward.', 'Pipi ou caca dans le pot, accidents, vérifications, nuits au sec.', 'potty toilet training accident pull-up pullup dry wet pee poop', { mini: 'potty' }, { log: 1, mod: 'potty' }),
     srItem('potty', '🚽', 'Potty training progress', 'Progrès de la propreté', 'Success rate, who started it, streaks without accidents, dry checks, and the reminder to try.', 'Taux de réussite, séries sans accident, vérifications, rappel.', 'potty training progress accidents streak dry nights', { view: 'potty' }, { mod: 'potty' }),
     srItem('logbath', '🛁', 'Log a bath', 'Noter un bain', 'Bath cadence and its link to good nights are under Feeding.', 'Fréquence des bains.', 'bath', { ql: 'Bath' }, { log: 1 }),
@@ -16125,6 +16147,148 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-offe
     return out; }; }
 /* holding the Grooming tile applies the cream that's due (the quick way); otherwise its sheet */
 { const base = quickNow; quickNow = function(btn){ if (btn?.dataset?.tile === 'groom') { const due = creams().filter(c => creamActive(c) && creamUses(c, todayIdx()) < (+c.perDay || 1)); if (due.length) { haptic(25); return creamUse(due[0].id); } } return base(btn); }; }
+/* ═════════════════════════════════════════════════════════════════════════════
+   3.17.0 — BOOKS & STORIES. Category “Story Time” (start/end optional), like screen time but for books:
+     Content = the title · Given By = who read it · Value = times in a row (“again!”) · Outcome = ★ to ★★★★★
+     Tags = format (board, soft / felt, touch-and-feel / flaps, picture book, chapter book),
+            moment (bedtime, nap-time, daytime, calming, car),
+            how they were with it (fussy, listening, grabbing / chewing, turning pages, pointing when asked,
+            naming things, finishing lines / reading along, asked for it, picked it themselves).
+   The firsts (first time turning pages, pointing, reading along…) are marked as progress.
+   ═════════════════════════════════════════════════════════════════════════════ */
+const BOOKS = {
+  format: { single: true,  items: ['board-book', 'soft-book', 'touch-and-feel', 'picture-book', 'chapter-book'] },
+  moment: { single: true,  items: ['bedtime', 'nap-time', 'daytime', 'calming', 'car'] },
+  engage: { single: false, items: ['fussy', 'listening', 'chewing', 'turning-pages', 'pointing', 'naming', 'reading-along', 'asked-for-it', 'picked-it'] },
+};
+const BOOK_L = { 'board-book': ['📘 Board book', '📘 Livre cartonné'], 'soft-book': ['🧸 Soft / felt', '🧸 Tissu / feutre'], 'touch-and-feel': ['✋ Touch & feel / flaps', '✋ À toucher / rabats'], 'picture-book': ['📖 Picture book', '📖 Album'], 'chapter-book': ['📚 Chapter book', '📚 Roman'],
+  bedtime: ['🌙 Bedtime', '🌙 Coucher'], 'nap-time': ['💤 Before a nap', '💤 Avant la sieste'], daytime: ['☀️ Daytime', '☀️ Journée'], calming: ['🫶 To calm down', '🫶 Pour se calmer'], car: ['🚗 Car / out', '🚗 Auto / sortie'],
+  fussy: ['😣 Fussy', '😣 Agité·e'], listening: ['👂 Listening', '👂 Écoute'], chewing: ['👶 Grabbing / chewing', '👶 Attrape / mâchouille'], 'turning-pages': ['📄 Turning pages', '📄 Tourne les pages'],
+  pointing: ['👉 Pointing when asked', '👉 Pointe quand on demande'], naming: ['🗣 Naming things', '🗣 Nomme des choses'], 'reading-along': ['🎵 Finishing lines / reading along', '🎵 Finit les phrases / lit avec'],
+  'asked-for-it': ['🙋 Asked for it', '🙋 L’a demandé'], 'picked-it': ['👆 Picked it', '👆 L’a choisi'] };
+/** The steps that show a reader growing, in the order they usually come. */
+const BOOK_STEPS = ['listening', 'turning-pages', 'pointing', 'naming', 'reading-along', 'picked-it'];
+const bookL = t => BOOK_L[t] ? L(...BOOK_L[t]) : t;
+const bookPlain = t => bookL(t).replace(/^\p{Extended_Pictographic}️?\s*/u, '');
+const bookTag = t => { const k = String(t).trim().toLowerCase().replace(/\s+/g, '-'); for (const [g, d] of Object.entries(BOOKS)) if (d.items.includes(k)) return [g, k]; return null; };
+function bookInfo(e){
+  const c = { format: '', moment: '', engage: [] };
+  e.tags.forEach(t => { const h = bookTag(t); if (!h) return; const [g, v] = h; if (BOOKS[g].single) c[g] = v; else if (!c[g].includes(v)) c[g].push(v); });
+  c.title = String(e.raw?.content || '').trim(); c.stars = scrStars(e.outcome); c.times = Math.max(1, parseInt(e.raw?.value ?? e.valueRaw ?? '', 10) || 1); c.reader = givenByOf(e);
+  return c;
+}
+const bookEvents = days => { const set = days ? new Set(days.map(d => d.D)) : null; return DATA.events.filter(e => e.k === 'book' && (!set || set.has(e.d))).map(e => ({ e, c: bookInfo(e) })); };
+/** What moment of the day it is: before a nap or bed in today's plan, else daytime. */
+function bookMomentNow(t = nowMin()){
+  let items = [], bed = null;
+  try { const m = todayMetrics(), tp = m.tpl; bed = targetBed(m); if (tp) items = withRoutines(tp, m).items.map(i => ({ ...i, a: planStart(i, bed) })).filter(i => i.a != null); } catch { }
+  bed ??= items.find(i => i.kind === 'bedtime')?.a ?? 1170;
+  if (t >= bed - 60 || t < 300) return 'bedtime';
+  if (items.some(i => /nap/.test(i.kind || '') && t >= i.a - 40 && t <= i.a + 10)) return 'nap-time';
+  return 'daytime';
+}
+function bookHistory(){ const m = {}; bookEvents().forEach(({ e, c }) => { if (!c.title) return; const k = c.title.toLowerCase(); const x = m[k] ||= { name: c.title, n: 0, last: 0, format: '', stars: [] };
+  x.n += c.times; if (c.stars) x.stars.push(c.stars); if (e.s >= x.last) { x.last = e.s; x.format = c.format || x.format; } }); return m; }
+const bookSuggest = () => [...new Set([...Object.values(bookHistory()).sort((a, b) => b.n - a.n || b.last - a.last).map(x => x.name), ...(S.books?.favs || [])])].slice(0, 16);
+
+/* ── Quick Log form chips (and the quick sheet) ── */
+function bookChipsHTML(row){
+  const cur = new Set(parseTags(row['Tags']).map(t => (bookTag(t) || [, t])[1])), c = String(row['Content'] || '');
+  const grp = (g, lbl) => `<div class="ctg"><span class="faint">${lbl}</span><div class="chips">${BOOKS[g].items.map(t => `<span class="chip ${cur.has(t) ? '' : 'off'}" data-tag="${t}"${BOOKS[g].single ? ` data-single="${g}"` : ''}>${esc(bookL(t))}</span>`).join('')}</div></div>`;
+  const sug = bookSuggest(), n = kidName(kidIdx());
+  return `<div class="full ctchips bookchips"><label class="field">${L('Which book', 'Quel livre')}<input type="text" name="Content" value="${esc(c)}" list="bookList" placeholder="${esc(L('e.g. Goodnight Moon', 'p. ex. Bonne nuit la lune'))}"></label>
+    <datalist id="bookList">${Object.values(bookHistory()).map(x => `<option value="${esc(x.name)}">`).join('')}</datalist>
+    ${sug.length ? `<div class="chips scrsug">${sug.map(s => `<button type="button" class="chip ${c.toLowerCase() === s.toLowerCase() ? '' : 'off'}" data-bookc="${esc(s)}">${esc(s)}</button>`).join('')}</div>` : ''}
+    ${grp('moment', L('When', 'Quand'))}${grp('engage', L(`How ${n} was with it (any)`, `Comment était ${n} (plusieurs)`))}${grp('format', L('Kind of book', 'Type de livre'))}
+    <div class="row" style="gap:8px"><label class="field" style="flex:1">${L('Read by', 'Lu par')}<input type="text" name="Given By" value="${esc(row['Given By'] || ME.name || '')}"></label><label class="field" style="flex:1">${L('Times in a row', 'Fois de suite')}<input type="number" min="1" max="20" name="Value" value="${esc(row['Value'] || '')}" placeholder="1"></label></div></div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('#qlForm [data-bookc]'); if (!b) return; e.preventDefault();
+  $('#qlForm [name=Content]').value = b.dataset.bookc; $$('#qlForm [data-bookc]').forEach(x => x.classList.toggle('off', x !== b)); haptic(5);
+  const h = bookHistory()[b.dataset.bookc.toLowerCase()], tg = $('#qlForm [name=Tags]'); if (!h?.format || !tg) return;
+  const cur = tg.value.split(',').map(x => x.trim()).filter(x => x && (bookTag(x) || [])[0] !== 'format'); cur.push(h.format); tg.value = cur.join(', ');
+  $$('#qlForm [data-single="format"]').forEach(c => c.classList.toggle('off', c.dataset.tag !== h.format));
+});
+/* the quick sheet: pick a book (or type one), when, how it went, stars → saved */
+function bookSheetHTML(s){
+  const sug = bookSuggest(), n = kidName(kidIdx()), mom = s.moment || bookMomentNow(), eng = new Set(s.engage || []);
+  return `<div class="m2lbl">${L('Which book', 'Quel livre')}</div>${sug.length ? `<div class="m2pills">${sug.map(t => `<button type="button" class="m2pill${s.title === t ? ' on' : ''}" data-btit="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : ''}
+    <label class="m2field"><input type="text" data-btitle value="${esc(s.title || '')}" placeholder="${esc(L('Or type a title', 'Ou tapez un titre'))}" list="bookList2"></label><datalist id="bookList2">${Object.values(bookHistory()).map(x => `<option value="${esc(x.name)}">`).join('')}</datalist>
+    <div class="m2lbl">${L('When', 'Quand')}</div><div class="m2pills">${BOOKS.moment.items.map(t => `<button type="button" class="m2pill${mom === t ? ' on' : ''}" data-bmom="${t}">${esc(bookL(t))}</button>`).join('')}</div>
+    <div class="m2lbl">${L(`How ${n} was with it (any)`, `Comment était ${n} (plusieurs)`)}</div><div class="m2pills">${BOOKS.engage.items.map(t => `<button type="button" class="m2pill${eng.has(t) ? ' on' : ''}" data-beng="${t}">${esc(bookL(t))}</button>`).join('')}</div>
+    <div class="m2lbl">${L('How much it was enjoyed', 'Le plaisir')}</div><div class="m2pills bstars">${[1, 2, 3, 4, 5].map(i => `<button type="button" class="m2pill${s.stars === i ? ' on' : ''}" data-bstar="${i}">${'★'.repeat(i)}</button>`).join('')}</div>
+    <div class="m2lbl">${L('Times in a row', 'Fois de suite')}</div><div class="m2pills">${[1, 2, 3, 4].map(i => `<button type="button" class="m2pill${(s.times || 1) === i ? ' on' : ''}" data-btimes="${i}">${i === 4 ? '4+' : i + '×'}</button>`).join('')}</div>
+    ${whenRow(s)}
+    <button type="button" class="m2big m2save" data-bsave${(s.title || '').trim() ? '' : ' disabled'}><b>✓ ${L('Save', 'Enregistrer')}</b></button>`;
+}
+function bookSave(){
+  const s = M2S.sel, title = (s.title || '').trim(); if (!title) return; const w = m2When(s), r = blankRow(), h = bookHistory()[title.toLowerCase()];
+  r['Date'] = isoOf(w.d); r['Start Time'] = fmtTime(w.t); r['Category'] = 'Story Time'; r['Content'] = title; r['Given By'] = ME.name || '';
+  r['Tags'] = [s.moment || bookMomentNow(w.t), ...(s.engage || []), h?.format].filter(Boolean).join(', ');
+  if (s.stars) r['Outcome / Rating'] = '★'.repeat(s.stars); if ((s.times || 1) > 1) r['Value'] = String(s.times);
+  const firsts = (s.engage || []).filter(t => BOOK_STEPS.includes(t) && !bookEvents().some(x => x.c.engage.includes(t)));
+  closeMini(); quickAppend(r, `📚 ${title}`, { tile: $('.m2tile[data-tile="book"]') });
+  if (firsts.length) toast(L(`🎉 First time: ${firsts.map(bookPlain).join(', ')}`, `🎉 Première fois : ${firsts.map(bookPlain).join(', ')}`));
+}
+{ const base = renderMini;
+  renderMini = function(){ if (M2S?.kind !== 'book') return base(); $('#m2sheetTitle').textContent = L('Story time', 'Lecture'); $('#m2pullhint').textContent = ''; $('#m2sheetBody').innerHTML = bookSheetHTML(M2S.sel); }; }
+document.addEventListener('click', e => {
+  if (M2S?.kind !== 'book') return; const s = M2S.sel, t = e.target;
+  const tt = t.closest('#m2sheetBody [data-btit]'); if (tt) { s.title = s.title === tt.dataset.btit ? '' : tt.dataset.btit; haptic(5); return renderMini(); }
+  const m = t.closest('#m2sheetBody [data-bmom]'); if (m) { s.moment = m.dataset.bmom; haptic(5); return renderMini(); }
+  const g = t.closest('#m2sheetBody [data-beng]'); if (g) { const a = s.engage ||= [], i = a.indexOf(g.dataset.beng); if (i < 0) a.push(g.dataset.beng); else a.splice(i, 1); haptic(5); return renderMini(); }
+  const st = t.closest('#m2sheetBody [data-bstar]'); if (st) { s.stars = s.stars === +st.dataset.bstar ? null : +st.dataset.bstar; haptic(5); return renderMini(); }
+  const ti = t.closest('#m2sheetBody [data-btimes]'); if (ti) { s.times = +ti.dataset.btimes; haptic(5); return renderMini(); }
+  if (t.closest('#m2sheetBody [data-bsave]')) return bookSave();
+}, true);
+document.addEventListener('input', e => { if (M2S?.kind !== 'book' || !e.target.matches?.('[data-btitle]')) return; M2S.sel.title = e.target.value; const b = $('#m2sheetBody [data-bsave]'); if (b) b.disabled = !e.target.value.trim(); });
+/* the Books tile on the phone home */
+{ const base = homeTiles; homeTiles = function(){ const out = base(); if (!mod('books')) return out; const more = out.findIndex(t => t.id === 'more');
+    const l = bookEvents().filter(x => x.e.s <= nowAbs()).sort((a, b) => b.e.s - a.e.s)[0], n = bookEvents([{ D: todayIdx() }]).reduce((a, x) => a + x.c.times, 0);
+    out.splice(more < 0 ? out.length : more, 0, { id: 'book', ic: '📚', n: L('Story', 'Histoire'), sub: n ? L(`${n} today`, `${n} aujourd’hui`) : l ? L(`${fmtDur(nowAbs() - l.e.s)} ago`, `il y a ${fmtDur(nowAbs() - l.e.s)}`) : L('not yet', 'pas encore') }); return out; }; }
+document.addEventListener('click', e => { const t = e.target.closest('.m2tile[data-tile="book"]'); if (!t) return; e.stopImmediatePropagation(); openMini('book'); }, true);
+
+/* ── the Books section ── */
+function renderBooks(){
+  const root = $('#booksRoot'); if (!root || !mod('books')) return;
+  if (CH.chBooks) { CH.chBooks.destroy(); delete CH.chBooks; }
+  const days = visibleDays().filter(d => d.D <= todayIdx()), list = bookEvents(days), all = bookEvents(), T0 = todayIdx(), n = kidName(kidIdx());
+  const reads = list.reduce((a, x) => a + x.c.times, 0), bed = list.filter(x => x.c.moment === 'bedtime').length;
+  const rot = {}; all.filter(x => x.e.d >= T0 - 30).forEach(x => { if (x.c.title) rot[x.c.title.toLowerCase()] = 1; });
+  const kp = kpiTile(L('Stories', 'Histoires'), reads, L(`${(reads / Math.max(1, days.length)).toFixed(1)} a day`, `${(reads / Math.max(1, days.length)).toFixed(1).replace('.', ',')} par jour`))
+    + kpiTile(L('At bedtime', 'Au coucher'), list.length ? Math.round(bed / list.length * 100) + '%' : '—', L(`${bed} of ${list.length}`, `${bed} sur ${list.length}`))
+    + kpiTile(L('In the rotation', 'En rotation'), Object.keys(rot).length, L('books in the last 30 days', 'livres ces 30 derniers jours'));
+  // favourites
+  const fav = {}; all.forEach(({ e, c }) => { if (!c.title) return; const k = c.title.toLowerCase(), f = fav[k] ||= { name: c.title, n: 0, stars: [], moments: {}, engage: {}, format: '', last: 0 };
+    f.n += c.times; if (c.stars) f.stars.push(c.stars); if (c.moment) f.moments[c.moment] = (f.moments[c.moment] || 0) + 1; c.engage.forEach(g => f.engage[g] = (f.engage[g] || 0) + 1); if (e.s >= f.last) { f.last = e.s; f.format = c.format || f.format; } });
+  const top = o => Object.entries(o).sort((a, b) => b[1] - a[1])[0]?.[0];
+  const fl = Object.values(fav).map(f => ({ ...f, avg: f.stars.length ? f.stars.reduce((a, b) => a + b, 0) / f.stars.length : null, asked: (f.engage['asked-for-it'] || 0) + (f.engage['picked-it'] || 0) }))
+    .sort((a, b) => (b.avg ?? 0) - (a.avg ?? 0) || b.asked - a.asked || b.n - a.n); BOOKS_FAV = fl;
+  const star = v => v == null ? '<span class="faint">—</span>' : `<span class="scrstars">${'★'.repeat(Math.round(v))}<span class="faint">${'★'.repeat(5 - Math.round(v))}</span></span>`;
+  const favHTML = fl.length ? `<div class="tbl-wrap"><table class="dt bookfav"><thead><tr><th>${L('Book', 'Livre')}</th><th>${L('Enjoyed', 'Aimé')}</th><th class="n">${L('Times', 'Fois')}</th><th>${L('Usually', 'D’habitude')}</th><th>${L('How', 'Comment')}</th></tr></thead><tbody>
+    ${fl.slice(0, 20).map(f => `<tr><td><b>${esc(f.name)}</b>${f.format ? `<br><small class="faint">${esc(bookPlain(f.format))}</small>` : ''}</td><td>${star(f.avg)}${f.asked ? ` <span class="faint" title="${esc(L('asked for it or picked it', 'demandé ou choisi'))}">🙋${f.asked}</span>` : ''}</td><td class="n">${f.n}</td><td>${top(f.moments) ? esc(bookL(top(f.moments))) : ''}</td><td>${top(f.engage) ? esc(bookL(top(f.engage))) : ''}</td></tr>`).join('')}</tbody></table></div>`
+    : `<p class="faint">${L('Log the stories you read (tap the Story tile) and the favourites build up here.', 'Notez les histoires lues (tuile Histoire) et les préférées s’accumulent ici.')}</p>`;
+  // progress: the first time for each step, and how often lately
+  const firstOf = g => all.filter(x => x.c.engage.includes(g)).sort((a, b) => a.e.s - b.e.s)[0];
+  const recent = g => { const r = all.filter(x => x.e.d >= T0 - 30), k = r.filter(x => x.c.engage.includes(g)).length; return r.length ? Math.round(k / r.length * 100) : 0; };
+  const steps = BOOK_STEPS.map(g => ({ g, f: firstOf(g), pct: recent(g) }));
+  const progHTML = `<div class="bksteps">${steps.map(s => `<div class="bkstep${s.f ? ' on' : ''}"><span>${esc(bookL(s.g))}</span><small>${s.f ? L(`first ${fmtDayShort(s.f.e.d)} · ${s.pct}% of stories lately`, `la première fois le ${fmtDayShort(s.f.e.d)} · ${s.pct}% des histoires récemment`) : L('not yet', 'pas encore')}</small></div>`).join('')}</div>`;
+  root.innerHTML = `<div class="card"><div class="card-head"><div><h2>📚 ${L('Books & stories', 'Livres et histoires')}</h2><div class="sub">${L('Stories per day, by moment · tap a bar for the day', 'Histoires par jour, selon le moment · touchez une barre pour la journée')}</div></div></div>
+      <div class="kpis">${kp}</div><div class="chartbox" style="height:220px;margin-top:8px"><canvas id="chBooks"></canvas></div></div>
+    <div class="card" style="margin-top:14px"><div class="card-head"><div><h2>⭐ ${L(`${n}'s favourites`, `Les préférés de ${n}`)}</h2><div class="sub">${L('Best loved first: stars, then the ones asked for', 'Les plus aimés d’abord : étoiles, puis ceux demandés')}</div></div><button type="button" class="btn sm" data-bookcopy>📋 ${L('Copy', 'Copier')}</button></div>${favHTML}</div>
+    <div class="card" style="margin-top:14px"><div class="card-head"><div><h2>🌱 ${L('A reader growing', 'Un lecteur qui grandit')}</h2><div class="sub">${L('The first time for each, and how often lately', 'La première fois pour chacun, et la fréquence récente')}</div></div></div>${progHTML}</div>
+    <div class="card" style="margin-top:14px"><div class="card-head"><div><h2>⚙️ ${L('Books to pick from', 'Livres à choisir')}</h2></div></div>
+      <label class="field">${L('Your books', 'Vos livres')} <span class="faint">${L('(comma-separated; the ones read most come first anyway)', '(séparés par des virgules; les plus lus passent devant)')}</span><input type="text" data-bookfavs value="${esc((S.books?.favs || []).join(', '))}" placeholder="${esc(L('e.g. Goodnight Moon, Brown Bear, Where’s Spot?', 'p. ex. Bonne nuit la lune, Ours brun'))}"></label></div>`;
+  if (hasChart()) { chartBase(); const cols = { bedtime: '#6366f1', 'nap-time': '#a78bfa', daytime: '#f59e0b', calming: '#10b981', car: '#0ea5e9', '': '#94a3b8' };
+    mkChart('chBooks', { type: 'bar', days: days.map(d => d.D), data: { labels: days.map(dayLabel), datasets: [...BOOKS.moment.items, ''].map(m => ({ label: m ? bookPlain(m) : L('Other', 'Autre'), data: days.map(d => list.filter(x => x.e.d === d.D && x.c.moment === m).reduce((a, x) => a + x.c.times, 0)), backgroundColor: cols[m], stack: 'b', borderRadius: 3 })).filter(d => d.data.some(Boolean)) },
+      options: { scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } } } }); }
+}
+let BOOKS_FAV = [];
+document.addEventListener('click', e => { if (!e.target.closest('[data-bookcopy]')) return; const n = kidName(kidIdx());
+  const lines = BOOKS_FAV.slice(0, 20).map(f => `• ${f.name}${f.avg != null ? ' ' + '★'.repeat(Math.round(f.avg)) : ''}${f.format ? ` (${bookPlain(f.format)})` : ''}`);
+  copyText(L(`${n}'s favourite books:\n`, `Les livres préférés de ${n} :\n`) + lines.join('\n')).then(ok => ok && toast(L('Copied', 'Copié'))); });
+document.addEventListener('change', e => { if (!e.target.matches?.('[data-bookfavs]')) return; S.books ||= {}; S.books.favs = e.target.value.split(',').map(x => x.trim()).filter(Boolean); saveSettings(); });
+{ const base = glanceChips; glanceChips = function(S0){ const out = base(S0); if (!mod('books')) return out; const n = bookEvents([{ D: todayIdx() }]).reduce((a, x) => a + x.c.times, 0); if (n) out.push({ k: 'books', v: String(n), l: L('stories', 'histoires'), go: 'books' }); return out; }; }
 /* ════════════════════════════════════════════════════════════════════════════
    22. EVENT WIRING
    ════════════════════════════════════════════════════════════════════════════ */

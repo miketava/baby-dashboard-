@@ -26,6 +26,7 @@ function catKind(n){
   if (/medical|appoint|doctor|clinic|vaccin|pediatric|check-?up|dentist|specialist|therap/.test(s)) return 'medical';
   if (/health|incident|injur|bump|rash|fever|sick|\bill\b|teeth|teething|fall/.test(s)) return 'incident';
   if (/family contact|bio[ -]?(family|mom|mum|dad|parents?)|birth (family|parents?|mom|mum)|parent contact|contact (with|from) (the )?(bio|birth|family)/.test(s)) return 'contact';
+  if (/stor(y|ies)|\bbooks?\b|\bread(ing)?\b|lecture|histoire|livres?\b/.test(s)) return 'book';   // 3.17.0
   if (/groom|nail|ongle|hair ?cut|coupe de cheveux/.test(s)) return 'groom';
   if (/screen|\btv\b|t[ée]l[ée]\b|television|youtube|cartoon|\bmovie|video call|facetime|[ée]cran/.test(s)) return 'screen';   // 3.14.0
   if (/guest|visitor|company over|people over|family over|friends? over/.test(s)) return 'guest';

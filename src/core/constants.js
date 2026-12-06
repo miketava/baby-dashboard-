@@ -31,6 +31,7 @@ const DEFAULT_CATS = {
   'Guest':                { color:'#a855f7', icon:'👥' },
   'Family Contact':       { color:'#0ea5e9', icon:'💬' },
   'Screen Time':          { color:'#14b8a6', icon:'📺' },   // 3.14.0
+  'Story Time':           { color:'#8b5cf6', icon:'📚' },   // 3.17.0
   'Grooming':             { color:'#f472b6', icon:'✂️' },   // 3.16.0
   'Potty':                { color:'#eab308', icon:'🚽' },
   'Play':                 { color:'#f97316', icon:'🧸' },   // play logged during the day (activity, with whom, attention)
@@ -84,7 +85,8 @@ const OUTCOMES = {
   handover: ['Calm','Unsettled','Distressed'],       // child's state at drop-off / pick-up
   behaviour:['Positive','Mixed','Difficult'],
   contact:  ['Positive','Neutral','Difficult'],         // tone of a contact with the birth family
-  screen:   ['★','★★','★★★','★★★★','★★★★★'],          // 3.14.0: how much she enjoyed it
+  screen:   ['★','★★','★★★','★★★★','★★★★★'],
+  book:     ['★','★★','★★★','★★★★','★★★★★'],          // 3.17.0          // 3.14.0: how much she enjoyed it
 };
 const OUTCOME_TONE = { 'Ate Well':'good', 'Easy':'good', 'Resolved':'good', 'Partial':'mid', 'Fussy':'mid', 'Monitor':'mid', 'Refused':'bad', 'Rough':'bad', 'Follow-up Needed':'bad',
   'Calm':'good', 'Unsettled':'mid', 'Distressed':'bad', 'Positive':'good', 'Mixed':'mid', 'Difficult':'bad', 'Neutral':'mid', '★★★★★':'good', '★★★★':'good', '★★★':'mid', '★★':'bad', '★':'bad' };

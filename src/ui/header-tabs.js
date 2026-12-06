@@ -76,6 +76,7 @@ function renderView(){
   else if (VIEW === 'contact') renderContact();
   else if (VIEW === 'screen') renderScreen();
   else if (VIEW === 'potty') renderPotty();
+  else if (VIEW === 'books') renderBooks();
   else if (VIEW === 'checkins') renderCheckins();
   else if (VIEW === 'awards') renderAwards();
   else if (VIEW === 'stats') renderStats();

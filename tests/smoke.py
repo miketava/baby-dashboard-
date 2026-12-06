@@ -1726,6 +1726,28 @@ async def grooming_potty(b):
   check('Potty training section: today, in the potty 50%, asked 100%, dry checks, the chart, the reminder setting', '50%' in t and '100%' in t and 'Dry checks' in t and await pg.evaluate("!!CH.chPotty && !!$('[data-pottyevery]')"), t[:300])
   check('no page errors', not errs, errs[:3]); await ctx.close()
 
+async def books_stories(b):
+  print('3.17.0: books & stories')
+  ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True, at='2026-12-06T19:00:00-05:00')
+  check('Story Time is its own kind; the module is on by default', await pg.evaluate("catKind('Story Time') === 'book' && catKind('Bedtime story') === 'book' && mod('books') && !!$('.m2tile[data-tile=book]')"))
+  await pg.click('.m2tile[data-tile=book]'); await pg.wait_for_timeout(300)
+  check('the sheet guesses the moment: bedtime at 7 pm', await pg.evaluate("!!$('#m2sheetBody [data-bmom=bedtime].on')"))
+  await pg.fill('#m2sheetBody [data-btitle]', 'The Purple Owl')
+  for sel in ['[data-beng=listening]', '[data-beng=turning-pages]', '[data-bstar="4"]', '[data-btimes="2"]']: await pg.click('#m2sheetBody ' + sel)
+  await pg.click('#m2sheetBody [data-bsave]'); await pg.wait_for_timeout(500)
+  r = await pg.evaluate("DATA.events.filter(e => e.k === 'book').map(e => [e.cat, e.raw.content, e.tags.join(), e.outcome, bookInfo(e).times])")
+  check('Story tile: title, bedtime, listening + turning pages, 4 stars, read twice', r == [['Story Time', 'The Purple Owl', 'bedtime,listening,turning-pages', '★★★★', 2]], r)
+  check('…and the first time turning pages is celebrated', await pg.evaluate("/First time: Listening, Turning pages/.test($('#toasts').textContent)"))
+  await pg.evaluate("snackFlush(); openMini('book')"); await pg.wait_for_timeout(200)
+  check('the book now comes up as a quick pick', await pg.evaluate("!!$('#m2sheetBody [data-btit=\"The Purple Owl\"]')"))
+  await pg.click('#m2sheetBody [data-btit="The Purple Owl"]'); await pg.click('#m2sheetBody [data-beng=pointing]'); await pg.click('#m2sheetBody [data-bstar="5"]'); await pg.click('#m2sheetBody [data-bsave]'); await pg.wait_for_timeout(400)
+  await pg.evaluate("snackFlush(); setView('books')"); await pg.wait_for_timeout(400)
+  t = await pg.evaluate("$('#booksRoot').innerText")
+  check('Books section: 3 stories, all at bedtime, the favourite with stars, the firsts', 'The Purple Owl' in t and '100%' in t and 'first' in t and await pg.evaluate("!!CH.chBooks && $$('.bkstep.on').length === 3"), t[:300])
+  check('the Quick Log form has the book chips', await pg.evaluate("(openQuickLogWith({ 'Category': 'Story Time' }), !!$('#qlForm .bookchips') && !!$('#qlForm [data-tag=board-book]') && !!$('#qlForm [name=Content]'))"))
+  check('book list shared through the Sheet', await pg.evaluate("CFG_GLOBAL_KEYS.includes('books')"))
+  check('no page errors', not errs, errs[:3]); await ctx.close()
+
 async def care_marks(b):
   print('3.8.2: diapers and meds on the timeline as icons')
   ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True, extra={'showCare': False, 'schema': 4})
@@ -2130,7 +2152,7 @@ async def money_auto_claims(b):
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-    for t in (tomorrow_fold, today_green, filter_note, care_marks, welcome_first_run, coming_tomorrow, fun_stats, nap_future_end, feeding_extras, visit_presets, visit_flag, adp_balance, milk_windows, private_and_hold, search_all, chart_to_day, app_use, screen_time, plan_three, pumping_stash, end_from_start, grooming_potty, bath_nights, nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
+    for t in (books_stories, tomorrow_fold, today_green, filter_note, care_marks, welcome_first_run, coming_tomorrow, fun_stats, nap_future_end, feeding_extras, visit_presets, visit_flag, adp_balance, milk_windows, private_and_hold, search_all, chart_to_day, app_use, screen_time, plan_three, pumping_stash, end_from_start, grooming_potty, bath_nights, nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
     await b.close()
   bad = [r for r in results if not r[1]]
   print(f'\n{len(results) - len(bad)} / {len(results)} checks passed' + (f' · FAILED: {", ".join(r[0] for r in bad)}' if bad else ''))

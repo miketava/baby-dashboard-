@@ -29,6 +29,7 @@ const MODULES = [
   ['placementMoney','Placement money',         'The ADP ($5 a day) for the child’s well-being, the monthly stipend, mileage and the claim report'],
   ['grooming',     'Grooming & skin',          'Nails (hands, feet, which tool), haircuts, hair washes, nose and ears, and creams (e.g. for eczema) checked off each time, with the ones that didn’t work'],
   ['potty',        'Potty training',           'Potty tries and accidents in a tap, who started it, dry checks and dry nights, with a reminder to try. Offered at 18 months'],
+  ['books',        'Books & stories',          'Stories read: which book, when (bedtime, before a nap, daytime), how much it was enjoyed and how the child was with it — from listening to turning pages, pointing and reading along'],
   ['screen',       'Screen time',              'Shows, videos and movies: how long, what, where it’s on, how the child was and how much it was enjoyed, against a daily limit. Offered at 18 months'],
   ['badges',       'Badges & achievements',                   'Tiered badges for logging, diapers, sleep, foods and more, with a little celebration when one unlocks'],
 ];
@@ -36,7 +37,7 @@ const ALL_ON = Object.fromEntries(MODULES.filter(([k]) => !['screen', 'potty'].i
 /** How the setup wizard groups the features. */
 const MOD_GROUPS = [
   ['Sleep & routine', 'Sommeil et routine', ['schedule', 'reminders', 'quicklog', 'badges']],
-  ['Feeding & health', 'Alimentation et santé', ['newborn', 'food', 'hydration', 'diapers', 'growth', 'teeth', 'health', 'milestones', 'grooming', 'potty', 'screen']],
+  ['Feeding & health', 'Alimentation et santé', ['newborn', 'food', 'hydration', 'diapers', 'growth', 'teeth', 'health', 'milestones', 'grooming', 'potty', 'screen', 'books']],
   ['Placement & caseworker', 'Placement et intervenant', ['visits', 'workerReports', 'checkins', 'familyContact', 'cocooning', 'familyTree', 'placementMoney']],
   ['Money', 'Argent', ['money']],
 ];
