@@ -72,7 +72,9 @@ const STASH_RULE = { fridge: 4, thawed: 1, freezerBest: 183, freezerMax: 365 }; 
 const stashItems = () => (S.stash?.items || []).filter(x => !x.gone);
 const stashPortion = () => S.stash?.portion || (metric() ? 90 / OZ_ML : 3);
 function stashSave(){ S.stash ||= {}; S.stash.updated = new Date().toISOString(); S.stash.by = ME.name || ''; saveSettings(); if (VIEW === 'nutrition') renderStash(); }
-function stashAdd(x){ S.stash ||= { items: [] }; S.stash.items ||= []; S.stash.items.push({ id: 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), at: isoOf(todayIdx()), ...x }); stashSave(); }
+/** 3.18.0: a short history (what happened to the stash, when) for badges and stats; items leave the list once used. */
+function stashLog(k, n = 1){ S.stash ||= { items: [] }; const h = S.stash.hist ||= []; h.push([isoOf(todayIdx()), k, n]); if (h.length > 1500) h.splice(0, h.length - 1500); }
+function stashAdd(x){ S.stash ||= { items: [] }; stashLog('add'); S.stash.items ||= []; S.stash.items.push({ id: 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), at: isoOf(todayIdx()), ...x }); stashSave(); }
 /** Age and what to do: ok / soon / over, with the date it should be used by. */
 function stashAge(x){
   const T0 = todayIdx(), d = iso => iso ? parseDate(iso) : null;
@@ -117,7 +119,7 @@ function stashTake(oz){
   const order = stashOrder(stashItems().filter(x => x.where === 'fridge')).concat(stashOrder(stashItems().filter(x => x.where === 'freezer')));
   let need = oz || stashPortion(); const took = [];
   for (const x of order) { if (need <= 0.05) break; const t = Math.min(x.oz, need); x.oz = Math.round((x.oz - t) * 100) / 100; need -= t; took.push(x); if (x.oz <= 0.05) x.gone = isoOf(todayIdx()); }
-  S.stash.items = (S.stash.items || []).filter(x => !x.gone); stashSave(); return took.length;
+  if (took.length) stashLog('feed'); S.stash.items = (S.stash.items || []).filter(x => !x.gone); stashSave(); return took.length;
 }
 function stashOffer(oz){
   snack(L(`Bottle of breast milk: take ${oz ? volStr(oz) : 'it'} from the stash?`, `Biberon de lait maternel : le retirer de la réserve${oz ? ` (${volStr(oz)})` : ''} ?`), { edit: () => { stashTake(oz); toast(L('Taken from the stash, oldest first', 'Retiré de la réserve, les plus vieux d’abord')); } });
@@ -127,12 +129,12 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-stash]'); if (t) { UI.stashSel = UI.stashSel === t.dataset.stash ? null : t.dataset.stash; saveUI(); haptic(5); return renderStash(); }
   const a = e.target.closest('[data-stadd]'); if (a) { const w = a.dataset.stadd, D = isoOf(todayIdx()); stashAdd({ where: w, oz: stashPortion(), pumped: D, frozen: w === 'freezer' ? D : '' }); haptic(10); return; }
   const d = e.target.closest('[data-stdo]'); if (!d) return; const x = stashItems().find(i => i.id === UI.stashSel), k = d.dataset.stdo, D = isoOf(todayIdx());
-  if (k === 'ok') { stashSave(); return toast(L('Thanks: stash marked as checked', 'Merci : réserve vérifiée')); }
+  if (k === 'ok') { stashLog('check'); stashSave(); return toast(L('Thanks: stash marked as checked', 'Merci : réserve vérifiée')); }
   if (k === 'close' || !x) { UI.stashSel = null; saveUI(); return renderStash(); }
-  if (k === 'feed') { const r = blankRow(); r['Category'] = 'Milk'; r['Milk (oz)'] = +x.oz.toFixed(2); r['Tags'] = 'breast-milk'; x.gone = D; UI.stashSel = null; S.stash.items = S.stash.items.filter(i => !i.gone); stashSave(); STASH_SKIP = true; return quickAppend(r, L(`Breast milk ${volStr(x.oz)} (from the stash)`, `Lait maternel ${volStr(x.oz)} (de la réserve)`)); }
+  if (k === 'feed') { stashLog('feed'); const r = blankRow(); r['Category'] = 'Milk'; r['Milk (oz)'] = +x.oz.toFixed(2); r['Tags'] = 'breast-milk'; x.gone = D; UI.stashSel = null; S.stash.items = S.stash.items.filter(i => !i.gone); stashSave(); STASH_SKIP = true; return quickAppend(r, L(`Breast milk ${volStr(x.oz)} (from the stash)`, `Lait maternel ${volStr(x.oz)} (de la réserve)`)); }
   if (k === 'thaw') { x.where = 'fridge'; x.thawed = D; x.frozen ||= x.pumped; }
   if (k === 'freeze') { x.where = 'freezer'; x.frozen = D; }
-  if (k === 'toss') { x.gone = D; UI.stashSel = null; S.stash.items = S.stash.items.filter(i => !i.gone); }
+  if (k === 'toss') { stashLog('toss'); x.gone = D; UI.stashSel = null; S.stash.items = S.stash.items.filter(i => !i.gone); }
   if (k === 'amt') { const v = prompt(L(`How much is in it (${unitTxt()})?`, `Combien y a-t-il (${unitTxt()}) ?`), String(toDisp(x.oz))); const n = v == null ? null : volIn(v); if (n == null || n <= 0) return; x.oz = n; }
   saveUI(); stashSave();
 });

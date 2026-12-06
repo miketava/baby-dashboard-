@@ -1726,6 +1726,33 @@ async def grooming_potty(b):
   check('Potty training section: today, in the potty 50%, asked 100%, dry checks, the chart, the reminder setting', '50%' in t and '100%' in t and 'Dry checks' in t and await pg.evaluate("!!CH.chPotty && !!$('[data-pottyevery]')"), t[:300])
   check('no page errors', not errs, errs[:3]); await ctx.close()
 
+async def more_badges(b):
+  print('3.18.0: badges and stats for the newer features; Trophy Case')
+  ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True, at='2026-12-06T19:00:00-05:00')
+  await pg.evaluate("""(() => { const iso = isoOf(todayIdx()), y = isoOf(todayIdx() - 1); if (DATA.base.headers && !DATA.base.headers.includes('Content')) DATA.base.headers.push('Content');
+    DATA.base.records.push({ 'Date': y, 'Start Time': '19:00', 'Category': 'Story Time', 'Content': 'The Purple Owl', 'Tags': 'bedtime, listening', 'Value': '3' },
+      { 'Date': iso, 'Start Time': '18:50', 'Category': 'Story Time', 'Content': 'Moon Boat', 'Tags': 'bedtime, turning-pages' },
+      { 'Date': iso, 'Start Time': '10:00', 'Category': 'Grooming', 'Tags': 'nails, hands, grinder' });
+    S.profile.modules.grooming = true; ingest(DATA.base, DATA.source, DATA.label); computeAchievements(); })()""")
+  r = await pg.evaluate("Object.fromEntries(ACH.list.map(x => [x.a.id, x.value]))")
+  check('placement path: no pumping or stash badges', not any(k in r for k in ('liquidgold', 'tetris', 'fifo', 'inspector')), list(r)[:60])
+  check('stories: 4 read, 2 books, one “again” run, 2 reading steps, 2 bedtimes in a row', [r.get(k) for k in ('bookworm', 'library', 'again', 'reader', 'bedtimestory')] == [4, 2, 1, 2, 2], [r.get(k) for k in ('bookworm', 'library', 'again', 'reader', 'bedtimestory')])
+  check('grooming: a nail trim, and the Dremel badge appears once the grinder is used', r.get('claws') == 1 and r.get('dremel') == 1, [r.get('claws'), r.get('dremel')])
+  t = await pg.evaluate("(() => { const tr = ACH.list.find(x => x.a.id === 'trophy'), others = ACH.list.filter(x => x.a.id !== 'trophy'); return [tr.value, others.filter(x => x.earned).length, tr.tiers.map(x => x.th), others.length, ACH.list.at(-1).a.id]; })()")
+  check('Trophy Case counts the badges earned, last in the list, with fixed tiers up to how many badges you can get', t[0] == t[1] and t[4] == 'trophy' and t[2] == [x for x in [5, 10, 20, 30, 40, 50, 60, 75] if x <= t[3]], t)
+  await pg.evaluate("setView('stats')"); await pg.wait_for_timeout(400)
+  t = await pg.evaluate("$('#statsRoot').innerText")
+  check('Stats: stories read, nail trims and the most-read book', 'stories read' in t and 'nail trims' in t and 'Most-read book' in t and 'The Purple Owl' in t, t[:400])
+  await pg.evaluate("setView('awards')"); await pg.wait_for_timeout(400)
+  check('Badges page shows the new ones', await pg.evaluate("!!$('[data-ach=bookworm]') && !!$('[data-ach=trophy]')"))
+  check('no page errors', not errs, errs[:3]); await ctx.close()
+  ctx, pg, errs = await open_page(b, 'birth', 'en', PHONE, touch=True, at='2026-12-06T12:00:00-05:00')
+  await pg.evaluate("setView('nutrition')"); await pg.wait_for_timeout(300)
+  await pg.evaluate("stashAdd({ where: 'freezer', oz: 3, pumped: isoOf(todayIdx()), frozen: isoOf(todayIdx()) }); stashAdd({ where: 'fridge', oz: 3, pumped: isoOf(todayIdx()) }); stashTake(3); computeAchievements()")
+  r = await pg.evaluate("Object.fromEntries(ACH.list.map(x => [x.a.id, x.value]))")
+  check('birth path, breastfeeding: stash badges count portions added and given', r.get('tetris') == 2 and r.get('fifo') == 1 and 'liquidgold' in r, [r.get('tetris'), r.get('fifo'), 'liquidgold' in r])
+  check('no page errors', not errs, errs[:3]); await ctx.close()
+
 async def books_stories(b):
   print('3.17.0: books & stories')
   ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True, at='2026-12-06T19:00:00-05:00')
@@ -2152,7 +2179,7 @@ async def money_auto_claims(b):
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-    for t in (books_stories, tomorrow_fold, today_green, filter_note, care_marks, welcome_first_run, coming_tomorrow, fun_stats, nap_future_end, feeding_extras, visit_presets, visit_flag, adp_balance, milk_windows, private_and_hold, search_all, chart_to_day, app_use, screen_time, plan_three, pumping_stash, end_from_start, grooming_potty, bath_nights, nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
+    for t in (more_badges, books_stories, tomorrow_fold, today_green, filter_note, care_marks, welcome_first_run, coming_tomorrow, fun_stats, nap_future_end, feeding_extras, visit_presets, visit_flag, adp_balance, milk_windows, private_and_hold, search_all, chart_to_day, app_use, screen_time, plan_three, pumping_stash, end_from_start, grooming_potty, bath_nights, nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
     await b.close()
   bad = [r for r in results if not r[1]]
   print(f'\n{len(results) - len(bad)} / {len(results)} checks passed' + (f' · FAILED: {", ".join(r[0] for r in bad)}' if bad else ''))

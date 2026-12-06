@@ -123,6 +123,7 @@ function funStatsHTML(){
     ['🍼', L1(milkL) + ' L', L('milk', 'lait') + (cowL ? ` (🐄 ${L1(cowL)} L)` : '')], ['🍽️', N(n(e => e.k === 'meal')), L('meals and snacks', 'repas et collations')],
     ['🛁', N(n(e => e.k === 'bath')), L('baths', 'bains')], ['🪥', N(n(e => e.k === 'brush')), L('brushings', 'brossages')], ['🌳', N(n(e => e.k === 'outing')), L('outings', 'sorties')],
     ['🦋', N(n(e => e.k === 'guest')), L('guest visits', 'visites d’invités')], ['⭐', N(n(e => e.k === 'milestone')), L('milestones', 'étapes')],
+    ...funMoreTotals(evs, N, L1),
   ].filter(x => !/^0( |$)/.test(x[1]));
   // records: the best day / the longest stretch, with when
   const rec = [], ms = [...DAYS.values()].filter(m => m.D < T0);
@@ -135,9 +136,10 @@ function funStatsHTML(){
   const dd = perDay(e => e.k === 'diaper'); if (dd) rec.push(['🧷', L('Most diapers in a day', 'Plus de couches en un jour'), N(dd.v), dd.x[0]]);
   const mk = top(ms, m => m.milk || null); if (mk) rec.push(['🍼', L('Biggest milk day', 'Journée la plus laitière'), fmtOz(mk.v), mk.x.D]);
   const fd = top(ms, m => (m.evs || []).filter(e => e.k === 'meal').length || null); if (fd) rec.push(['🍽️', L('Most meals in a day', 'Plus de repas en un jour'), N(fd.v), fd.x.D]);
+  rec.push(...funMoreRecords(evs, ms, top, perDay, N));
   // who logged what (household), and who gave the bottles
   const who = new Map(); all.forEach(e => { const b = achBy(e); if (!b) return; const w = who.get(b) || { n: 0, k: {} }; w.n++; w.k[e.k] = (w.k[e.k] || 0) + 1; who.set(b, w); });
-  const KN = { diaper: L('diapers', 'couches'), milk: L('milk', 'lait'), meal: L('meals', 'repas'), nap: L('naps', 'siestes'), night: L('nights', 'nuits'), water: L('water', 'eau'), meds: L('meds', 'médicaments'), bath: L('baths', 'bains'), brush: L('brushings', 'brossages'), behaviour: L('reactions', 'réactions'), outing: L('outings', 'sorties'), handover: L('handovers', 'passations') };
+  const KN = { diaper: L('diapers', 'couches'), milk: L('milk', 'lait'), meal: L('meals', 'repas'), nap: L('naps', 'siestes'), night: L('nights', 'nuits'), water: L('water', 'eau'), meds: L('meds', 'médicaments'), bath: L('baths', 'bains'), brush: L('brushings', 'brossages'), behaviour: L('reactions', 'réactions'), outing: L('outings', 'sorties'), handover: L('handovers', 'passations'), book: L('stories', 'histoires'), screen: L('screen time', 'écran'), groom: L('grooming', 'soins'), potty: L('potty', 'pot'), pump: L('pumping', 'tire-lait') };
   const whoRows = [...who].sort((a, b) => b[1].n - a[1].n).map(([b, w]) => { const fav = Object.entries(w.k).filter(([k]) => KN[k]).sort((a, c) => c[1] - a[1]).slice(0, 3);
     return `<tr><td><b>${esc(b)}</b></td><td>${N(w.n)}</td><td class="faint">${fav.map(([k, c]) => `${KN[k]} ${N(c)}`).join(' · ')}</td></tr>`; }).join('');
   const gb = {}; evs.forEach(e => { if (e.givenBy) { const g = givenByOf(e); gb[g] = (gb[g] || 0) + 1; } });
@@ -153,3 +155,31 @@ function funStatsHTML(){
 /* 3.7.2: Stats has its own page under More → Just for fun */
 function renderStats(){ const r = $('#statsRoot'); if (!r) return;
   r.innerHTML = funStatsHTML() || `<div class="card"><div class="empty"><b>${L('No entries yet', 'Aucune entrée')}</b>${L('Totals and records show up here as you log.', 'Les totaux et records s’affichent ici à mesure que vous notez.')}</div></div>`; }
+
+/* ── 3.18.0: totals and records for stories, screen time, grooming, potty, pumping and the app ── */
+function funMoreTotals(evs, N, L1){
+  const out = [], n = f => evs.filter(f).length, has = t => e => (e.tags || []).includes(t);
+  if (mod('books') && typeof bookInfo === 'function') { const bk = evs.filter(e => e.k === 'book').map(bookInfo);
+    out.push(['📚', N(bk.reduce((a, c) => a + c.times, 0)), L(`stories read (${N(new Set(bk.map(c => c.title.toLowerCase()).filter(Boolean)).size)} books)`, `histoires lues (${N(new Set(bk.map(c => c.title.toLowerCase()).filter(Boolean)).size)} livres)`)]); }
+  if (mod('screen') && typeof scrInfo === 'function') { const m = evs.filter(e => e.k === 'screen').reduce((a, e) => a + scrInfo(e).min, 0); out.push(['📺', fmtDur(Math.round(m)) || '0', L('of screen time', 'd’écran')]); }
+  if (mod('grooming')) out.push(['✂️', N(n(e => e.k === 'groom' && has('nails')(e))), L('nail trims', 'coupes d’ongles')], ['💇', N(n(e => e.k === 'groom' && has('haircut')(e))), L('haircuts', 'coupes de cheveux')], ['🧴', N(n(e => e.k === 'groom' && has('cream')(e))), L('creams applied', 'crèmes mises')]);
+  if (mod('potty')) out.push(['🚽', N(n(e => e.k === 'potty' && has('in-potty')(e))), L(`in the potty (${N(n(e => e.k === 'potty' && has('accident')(e)))} accidents)`, `dans le pot (${N(n(e => e.k === 'potty' && has('accident')(e)))} accidents)`)]);
+  if (typeof pumpInfo === 'function' && evs.some(e => e.k === 'pump')) { const oz = evs.filter(e => e.k === 'pump').reduce((a, e) => a + (pumpInfo(e).oz || 0), 0);
+    const added = (S.stash?.hist || []).filter(h => h[1] === 'add').length; out.push(['🥛', L1(oz * OZ_ML / 1000) + ' L', L(`pumped${added ? ` (${N(added)} portions stashed)` : ''}`, `tiré${added ? ` (${N(added)} portions en réserve)` : ''}`)]); }
+  if (typeof useRows === 'function') { const rows = useRows(), h = rows.reduce((a, r) => a + (+r.min || 0), 0) / 60, rf = rows.reduce((a, r) => a + (+r.refreshes || 0), 0);
+    if (h >= 0.1) out.push(['📱', L1(h) + ' h', L(`in the app (${N(rf)} refreshes)`, `dans l’appli (${N(rf)} actualisations)`)]); }
+  return out;
+}
+function funMoreRecords(evs, ms, top, perDay, N){
+  const rec = [];
+  if (mod('books') && typeof bookInfo === 'function') { const bk = evs.filter(e => e.k === 'book');
+    const c = new Map(); bk.forEach(e => c.set(e.d, (c.get(e.d) || 0) + bookInfo(e).times)); const sd = top([...c], ([, v]) => v); if (sd) rec.push(['📚', L('Most stories in a day', 'Plus d’histoires en un jour'), N(sd.v), sd.x[0]]);
+    const t = new Map(); bk.forEach(e => { const i = bookInfo(e); if (!i.title) return; const k = i.title.toLowerCase(), x = t.get(k) || { n: 0, name: i.title, d: e.d }; x.n += i.times; x.d = Math.max(x.d, e.d); t.set(k, x); });
+    const fb = top([...t.values()], x => x.n); if (fb) rec.push(['❤️', L('Most-read book', 'Livre le plus lu'), `${fb.x.name} ×${N(fb.v)}`, fb.x.d]); }
+  if (mod('screen') && typeof scrInfo === 'function') { const t = new Map(); evs.filter(e => e.k === 'screen').forEach(e => { const i = scrInfo(e); if (!i.content) return; const k = i.content.toLowerCase(), x = t.get(k) || { m: 0, name: i.content, d: e.d }; x.m += i.min; x.d = Math.max(x.d, e.d); t.set(k, x); });
+    const fs = top([...t.values()], x => x.m || null); if (fs) rec.push(['📺', L('Most-watched show', 'Émission la plus regardée'), `${fs.x.name} · ${fmtDur(Math.round(fs.v))}`, fs.x.d]); }
+  if (typeof pumpInfo === 'function') { const p = top(evs.filter(e => e.k === 'pump'), e => pumpInfo(e).oz || null); if (p) rec.push(['🥛', L('Biggest pump', 'Plus grosse séance de tire-lait'), fmtOz(p.v), p.x.d]); }
+  if (mod('potty')) { const pd = perDay(e => e.k === 'potty' && e.tags.includes('in-potty')); if (pd) rec.push(['🚽', L('Most potty wins in a day', 'Plus de réussites au pot en un jour'), N(pd.v), pd.x[0]]); }
+  if (typeof useRows === 'function') { const by = new Map(); useRows().forEach(r => by.set(r.date, (by.get(r.date) || 0) + (+r.min || 0))); const u = top([...by], ([, m]) => m || null); if (u && u.v >= 5) rec.push(['📱', L('Most time in the app in a day', 'Plus de temps dans l’appli en un jour'), fmtDur(Math.round(u.v)), parseDate(u.x[0])]); }
+  return rec;
+}

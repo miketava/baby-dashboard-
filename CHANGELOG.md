@@ -8,6 +8,13 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.18.0 — 2026-12-06 · CribSheets · Apps Script v1.16
+
+- **New badges** (`features/badges-more.js`, pushed onto `ACHIEVEMENTS`): bookworm, library, again, reader, bedtimestory · sensei (per-day limit by age via `scrLimitOn(D)`), critic · claws, dremel (shown once the grinder is used), snip, lotion, creamrun · porcelain, dryspell · liquidgold, tetris, fifo, inspector (`achPumpOn`: not on the placement path, needs `breastOn()`) · poweruser (App Use minutes, household).
+- **Trophy Case** (`trophy`, `meta: true`, always last): value = badges with a first tier earned; tiers fixed `TROPHY_TIERS = [5, 10, 20, 30, 40, 50, 60, 75]`, shown up to the number of badges available (not hidden by `show()` or by hand). Never change a threshold; add higher ones. `computeAchievements` now builds the list in a loop and passes it to meta badges. Two new tier names: Cosmic, Eternal.
+- **Stash history**: `S.stash.hist` (`[iso, add|feed|toss|check, n]`, last 1,500) via `stashLog`, since used items leave `S.stash.items`.
+- **Stats**: `funMoreTotals` / `funMoreRecords` for stories, screen, grooming, potty, pumping and app use; "Who logged what" names the new kinds.
+
 ## v3.17.0 — 2026-12-06 · CribSheets · Apps Script v1.16
 
 - **Books & stories** (`features/books.js`, module `books`, on by default). Category "Story Time" (kind `book`): Content = title, Given By = reader, Value = times in a row, Outcome = ★–★★★★★. Tags: format (board-book, soft-book, touch-and-feel, picture-book, chapter-book), moment (bedtime, nap-time, daytime, calming, car; guessed from the time and today's plan), engagement (fussy, listening, chewing, turning-pages, pointing, naming, reading-along, asked-for-it, picked-it).

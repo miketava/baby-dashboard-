@@ -11,10 +11,11 @@
 const ACH_TIERS = [
   ['Bronze', 'Bronze', '#c2783c'], ['Silver', 'Argent', '#94a3b8'], ['Gold', 'Or', '#eab308'],
   ['Platinum', 'Platine', '#38bdf8'], ['Legendary', 'Légendaire', '#a855f7'], ['Mythic', 'Mythique', '#ec4899'],
+  ['Cosmic', 'Cosmique', '#6366f1'], ['Eternal', 'Éternel', '#f97316'],   // 3.18.0: room for Trophy Case to keep growing
 ];
 const achTierName = i => L(...ACH_TIERS[i].slice(0, 2));
 const achTierColor = i => ACH_TIERS[i][2];
-const ACH_TIER_IC = ['🥉', '🥈', '🥇', '💎', '🌟', '🔮'];
+const ACH_TIER_IC = ['🥉', '🥈', '🥇', '💎', '🌟', '🔮', '🌌', '♾️'];
 /** Per tier level: how many of these badges reached it, out of how many have that level. */
 const achTierCounts = rows => ACH_TIERS.map((_, i) => ({ i, got: rows.filter(r => r.earned > i).length, of: rows.filter(r => r.tiers.length > i).length })).filter(c => c.of);
 const ACH_WEEK = d => Math.floor((d + 3) / 7);          // Monday-based week number (day 0 = Thu 1970-01-01)
@@ -171,19 +172,20 @@ const achPersist = () => DATA.source === 'live' || DATA.source === 'csv';
 function computeAchievements(){
   const ctx = achContext(), store = achStore(), persist = achPersist() && !viewOnly();
   let changed = false;
-  const list = ACHIEVEMENTS.filter(a => !a.show || a.show(ctx)).map(a => {
+  const list = [];   // 3.18.0: a loop, so a meta badge (Trophy Case, last) can read the others
+  ACHIEVEMENTS.filter(a => !a.show || a.show(ctx)).forEach(a => list.push((() => {
     const evs = a.h ? (DATA.allEvents || DATA.events) : DATA.events;
-    let steps = []; try { steps = a.calc(evs || []); } catch (err) { console.warn('badge', a.id, err); }
+    let steps = []; try { steps = a.meta ? a.calc(list) : a.calc(evs || []); } catch (err) { console.warn('badge', a.id, err); }
     const value = steps.length ? steps[steps.length - 1][1] : 0, scope = achScopeId(a);
     const kept = persist && !a.device ? ((store.earned[scope] = store.earned[scope] || {})[a.id] = store.earned[scope][a.id] || []) : [];
-    const tiers = achTiersOf(a).map((th, i) => {
+    const tiers = (a.meta ? a.tiersFor(list) : achTiersOf(a)).map((th, i) => {
       const hit = steps.find(s => s[1] >= th - 1e-9), at = hit ? hit[0] : null, old = kept[i] ?? null;
       const best = old != null && at != null ? Math.min(old, at) : old ?? at;
       if (persist && !a.device && best != null && best !== old) { kept[i] = best; changed = true; }
       return { th, at: best };
     });
     return { a, scope, value, tiers, earned: tiers.filter(t => t.at != null).length, steps };
-  });
+  })()));
   if (changed) { lsSet(LS_SETTINGS, S); if (typeof cfgQueuePush === 'function') cfgQueuePush(); }
   ACH = { list, ctx };
   return ACH;
