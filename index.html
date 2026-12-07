@@ -2085,7 +2085,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.18.0';
+const APP_VERSION = '3.19.0';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -2095,6 +2095,9 @@ const REQUIRED_SCRIPT = '1.16';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.19.0', date:'2026-12-06',
+    en:['🛁 Bath nights now follow a cadence instead of weekdays: every 2 nights by default, counted from the last bath you logged (Settings → Targets → Bath every). Your template’s “Bath + bedtime routine” shows on bath nights and the plain “Bedtime routine” on the others; existing templates were switched over for you. In the template editor, a step can be tied to bath nights, the other nights, or any night.', 'On the placement path, a new switch skips the bath on visit days and moves it to the next night (off by default). The Today pill says when the next bath is, and the bath cadence card compares against your target.', '🔔 Phone reminders (Reminders.gs 2.2) follow the same bath nights. Copy it again from Settings → Reminders and paste it over the old one to update.'],
+    fr:['🛁 Les soirs de bain suivent maintenant une fréquence plutôt que des jours de la semaine : aux 2 nuits par défaut, comptées depuis le dernier bain noté (Réglages → Cibles → Bain aux). La « routine bain + coucher » de votre modèle s’affiche les soirs de bain et la « routine du coucher » les autres soirs; vos modèles ont été convertis. Dans l’éditeur de modèles, une étape peut être liée aux soirs de bain, aux autres soirs ou à tous les soirs.', 'En placement, un nouvel interrupteur évite le bain les jours de visite et le reporte au lendemain (désactivé par défaut). La pastille Aujourd’hui indique le prochain bain, et la carte de fréquence des bains compare avec votre cible.', '🔔 Les rappels sur le téléphone (Reminders.gs 2.2) suivent les mêmes soirs de bain. Copiez-le à nouveau depuis Réglages → Rappels et collez-le par-dessus l’ancien.'] },
   { v:'3.18.0', date:'2026-12-06',
     en:['🏅 19 new badges for the newer features. Stories: Bookworm, Library Card, Again! Again!, A Reader Growing, Once Upon a Bedtime. Screen time: Screen Sensei (days within the limit), Couch Critic. Grooming: Nail Whisperer, Dremel Daredevil, Snip Snip, Lotion Motion, Smooth Operator (every cream done, days in a row). Potty: Porcelain Pro, Dry Spell. Pumping and the stash: Liquid Gold, Freezer Tetris, First In First Out, Stash Inspector. And Power User, for hours spent in the app.', '🏆 Trophy Case counts the badges you’ve earned. Its tiers are fixed (5, 10, 20, 30…), and new, higher ones (up to the new Cosmic and Eternal tiers) appear as more badges arrive, so Gold never moves. Badges you can’t get on your path, like pumping and the stash on the placement path, never show and never count.', '📊 Stats adds stories read and books, screen time, nail trims, haircuts and creams, potty wins and accidents, milk pumped and stashed, and time in the app, plus records: most stories in a day, the most-read book, the most-watched show, the biggest pump, most potty wins in a day and the most time in the app in a day.'],
     fr:['🏅 19 nouveaux badges pour les fonctions récentes. Histoires : Rat de bibliothèque, Carte de bibliothèque, Encore! Encore!, Lecteur en herbe, Il était une fois au dodo. Écrans : Maître de l’écran (jours sous la limite), Critique de salon. Soins : Charmeur d’ongles, As de la ponceuse, Cric crac, Crème de la crème, Peau de pêche (chaque crème mise, jours d’affilée). Pot : Pro du petit pot, Période sèche. Tire-lait et réserve : Or liquide, Tetris du congélo, Premier entré premier sorti, Inspecteur de réserve. Et Utilisateur assidu, pour les heures passées dans l’appli.', '🏆 Vitrine à trophées compte les badges obtenus. Ses paliers sont fixes (5, 10, 20, 30…) et de nouveaux paliers plus hauts (jusqu’aux nouveaux Cosmique et Éternel) apparaissent avec les nouveaux badges : l’Or ne bouge jamais. Les badges impossibles selon votre parcours, comme le tire-lait et la réserve en placement, ne s’affichent pas et ne comptent pas.', '📊 Statistiques ajoute les histoires lues et les livres, le temps d’écran, les ongles, coupes et crèmes, les réussites et accidents au pot, le lait tiré et mis en réserve, et le temps dans l’appli, plus des records : le plus d’histoires en un jour, le livre le plus lu, l’émission la plus regardée, la plus grosse séance de tire-lait, le plus de réussites au pot en un jour et le plus de temps dans l’appli en un jour.'] },
@@ -3104,8 +3107,8 @@ const DEFAULT_TEMPLATES = [
     { label:'Hard Nap Cutoff', kind:'cutoff', start:'16:00', note:'Hard wake-up' },
     { label:'Snack', kind:'meal', start:'16:15', note:'Solids + water' },
     { label:'Dinner', kind:'meal', start:'17:45', note:'Hearty meal' },
-    { label:'Bath + bedtime routine', kind:'note', start:'19:15', beforeBed:45, days:'Mon, Thu, Sun', note:'Bath (15 min), lotion and PJs, 4–5 oz milk, brush, story, sleep sack' },
-    { label:'Bedtime routine', kind:'note', start:'19:30', beforeBed:30, days:'Tue, Wed, Fri, Sat', note:'Diaper and PJs, 4–5 oz milk, quick brush, sleep sack' },
+    { label:'Bath + bedtime routine', kind:'note', start:'19:15', beforeBed:45, bath:'yes', note:'Bath (15 min), lotion and PJs, 4–5 oz milk, brush, story, sleep sack' },
+    { label:'Bedtime routine', kind:'note', start:'19:30', beforeBed:30, bath:'no', note:'Diaper and PJs, 4–5 oz milk, quick brush, sleep sack' },
     { label:'Bedtime', kind:'bedtime', start:'20:00', note:'Down by 20:00' },
   ]},
   { id:'late-visit', name:'Late-Morning Visit Day', targets:{}, items:[
@@ -3201,7 +3204,7 @@ const DEFAULT_SETTINGS = {
     ww1: 180, ww2: 210, wwFinal: 240, underTired: 210, earlyWakeShift: 30,
     napCutoff: '16:00', bedtime: '20:00', lateDinner: '18:15',
     nightStart: '22:00', nightEnd: '06:00', splitNightMin: 30,
-    bathMin: 2, bathMax: 3, earlyVisitCutoff: '09:30',
+    bathMin: 2, bathMax: 3, bathEvery: 2, bathAvoidVisits: false, earlyVisitCutoff: '09:30',
     wetMin: 0, dirtyMin: 0,          // diapers per day from your provider's guidance (0 = no target)
   },
   templates: DEFAULT_TEMPLATES.filter(t => t.id === 'baseline'),   // v1.26: visit and appointment days come from the library (features/appointments.js) when they fit
@@ -3878,7 +3881,7 @@ function diagnose() {
 `;
 const REMINDERS_GS = `// ══════════════════════════════════════════════════════════════════════════════════════════════
 //  Optional add-on: lock-screen phone reminders through ntfy.sh (they arrive with the dashboard closed).
-//  Reminders v2.1 — needs Code.gs v1.6 or later in the same Apps Script project.
+//  Reminders v2.2 — needs Code.gs v1.6 or later in the same Apps Script project.
 //
 //  Setup: ＋ → Script, name it Reminders, paste this file (next to Code.gs, not over it), Save,
 //  choose installReminderTrigger in the toolbar ▸ Run once and approve. Subscribe to NTFY_TOPIC in the ntfy app.
@@ -3894,7 +3897,7 @@ const REMIND = { naps: true, meals: true, cutoff: true, routines: true, visits: 
 const MED_NUDGE_MIN = 60;                      // second reminder if a dose isn't checked off after this long (0 = never)
 const DASHBOARD_URL = '';                      // tapping a reminder opens this (your dashboard's address), if set
 // ══════════════════════════════════════════════════════════════════════════════════════════════
-const REMINDERS_VERSION = '2.1';
+const REMINDERS_VERSION = '2.2';   // 2.2: bath-night routines follow the bath cadence (every N nights), not weekdays
 
 const hm_ = m => { m = ((m % 1440) + 1440) % 1440; return ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + m % 60).slice(-2); };
 const mins_ = s => { const m = String(s || '').match(/(\\d{1,2})[:h](\\d{2})\\s*([AP])?/i); if (!m) return null;
@@ -3906,6 +3909,22 @@ function onDay_(item, dow) {   // template steps limited to some weekdays ("Mon,
   const set = String(item.days).toLowerCase().split(/[\\s,;/]+/).map(w => w.normalize('NFD').replace(/[^a-z]/g, '').slice(0, 2)).filter(k => k in WD_).map(k => WD_[k]);
   return !set.length || set.indexOf(dow) >= 0;
 }
+/** 2.2: a routine step tied to bath nights ('yes') or the other nights ('no'); older weekday-based bath routines read the same way. */
+function bathTag_(i) {
+  if (i.bath === 'yes' || i.bath === 'no') return i.bath;
+  if (!i.days || i.kind !== 'note') return null;
+  if (/\\bbath|\\bbain/i.test(i.label)) return 'yes';
+  if (i.beforeBed && /routine/i.test(i.label)) return 'no';
+  return null;
+}
+/** Tonight a bath night? Bathed today, or N nights (Targets → Bath every, 2 by default) since the last bath logged; not on a visit day if set. */
+function bathTonight_(rows, mine, today, targets, visitToday) {
+  const baths = rows.filter(r => mine(r) && /^\\s*(bath|bain)/i.test(String(r.Category))).map(r => r._date).sort();
+  if (baths.indexOf(today) >= 0) return true;
+  if (targets.bathAvoidVisits && visitToday) return false;
+  const last = baths.filter(d => d < today).pop(); if (!last) return true;
+  return Math.round((Date.parse(today) - Date.parse(last)) / 864e5) >= Math.max(1, Math.round(+targets.bathEvery || 2));
+}
 
 /** Today's rows from the Daily Log, as objects. */
 function todayRows_(tz, today) {
@@ -3915,7 +3934,8 @@ function todayRows_(tz, today) {
   const norm = d => { const m = String(d).match(/(\\d{4})-(\\d{1,2})-(\\d{1,2})/); if (m) return m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2);
     const x = new Date(d); return isNaN(x) ? '' : Utilities.formatDate(x, tz, 'yyyy-MM-dd'); };
   const yest = Utilities.formatDate(new Date(new Date(today + 'T12:00:00').getTime() - 864e5), tz, 'yyyy-MM-dd');
-  return rows.filter(r => { const d = norm(r.Date); r._date = d; return d === today || d === yest; });
+  const cut = Utilities.formatDate(new Date(new Date(today + 'T12:00:00').getTime() - 40 * 864e5), tz, 'yyyy-MM-dd');   // baths: the last 40 days, for the cadence
+  return rows.filter(r => { const d = norm(r.Date); r._date = d; return d === today || d === yest || (d >= cut && d <= today && /^\\s*(bath|bain)/i.test(String(r.Category))); });
 }
 
 /** The day template for one child, picked the same way as the dashboard. */
@@ -3947,7 +3967,9 @@ function planFor_(cfg, kid, rows, today, nowMin, dow) {
   if (!tp && appt && appt.home) { tp = byId('baseline') || tpls[0]; homeBand = { label: 'Home visit', kind: 'visit', start: hm_(appt.st), end: hm_(appt.en > appt.st ? appt.en : appt.st + 60), appt: true, home: true }; }
   if (!tp && appt) tp = appt.st < 660 ? byId('appt-am') : appt.st <= 795 ? (byId('appt-midday') || byId('appt-pm')) : byId('appt-pm');
   tp = tp || byId('baseline') || tpls[0];
-  let items = tp.items.filter(i => onDay_(i, dow)).map(i => Object.assign({}, i));
+  const bathNight = bathTonight_(rows, mine, today, targets, !!anchor);
+  const onNight = i => { const b = bathTag_(i); return b ? (b === 'yes') === bathNight : onDay_(i, dow); };
+  let items = tp.items.filter(onNight).map(i => Object.assign({}, i));
   if (homeBand) items.push(homeBand);
   // line the visit / appointment and the naps right around it up with the real time (15 min – 4 h off)
   const a = anchor || appt, band = a && items.filter(i => i.kind === 'visit' && !!i.appt === !!appt && mins_(i.start) != null && mins_(i.end) != null)[0];
@@ -3959,7 +3981,7 @@ function planFor_(cfg, kid, rows, today, nowMin, dow) {
   }
   // bedtime routines follow bedtime; the Baseline's routines also apply on other days
   const base = byId('baseline');
-  if (base && tp !== base && !items.some(i => i.beforeBed)) base.items.filter(i => i.beforeBed && onDay_(i, dow)).forEach(i => items.push(Object.assign({}, i)));
+  if (base && tp !== base && !items.some(i => i.beforeBed)) base.items.filter(i => i.beforeBed && onNight(i)).forEach(i => items.push(Object.assign({}, i)));
   const beds = items.filter(i => i.kind === 'bedtime' && mins_(i.start) != null).map(i => mins_(i.start)).sort((x, y) => x - y);
   items.forEach(i => { if (i.beforeBed && beds.length) i.start = hm_(beds[0] - +i.beforeBed); });
   return { tp: tp, items: items, anchor: a, appt: !!appt };
@@ -4616,7 +4638,16 @@ function migrate4(s){
   s.schema = 4; return migrate5(s);
 }
 /* 3.8.2: diapers and meds show on the timeline as icons by default (the switch used to start off and hides behind Display options on phones) */
-function migrate5(s){ if ((s.schema || 1) >= 5) return s; s.showCare = true; s.schema = 5; return s; }
+function migrate5(s){ if ((s.schema || 1) >= 5) return migrate6(s); s.showCare = true; s.schema = 5; return migrate6(s); }
+/* 3.19.0: bath routines by cadence. The weekday lists on the stock bath / non-bath routines become bath: yes / no; the
+   cadence starts from the old “at least” value (2 by default). */
+function migrate6(s){
+  if ((s.schema || 1) >= 6) return s;
+  const fix = tps => (tps || []).forEach(tp => (tp.items || []).forEach(i => { if (!i.days || i.kind !== 'note') return;
+    if (/\bbath|\bbain/i.test(i.label)) { i.bath = 'yes'; delete i.days; } else if (i.beforeBed && /routine/i.test(i.label)) { i.bath = 'no'; delete i.days; } }));
+  fix(s.templates); s.targets ||= {}; if (s.targets.bathEvery == null) s.targets.bathEvery = s.targets.bathMin || 2;
+  s.schema = 6; return s;
+}
 const STORED_SETTINGS = lsGet(LS_SETTINGS, null);
 let S = migrateSettings(deepMerge(structuredClone(DEFAULT_SETTINGS), STORED_SETTINGS || {}));
 if (!S.lang) S.lang = /^fr/i.test(navigator.language || '') ? 'fr' : 'en';
@@ -5332,10 +5363,39 @@ const WD = { su:0, mo:1, tu:2, we:3, th:4, fr:5, sa:6, di:0, lu:1, ma:2, me:3, j
 const parseDays = s => { const out = new Set(); String(s || '').toLowerCase().split(/[\s,;/]+/).forEach(w => { const k = w.normalize('NFD').replace(/[^a-z]/g, '').slice(0, 2); if (k in WD) out.add(WD[k]); }); return out; };
 const itemOnDay = (i, dow) => { if (!i.days) return true; const d = parseDays(i.days); return !d.size || d.has(dow); };
 function forWeekday(tp, m){
-  if (!tp || m?.D == null || !tp.items.some(i => i.days)) return tp;
+  if (!tp || m?.D == null || !tp.items.some(i => i.days || bathTag(i))) return tp;
   const dow = idxDate(m.D).getUTCDay();
-  return { ...tp, items: tp.items.filter(i => itemOnDay(i, dow)) };
+  return { ...tp, items: tp.items.filter(i => itemOnNight(i, m.D, dow)) };
 }
+/* ── 3.19.0: bath nights follow a cadence (every N nights from the last bath logged), not weekdays. A routine step is
+   tied to bath nights (bath: 'yes') or the other nights (bath: 'no'). Older templates that used weekdays for the stock
+   “Bath + bedtime routine” / “Bedtime routine” pair are read the new way. Optionally (placement path), no bath on a
+   family-visit day: it moves to the next night. ── */
+const BATH_RE = /\bbath|\bbain/i, ROUTINE_RE = /bedtime routine|routine du coucher|routine/i;
+function bathTag(i){
+  if (i.bath === 'yes' || i.bath === 'no') return i.bath;
+  if (!i.days || i.kind !== 'note') return null;
+  if (BATH_RE.test(i.label)) return 'yes';
+  if (i.beforeBed && ROUTINE_RE.test(i.label)) return 'no';
+  return null;
+}
+const itemOnNight = (i, D, dow) => { const b = bathTag(i); return b ? (b === 'yes') === bathNightOn(D) : itemOnDay(i, dow); };
+const bathEvery = () => Math.max(1, Math.round(+S.targets?.bathEvery || 2));
+const bathAvoidsVisits = () => !!S.targets?.bathAvoidVisits;
+const bathVisitDay = D => { const m = DAYS.get(D); return !!(m?.visit || plannedVisit(D)); };
+/** Is D a bath night? Past days: was a bath logged. Today and later: the cadence from the last bath. */
+function bathNightOn(D){
+  const T0 = todayIdx(), m = DAYS.get(D); if (m?.bath) return true; if (D < T0) return false;
+  const logged = [...DAYS.values()].filter(d => d.bath && d.D <= T0).map(d => d.D);
+  let last = logged.length ? Math.max(...logged) : null; const n = bathEvery(), avoid = bathAvoidsVisits();
+  for (let d = last === T0 ? T0 + 1 : T0; d <= D; d++) {
+    const night = (last == null || d - last >= n) && !(avoid && bathVisitDay(d));
+    if (night) { if (d === D) return true; last = d; }
+  }
+  return false;
+}
+/** The next bath night from today (today included): its day index. */
+function nextBathNight(){ const T0 = todayIdx(); for (let d = T0; d < T0 + 30; d++) if (bathNightOn(d)) return d; return null; }
 function templateFor0(m){
   if (m && m.D === todayIdx() && S.todayTpl?.date === isoOf(m.D) && S.todayTpl.id !== 'auto' && tplById(S.todayTpl.id)) return tplById(S.todayTpl.id);
   if (S.overlayTpl !== 'auto' && tplById(S.overlayTpl)) return tplById(S.overlayTpl);
@@ -5697,7 +5757,10 @@ function budgetHTML(S0){
   const lastBath = baths.length ? Math.max(...baths) : null;
   let bathTxt = L('No bath logged yet', 'Aucun bain noté');
   if (m.bath) bathTxt = L('Bath done today ✓', 'Bain donné aujourd’hui ✓');
-  else if (lastBath != null) { const since = m.D - lastBath, nx = t.bathMin - since; bathTxt = since >= t.bathMax ? L(`<b style="color:var(--bad)">Bath overdue</b> · ${since} nights since last`, `<b style="color:var(--bad)">Bain en retard</b> · ${since} nuits depuis le dernier`) : since >= t.bathMin ? L(`<b>Bath night tonight</b> · ${since} nights since last`, `<b>Soir de bain</b> · ${since} nuits depuis le dernier`) : L(`Next bath in ${nx} night${nx > 1 ? 's' : ''} · ${since} since last`, `Prochain bain dans ${plural(nx, '', '', 'nuit', 'nuits')} · ${since} depuis le dernier`); }
+  else if (lastBath != null) { const since = m.D - lastBath, ev = bathEvery(), tonight = m.D === todayIdx() ? bathNightOn(m.D) : since >= ev, nb = nextBathNight(), nx = nb != null ? nb - m.D : ev - since;
+    bathTxt = tonight ? (since >= ev + 2 ? L(`<b style="color:var(--bad)">Bath overdue</b> · ${since} nights since last`, `<b style="color:var(--bad)">Bain en retard</b> · ${since} nuits depuis le dernier`) : L(`<b>Bath night tonight</b> · ${since} nights since last`, `<b>Soir de bain</b> · ${since} nuits depuis le dernier`))
+      : since >= ev && bathAvoidsVisits() && bathVisitDay(m.D) ? L(`No bath tonight (visit day) · ${nx === 1 ? 'tomorrow' : `in ${nx} nights`}`, `Pas de bain ce soir (jour de visite) · ${nx === 1 ? 'demain' : `dans ${nx} nuits`}`)
+      : L(`Next bath in ${nx} night${nx > 1 ? 's' : ''} · ${since} since last`, `Prochain bain dans ${plural(nx, '', '', 'nuit', 'nuits')} · ${since} depuis le dernier`); }
   out.push(`<div class="bpill"><div class="row"><span class="k">🛁 ${L('Bath', 'Bain')}</span><span class="v" style="font-weight:600">${bathTxt}</span></div></div>`);
   const lastMilk = DATA.events.filter(e => (e.milk != null || e.k === 'milk') && e.st != null && e.s <= nowA).pop();
   const poops = DATA.events.filter(e => e.k === 'diaper' && /poop|dirty|bm|stool/i.test(e.cat) && e.s <= nowA);
@@ -6445,15 +6508,15 @@ function renderNutrition(){
   const since = lastBath == null ? null : Math.min(todayIdx(), lastData + 1) - lastBath;
   const inRange = days.filter(d => d.bath).map(d => d.D);
   const avgGap = mean(inRange.slice(1).map((D,i) => D - inRange[i]));
-  $('#bathSub').textContent = `Target: every ${t.bathMin}–${t.bathMax} nights`;
-  const status = since == null ? '' : since > t.bathMax ? `<span class="pill split">Bath overdue</span>` : since >= t.bathMin ? `<span class="pill warn" style="cursor:default">Bath due tonight</span>` : `<span class="pill live">On track</span>`;
+  const ev = bathEvery(); $('#bathSub').textContent = L(`Target: every ${ev} night${ev > 1 ? 's' : ''}${bathAvoidsVisits() ? ', not on visit days' : ''}`, `Cible : aux ${ev} nuits${bathAvoidsVisits() ? ', pas les jours de visite' : ''}`);
+  const status = since == null ? '' : since >= ev + 2 ? `<span class="pill split">Bath overdue</span>` : since >= ev ? `<span class="pill warn" style="cursor:default">Bath due tonight</span>` : `<span class="pill live">On track</span>`;
   $('#bathBox').innerHTML = `<div class="bigstat">
       <div><div class="v">${since == null ? '—' : since}</div><div class="k">night${since === 1 ? '' : 's'} since last bath ${status}</div></div>
       <div><div class="v">${avgGap == null ? '—' : avgGap.toFixed(1)}</div><div class="k">avg nights between baths</div></div>
       <div><div class="v">${inRange.length}</div><div class="k">baths in range</div></div></div>
     <div class="bath-grid">${days.map(d => `<div class="${d.bath ? 'y' : ''}" title="${fmtDay(d.D)}${d.bath ? ' — bath' : ''}"><span>${idxDate(d.D).getUTCDate()}</span>${d.bath ? '🛁' : ''}</div>`).join('')}</div>
     ${bathNightsHTML(days)}
-    <div class="hint">${lastBath != null ? L('Last bath: ', 'Dernier bain : ') + fmtDay(lastBath) + '. ' : ''}${avgGap != null ? (avgGap < t.bathMin ? L('Bathing more often than target.', 'Bains plus fréquents que la cible.') : avgGap > t.bathMax ? L('Bathing less often than target.', 'Bains moins fréquents que la cible.') : L('Cadence is within target.', 'La fréquence respecte la cible.')) : ''}</div>`;
+    <div class="hint">${lastBath != null ? L('Last bath: ', 'Dernier bain : ') + fmtDay(lastBath) + '. ' : ''}${avgGap != null ? (avgGap < ev - 0.5 ? L('Bathing more often than target.', 'Bains plus fréquents que la cible.') : avgGap > ev + 1 ? L('Bathing less often than target.', 'Bains moins fréquents que la cible.') : L('Cadence is within target.', 'La fréquence respecte la cible.')) : ''}</div>`;
 
   // Food frequency & acceptance board
   const evs = visibleEvents(days);
@@ -10647,7 +10710,7 @@ function withRoutines(tp, m){
   if (!tp) return tp;
   const base = tplById('baseline'), dow = m?.D != null ? idxDate(m.D).getUTCDay() : null;
   if (base && tp.id !== 'baseline' && !tp.items.some(i => i.beforeBed)) {
-    const carry = base.items.filter(i => i.beforeBed && (dow == null || itemOnDay(i, dow)));
+    const carry = base.items.filter(i => i.beforeBed && (dow == null || itemOnNight(i, m.D, dow)));
     if (carry.length) tp = { ...tp, items: [...tp.items, ...carry.map(i => ({ ...i, carried:true }))] };
   }
   return tp;
@@ -12099,7 +12162,7 @@ function applyBand(b){
   Object.assign(S.targets, p.targets);
   let base = tplById('baseline');
   if (!base) { base = { id:'baseline', name:'Baseline Home Day', targets:{}, items:[] }; S.templates.unshift(base); }
-  base.items = [...p.items, ...base.items.filter(i => ['note', 'visit'].includes(i.kind) || i.beforeBed || i.days)].sort((x, y) => (parseTime(x.start) ?? 0) - (parseTime(y.start) ?? 0)); base.targets = { ...base.targets, maxDaySleep: p.targets.maxDaySleep };
+  base.items = [...p.items, ...base.items.filter(i => ['note', 'visit'].includes(i.kind) || i.beforeBed || i.days || i.bath)].sort((x, y) => (parseTime(x.start) ?? 0) - (parseTime(y.start) ?? 0)); base.targets = { ...base.targets, maxDaySleep: p.targets.maxDaySleep };
   S.profile.bandAck = b.id;
 }
 /** Review modal: current vs suggested targets for the child's age. */
@@ -12952,7 +13015,7 @@ function renderSettings(){
     <h4>Wake windows (minutes)</h4><div class="fgrid">${numField('targets.ww1','Wake → Nap 1',15,'default 180 (3h)')}${numField('targets.ww2','Nap 1 → Nap 2',15,'default 210 (3.5h)')}${numField('targets.wwFinal','Last nap → Bedtime',15,'default 240 (4h)')}${numField('targets.underTired','Under-tired if final window <',15,'default 210 (3.5h)')}${numField('targets.earlyWakeShift', L('Early wake-up: move Nap 1 by up to', 'Réveil hâtif : avancer la sieste 1 d’au plus'), 5, L('default 30 · 0 = keep template times. Applies when she wakes 20+ min before the template’s Wake.', 'défaut 30 · 0 = garder l’horaire du modèle. S’applique quand le réveil a lieu 20 min ou plus avant celui du modèle.'))}</div>
     <h4>Feeding</h4><div class="fgrid">${milkField('targets.milkMin','Milk minimum')}${milkField('targets.milkMax','Milk maximum')}${numField('targets.waterMl','Water target (ml/day, 0 = none)',10)}<label class="field">${L('Water amounts in Quick Log (ml)', 'Quantités d’eau dans l’ajout rapide (ml)')}<input type="text" data-set="targets.waterChips" value="${esc(T().waterChips || '')}" placeholder="10, 30, 60, 90, 120, 150"></label>${timeField('targets.lateDinner','Late dinner after')}</div>
     ${mod('diapers') ? `<h4>Diapers (per day — from your provider's guidance; 0 = no target)</h4><div class="fgrid">${numField('targets.wetMin','Wet diapers at least',1)}${numField('targets.dirtyMin','Dirty diapers at least',1)}</div>` : ''}
-    <h4>Routine</h4><div class="fgrid">${numField('targets.bathMin','Bath every at least (nights)',1)}${numField('targets.bathMax','Bath every at most (nights)',1)}${timeField('targets.earlyVisitCutoff','Early-visit template if Visit starts by','default 09:30')}</div>
+    <h4>Routine</h4><div class="fgrid">${numField('targets.bathEvery', L('Bath every (nights)', 'Bain aux (nuits)'), 1, L('Counted from the last bath logged; the bath routine in your templates follows it.', 'Compté depuis le dernier bain noté; la routine du bain de vos modèles suit.'))}${S.profile.path === 'placement' || S.targets.bathAvoidVisits ? chk('targets.bathAvoidVisits', L('No bath on visit days (moves to the next night)', 'Pas de bain les jours de visite (reporté au lendemain)')) : ''}${timeField('targets.earlyVisitCutoff','Early-visit template if Visit starts by','default 09:30')}</div>
     <p class="hint">Templates can override max daytime sleep and the milk range (Schedule templates). Bedtime targets per day type also come from the templates.</p>`;
   else if (setPane === 'templates') {
     tplIdx = clamp(tplIdx, 0, S.templates.length - 1); const tp = S.templates[tplIdx]; tp.targets ||= {};
@@ -12962,7 +13025,7 @@ function renderSettings(){
       <div class="fgrid"><label class="field">Name<input type="text" id="tplName" value="${esc(tp.name)}"></label>
         ${['maxDaySleep','milkMin','milkMax'].map(k => { const ml = k !== 'maxDaySleep'; return `<label class="field">${{ maxDaySleep:'Max day sleep (min)', milkMin:`Milk min (${MU()})`, milkMax:`Milk max (${MU()})` }[k]}<input type="number" step="${ml ? (metric() ? 10 : .5) : 5}" data-tt="${k}" ${ml ? 'data-milk' : ''} value="${esc(tp.targets[k] == null || tp.targets[k] === '' ? '' : ml ? toDisp(tp.targets[k]) : tp.targets[k])}" placeholder="global: ${ml ? toDisp(T()[k]) : T()[k]}"></label>`; }).join('')}</div>
       <table class="tpl-items" style="margin-top:10px"><thead><tr class="faint" style="font-size:12px"><td>Label</td><td style="width:130px">Type</td><td style="width:100px">Start</td><td style="width:100px">End (opt.)</td><td style="width:64px">Optional</td><td style="width:36px"></td></tr></thead><tbody>
-      ${tp.items.map((it,i) => `<tr data-i="${i}"><td><input type="text" data-ti="label" value="${esc(it.label)}"></td><td><select data-ti="kind">${Object.keys(KIND_STYLE).map(k => `<option value="${k}" ${it.kind === k ? 'selected' : ''}>${KIND_STYLE[k].label}</option>`).join('')}</select></td><td><input type="time" data-ti="start" value="${esc(it.start)}"></td><td><input type="time" data-ti="end" value="${esc(it.end || '')}"></td><td style="text-align:center"><input type="checkbox" data-ti="optional" ${it.optional ? 'checked' : ''} ${it.kind === 'nap' ? '' : 'disabled'}></td><td><button class="btn sm ghost danger" data-act="tiDel" title="Remove">✕</button></td></tr><tr data-i="${i}" class="tpl-sub"><td colspan="6"><div class="row" style="gap:6px"><input type="text" data-ti="note" value="${esc(it.note || '')}" placeholder="${esc(L('Notes & instructions (shown in Today’s plan)', 'Notes et consignes (affichées dans le plan du jour)'))}" style="flex:3"><input type="text" data-ti="days" value="${esc(it.days || '')}" placeholder="${esc(L('Every day (or e.g. Mon, Thu, Sun)', 'Tous les jours (ou p. ex. lun, jeu, dim)'))}" style="flex:2"><input type="number" min="0" step="5" data-ti="beforeBed" value="${it.beforeBed ?? ''}" placeholder="${esc(L('min before bed', 'min avant coucher'))}" title="${esc(L('Minutes before bedtime: the step then follows each day’s bedtime, including on visit days', 'Minutes avant le coucher : l’étape suit alors l’heure du coucher de chaque jour, y compris les jours de visite'))}" style="flex:1;min-width:90px"></div></td></tr>`).join('')}
+      ${tp.items.map((it,i) => `<tr data-i="${i}"><td><input type="text" data-ti="label" value="${esc(it.label)}"></td><td><select data-ti="kind">${Object.keys(KIND_STYLE).map(k => `<option value="${k}" ${it.kind === k ? 'selected' : ''}>${KIND_STYLE[k].label}</option>`).join('')}</select></td><td><input type="time" data-ti="start" value="${esc(it.start)}"></td><td><input type="time" data-ti="end" value="${esc(it.end || '')}"></td><td style="text-align:center"><input type="checkbox" data-ti="optional" ${it.optional ? 'checked' : ''} ${it.kind === 'nap' ? '' : 'disabled'}></td><td><button class="btn sm ghost danger" data-act="tiDel" title="Remove">✕</button></td></tr><tr data-i="${i}" class="tpl-sub"><td colspan="6"><div class="row" style="gap:6px"><input type="text" data-ti="note" value="${esc(it.note || '')}" placeholder="${esc(L('Notes & instructions (shown in Today’s plan)', 'Notes et consignes (affichées dans le plan du jour)'))}" style="flex:3"><select data-ti="bath" title="${esc(L('Bath nights follow Targets → Bath every', 'Les soirs de bain suivent Cibles → Bain aux'))}" style="flex:1.4"><option value="" ${bathTag(it) ? '' : 'selected'}>${L('Any night', 'Tous les soirs')}</option><option value="yes" ${bathTag(it) === 'yes' ? 'selected' : ''}>🛁 ${L('Bath nights', 'Soirs de bain')}</option><option value="no" ${bathTag(it) === 'no' ? 'selected' : ''}>${L('Not bath nights', 'Sans bain')}</option></select><input type="text" data-ti="days" value="${esc(bathTag(it) ? '' : it.days || '')}"${bathTag(it) ? ' disabled' : ''} placeholder="${esc(L('Every day (or e.g. Mon, Thu, Sun)', 'Tous les jours (ou p. ex. lun, jeu, dim)'))}" style="flex:2"><input type="number" min="0" step="5" data-ti="beforeBed" value="${it.beforeBed ?? ''}" placeholder="${esc(L('min before bed', 'min avant coucher'))}" title="${esc(L('Minutes before bedtime: the step then follows each day’s bedtime, including on visit days', 'Minutes avant le coucher : l’étape suit alors l’heure du coucher de chaque jour, y compris les jours de visite'))}" style="flex:1;min-width:90px"></div></td></tr>`).join('')}
       </tbody></table><button class="btn sm" data-act="tiAdd" style="margin-top:8px">＋ Add target</button>
       <p class="hint">Bands (with an end time) and lines (without) draw on the timeline; meal targets show as ▼ markers and drive the “coming up” cues and reminders. Each target can have <b>notes</b> (shown in Today’s plan), be limited to some <b>days</b> of the week (bath nights, a weekly home visit), and be set in <b>minutes before bedtime</b> so it moves with each day’s bedtime (Baseline’s bedtime routines also apply on visit days). <b>Optional</b> naps (e.g. the bridge nap) are never flagged as late; when a template has two bedtimes, the later one applies only on days the optional nap happened. In <b>Auto</b> mode, an off-site Visit starting by ${T().earlyVisitCutoff} uses <i>Early-Morning Visit Day</i>, later visits use <i>Late-Morning Visit Day</i>, and all other days (including in-home visits and appointments) use <i>Baseline Home Day</i>.</p>`;
   }
@@ -16642,7 +16705,7 @@ function wire(){
     if (el.dataset.tt) { const tp = S.templates[tplIdx]; tp.targets ||= {}; if (el.value === '') delete tp.targets[el.dataset.tt]; else tp.targets[el.dataset.tt] = el.dataset.milk != null ? +fromDisp(+el.value).toFixed(2) : +el.value; settingsChanged(true); }
     if (el.dataset.ti) { const i = +el.closest('tr').dataset.i; const it = S.templates[tplIdx].items[i];
       if (el.dataset.ti === 'optional') it.optional = el.checked || undefined; else it[el.dataset.ti] = el.value;
-      if (el.dataset.ti === 'end' && !el.value) delete it.end; if (el.dataset.ti === 'beforeBed') { if (+el.value > 0) it.beforeBed = +el.value; else delete it.beforeBed; } if ((el.dataset.ti === 'note' || el.dataset.ti === 'days') && !el.value.trim()) delete it[el.dataset.ti]; settingsChanged(true); }
+      if (el.dataset.ti === 'end' && !el.value) delete it.end; if (el.dataset.ti === 'beforeBed') { if (+el.value > 0) it.beforeBed = +el.value; else delete it.beforeBed; } if ((el.dataset.ti === 'note' || el.dataset.ti === 'days') && !el.value.trim()) delete it[el.dataset.ti]; if (el.dataset.ti === 'bath') { if (el.value) { it.bath = el.value; delete it.days; } else { it.bath = ''; delete it.bath; delete it.days; } renderSettings(); } settingsChanged(true); }
   });
   pane.addEventListener('change', e => {
     const se = e.target.dataset.shareex; if (se != null) { const set = new Set(S.share.exclude || []); e.target.checked ? set.add(se) : set.delete(se); S.share.exclude = [...set]; saveSettings(); reingest(); renderSettings(); return; }

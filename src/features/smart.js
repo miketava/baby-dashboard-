@@ -61,7 +61,7 @@ function withRoutines(tp, m){
   if (!tp) return tp;
   const base = tplById('baseline'), dow = m?.D != null ? idxDate(m.D).getUTCDay() : null;
   if (base && tp.id !== 'baseline' && !tp.items.some(i => i.beforeBed)) {
-    const carry = base.items.filter(i => i.beforeBed && (dow == null || itemOnDay(i, dow)));
+    const carry = base.items.filter(i => i.beforeBed && (dow == null || itemOnNight(i, m.D, dow)));
     if (carry.length) tp = { ...tp, items: [...tp.items, ...carry.map(i => ({ ...i, carried:true }))] };
   }
   return tp;

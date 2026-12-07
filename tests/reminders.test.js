@@ -26,6 +26,20 @@ t('baseline: Nap 1 fifteen minutes ahead, once', () => {
   assert.deepStrictEqual(texts(g, '10:02'), ['Nap 1 at 10:15 (in 13 min)']);
   assert.deepStrictEqual(texts(g, '10:07'), [], 'not sent twice');
 });
+t('2.2: the bath routine follows the bath cadence (every 2 nights by default), not weekdays', () => {
+  const mk = d => { const g = setup(); g.post({ action: 'append', row: { Date: d, 'Start Time': '19:10', 'End Time': '19:25', Category: 'Bath' } }); return g; };
+  assert.ok(!texts(mk('2026-12-01'), '19:05').some(x => x.startsWith('Bath + bedtime routine')), 'bath last night: not tonight');
+  assert.ok(texts(mk('2026-11-30'), '19:05').some(x => x.startsWith('Bath + bedtime routine')), 'two nights ago: tonight');
+  const g = setup({ config: [{ key: 'child:main:targets', value: { earlyVisitCutoff: '09:30', bathEvery: 3 } }] }); g.post({ action: 'append', row: { Date: '2026-11-30', 'Start Time': '19:10', Category: 'Bath' } });
+  assert.ok(!texts(g, '19:05').some(x => x.startsWith('Bath + bedtime routine')), 'every 3: not yet');
+});
+t('2.2: no bath on a visit day when set', () => {
+  const cal = { calendars: [{ name: 'Famille', events: [{ title: 'Visite parents et Ava', start: at('12:00'), end: at('13:30') }] }] };
+  const a = setup({ ...cal, config: [{ key: 'child:main:targets', value: { earlyVisitCutoff: '09:30', bathAvoidVisits: true } }] });
+  assert.ok(!texts(a, '18:20').concat(texts(a, '18:05'), texts(a, '18:35')).some(x => x.startsWith('Bath + bedtime routine')), 'skipped on the visit day');
+  const b = setup(cal);
+  assert.ok(texts(b, '18:05').concat(texts(b, '18:20')).some(x => x.startsWith('Bath + bedtime routine')), 'still on when not set');
+});
 t('bedtime routine follows bedtime, only on its weekdays', () => {
   const g = setup(); assert.ok(texts(g, '19:05').some(x => x.startsWith('Bath + bedtime routine at 19:15')));
 });

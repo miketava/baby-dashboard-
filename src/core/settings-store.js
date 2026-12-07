@@ -40,7 +40,16 @@ function migrate4(s){
   s.schema = 4; return migrate5(s);
 }
 /* 3.8.2: diapers and meds show on the timeline as icons by default (the switch used to start off and hides behind Display options on phones) */
-function migrate5(s){ if ((s.schema || 1) >= 5) return s; s.showCare = true; s.schema = 5; return s; }
+function migrate5(s){ if ((s.schema || 1) >= 5) return migrate6(s); s.showCare = true; s.schema = 5; return migrate6(s); }
+/* 3.19.0: bath routines by cadence. The weekday lists on the stock bath / non-bath routines become bath: yes / no; the
+   cadence starts from the old “at least” value (2 by default). */
+function migrate6(s){
+  if ((s.schema || 1) >= 6) return s;
+  const fix = tps => (tps || []).forEach(tp => (tp.items || []).forEach(i => { if (!i.days || i.kind !== 'note') return;
+    if (/\bbath|\bbain/i.test(i.label)) { i.bath = 'yes'; delete i.days; } else if (i.beforeBed && /routine/i.test(i.label)) { i.bath = 'no'; delete i.days; } }));
+  fix(s.templates); s.targets ||= {}; if (s.targets.bathEvery == null) s.targets.bathEvery = s.targets.bathMin || 2;
+  s.schema = 6; return s;
+}
 const STORED_SETTINGS = lsGet(LS_SETTINGS, null);
 let S = migrateSettings(deepMerge(structuredClone(DEFAULT_SETTINGS), STORED_SETTINGS || {}));
 if (!S.lang) S.lang = /^fr/i.test(navigator.language || '') ? 'fr' : 'en';

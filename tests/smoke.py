@@ -1726,6 +1726,26 @@ async def grooming_potty(b):
   check('Potty training section: today, in the potty 50%, asked 100%, dry checks, the chart, the reminder setting', '50%' in t and '100%' in t and 'Dry checks' in t and await pg.evaluate("!!CH.chPotty && !!$('[data-pottyevery]')"), t[:300])
   check('no page errors', not errs, errs[:3]); await ctx.close()
 
+async def bath_cadence(b):
+  print('3.19.0: bath nights every N nights, optionally not on visit days')
+  ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True, at='2026-12-06T12:00:00-05:00')
+  r = await pg.evaluate("""(() => { const T0 = todayIdx(); [...DAYS.values()].forEach(d => { if (d.D >= T0 - 10) d.bath = false; }); DAYS.get(T0 - 1) && (DAYS.get(T0 - 1).bath = true);
+    S.targets.bathEvery = 2; S.targets.bathAvoidVisits = false; const a = [bathNightOn(T0), bathNightOn(T0 + 1), bathNightOn(T0 + 2)];
+    DATA.base.planned = [{ date: isoOf(T0 + 1), start: '10:00', end: '11:00' }]; S.targets.bathAvoidVisits = true; const b = [bathNightOn(T0 + 1), bathNightOn(T0 + 2), bathNightOn(T0 + 3)];
+    S.targets.bathEvery = 3; S.targets.bathAvoidVisits = false; const c = [bathNightOn(T0 + 1), bathNightOn(T0 + 2)];
+    const items = forWeekday(tplById('baseline'), { D: T0 + 2 }).items.map(i => i.label);
+    return { a, b, c, items, def: DEFAULT_TEMPLATES[0].items.filter(i => i.bath).map(i => [i.bath, !!i.days]),
+      mig: migrate6({ schema: 5, targets: { bathMin: 3 }, templates: [{ items: [{ label: 'Bath + bedtime routine', kind: 'note', days: 'Mon', beforeBed: 45 }, { label: 'Bedtime routine', kind: 'note', days: 'Tue', beforeBed: 30 }] }] }) }; })()""")
+  check('bath last night, every 2: not tonight, tomorrow yes, then every other night', r['a'] == [False, True, False], r['a'])
+  check('a visit tomorrow (skip visit days on): the bath moves to the night after', r['b'] == [False, True, False], r['b'])
+  check('every 3 nights', r['c'] == [False, True], r['c'])
+  check('the plan on a bath night shows the bath routine, not the plain one', 'Bath + bedtime routine' in r['items'] and 'Bedtime routine' not in r['items'], r['items'])
+  check('stock templates tie routines to bath nights, not weekdays', r['def'] == [['yes', False], ['no', False]], r['def'])
+  m = r['mig']; check('older templates: weekday bath routines become bath / not-bath nights; cadence from the old minimum', [i.get('bath') for i in m['templates'][0]['items']] == ['yes', 'no'] and not any('days' in i for i in m['templates'][0]['items']) and m['targets']['bathEvery'] == 3, m)
+  await pg.evaluate("openSettings && openSettings('targets')"); await pg.wait_for_timeout(300)
+  check('Settings: bath every, and the visit-day switch on the placement path', await pg.evaluate("!!$('[data-set=\"targets.bathEvery\"]') && !!$('[data-set=\"targets.bathAvoidVisits\"]')"))
+  check('no page errors', not errs, errs[:3]); await ctx.close()
+
 async def more_badges(b):
   print('3.18.0: badges and stats for the newer features; Trophy Case')
   ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True, at='2026-12-06T19:00:00-05:00')
@@ -2179,7 +2199,7 @@ async def money_auto_claims(b):
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-    for t in (more_badges, books_stories, tomorrow_fold, today_green, filter_note, care_marks, welcome_first_run, coming_tomorrow, fun_stats, nap_future_end, feeding_extras, visit_presets, visit_flag, adp_balance, milk_windows, private_and_hold, search_all, chart_to_day, app_use, screen_time, plan_three, pumping_stash, end_from_start, grooming_potty, bath_nights, nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
+    for t in (bath_cadence, more_badges, books_stories, tomorrow_fold, today_green, filter_note, care_marks, welcome_first_run, coming_tomorrow, fun_stats, nap_future_end, feeding_extras, visit_presets, visit_flag, adp_balance, milk_windows, private_and_hold, search_all, chart_to_day, app_use, screen_time, plan_three, pumping_stash, end_from_start, grooming_potty, bath_nights, nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
     await b.close()
   bad = [r for r in results if not r[1]]
   print(f'\n{len(results) - len(bad)} / {len(results)} checks passed' + (f' · FAILED: {", ".join(r[0] for r in bad)}' if bad else ''))

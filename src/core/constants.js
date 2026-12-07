@@ -112,8 +112,8 @@ const DEFAULT_TEMPLATES = [
     { label:'Hard Nap Cutoff', kind:'cutoff', start:'16:00', note:'Hard wake-up' },
     { label:'Snack', kind:'meal', start:'16:15', note:'Solids + water' },
     { label:'Dinner', kind:'meal', start:'17:45', note:'Hearty meal' },
-    { label:'Bath + bedtime routine', kind:'note', start:'19:15', beforeBed:45, days:'Mon, Thu, Sun', note:'Bath (15 min), lotion and PJs, 4–5 oz milk, brush, story, sleep sack' },
-    { label:'Bedtime routine', kind:'note', start:'19:30', beforeBed:30, days:'Tue, Wed, Fri, Sat', note:'Diaper and PJs, 4–5 oz milk, quick brush, sleep sack' },
+    { label:'Bath + bedtime routine', kind:'note', start:'19:15', beforeBed:45, bath:'yes', note:'Bath (15 min), lotion and PJs, 4–5 oz milk, brush, story, sleep sack' },
+    { label:'Bedtime routine', kind:'note', start:'19:30', beforeBed:30, bath:'no', note:'Diaper and PJs, 4–5 oz milk, quick brush, sleep sack' },
     { label:'Bedtime', kind:'bedtime', start:'20:00', note:'Down by 20:00' },
   ]},
   { id:'late-visit', name:'Late-Morning Visit Day', targets:{}, items:[

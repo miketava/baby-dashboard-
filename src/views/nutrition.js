@@ -74,15 +74,15 @@ function renderNutrition(){
   const since = lastBath == null ? null : Math.min(todayIdx(), lastData + 1) - lastBath;
   const inRange = days.filter(d => d.bath).map(d => d.D);
   const avgGap = mean(inRange.slice(1).map((D,i) => D - inRange[i]));
-  $('#bathSub').textContent = `Target: every ${t.bathMin}–${t.bathMax} nights`;
-  const status = since == null ? '' : since > t.bathMax ? `<span class="pill split">Bath overdue</span>` : since >= t.bathMin ? `<span class="pill warn" style="cursor:default">Bath due tonight</span>` : `<span class="pill live">On track</span>`;
+  const ev = bathEvery(); $('#bathSub').textContent = L(`Target: every ${ev} night${ev > 1 ? 's' : ''}${bathAvoidsVisits() ? ', not on visit days' : ''}`, `Cible : aux ${ev} nuits${bathAvoidsVisits() ? ', pas les jours de visite' : ''}`);
+  const status = since == null ? '' : since >= ev + 2 ? `<span class="pill split">Bath overdue</span>` : since >= ev ? `<span class="pill warn" style="cursor:default">Bath due tonight</span>` : `<span class="pill live">On track</span>`;
   $('#bathBox').innerHTML = `<div class="bigstat">
       <div><div class="v">${since == null ? '—' : since}</div><div class="k">night${since === 1 ? '' : 's'} since last bath ${status}</div></div>
       <div><div class="v">${avgGap == null ? '—' : avgGap.toFixed(1)}</div><div class="k">avg nights between baths</div></div>
       <div><div class="v">${inRange.length}</div><div class="k">baths in range</div></div></div>
     <div class="bath-grid">${days.map(d => `<div class="${d.bath ? 'y' : ''}" title="${fmtDay(d.D)}${d.bath ? ' — bath' : ''}"><span>${idxDate(d.D).getUTCDate()}</span>${d.bath ? '🛁' : ''}</div>`).join('')}</div>
     ${bathNightsHTML(days)}
-    <div class="hint">${lastBath != null ? L('Last bath: ', 'Dernier bain : ') + fmtDay(lastBath) + '. ' : ''}${avgGap != null ? (avgGap < t.bathMin ? L('Bathing more often than target.', 'Bains plus fréquents que la cible.') : avgGap > t.bathMax ? L('Bathing less often than target.', 'Bains moins fréquents que la cible.') : L('Cadence is within target.', 'La fréquence respecte la cible.')) : ''}</div>`;
+    <div class="hint">${lastBath != null ? L('Last bath: ', 'Dernier bain : ') + fmtDay(lastBath) + '. ' : ''}${avgGap != null ? (avgGap < ev - 0.5 ? L('Bathing more often than target.', 'Bains plus fréquents que la cible.') : avgGap > ev + 1 ? L('Bathing less often than target.', 'Bains moins fréquents que la cible.') : L('Cadence is within target.', 'La fréquence respecte la cible.')) : ''}</div>`;
 
   // Food frequency & acceptance board
   const evs = visibleEvents(days);

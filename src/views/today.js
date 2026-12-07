@@ -132,7 +132,10 @@ function budgetHTML(S0){
   const lastBath = baths.length ? Math.max(...baths) : null;
   let bathTxt = L('No bath logged yet', 'Aucun bain noté');
   if (m.bath) bathTxt = L('Bath done today ✓', 'Bain donné aujourd’hui ✓');
-  else if (lastBath != null) { const since = m.D - lastBath, nx = t.bathMin - since; bathTxt = since >= t.bathMax ? L(`<b style="color:var(--bad)">Bath overdue</b> · ${since} nights since last`, `<b style="color:var(--bad)">Bain en retard</b> · ${since} nuits depuis le dernier`) : since >= t.bathMin ? L(`<b>Bath night tonight</b> · ${since} nights since last`, `<b>Soir de bain</b> · ${since} nuits depuis le dernier`) : L(`Next bath in ${nx} night${nx > 1 ? 's' : ''} · ${since} since last`, `Prochain bain dans ${plural(nx, '', '', 'nuit', 'nuits')} · ${since} depuis le dernier`); }
+  else if (lastBath != null) { const since = m.D - lastBath, ev = bathEvery(), tonight = m.D === todayIdx() ? bathNightOn(m.D) : since >= ev, nb = nextBathNight(), nx = nb != null ? nb - m.D : ev - since;
+    bathTxt = tonight ? (since >= ev + 2 ? L(`<b style="color:var(--bad)">Bath overdue</b> · ${since} nights since last`, `<b style="color:var(--bad)">Bain en retard</b> · ${since} nuits depuis le dernier`) : L(`<b>Bath night tonight</b> · ${since} nights since last`, `<b>Soir de bain</b> · ${since} nuits depuis le dernier`))
+      : since >= ev && bathAvoidsVisits() && bathVisitDay(m.D) ? L(`No bath tonight (visit day) · ${nx === 1 ? 'tomorrow' : `in ${nx} nights`}`, `Pas de bain ce soir (jour de visite) · ${nx === 1 ? 'demain' : `dans ${nx} nuits`}`)
+      : L(`Next bath in ${nx} night${nx > 1 ? 's' : ''} · ${since} since last`, `Prochain bain dans ${plural(nx, '', '', 'nuit', 'nuits')} · ${since} depuis le dernier`); }
   out.push(`<div class="bpill"><div class="row"><span class="k">🛁 ${L('Bath', 'Bain')}</span><span class="v" style="font-weight:600">${bathTxt}</span></div></div>`);
   const lastMilk = DATA.events.filter(e => (e.milk != null || e.k === 'milk') && e.st != null && e.s <= nowA).pop();
   const poops = DATA.events.filter(e => e.k === 'diaper' && /poop|dirty|bm|stool/i.test(e.cat) && e.s <= nowA);

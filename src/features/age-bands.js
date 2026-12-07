@@ -34,7 +34,7 @@ function applyBand(b){
   Object.assign(S.targets, p.targets);
   let base = tplById('baseline');
   if (!base) { base = { id:'baseline', name:'Baseline Home Day', targets:{}, items:[] }; S.templates.unshift(base); }
-  base.items = [...p.items, ...base.items.filter(i => ['note', 'visit'].includes(i.kind) || i.beforeBed || i.days)].sort((x, y) => (parseTime(x.start) ?? 0) - (parseTime(y.start) ?? 0)); base.targets = { ...base.targets, maxDaySleep: p.targets.maxDaySleep };
+  base.items = [...p.items, ...base.items.filter(i => ['note', 'visit'].includes(i.kind) || i.beforeBed || i.days || i.bath)].sort((x, y) => (parseTime(x.start) ?? 0) - (parseTime(y.start) ?? 0)); base.targets = { ...base.targets, maxDaySleep: p.targets.maxDaySleep };
   S.profile.bandAck = b.id;
 }
 /** Review modal: current vs suggested targets for the child's age. */

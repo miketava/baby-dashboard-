@@ -238,7 +238,7 @@ function wire(){
     if (el.dataset.tt) { const tp = S.templates[tplIdx]; tp.targets ||= {}; if (el.value === '') delete tp.targets[el.dataset.tt]; else tp.targets[el.dataset.tt] = el.dataset.milk != null ? +fromDisp(+el.value).toFixed(2) : +el.value; settingsChanged(true); }
     if (el.dataset.ti) { const i = +el.closest('tr').dataset.i; const it = S.templates[tplIdx].items[i];
       if (el.dataset.ti === 'optional') it.optional = el.checked || undefined; else it[el.dataset.ti] = el.value;
-      if (el.dataset.ti === 'end' && !el.value) delete it.end; if (el.dataset.ti === 'beforeBed') { if (+el.value > 0) it.beforeBed = +el.value; else delete it.beforeBed; } if ((el.dataset.ti === 'note' || el.dataset.ti === 'days') && !el.value.trim()) delete it[el.dataset.ti]; settingsChanged(true); }
+      if (el.dataset.ti === 'end' && !el.value) delete it.end; if (el.dataset.ti === 'beforeBed') { if (+el.value > 0) it.beforeBed = +el.value; else delete it.beforeBed; } if ((el.dataset.ti === 'note' || el.dataset.ti === 'days') && !el.value.trim()) delete it[el.dataset.ti]; if (el.dataset.ti === 'bath') { if (el.value) { it.bath = el.value; delete it.days; } else { it.bath = ''; delete it.bath; delete it.days; } renderSettings(); } settingsChanged(true); }
   });
   pane.addEventListener('change', e => {
     const se = e.target.dataset.shareex; if (se != null) { const set = new Set(S.share.exclude || []); e.target.checked ? set.add(se) : set.delete(se); S.share.exclude = [...set]; saveSettings(); reingest(); renderSettings(); return; }

@@ -28,7 +28,7 @@ const DEFAULT_SETTINGS = {
     ww1: 180, ww2: 210, wwFinal: 240, underTired: 210, earlyWakeShift: 30,
     napCutoff: '16:00', bedtime: '20:00', lateDinner: '18:15',
     nightStart: '22:00', nightEnd: '06:00', splitNightMin: 30,
-    bathMin: 2, bathMax: 3, earlyVisitCutoff: '09:30',
+    bathMin: 2, bathMax: 3, bathEvery: 2, bathAvoidVisits: false, earlyVisitCutoff: '09:30',
     wetMin: 0, dirtyMin: 0,          // diapers per day from your provider's guidance (0 = no target)
   },
   templates: DEFAULT_TEMPLATES.filter(t => t.id === 'baseline'),   // v1.26: visit and appointment days come from the library (features/appointments.js) when they fit

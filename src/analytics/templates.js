@@ -29,10 +29,39 @@ const WD = { su:0, mo:1, tu:2, we:3, th:4, fr:5, sa:6, di:0, lu:1, ma:2, me:3, j
 const parseDays = s => { const out = new Set(); String(s || '').toLowerCase().split(/[\s,;/]+/).forEach(w => { const k = w.normalize('NFD').replace(/[^a-z]/g, '').slice(0, 2); if (k in WD) out.add(WD[k]); }); return out; };
 const itemOnDay = (i, dow) => { if (!i.days) return true; const d = parseDays(i.days); return !d.size || d.has(dow); };
 function forWeekday(tp, m){
-  if (!tp || m?.D == null || !tp.items.some(i => i.days)) return tp;
+  if (!tp || m?.D == null || !tp.items.some(i => i.days || bathTag(i))) return tp;
   const dow = idxDate(m.D).getUTCDay();
-  return { ...tp, items: tp.items.filter(i => itemOnDay(i, dow)) };
+  return { ...tp, items: tp.items.filter(i => itemOnNight(i, m.D, dow)) };
 }
+/* ── 3.19.0: bath nights follow a cadence (every N nights from the last bath logged), not weekdays. A routine step is
+   tied to bath nights (bath: 'yes') or the other nights (bath: 'no'). Older templates that used weekdays for the stock
+   “Bath + bedtime routine” / “Bedtime routine” pair are read the new way. Optionally (placement path), no bath on a
+   family-visit day: it moves to the next night. ── */
+const BATH_RE = /\bbath|\bbain/i, ROUTINE_RE = /bedtime routine|routine du coucher|routine/i;
+function bathTag(i){
+  if (i.bath === 'yes' || i.bath === 'no') return i.bath;
+  if (!i.days || i.kind !== 'note') return null;
+  if (BATH_RE.test(i.label)) return 'yes';
+  if (i.beforeBed && ROUTINE_RE.test(i.label)) return 'no';
+  return null;
+}
+const itemOnNight = (i, D, dow) => { const b = bathTag(i); return b ? (b === 'yes') === bathNightOn(D) : itemOnDay(i, dow); };
+const bathEvery = () => Math.max(1, Math.round(+S.targets?.bathEvery || 2));
+const bathAvoidsVisits = () => !!S.targets?.bathAvoidVisits;
+const bathVisitDay = D => { const m = DAYS.get(D); return !!(m?.visit || plannedVisit(D)); };
+/** Is D a bath night? Past days: was a bath logged. Today and later: the cadence from the last bath. */
+function bathNightOn(D){
+  const T0 = todayIdx(), m = DAYS.get(D); if (m?.bath) return true; if (D < T0) return false;
+  const logged = [...DAYS.values()].filter(d => d.bath && d.D <= T0).map(d => d.D);
+  let last = logged.length ? Math.max(...logged) : null; const n = bathEvery(), avoid = bathAvoidsVisits();
+  for (let d = last === T0 ? T0 + 1 : T0; d <= D; d++) {
+    const night = (last == null || d - last >= n) && !(avoid && bathVisitDay(d));
+    if (night) { if (d === D) return true; last = d; }
+  }
+  return false;
+}
+/** The next bath night from today (today included): its day index. */
+function nextBathNight(){ const T0 = todayIdx(); for (let d = T0; d < T0 + 30; d++) if (bathNightOn(d)) return d; return null; }
 function templateFor0(m){
   if (m && m.D === todayIdx() && S.todayTpl?.date === isoOf(m.D) && S.todayTpl.id !== 'auto' && tplById(S.todayTpl.id)) return tplById(S.todayTpl.id);
   if (S.overlayTpl !== 'auto' && tplById(S.overlayTpl)) return tplById(S.overlayTpl);
