@@ -60,7 +60,7 @@ Suggested targets come from your child's age and are updated as they grow; the d
 | 🚽 Potty | Tries, successes and accidents per day, asked vs prompted, dry nights, and a reminder every so often. Offered at 18 months. |
 | 📖 The story so far | Day summaries read like a book: a page per day, a chapter per week, pages that turn under your finger, and a bookmark where you left off. |
 | 💰 Money | Expenses and income; on the placement path the **ADP** ($5 a day, receipts only, mixed receipts across types, a month-end tally, the running **balance** set aside in the TFSA, and a numbered **ADP report** to match the receipt scans), the monthly stipend (prorated, in two deposits: fixed fees on the 1st, the rest on the 15th), mileage with Google Maps distances and automatic visit trips, QPIP weeks per parent, and a claim report. |
-| 🏆 Badges | 51 tiered badges from what you already log (diapers, sleep, foods, streaks, brushing, guests, stories, nails, potty, the milk stash…), plus **Trophy Case**, whose fixed tiers keep growing as new badges arrive. Badges that can't apply to your path never show, each with a ring to the next tier and its dates. Earlier achievements are counted back through the whole log. Press and hold to hide one. Never shared with viewer keys or reports. |
+| 🏆 Badges | 51 tiered badges from what you already log (diapers, sleep, foods, streaks, brushing, guests, stories, nails, potty, the milk stash…), plus **Trophy Case**, whose fixed tiers keep growing as new badges arrive. Each has a ring to the next tier and its dates; badges that can't apply to your path never show. Earlier achievements are counted back through the whole log. Press and hold to hide one. Never shared with viewer keys or reports. |
 | 📈 Stats | All-time totals and records (best routine score, longest nap, busiest days, most-read book, most-watched show…), who logged what, and **app use**: time in the app, opens and refreshes per person and per phone or computer. |
 
 **End-of-day check-in** (placement path; can be turned on for anyone): a short evening form covering language, emotional development, hunger and feeding, play, sleep, and communication with the birth parents. Each area has quick-tap answers for what can be counted, a good / mixed / hard rating, and your own words. The form shows what the day's log already says, and a reminder appears until it's done. It builds a reliable day-by-day record, and reports turn it into an **Observations** section.
@@ -149,7 +149,6 @@ The script creates the other tabs the first time a dashboard syncs with it; you 
 
 - **Config:** one row per setting (`Key`, `Value` as JSON, `Updated At`, `Updated By`). Child profiles (`child:<id>:profile`), targets, day templates, scoring, the family-contact rules, check-in time and similar. Change these from the dashboard; the JSON is there so nothing is lost.
 - **Medications:** one row per medication (`Child`, `Name`, `Dose`, `Times`, `From`, `Until`, `Note`). Fine to edit by hand: several times are separated by commas, dates are `YYYY-MM-DD`, blank *Until* means ongoing.
-
 - **App Use** (Apps Script v1.16): one row per phone or computer per day (opens, refreshes, minutes, entries) for the Stats page. Never sent to viewer keys.
 
 Every device applies changes made elsewhere on its next sync and pushes its own changes a moment after you make them. Language, theme, filters, reminders and *Who am I* stay on each device. View-only keys never receive these tabs. Don't let an AI assistant write to them.
@@ -164,7 +163,7 @@ Every device applies changes made elsewhere on its next sync and pushes its own 
 |---|---|
 | `index.html` | The whole dashboard. Contains **no personal data**; safe to publish. |
 | `manifest.webmanifest`, `sw.js`, `icon-*.png`, `apple-touch-icon.png` | Make it installable on phones and usable offline |
-| `apps-script/Code.gs` | Google Apps Script for your Sheet: read (sync), Quick Log writes, edits and deletes, timestamps, read-only viewer keys, planned visits from Google Calendar |
+| `apps-script/Code.gs` | Google Apps Script for your Sheet: read (sync), Quick Log writes, edits and deletes, timestamps, read-only viewer keys, planned visits from Google Calendar, note translations, app use (v1.16) |
 | `apps-script/Reminders.gs` | *Optional.* Lock-screen phone reminders through ntfy.sh (v2): naps, meals, bedtime routines, visits and medication doses, following the same day template as the dashboard (calendar visits and appointments included) and reading templates and medications from the Sheet's Config and Medications tabs. Copy it from *Settings → Reminders* (topic filled in), add it as a second script file named `Reminders`, run `installReminderTrigger` once, subscribe in the ntfy app. Needs `Code.gs` v1.5. |
 | `README.md`, `CHANGELOG.md` | This file and the version history |
 
