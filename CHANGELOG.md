@@ -8,6 +8,11 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.22.0 — 2026-12-08 · CribSheets · Apps Script v1.17 · Reminders 2.2
+
+- **Food picker** (`features/food-picker.js`). `foodDB()` (memoized on the event list): every food from meal rows via `foodsOf` (tags + dictionary words in notes) with counts, 60-day counts, last time and per-meal last time. `foodSuggest(cat, typed, have)`: Recent (8, this meal's first), Often (8, `n60 ≥ 2`, this meal weighted), and matches for the typed text (prefix, word start, substring; known foods + the food dictionary). `foodPickHTML` renders the rows; unknown foods get ✨.
+- Phone Food sheet: "What she ate" (type, Enter or comma adds; chips toggle) above the outcome buttons; the foods are captured before the sheet closes (`FP_MEAL`) and added to the row's Tags by a `quickAppend` wrapper, and carried into the full form (`FP_CARRY`). Quick Log form: `#qlFood` under Tags for meal categories, replacing the word being typed when a match is tapped.
+
 ## v3.21.0 — 2026-12-08 · CribSheets · Apps Script v1.17 · Reminders 2.2
 
 - **Huckleberry import** (`features/import-huck.js`; Settings → Backup & sync). `huckParse(text)` reads the export (Type, Start, End, Duration, Start Condition, Start Location, End Condition, Notes): Sleep → Nap / Night (`huckSleepCat`: 5 h+, or 2 h+ starting near bedtime or before 5:00); breast feeds → one Breastfeed row per side (`00:07R` = 7 min, back to back in the order listed); bottles → Milk with formula / breast-milk tags, ml or oz → oz; diapers Pee / Poo / Both (+ colour from Duration); pumping → Left / Right + total; growth → Weight / Height / Head; meds; temperature; solids → a meal by time; tummy time, bath, potty; other types kept as their own category. Times are read as the phone's local time; dates `YYYY-MM-DD HH:MM`, `M/D/YYYY h:mm AM` and day-first when unambiguous.

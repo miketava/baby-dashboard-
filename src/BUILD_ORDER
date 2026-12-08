@@ -111,6 +111,7 @@ features/books.js
 features/badges-more.js
 features/calendar.js
 features/import-huck.js
+features/food-picker.js
 boot/event-wiring.js
 boot/boot.js
 ui/back-button.js

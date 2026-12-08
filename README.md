@@ -2,7 +2,7 @@
 
 <!-- The app's name lives in src/core/version.js (APP_NAME); the build keeps this heading, the manifest, sw.js and the Apps Script headers in step. -->
 
-**Version 3.21.0** · [Changelog](CHANGELOG.md) · English / Français
+**Version 3.22.0** · [Changelog](CHANGELOG.md) · English / Français
 
 *The baby log that spots the patterns.* A private, free log and dashboard for a baby's or toddler's sleep, feeding, development and daily routine. Your log lives in **your own Google Sheet**. The dashboard is a single web page you can host for free, install on your phone, and share with whoever helps care for your child.
 
@@ -35,6 +35,7 @@ Suggested targets come from your child's age and are updated as they grow; the d
 **Every day**
 - **Today banner:** what's happening now (asleep or awake, and for how long; current feed and side), the next nap window based on today's actual wake-up, what's coming up, and today's totals against your targets.
 - **＋ Quick Log:** one-tap buttons that write straight to the Sheet: start/end a nap, bedtime, milk (type: formula / breast milk / cow's milk, and who gave it), food, diaper, water, meds, brush teeth 🪥, measurements, temperature, milestone, drop-off / pick-up, visits and guests (with who was there), family contact, stories 📚, screen time 📺, grooming and creams 🧴, potty 🚽 and pumping. **Tap** opens the form; **press and hold** logs it right now (with undo). A blank end time fills in from the start plus how long that usually lasts. It works offline and sends entries when you're back online.
+- **Food suggestions:** at meals and snacks, the foods she's had recently or often are one tap away, and typing shows matches. The list builds itself from what you log.
 - **🔍 Search everything:** the magnifier in the header (or `/`, Ctrl/⌘-K) finds features, settings, entries, notes, foods, money and reports, in English or French, with typos and synonyms (“teeth” finds the tooth chart, brushing and teething). A result takes you straight there.
 - **Charts lead to the day:** tap a bar or point (twice on a phone) to open that day's entries; the day panel has Entries / Summary tabs and a jump to the timeline.
 - **Coming up:** calendar visits, home visits and appointments for the next 60 days, with today in green and tomorrow in amber; the evening before a visit, a card with tomorrow's wake time and the rest of the day folded.

@@ -1747,6 +1747,33 @@ Sleep,2026-05-01 13:00,2026-05-01 14:10,01:10,,,,good nap
 Sleep,,,,,,,
 """
 
+async def food_picker(b):
+  print('3.22.0: food suggestions at meals and snacks')
+  ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True)
+  sg = await pg.evaluate("foodSuggest('Lunch', '', [])")
+  check('recent and often come from the log (this meal first), without repeats', len(sg['recent']) == 8 and len(sg['often']) > 0 and not set(sg['recent']) & set(sg['often']), sg)
+  await pg.evaluate("openMini('meal')"); await pg.wait_for_timeout(300)
+  first = sg['recent'][0]
+  await pg.click(f'#m2food .fchip[data-food="{first}"]'); await pg.wait_for_timeout(150)
+  await pg.fill('#m2sheetBody [data-ftype]', 'kiwi'); await pg.press('#m2sheetBody [data-ftype]', 'Enter'); await pg.wait_for_timeout(150)
+  r = await pg.evaluate("[M2S.sel.foods.slice(), $$('#m2food .fchip.on').length]")
+  check('Food sheet: tap a suggestion, type one and press Enter: both on the plate', r[0] == [first, 'kiwi'] and r[1] == 2, r)
+  await pg.fill('#m2sheetBody [data-ftype]', 'bana'); await pg.wait_for_timeout(150)
+  check('typing shows a short list of matches', await pg.evaluate("[...$$('#m2food .fchip:not(.on)')].map(c => c.dataset.food)[0] === 'banana'"))
+  await pg.evaluate("$('#m2sheetBody [data-ftype]').value = ''; M2S.sel.ftyped = ''"); await pg.evaluate("[...$$('#m2sheetBody .m2big')].find(b => /Ate well/.test(b.textContent)).click()"); await pg.wait_for_timeout(500)
+  r = await pg.evaluate("(() => { const e = DATA.events.filter(e => e.k === 'meal').sort((a, b) => (b.loggedAt || b.s) - (a.loggedAt || a.s))[0]; const q = (typeof QUEUE !== 'undefined' ? QUEUE : []).slice(-1)[0]; return [q?.row?.Tags || e?.tags.join(', '), q?.row?.Category || e?.cat]; })()")
+  check('Ate well saves the meal with the foods as tags', r[0] and first in r[0] and 'kiwi' in r[0], r)
+  check('…and kiwi joins the suggestions', await pg.evaluate("snackFlush && snackFlush(), !!foodDB().kiwi"))
+  await pg.evaluate("openQuickLogWith({ 'Category': 'Snack' })"); await pg.wait_for_timeout(300)
+  f2 = await pg.evaluate("$('#qlFood .fchip')?.dataset.food")
+  await pg.click('#qlFood .fchip'); await pg.wait_for_timeout(100)
+  await pg.focus('#qlForm [name=Tags]'); await pg.press('#qlForm [name=Tags]', 'End'); await pg.keyboard.type('chee'); await pg.wait_for_timeout(150)
+  m = await pg.evaluate("[...$$('#qlFood .fchip:not(.on)')].map(c => c.dataset.food)")
+  await pg.click('#qlFood .fchip:not(.on)'); await pg.wait_for_timeout(100)
+  v = await pg.evaluate("$('#qlForm [name=Tags]').value")
+  check('Quick Log form: tap a food, type part of one and tap the match: Tags fill in', v.startswith(f2 + ', ') and m and m[0] in v and 'chee,' not in v, [f2, m[:3], v])
+  check('no page errors', not errs, errs[:3]); await ctx.close()
+
 async def huck_import(b):
   print('3.21.0: import a Huckleberry export, merged with the log')
   ctx, pg, errs = await open_page(b, 'birth', 'en', PHONE, touch=True)
@@ -2288,7 +2315,7 @@ async def money_auto_claims(b):
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-    for t in (huck_import, calendar_view, feed_flip, oral_card, sticky_header, bath_cadence, more_badges, books_stories, tomorrow_fold, today_green, filter_note, care_marks, welcome_first_run, coming_tomorrow, fun_stats, nap_future_end, feeding_extras, visit_presets, visit_flag, adp_balance, milk_windows, private_and_hold, search_all, chart_to_day, app_use, screen_time, plan_three, pumping_stash, end_from_start, grooming_potty, bath_nights, nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
+    for t in (food_picker, huck_import, calendar_view, feed_flip, oral_card, sticky_header, bath_cadence, more_badges, books_stories, tomorrow_fold, today_green, filter_note, care_marks, welcome_first_run, coming_tomorrow, fun_stats, nap_future_end, feeding_extras, visit_presets, visit_flag, adp_balance, milk_windows, private_and_hold, search_all, chart_to_day, app_use, screen_time, plan_three, pumping_stash, end_from_start, grooming_potty, bath_nights, nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
     await b.close()
   bad = [r for r in results if not r[1]]
   print(f'\n{len(results) - len(bad)} / {len(results)} checks passed' + (f' · FAILED: {", ".join(r[0] for r in bad)}' if bad else ''))
