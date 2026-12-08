@@ -1928,9 +1928,9 @@ async def feeding_extras(b):
   await pg.evaluate("openQuickLog()"); await pg.wait_for_timeout(250)
   n = await pg.evaluate("QUEUE.length"); await pg.locator('#qlog button', has_text='Brush teeth').click(); await pg.wait_for_timeout(500)
   check('Quick Log → 🪥 Brush teeth logs in one tap', await pg.evaluate("[QUEUE.length, QUEUE.at(-1)?.row?.Category, catKind('Brush Teeth')]") == [n + 1, 'Brush Teeth', 'brush'])
-  await pg.evaluate("UI.healthTab = 'teeth'; setView('health')"); await pg.wait_for_timeout(400)
-  t = await pg.evaluate("$('#oralBox').innerText")
-  check('Health → Teeth: Oral hygiene (today, days this week, twice a day, streak)', 'Oral hygiene' in t and 'days brushed this week' in t and 'day streak' in t, t[:160])
+  await pg.evaluate("UI.healthTab = 'care'; setView('health')"); await pg.wait_for_timeout(400)
+  t = await pg.evaluate("$('#oralBox').closest('.card').innerText")
+  check('Health → Care: Oral hygiene (today, days this week, twice a day, streak)', 'Oral hygiene' in t and 'days brushed this week' in t and 'day streak' in t, t[:160])
   check('no page errors', not errs, errs[:3]); await ctx.close()
 
 async def visit_presets(b):
