@@ -16,6 +16,7 @@ const TAB_GROUPS = { daily:['Daily', 'Au quotidien'], analysis:['Analysis', 'Ana
 const NAV = () => [
   { v:'today',     ic:'📅', g:'daily',     n:L('Today', 'Aujourd’hui') },
   { v:'timeline',  ic:'🗓️', g:'daily',     n:L('Timeline', 'Chronologie') },
+  { v:'calendar',  ic:'📆', g:'daily',     n:L('Calendar', 'Agenda') },   // 3.20.0
   { v:'checkins',  ic:'📝', g:'daily',     n:L('Check-ins', 'Bilans'), mod:'checkins' },
   ...(storyOn() ? [{ v:'story', ic:'📖', g:'daily', n:L('The story so far', 'L’histoire jusqu’ici') }] : []),   // 2.9.7: the day summaries as a book
   { v:'insights',  ic:'💡', g:'analysis',  n:L('Insights', 'Aperçus') },   // V7 hub

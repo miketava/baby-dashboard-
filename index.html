@@ -1563,6 +1563,27 @@ header.app{position:sticky;top:0;z-index:45}
 /* 3.19.3 — the Feed sheet's two 🤱 buttons face opposite ways: the left one is mirrored so the baby sits on the side named */
 .m2flip{display:inline-block;transform:scaleX(-1)}
 </style>
+<style>
+/* 3.20.0 — Calendar */
+.calh,.calg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.calh span{font-size:12px;color:var(--muted);text-align:center;text-transform:capitalize;padding:4px 0}
+.calc{min-height:58px;border:1px solid var(--line,#e5e7eb);border-radius:10px;background:var(--card,transparent);display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:4px 5px;cursor:pointer;font:inherit;color:inherit;text-align:left}
+.calc.c-out{opacity:.4}
+.calc.c-past .caln{color:var(--muted)}
+.calc.c-today{border-color:var(--good,#10b981);box-shadow:inset 0 0 0 1px var(--good,#10b981)}
+.calc.c-today .caln{color:var(--good,#10b981);font-weight:700}
+.calc.c-sel{background:color-mix(in srgb,var(--accent,#6366f1) 12%,transparent);border-color:var(--accent,#6366f1)}
+.caln{font-size:13px}
+.calev{display:flex;flex-wrap:wrap;gap:1px;font-size:14px;line-height:1.1}
+.calev i{font-style:normal}.calev .pend{opacity:.45}.calev small{font-size:10px;color:var(--muted)}
+.calc{min-width:0}
+#calRoot [data-calmo]{min-width:44px;min-height:44px}
+.calday{margin-top:12px;border-top:1px solid var(--line,#e5e7eb);padding-top:10px}
+.callist{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.callist li{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:6px}
+.callist li.pend{opacity:.6}.callist small{color:var(--muted);white-space:nowrap}
+@media (max-width:520px){.calc{min-height:50px;padding:3px}.calev{font-size:12px}}
+</style>
 
 <!-- ═════════════════════════════ Header ═════════════════════════════ -->
 <header class="app">
@@ -1887,6 +1908,7 @@ header.app{position:sticky;top:0;z-index:45}
     <div class="grid2" id="ciAreas" style="margin-top:14px"></div>
   </section>
   <section class="view" id="v-screen" data-mod="screen"><div id="screenRoot"></div></section>
+  <section class="view" id="v-calendar"><div id="calRoot"></div></section>
   <section class="view" id="v-books" data-mod="books"><div id="booksRoot"></div></section>
   <section class="view" id="v-potty" data-mod="potty"><div id="pottyRoot"></div></section>
   <section class="view" id="v-contact" data-mod="familyContact">
@@ -2103,7 +2125,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.19.3';
+const APP_VERSION = '3.20.0';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -2113,6 +2135,9 @@ const REQUIRED_SCRIPT = '1.16';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.20.0', date:'2026-12-08',
+    en:['📆 Calendar: a new section (after Timeline) with a month of what’s scheduled. It shows family visits from your Google Calendar or as logged, home visits and appointments (ones you haven’t confirmed for her are faded with a ?), vaccines due from the schedule, and her birthday. Tap a day for its list (past days open their entries), use ‹ › to change months, and see Coming up for the next three weeks.', '🗓️ Weeks start on Monday, Sunday or any day you pick, in Settings → General. That applies to the calendars (the new one and the routine calendar), the “This week” filter and the story’s weekly chapters.'],
+    fr:['📆 Agenda : une nouvelle section (après Chronologie) avec un mois de ce qui est prévu. On y voit les visites de la famille (de votre agenda Google ou telles que notées), les visites à domicile et les rendez-vous (ceux pas encore confirmés pour elle sont pâles, avec un ?), les vaccins prévus au calendrier et son anniversaire. Touchez un jour pour sa liste (un jour passé ouvre ses entrées), ‹ › pour changer de mois, et À venir pour les trois prochaines semaines.', '🗓️ La semaine commence le lundi, le dimanche ou le jour de votre choix, dans Réglages → Général. Cela s’applique aux agendas (le nouveau et celui de la routine), au filtre « Cette semaine » et aux chapitres de l’histoire.'] },
   { v:'3.19.3', date:'2026-12-08',
     en:['🤱 In the Feed and Milk sheets, the two 🤱 icons now face opposite ways: the baby is on the left for “Start left” and on the right for “Start right”.'],
     fr:['🤱 Dans les feuilles Boire et Lait, les deux 🤱 se font face : le bébé est à gauche pour « Commencer à gauche » et à droite pour « Commencer à droite ».'] },
@@ -5541,7 +5566,7 @@ function rangeBounds(){
   switch (F.range) {
     case 'last7': return [b-6, b];
     case 'last14': return [b-13, b];
-    case 'week': { const dow = (idxDate(b).getUTCDay() + 6) % 7; return [b-dow, b-dow+6]; }
+    case 'week': { const w = weekStartOf(b); return [w, w+6]; }
     case 'custom': return [Math.min(F.from ?? a, F.to ?? b), Math.max(F.from ?? a, F.to ?? b)];
     default: return [a, b];
   }
@@ -5642,6 +5667,7 @@ function renderView(){
   else if (VIEW === 'screen') renderScreen();
   else if (VIEW === 'potty') renderPotty();
   else if (VIEW === 'books') renderBooks();
+  else if (VIEW === 'calendar') renderCalendar();
   else if (VIEW === 'checkins') renderCheckins();
   else if (VIEW === 'awards') renderAwards();
   else if (VIEW === 'stats') renderStats();
@@ -6793,11 +6819,11 @@ function dayIcons(m){
 }
 const iconsHTML = (m, max=6) => dayIcons(m).slice(0, max).map(([i, tone, t]) => `<span class="di ${tone}" title="${esc(t)}">${i}</span>`).join('');
 
-/** Compact month-style calendar (Mon–Sun rows) for a day range. */
+/** Compact month-style calendar (one row per week, from the week start in Settings) for a day range. */
 function calendarHTML(a, b, { clickable=true, all=false } = {}){
-  const dow = D => (idxDate(D).getUTCDay() + 6) % 7, start = a - dow(a), end = b + (6 - dow(b));
+  const start = weekStartOf(a), end = weekStartOf(b) + 6;   // 3.20.0: weeks start on the day set in Settings
   const vis = new Set((all ? daysIn(a, b) : visibleDays([a, b])).map(d => d.D)), today = todayIdx();
-  let h = `<div class="cal"><div class="cal-h">${(FRL() ? ['lun','mar','mer','jeu','ven','sam','dim'] : ['Mon','Tue','Wed','Thu','Fri','Sat','Sun']).map(x => `<span>${x}</span>`).join('')}</div><div class="cal-g">`;
+  let h = `<div class="cal"><div class="cal-h">${wdHeads().map(x => `<span>${x}</span>`).join('')}</div><div class="cal-g">`;
   for (let D = start; D <= end; D++) {
     const m = DAYS.get(D), inR = D >= a && D <= b && vis.has(D), dt = idxDate(D);
     const lbl = (dt.getUTCDate() === 1 || D === start) ? fmtDayShort(D) : dt.getUTCDate();
@@ -12104,6 +12130,7 @@ const TAB_GROUPS = { daily:['Daily', 'Au quotidien'], analysis:['Analysis', 'Ana
 const NAV = () => [
   { v:'today',     ic:'📅', g:'daily',     n:L('Today', 'Aujourd’hui') },
   { v:'timeline',  ic:'🗓️', g:'daily',     n:L('Timeline', 'Chronologie') },
+  { v:'calendar',  ic:'📆', g:'daily',     n:L('Calendar', 'Agenda') },   // 3.20.0
   { v:'checkins',  ic:'📝', g:'daily',     n:L('Check-ins', 'Bilans'), mod:'checkins' },
   ...(storyOn() ? [{ v:'story', ic:'📖', g:'daily', n:L('The story so far', 'L’histoire jusqu’ici') }] : []),   // 2.9.7: the day summaries as a book
   { v:'insights',  ic:'💡', g:'analysis',  n:L('Insights', 'Aperçus') },   // V7 hub
@@ -12584,7 +12611,7 @@ function normTime(s){
 /* ── Section descriptions behind ⓘ ──
    Subtitles that are instructions or legends (how to read a chart, what a column means) fold into an ⓘ button at the top right.
    Subtitles that carry numbers (counts, coverage, the current week) or live controls are marked data-keep and stay visible. */
-const NO_FILTER_CARDS = ['.achgrid', '#chAchTimeline', '#chGrowth', '#teethBox', '#medCard', '#vaxCard', '#allergyBox', '#trendCard', '#cocoonBox'];
+const NO_FILTER_CARDS = ['.achgrid', '#chAchTimeline', '#chGrowth', '#teethBox', '#medCard', '#vaxCard', '#allergyBox', '#trendCard', '#cocoonBox', '#calRoot .card'];
 (function infoButtons(){
   const FUNNEL = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/></svg>';
   const fix = root => root.querySelectorAll?.('main .card-head').forEach(h => {
@@ -13017,6 +13044,7 @@ function renderSettings(){
     <div class="fgrid">
       <label class="field">Language / Langue<select id="langSel"><option value="en" ${S.lang !== 'fr' ? 'selected' : ''}>English</option><option value="fr" ${S.lang === 'fr' ? 'selected' : ''}>Français</option></select><span class="faint">${L('Whole app, reports included. Your own entries (notes, categories, template names) stay as you wrote them, and the Sheet always stores English column values.', 'Toute l’application, rapports compris. Vos propres entrées (notes, catégories, noms de modèles) restent telles que vous les avez écrites, et la feuille garde toujours les valeurs en anglais.')}</span></label>
       <label class="field">Subtitle (optional)<input type="text" data-set="title" value="${esc(S.title)}" placeholder="e.g. Maya's Routine"><span class="faint">Shown next to CribSheets on a computer, in the browser tab and on reports</span></label>
+      <label class="field">${L('Weeks start on', 'La semaine commence le')}<select data-set="weekStart">${[1, 0, 6, 2, 3, 4, 5].map(v => `<option value="${v}" ${wkStart() === v ? 'selected' : ''}>${WD_FULL()[v].charAt(0).toUpperCase() + WD_FULL()[v].slice(1)}</option>`).join('')}</select><span class="faint">${L('Calendars, “this week”, and the story’s weekly chapters', 'Agendas, « cette semaine » et les chapitres de l’histoire')}</span></label>
       <label class="field">Theme<select data-set="theme">${['auto','light','dark'].map(v => `<option ${S.theme === v ? 'selected' : ''} value="${v}">${v[0].toUpperCase() + v.slice(1)}</option>`).join('')}</select></label>
     </div>
     <div style="margin-top:8px">${chk('swipeNav', L('Phones: swipe left / right to move between sections (Today → Timeline → … → Data) and between Settings pages', 'Téléphones : glisser à gauche / à droite pour passer d’une section à l’autre (Aujourd’hui → Chronologie → … → Données) et d’une page de Réglages à l’autre'))}</div>${storyTurnSetHTML()}${pplSetHTML()}
@@ -14249,7 +14277,7 @@ async function sumLoad(keys, { fr = FRL() } = {}){
 /* ── chapters: weeks, Monday to Sunday ── */
 function storyWeeks(){
   const days = dsDates().map(k => parseDate(k)).filter(D => D != null).sort((a, b) => a - b); if (!days.length) return [];
-  const first = days[0], mon = D => D - ((dsJS(D).getDay() + 6) % 7), weeks = [];
+  const first = days[0], mon = D => weekStartOf(D), weeks = [];
   days.forEach(D => { const w = mon(D); let c = weeks.at(-1); if (!c || c.mon !== w) weeks.push(c = { mon: w, days: [] }); c.days.push(D); });
   weeks.forEach((c, n) => { c.n = n + 1; c.from = c.days[0] - first + 1; c.to = c.days.at(-1) - first + 1; });
   return weeks;
@@ -15393,6 +15421,7 @@ function srFeatures(){
     srItem('stash', '🧊', 'Milk stash (fridge & freezer)', 'Réserve de lait (frigo et congélateur)', 'Feeding → Milk stash: bottles and bags, portion size, use-by dates, oldest first.', 'Alimentation → Réserve de lait.', 'stash freezer fridge frozen breast milk bags portions thaw', { view: 'nutrition', el: '#stashBox' }),
     srItem('loggroom', '✂️', 'Log nails, a haircut, a cream…', 'Noter ongles, coupe, crème…', 'Grooming: nails (hands / feet, which tool), haircut, hair wash, nose, ears, cream.', 'Soins : ongles, coupe, lavage, nez, oreilles, crème.', 'nails clip clipper dremel grinder file haircut hair cut cream lotion eczema grooming', { mini: 'groom' }, { log: 1, mod: 'grooming' }),
     srItem('creams', '🧴', 'Creams (e.g. eczema): what’s in use, change it', 'Crèmes (p. ex. eczéma)', 'Health → Care → Grooming & skin: times a day, checked off, and the ones that didn’t work.', 'Santé → Soins → Soins et peau.', 'cream creams eczema lotion skin rash moisturizer ointment', { view: 'health', tab: 'care', el: '#groomBox' }, { mod: 'grooming' }),
+    srItem('calendar', '📆', 'Calendar', 'Agenda', 'A month of visits, home visits, appointments, vaccines due and the birthday; the next three weeks.', 'Un mois de visites, visites à domicile, rendez-vous, vaccins prévus et l’anniversaire; les trois prochaines semaines.', 'calendar agenda schedule upcoming appointments visits month', { view: 'calendar' }),
     srItem('logbook', '📚', 'Log a story', 'Noter une histoire', 'Which book, bedtime or daytime, how she was with it (turning pages, pointing, reading along) and stars.', 'Quel livre, coucher ou journée, comment elle était (tourne les pages, pointe, lit avec) et étoiles.', 'book story read bedtime board felt', { mini: 'book' }, { log: 1, mod: 'books' }),
     srItem('books', '📚', 'Books & stories', 'Livres et histoires', 'Favourite books, stories per day by moment, and the reading firsts.', 'Livres préférés, histoires par jour, et les premières fois.', 'books favourites rotation reader progress pointing', { view: 'books' }, { mod: 'books' }),
     srItem('logpotty', '🚽', 'Log a potty try or accident', 'Noter un essai ou un accident', 'Pee or poop in the potty, sat with nothing, accidents, dry checks, dry nights; who started it and a reward.', 'Pipi ou caca dans le pot, accidents, vérifications, nuits au sec.', 'potty toilet training accident pull-up pullup dry wet pee poop', { mini: 'potty' }, { log: 1, mod: 'potty' }),
@@ -16495,6 +16524,60 @@ ACHIEVEMENTS.push(
     tiersFor: list => { const avail = list.filter(r => !achHiddenSet().has(r.a.id)).length; const t = TROPHY_TIERS.filter(x => x <= avail); return t.length ? t : TROPHY_TIERS.slice(0, 1); },
     calc: list => achProg(list.map(r => r.tiers[0]?.at).filter(at => at != null).map(at => ({ at, x: 1 }))) },
 );
+/* ═════════════════════════════════════════════════════════════════════════════
+   3.20.0 — CALENDAR. A month of what's scheduled: family visits (from the Google Calendar and as logged), home visits
+   and appointments (the calendar's, accepted for this child; unanswered ones with a ?), vaccines due, the birthday.
+   Tap a day for its list; a past day also opens its entries. Weeks start on the day set in Settings → General.
+   ═════════════════════════════════════════════════════════════════════════════ */
+const wkStart = () => { const v = +S.weekStart; return Number.isInteger(v) && v >= 0 && v <= 6 ? v : 1; };
+const weekStartOf = D => D - ((idxDate(D).getUTCDay() - wkStart() + 7) % 7);
+const WD_NAMES = () => FRL() ? ['dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam'] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const WD_FULL = () => FRL() ? ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'] : ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const wdHeads = () => { const n = WD_NAMES(), s = wkStart(); return [0, 1, 2, 3, 4, 5, 6].map(i => n[(s + i) % 7]); };
+
+/** Everything scheduled on day D: [{ ic, t, time, kind, pending }] sorted by time. */
+function calEvents(D){
+  const out = [], T0 = todayIdx(), iso = isoOf(D), tm = (a, b) => a != null ? fmtTime(a) + (b != null && b > a ? '–' + fmtTime(b) : '') : '';
+  const planned = (Array.isArray(DATA.base?.planned) ? DATA.base.planned : []).filter(x => x.date === iso);
+  planned.forEach(x => out.push({ ic: '👨‍👩‍👧', t: L('Family visit', 'Visite de la famille'), time: tm(parseTime(x.start), parseTime(x.end)), st: parseTime(x.start), kind: 'visit' }));
+  if (!planned.length) DATA.events.filter(e => e.d === D && e.k === 'visit').forEach(e => out.push({ ic: '👨‍👩‍👧', t: L('Family visit', 'Visite de la famille'), time: tm(e.st, e.t), st: e.st, kind: 'visit' }));
+  const appts = typeof apptList === 'function' ? apptList().filter(a => a.D === D && !(typeof apptIgnored === 'function' && apptIgnored(a))) : [];
+  appts.forEach(a => { const mine = apptMine(a), pend = !(S.apptFor || {})[a.id]; if (!mine && !pend) return;
+    out.push({ ic: a.home ? '🏡' : '🩺', t: String(a.title || L('Appointment', 'Rendez-vous')).split(/\s+[-–—]\s+/)[0] + (pend ? ' ?' : ''), time: tm(a.st, a.en), st: a.st, kind: a.home ? 'home' : 'appt', pending: pend }); });
+  if (!appts.length) DATA.events.filter(e => e.d === D && (e.k === 'homevisit' || e.k === 'medical')).forEach(e => out.push({ ic: e.k === 'homevisit' ? '🏡' : '🩺', t: e.notes ? String(e.notes).slice(0, 40) : catL(e.cat), time: tm(e.st, e.t), st: e.st, kind: e.k === 'homevisit' ? 'home' : 'appt' }));
+  DATA.events.filter(e => e.d === D && e.k === 'vaccine').forEach(e => out.push({ ic: '💉', t: L('Vaccines', 'Vaccins'), time: tm(e.st), st: e.st, kind: 'vax' }));
+  if (mod('health') && typeof vaxStatus === 'function') (vaxStatus() || []).filter(v => !v.got && v.due === D && D >= T0 - 30).forEach(v => out.push({ ic: '💉', t: L(`Vaccines due (${v.mo} months)`, `Vaccins prévus (${v.mo} mois)`), time: '', st: -1, kind: 'vax', pending: true }));
+  const dob = typeof dobIdx === 'function' ? dobIdx() : null;
+  if (dob != null && D > dob && iso.slice(5) === isoOf(dob).slice(5)) { const y = +iso.slice(0, 4) - +isoOf(dob).slice(0, 4); out.push({ ic: '🎂', t: L(`${kidName(kidIdx())} turns ${y}`, `${kidName(kidIdx())} a ${y} an${y > 1 ? 's' : ''}`), time: '', st: -2, kind: 'bday' }); }
+  return out.sort((a, b) => (a.st ?? 9e9) - (b.st ?? 9e9));
+}
+const calYM = () => { const m = /^\d{4}-\d{2}$/.test(UI.calMonth || '') ? UI.calMonth : isoOf(todayIdx()).slice(0, 7); return m; };
+function calMonthShift(n){ const [y, m] = calYM().split('-').map(Number), d = new Date(Date.UTC(y, m - 1 + n, 1)); UI.calMonth = d.toISOString().slice(0, 7); saveUI(); renderCalendar(); }
+function renderCalendar(){
+  const root = $('#calRoot'); if (!root) return;
+  const ym = calYM(), first = parseDate(ym + '-01'), [y, mo] = ym.split('-').map(Number), last = parseDate(new Date(Date.UTC(y, mo, 0)).toISOString().slice(0, 10));
+  const start = weekStartOf(first), end = weekStartOf(last) + 6, T0 = todayIdx(), sel = UI.calDay != null && UI.calDay >= start && UI.calDay <= end ? UI.calDay : (T0 >= first && T0 <= last ? T0 : first);
+  const title = idxDate(first).toLocaleDateString(FRL() ? 'fr-CA' : 'en-CA', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  let g = '';
+  for (let D = start; D <= end; D++) { const ev = calEvents(D), dt = idxDate(D).getUTCDate();
+    g += `<button type="button" class="calc${D < first || D > last ? ' c-out' : ''}${D === T0 ? ' c-today' : ''}${D === sel ? ' c-sel' : ''}${D < T0 ? ' c-past' : ''}" data-calday="${D}" aria-label="${esc(fmtDay(D))}${ev.length ? ' · ' + esc(ev.map(e => e.t).join(', ')) : ''}">
+      <span class="caln">${dt}</span><span class="calev">${ev.slice(0, 3).map(e => `<i class="k-${e.kind}${e.pending ? ' pend' : ''}">${e.ic}</i>`).join('')}${ev.length > 3 ? `<small>+${ev.length - 3}</small>` : ''}</span></button>`; }
+  const dayList = D => { const ev = calEvents(D); return `<div class="calday"><div class="row" style="justify-content:space-between;align-items:center"><b>${esc(fmtDay(D))}</b>${D <= T0 && DAYS.get(D) ? `<button type="button" class="btn sm" data-calopen="${D}">${L('Entries', 'Entrées')} ›</button>` : ''}</div>
+    ${ev.length ? `<ul class="callist">${ev.map(e => `<li class="${e.pending ? 'pend' : ''}"><span>${e.ic}</span><b>${esc(e.t)}</b>${e.time ? `<small>${esc(e.time)}</small>` : ''}</li>`).join('')}</ul>` : `<p class="faint">${L('Nothing scheduled.', 'Rien de prévu.')}</p>`}</div>`; };
+  const up = []; for (let D = T0; D <= T0 + 21 && up.length < 8; D++) calEvents(D).forEach(e => up.push({ D, e }));
+  root.innerHTML = `<div class="card"><div class="card-head"><div><h2>📅 ${esc(title.charAt(0).toUpperCase() + title.slice(1))}</h2><div class="sub">${L('Visits, appointments, vaccines due and the birthday · weeks start on', 'Visites, rendez-vous, vaccins prévus et l’anniversaire · semaines débutant le')} ${WD_FULL()[wkStart()]}</div></div>
+      <div class="row" style="gap:6px"><button type="button" class="btn sm" data-calmo="-1" aria-label="${L('Previous month', 'Mois précédent')}">‹</button><button type="button" class="btn sm" data-calmo="0">${L('Today', 'Aujourd’hui')}</button><button type="button" class="btn sm" data-calmo="1" aria-label="${L('Next month', 'Mois suivant')}">›</button></div></div>
+    <div class="calh">${wdHeads().map(x => `<span>${x}</span>`).join('')}</div><div class="calg">${g}</div>
+    <div class="tl-legend" style="margin-top:8px"><span>👨‍👩‍👧 ${L('family visit', 'visite de la famille')}</span><span>🏡 ${L('home visit', 'visite à domicile')}</span><span>🩺 ${L('appointment', 'rendez-vous')}</span><span>💉 ${L('vaccines', 'vaccins')}</span><span class="faint">${L('faded = not confirmed yet', 'pâle = pas encore confirmé')}</span></div>
+    ${dayList(sel)}</div>
+    <div class="card" style="margin-top:14px"><div class="card-head"><div><h2>⏭ ${L('Coming up', 'À venir')}</h2><div class="sub">${L('The next three weeks', 'Les trois prochaines semaines')}</div></div></div>
+      ${up.length ? `<ul class="callist">${up.map(({ D, e }) => `<li class="${e.pending ? 'pend' : ''}"><span>${e.ic}</span><b>${esc(e.t)}</b><small>${esc(D === T0 ? L('today', 'aujourd’hui') : D === T0 + 1 ? L('tomorrow', 'demain') : fmtDayShort(D))}${e.time ? ' · ' + esc(e.time) : ''}</small></li>`).join('')}</ul>` : `<p class="faint">${L('Nothing in the next three weeks. Visits come from your Google Calendar (Settings → Setup guide).', 'Rien dans les trois prochaines semaines. Les visites viennent de votre agenda Google (Réglages → Guide d’installation).')}</p>`}</div>`;
+}
+document.addEventListener('click', e => {
+  const m = e.target.closest('[data-calmo]'); if (m) { if (+m.dataset.calmo === 0) { UI.calMonth = isoOf(todayIdx()).slice(0, 7); UI.calDay = todayIdx(); saveUI(); return renderCalendar(); } return calMonthShift(+m.dataset.calmo); }
+  const d = e.target.closest('[data-calday]'); if (d) { UI.calDay = +d.dataset.calday; saveUI(); haptic(5); return renderCalendar(); }
+  const o = e.target.closest('[data-calopen]'); if (o) openDrawer(+o.dataset.calopen);
+});
 /* ════════════════════════════════════════════════════════════════════════════
    22. EVENT WIRING
    ════════════════════════════════════════════════════════════════════════════ */

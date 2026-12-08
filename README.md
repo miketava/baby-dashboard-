@@ -2,7 +2,7 @@
 
 <!-- The app's name lives in src/core/version.js (APP_NAME); the build keeps this heading, the manifest, sw.js and the Apps Script headers in step. -->
 
-**Version 3.19.3** · [Changelog](CHANGELOG.md) · English / Français
+**Version 3.20.0** · [Changelog](CHANGELOG.md) · English / Français
 
 *The baby log that spots the patterns.* A private, free log and dashboard for a baby's or toddler's sleep, feeding, development and daily routine. Your log lives in **your own Google Sheet**. The dashboard is a single web page you can host for free, install on your phone, and share with whoever helps care for your child.
 
@@ -48,6 +48,7 @@ Suggested targets come from your child's age and are updated as they grow; the d
 |---|---|
 | 📅 Today | The live banner (asleep or awake, next nap window, today's totals), **today's plan** from your template folded to *just happened / now / next* (the full schedule one tap away), and upcoming calendar visits; **today's entries** with ✏️ to fix any of them; and today on the 24-hour grid. |
 | 🗓️ Timeline | Every day on a 24-hour colour-coded grid with your schedule targets overlaid. Click a day for the full breakdown. On a phone, the date shows today in green and a Today » button jumps back. |
+| 📆 Calendar | A month of what's scheduled: family visits (from your Google Calendar or as logged), home visits and appointments, vaccines due and the birthday; tap a day for its list, and *Coming up* for the next three weeks. Weeks start on the day you choose in Settings → General. |
 | 📊 Routine & Visits | **Trends to watch** (three-day shifts in sleep or eating, nap-transition hints), daily **routine score** (how closely the day followed *your* routine), plain-language findings, and on the placement path: before / during / after-visit analysis, visit-by-visit table, **who was there** (each person's visits against the others), **guests** (family and friends, at home or at their place), cocooning. |
 | 😴 Sleep | Sleep per day, wake windows against your targets, which days lead to calmer nights, the last wake window that gives the easiest bedtime, and the effect of outings, visits and car rides. |
 | 🍼 Feeding | Newborn feeds (gaps, longest stretch, left/right balance, cluster feeding), milk by time of day and this week's mix of milk types and who gave the bottles, fluids, **pumping** (left / right, per day, where it went) and the **milk stash** (fridge and freezer bottles, oldest first, with CDC storage times and a nudge to update it after a bottle), foods offered and accepted, **allergen upkeep** (when each allergen group was last offered), allergen groups, **bath cadence** (a bath every 2 nights by default, counted from the last one, optionally not on visit days; and how bath nights compare). |

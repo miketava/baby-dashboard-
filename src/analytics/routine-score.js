@@ -119,11 +119,11 @@ function dayIcons(m){
 }
 const iconsHTML = (m, max=6) => dayIcons(m).slice(0, max).map(([i, tone, t]) => `<span class="di ${tone}" title="${esc(t)}">${i}</span>`).join('');
 
-/** Compact month-style calendar (Mon–Sun rows) for a day range. */
+/** Compact month-style calendar (one row per week, from the week start in Settings) for a day range. */
 function calendarHTML(a, b, { clickable=true, all=false } = {}){
-  const dow = D => (idxDate(D).getUTCDay() + 6) % 7, start = a - dow(a), end = b + (6 - dow(b));
+  const start = weekStartOf(a), end = weekStartOf(b) + 6;   // 3.20.0: weeks start on the day set in Settings
   const vis = new Set((all ? daysIn(a, b) : visibleDays([a, b])).map(d => d.D)), today = todayIdx();
-  let h = `<div class="cal"><div class="cal-h">${(FRL() ? ['lun','mar','mer','jeu','ven','sam','dim'] : ['Mon','Tue','Wed','Thu','Fri','Sat','Sun']).map(x => `<span>${x}</span>`).join('')}</div><div class="cal-g">`;
+  let h = `<div class="cal"><div class="cal-h">${wdHeads().map(x => `<span>${x}</span>`).join('')}</div><div class="cal-g">`;
   for (let D = start; D <= end; D++) {
     const m = DAYS.get(D), inR = D >= a && D <= b && vis.has(D), dt = idxDate(D);
     const lbl = (dt.getUTCDate() === 1 || D === start) ? fmtDayShort(D) : dt.getUTCDate();

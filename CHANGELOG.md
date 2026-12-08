@@ -8,6 +8,11 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.20.0 — 2026-12-08 · CribSheets · Apps Script v1.16 · Reminders 2.2
+
+- **Calendar** (`features/calendar.js`, view `calendar`, daily group after Timeline). `calEvents(D)`: planned visits (`DATA.base.planned`, else logged Visit rows), calendar appointments accepted for this child or unanswered (faded, `?`), else logged Home Visit / Medical rows; Vaccine rows and vaccines due from `vaxStatus()`; the birthday. Month grid (`UI.calMonth`, `UI.calDay`), day list with a jump to the day drawer, Coming up (21 days). Not affected by the date filters.
+- **Week start**: `S.weekStart` (0–6, default 1 = Monday), Settings → General. `weekStartOf(D)` and `wdHeads()` used by the routine calendar (`calendarHTML`), the "This week" filter and the story's chapters. QPIP weeks stay Sunday-based (that's the government's week); Rainbow Plate stays Monday–Sunday.
+
 ## v3.19.3 — 2026-12-08 · CribSheets · Apps Script v1.16 · Reminders 2.2
 
 - **New icon** (moon + sheet): `icon-192/512.png`, `icon-maskable.png`, `apple-touch-icon.png`, a new `favicon.svg` + `favicon-32.png` (replacing the 🌙 emoji favicon), and the header and welcome-screen logo, inlined at build time from `brand/logo.svg` (`{{BRAND_MARK:id}}` placeholders).

@@ -23,7 +23,7 @@ async function sumLoad(keys, { fr = FRL() } = {}){
 /* ── chapters: weeks, Monday to Sunday ── */
 function storyWeeks(){
   const days = dsDates().map(k => parseDate(k)).filter(D => D != null).sort((a, b) => a - b); if (!days.length) return [];
-  const first = days[0], mon = D => D - ((dsJS(D).getDay() + 6) % 7), weeks = [];
+  const first = days[0], mon = D => weekStartOf(D), weeks = [];
   days.forEach(D => { const w = mon(D); let c = weeks.at(-1); if (!c || c.mon !== w) weeks.push(c = { mon: w, days: [] }); c.days.push(D); });
   weeks.forEach((c, n) => { c.n = n + 1; c.from = c.days[0] - first + 1; c.to = c.days.at(-1) - first + 1; });
   return weeks;

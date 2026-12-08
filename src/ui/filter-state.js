@@ -16,7 +16,7 @@ function rangeBounds(){
   switch (F.range) {
     case 'last7': return [b-6, b];
     case 'last14': return [b-13, b];
-    case 'week': { const dow = (idxDate(b).getUTCDay() + 6) % 7; return [b-dow, b-dow+6]; }
+    case 'week': { const w = weekStartOf(b); return [w, w+6]; }
     case 'custom': return [Math.min(F.from ?? a, F.to ?? b), Math.max(F.from ?? a, F.to ?? b)];
     default: return [a, b];
   }
