@@ -2,7 +2,7 @@
 
 <!-- The app's name lives in src/core/version.js (APP_NAME); the build keeps this heading, the manifest, sw.js and the Apps Script headers in step. -->
 
-**Version 3.20.1** · [Changelog](CHANGELOG.md) · English / Français
+**Version 3.21.0** · [Changelog](CHANGELOG.md) · English / Français
 
 *The baby log that spots the patterns.* A private, free log and dashboard for a baby's or toddler's sleep, feeding, development and daily routine. Your log lives in **your own Google Sheet**. The dashboard is a single web page you can host for free, install on your phone, and share with whoever helps care for your child.
 
@@ -39,6 +39,7 @@ Suggested targets come from your child's age and are updated as they grow; the d
 - **Charts lead to the day:** tap a bar or point (twice on a phone) to open that day's entries; the day panel has Entries / Summary tabs and a jump to the timeline.
 - **Coming up:** calendar visits, home visits and appointments for the next 60 days, with today in green and tomorrow in amber; the evening before a visit, a card with tomorrow's wake time and the rest of the day folded.
 - **Sleep music:** a one-tap 🎵 link to your nap or bedtime playlist around those times (dismissable).
+- **Coming from Huckleberry?** *Settings → Backup & sync → Import a Huckleberry export* reads its CSV (sleeps, feeds, bottles, diapers, pumping, growth, meds…), shows what will be added, and merges it with what you've already logged here: anything already in the log is skipped, so importing twice adds nothing.
 - **Fix mistakes:** press and hold any entry in any tab (right-click on a computer) to edit or delete it. The change is stamped *Edited At*; the original *Logged At* time is kept.
 - **Medications:** set a regular medication (dose, time, until when or ongoing) and get a reminder with a one-tap **✓ Given** check-off, plus a 30-day history.
 - **Reminders:** browser notifications before naps, meals and feeds, plus optional lock-screen phone reminders through the free *ntfy* app.
@@ -164,7 +165,7 @@ Every device applies changes made elsewhere on its next sync and pushes its own 
 |---|---|
 | `index.html` | The whole dashboard. Contains **no personal data**; safe to publish. |
 | `manifest.webmanifest`, `sw.js`, `icon-*.png`, `apple-touch-icon.png` | Make it installable on phones and usable offline |
-| `apps-script/Code.gs` | Google Apps Script for your Sheet: read (sync), Quick Log writes, edits and deletes, timestamps, read-only viewer keys, planned visits from Google Calendar, note translations, app use (v1.16) |
+| `apps-script/Code.gs` | Google Apps Script for your Sheet: read (sync), Quick Log writes, edits and deletes, timestamps, read-only viewer keys, planned visits from Google Calendar, note translations, app use (v1.16), batch imports (v1.17) |
 | `apps-script/Reminders.gs` | *Optional.* Lock-screen phone reminders through ntfy.sh (v2.2): naps, meals, bedtime routines (the bath routine on bath nights), visits and medication doses, following the same day template as the dashboard (calendar visits and appointments included) and reading templates and medications from the Sheet's Config and Medications tabs. Copy it from *Settings → Reminders* (topic filled in), add it as a second script file named `Reminders`, run `installReminderTrigger` once, subscribe in the ntfy app. Needs `Code.gs` v1.5. |
 | `README.md`, `CHANGELOG.md` | This file and the version history |
 

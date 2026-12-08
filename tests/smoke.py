@@ -1731,6 +1731,45 @@ async def grooming_potty(b):
   check('Potty training section: today, in the potty 50%, asked 100%, dry checks, the chart, the reminder setting', '50%' in t and '100%' in t and 'Dry checks' in t and await pg.evaluate("!!CH.chPotty && !!$('[data-pottyevery]')"), t[:300])
   check('no page errors', not errs, errs[:3]); await ctx.close()
 
+HUCK_CSV = """Type,Start,End,Duration,Start Condition,Start Location,End Condition,Notes
+Sleep,2026-05-01 13:00,2026-05-01 14:10,01:10,,,,good nap
+Sleep,2026-05-01 19:40,2026-05-02 06:30,10:50,,,,
+Feed,2026-05-02 06:40,2026-05-02 06:55,00:15,00:07R,Breast,00:08L,
+Feed,2026-05-02 10:00,,,Formula,Bottle,140ml,
+Feed,2026-05-02 14:00,,,Mixed,Bottle,4.0oz,
+Diaper,2026-05-02 07:00,,yellow,,,Both,
+Diaper,2026-05-02 09:00,,,,,Pee,
+Pump,2026-05-02 08:00,2026-05-02 08:20,00:20,100ml,,120ml,
+Growth,2026-05-03 10:00,,,7.2kg,64cm,,
+Medication,2026-05-03 09:00,,,2.5 ml,Tylenol,,
+Tummy time,2026-05-03 11:00,2026-05-03 11:15,00:15,,,,
+Sleep,2026-05-01 13:00,2026-05-01 14:10,01:10,,,,good nap
+Sleep,,,,,,,
+"""
+
+async def huck_import(b):
+  print('3.21.0: import a Huckleberry export, merged with the log')
+  ctx, pg, errs = await open_page(b, 'birth', 'en', PHONE, touch=True)
+  p = await pg.evaluate("t => { const p = huckParse(t); return { n: p.rows.length, cats: p.counts, skipped: p.skipped.length, why: p.skipped, dup: p.dup, rows: p.rows.map(r => [r.Date, r['Start Time'], r['End Time'], r.Category, r.Tags, r['Milk (oz)'], r.Value, r.Left, r.Right]) }; }", HUCK_CSV)
+  rows = p['rows']; cat = lambda c: [r for r in rows if r[3] == c]
+  check('sleeps: a nap and a night (crossing midnight)', [r[3] for r in rows[:2]] == ['Sleep - Nap', 'Sleep - Night'] and rows[1][2] == '06:30', rows[:2])
+  check('breastfeed: one row per side, back to back, right first', [(r[1], r[2], r[4]) for r in cat('Breastfeed')] == [('06:40', '06:47', 'right'), ('06:47', '06:55', 'left')], cat('Breastfeed'))
+  check('bottles: formula 140 ml → oz, mixed 4 oz', [(r[4], round(float(r[5]), 1)) for r in cat('Milk')] == [('formula', 4.7), ('formula, breast-milk', 4.0)], cat('Milk'))
+  check('diapers: both (with its colour) and pee', [(r[3], r[4]) for r in rows if r[3].startswith('Diaper')] == [('Diaper - Wet + Poop', 'yellow'), ('Diaper - Wet', '')], [r for r in rows if r[3].startswith('Diaper')])
+  check('pumping: left and right, total in oz', [(r[7], r[8], round(float(r[5]), 1)) for r in cat('Pump')] == [('100 ml', '120 ml', 7.4)], cat('Pump'))
+  check('growth, meds, tummy time', [r[6] for r in cat('Weight')] == ['7.2kg'] and [r[6] for r in cat('Height')] == ['64cm'] and cat('Meds')[0][4] == 'Tylenol' and len(cat('Tummy Time')) == 1, rows)
+  check('a repeated row is dropped, a blank one is listed as unreadable', p['dup']['file'] == 1 and p['skipped'] == 1, [p['dup'], p['skipped'], p.get('why')])
+  # merge: what's already in the log is skipped
+  d = await pg.evaluate("t => { DATA.events.push({ k: catKind('Sleep - Nap'), d: parseDate('2026-05-01'), st: 13 * 60 + 5, cat: 'Sleep - Nap', tags: [] }); const p = huckParse(t); return [p.rows.length, p.dup.log]; }", HUCK_CSV)
+  check('merging: an entry already logged here (5 min apart) is skipped', d[0] == p['n'] - 1 and d[1] >= 1, d)
+  # the write: batched through appendMany, then a sync
+  w = await pg.evaluate("""async t => { const sent = []; DATA.source = 'live'; SCRIPT_SEEN = '1.17'; S.endpoint = 'https://x'; S.token = 'x'.repeat(20);
+    scriptPost = async body => { sent.push(body); return { ok: true, appended: body.rows.length }; }; syncLive = async () => true;
+    openSettings('backup'); await new Promise(r => setTimeout(r, 100)); HUCK = huckParse(t); $('#huckOut').innerHTML = huckPreviewHTML(HUCK);
+    const prev = $('#huckOut').innerText; await huckImport(); return [sent.length, sent[0].action, sent[0].rows.length, prev.includes('entries to add'), $('#huckOut').innerText]; }""", HUCK_CSV)
+  check('Import: one appendMany batch, a preview first, then a ✓', w[0] == 1 and w[1] == 'appendMany' and w[2] == p['n'] - 1 and w[3] and 'imported' in w[4], w)
+  check('no page errors', not errs, errs[:3]); await ctx.close()
+
 async def calendar_view(b):
   print('3.20.0: calendar and week start')
   ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True, at='2026-12-08T09:00:00-05:00')
@@ -2249,7 +2288,7 @@ async def money_auto_claims(b):
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-    for t in (calendar_view, feed_flip, oral_card, sticky_header, bath_cadence, more_badges, books_stories, tomorrow_fold, today_green, filter_note, care_marks, welcome_first_run, coming_tomorrow, fun_stats, nap_future_end, feeding_extras, visit_presets, visit_flag, adp_balance, milk_windows, private_and_hold, search_all, chart_to_day, app_use, screen_time, plan_three, pumping_stash, end_from_start, grooming_potty, bath_nights, nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
+    for t in (huck_import, calendar_view, feed_flip, oral_card, sticky_header, bath_cadence, more_badges, books_stories, tomorrow_fold, today_green, filter_note, care_marks, welcome_first_run, coming_tomorrow, fun_stats, nap_future_end, feeding_extras, visit_presets, visit_flag, adp_balance, milk_windows, private_and_hold, search_all, chart_to_day, app_use, screen_time, plan_three, pumping_stash, end_from_start, grooming_potty, bath_nights, nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
     await b.close()
   bad = [r for r in results if not r[1]]
   print(f'\n{len(results) - len(bad)} / {len(results)} checks passed' + (f' · FAILED: {", ".join(r[0] for r in bad)}' if bad else ''))

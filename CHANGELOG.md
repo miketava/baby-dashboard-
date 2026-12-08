@@ -8,6 +8,12 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.21.0 — 2026-12-08 · CribSheets · Apps Script v1.17 · Reminders 2.2
+
+- **Huckleberry import** (`features/import-huck.js`; Settings → Backup & sync). `huckParse(text)` reads the export (Type, Start, End, Duration, Start Condition, Start Location, End Condition, Notes): Sleep → Nap / Night (`huckSleepCat`: 5 h+, or 2 h+ starting near bedtime or before 5:00); breast feeds → one Breastfeed row per side (`00:07R` = 7 min, back to back in the order listed); bottles → Milk with formula / breast-milk tags, ml or oz → oz; diapers Pee / Poo / Both (+ colour from Duration); pumping → Left / Right + total; growth → Weight / Height / Head; meds; temperature; solids → a meal by time; tummy time, bath, potty; other types kept as their own category. Times are read as the phone's local time; dates `YYYY-MM-DD HH:MM`, `M/D/YYYY h:mm AM` and day-first when unambiguous.
+- **Merge**: rows matching an existing event (same kind and day, start within 10 min; measurements by value) or repeated in the file are skipped. Preview (`huckPreviewHTML`) before anything is written; multi-child: rows go to the active child.
+- **Apps Script v1.17**: `appendMany` writes up to 2,000 rows in one `setValues`, adding missing columns, each stamped Logged At. The dashboard sends batches of 400. `REQUIRED_SCRIPT` 1.17.
+
 ## v3.20.1 — 2026-12-08
 
 - **Header score pill always shown** when the routine score and schedule are on: “Today —” until three parts of the day can be scored (`scoreDay` needs 3), then the score as before.

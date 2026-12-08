@@ -11,7 +11,7 @@ const SECRET_MIN = 16;
 // show a "Not included: …" line naming those categories. Each key: { label, exclude: [...], from, child, childName, blank }.
 const PRIVATE_COL = /^\s*priv(ate|é|e)/i;   // private columns, never sent to viewer keys (v1.8)
 const SHEET_NAME = 'Daily Log';                     // tab holding one row per event
-const SCRIPT_VERSION = '1.16';                       // the dashboard checks this to tell you when to redeploy
+const SCRIPT_VERSION = '1.17';                       // the dashboard checks this to tell you when to redeploy
 
 // Planned visits from your Google Calendar (optional). Timed events whose title matches VISIT_MATCH, from 60 days back
 // to 60 days ahead, let the dashboard pick the right day template before the visit is logged. Only the date, start and
@@ -365,6 +365,14 @@ function doPost(e) {
       return out_({ ok: false, error: 'Unknown day summary op' });
     }
     if (p.action === 'money') return out_({ ok: true, money: writeMoney_(p.rows || []) });
+    if (p.action === 'appendMany') {                                // v1.17: an import (e.g. another app's export): many rows in one write
+      const sh = sheet_(); loggedCol_(sh); const headers = headers_(sh), rows = (Array.isArray(p.rows) ? p.rows : []).slice(0, 2000);
+      if (!rows.length) return out_({ ok: true, appended: 0 });
+      rows.forEach(r => Object.keys(r).forEach(k => { if (r[k] !== '' && r[k] != null && headers.indexOf(k) < 0) { sh.getRange(1, headers.length + 1).setValue(k); headers.push(k); } }));
+      const now = new Date(), vals = rows.map(r => headers.map(h => h === 'Logged At' ? now : (r[h] !== undefined && r[h] !== null ? r[h] : '')));
+      sh.getRange(sh.getLastRow() + 1, 1, vals.length, headers.length).setValues(vals);
+      return out_({ ok: true, appended: vals.length });
+    }
     if (p.action === 'distance') { try { return out_(Object.assign({ ok: true }, distance_(p.from, p.to))); } catch (err) { return out_({ ok: false, error: String(err.message || err) }); } }
     if (p.action === 'translate') { try { return out_(translate_(p.texts, p.to)); } catch (err) { return out_({ ok: false, error: 'Translation failed: ' + (err.message || err) }); } }
     const sh = sheet_(), row = p.row || {};

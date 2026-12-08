@@ -110,6 +110,7 @@ features/care-potty.js
 features/books.js
 features/badges-more.js
 features/calendar.js
+features/import-huck.js
 boot/event-wiring.js
 boot/boot.js
 ui/back-button.js

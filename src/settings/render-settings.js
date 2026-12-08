@@ -170,6 +170,9 @@ function renderSettings(){
   else if (setPane === 'backup') h = `<h4>Move settings between devices</h4>
       <p class="hint" style="margin-top:0">Exports everything in Settings (endpoint, token, targets, templates, colors, presets, reminders) — not your log data. Send privately: it contains your token.</p>
       <div class="row wrap"><button class="btn primary" data-act="cfgExport">Export config (JSON)</button><button class="btn" data-act="cfgImport">Import config…</button><input type="file" id="cfgFile" accept=".json,application/json" hidden></div>
+      <h4>${L('Import from another app', 'Importer d’une autre appli')}</h4>
+      <p class="hint" style="margin-top:0">${L('Huckleberry: on the child’s profile, “Export tracking data as CSV”, then open the email and save the file. Pick it here: you see what will be added first, and entries already in your log are skipped, so older history merges with what you log here.', 'Huckleberry : sur le profil de l’enfant, « Export tracking data as CSV », puis ouvrez le courriel et enregistrez le fichier. Choisissez-le ici : vous voyez d’abord ce qui sera ajouté, et les entrées déjà dans votre journal sont ignorées, donc l’historique plus ancien se fusionne avec ce que vous notez ici.')}</p>
+      <div class="row wrap"><button class="btn" data-act="huckPick">📥 ${L('Import a Huckleberry export…', 'Importer un export Huckleberry…')}</button><input type="file" id="huckFile" accept=".csv,text/csv" hidden></div><div id="huckOut"></div>
       <h4>Reset</h4>
       <div class="row wrap"><button class="btn" data-act="clearCache">Clear cached data</button><button class="btn danger" data-act="resetAll">Reset all settings</button></div>
       <p class="hint">Everything is stored only in this browser (localStorage). Clearing site data removes it. ${APP_NAME} v${APP_VERSION} · <a href="#" data-act="about">${L('what’s new', 'nouveautés')}</a>.</p>`;
