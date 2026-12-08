@@ -22,10 +22,13 @@ function renderHeader(){
   p.title = DATA.source === 'demo' ? 'Showing built-in sample data. Connect your Sheet in Settings or drop a CSV.' : lbl + (DATA.synced ? ' · ' + L('last synced ', 'synchronisé le ') + new Date(DATA.synced).toLocaleString(LOC(), { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }) : '');
   const spl = $('#scriptPill'), old = scriptOutdated(); spl.classList.toggle('hidden', !old);
   if (old) { spl.innerHTML = L(`🔧 <span class="lg">Script update </span>v${REQUIRED_SCRIPT}`, `🔧 <span class="lg">Mise à jour du script </span>v${REQUIRED_SCRIPT}`); spl.title = L(`Your Apps Script is ${SCRIPT_SEEN === '0' ? 'before 1.0' : 'v' + SCRIPT_SEEN}; this dashboard needs v${REQUIRED_SCRIPT} for everything to work. Tap for how to update.`, `Votre Apps Script est ${SCRIPT_SEEN === '0' ? 'antérieur à 1.0' : 'en v' + SCRIPT_SEEN}; ce tableau de bord a besoin de la v${REQUIRED_SCRIPT}. Touchez pour savoir comment le mettre à jour.`); }
-  const scp = $('#scorePill'), tm = mod('score') !== false && mod('schedule') ? DAYS.get(todayIdx()) : null, sc = tm?.score;
-  scp.classList.toggle('hidden', !sc || sc.score == null);
-  if (sc?.score != null) { scp.innerHTML = `${L('Today', 'Aujourd’hui')} <b>${sc.score}</b>${sc.partial ? `<span class="faint" style="font-weight:500"> ${L('so far', 'jusqu’ici')}</span>` : ''}`; scp.style.color = scoreCol(sc.score); scp.style.background = `color-mix(in srgb, ${scoreCol(sc.score)} 12%, var(--panel))`;
-    scp.title = L('Today’s routine score — tap to see what’s helping and what isn’t', 'Score de routine du jour — touchez pour voir ce qui aide et ce qui nuit'); }
+  // 3.20.1: always shown (score module + schedule on), "Today —" until 3 parts can be scored; tap → routine calendar
+  const scp = $('#scorePill'), on = mod('score') !== false && mod('schedule') && DAYS.size, sc = on ? DAYS.get(todayIdx())?.score : null;
+  scp.classList.toggle('hidden', !on);
+  if (on && sc?.score != null) { scp.innerHTML = `${L('Today', 'Aujourd’hui')} <b>${sc.score}</b>${sc.partial ? `<span class="faint" style="font-weight:500"> ${L('so far', 'jusqu’ici')}</span>` : ''}`; scp.style.color = scoreCol(sc.score); scp.style.background = `color-mix(in srgb, ${scoreCol(sc.score)} 12%, var(--panel))`; }
+  else if (on) { scp.innerHTML = `${L('Today', 'Aujourd’hui')} <b>—</b>`; scp.style.color = 'var(--muted)'; scp.style.background = 'var(--panel)'; }
+  if (on) scp.title = sc?.score != null ? L('Today’s routine score — tap for the routine calendar', 'Score de routine du jour — touchez pour le calendrier de routine')
+    : L('Today’s routine score shows once a few parts of the day are logged (usually after the first nap) — tap for the routine calendar', 'Le score du jour s’affiche quand quelques parties de la journée sont notées (souvent après la première sieste) — touchez pour le calendrier de routine');
   const w = DATA.warnings.filter(x => !x.info).length, info = DATA.warnings.length - w, sn = viewOnly() ? 0 : splitNights().length;
   const hp = $('#healthPill'); hp.classList.toggle('hidden', !DATA.warnings.length && !DATA.newCats.length && !sn);
   hp.querySelector('span').textContent = w ? L(`${w} parse warning${w>1?'s':''}`, `${w} avertissement${w>1?'s':''}`) : sn ? L(`${sn} night${sn>1?'s':''} in pieces`, `${sn} nuit${sn>1?'s':''} en morceaux`) : DATA.newCats.length ? L(`${DATA.newCats.length} new categor${DATA.newCats.length>1?'ies':'y'}`, `${DATA.newCats.length} nouvelle${DATA.newCats.length>1?'s':''} catégorie${DATA.newCats.length>1?'s':''}`) : `${info} note${info>1?'s':''}`;

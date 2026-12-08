@@ -16,7 +16,7 @@ function wire(){
   $('#scopePill').onclick = () => viewOnly() ? toast($('#scopePill').title) : openSettings('sharing');
   $('#healthPill').onclick = () => { renderHealthModal(); openModal('mHealth'); };
   $('#scriptPill').onclick = () => openSettings('source');
-  $('#scorePill').onclick = () => openDrawer(todayIdx());
+  $('#scorePill').onclick = () => goRoutineCalendar();   // 3.20.1: the pill leads to the routine calendar (today's breakdown: tap today there)
   $('#healthBody').addEventListener('click', e => { const b = e.target.closest('[data-dupdel]'); if (b) cleanDuplicates(b.dataset.dupdel); const m = e.target.closest('[data-splitmerge]'); if (m) mergeSplitNights(m.dataset.splitmerge); });
   document.addEventListener('click', e => {   // v1.45.1: “go” buttons (What's new, tips) and the music tip
     const g = e.target.closest?.('[data-gopane]'); if (g) { if ($('#mNew')?.classList.contains('on')) seenWhatsNew(); closeModals(); openSettings(g.dataset.gopane); }

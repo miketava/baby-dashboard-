@@ -8,6 +8,11 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.20.1 — 2026-12-08
+
+- **Header score pill always shown** when the routine score and schedule are on: “Today —” until three parts of the day can be scored (`scoreDay` needs 3), then the score as before.
+- **Tap → routine calendar:** opens Patterns, unfolds the calendar card if folded, and scrolls it under the sticky header (`goRoutineCalendar`). Today's breakdown is a tap on today in the calendar.
+
 ## v3.20.0 — 2026-12-08 · CribSheets · Apps Script v1.16 · Reminders 2.2
 
 - **Calendar** (`features/calendar.js`, view `calendar`, daily group after Timeline). `calEvents(D)`: planned visits (`DATA.base.planned`, else logged Visit rows), calendar appointments accepted for this child or unanswered (faded, `?`), else logged Home Visit / Medical rows; Vaccine rows and vaccines due from `vaxStatus()`; the birthday. Month grid (`UI.calMonth`, `UI.calDay`), day list with a jump to the day drawer, Coming up (21 days). Not affected by the date filters.

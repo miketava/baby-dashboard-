@@ -2125,7 +2125,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.20.0';
+const APP_VERSION = '3.20.1';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -2135,6 +2135,9 @@ const REQUIRED_SCRIPT = '1.16';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.20.1', date:'2026-12-08',
+    en:['📅 The <b>Today</b> score in the header is always there now (it reads “Today —” until enough of the day is logged to score, usually after the first nap). Tap it to jump straight to the routine calendar; tap today there for the breakdown.'],
+    fr:['📅 Le score <b>Aujourd’hui</b> de l’en-tête est toujours là (il affiche « Aujourd’hui — » tant qu’il n’y a pas assez de la journée pour le calculer, souvent jusqu’à la première sieste). Touchez-le pour aller directement au calendrier de routine; touchez aujourd’hui pour le détail.'] },
   { v:'3.20.0', date:'2026-12-08',
     en:['📆 Calendar: a new section (after Timeline) with a month of what’s scheduled. It shows family visits from your Google Calendar or as logged, home visits and appointments (ones you haven’t confirmed for her are faded with a ?), vaccines due from the schedule, and her birthday. Tap a day for its list (past days open their entries), use ‹ › to change months, and see Coming up for the next three weeks.', '🗓️ Weeks start on Monday, Sunday or any day you pick, in Settings → General. That applies to the calendars (the new one and the routine calendar), the “This week” filter and the story’s weekly chapters.'],
     fr:['📆 Agenda : une nouvelle section (après Chronologie) avec un mois de ce qui est prévu. On y voit les visites de la famille (de votre agenda Google ou telles que notées), les visites à domicile et les rendez-vous (ceux pas encore confirmés pour elle sont pâles, avec un ?), les vaccins prévus au calendrier et son anniversaire. Touchez un jour pour sa liste (un jour passé ouvre ses entrées), ‹ › pour changer de mois, et À venir pour les trois prochaines semaines.', '🗓️ La semaine commence le lundi, le dimanche ou le jour de votre choix, dans Réglages → Général. Cela s’applique aux agendas (le nouveau et celui de la routine), au filtre « Cette semaine » et aux chapitres de l’histoire.'] },
@@ -5612,10 +5615,13 @@ function renderHeader(){
   p.title = DATA.source === 'demo' ? 'Showing built-in sample data. Connect your Sheet in Settings or drop a CSV.' : lbl + (DATA.synced ? ' · ' + L('last synced ', 'synchronisé le ') + new Date(DATA.synced).toLocaleString(LOC(), { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }) : '');
   const spl = $('#scriptPill'), old = scriptOutdated(); spl.classList.toggle('hidden', !old);
   if (old) { spl.innerHTML = L(`🔧 <span class="lg">Script update </span>v${REQUIRED_SCRIPT}`, `🔧 <span class="lg">Mise à jour du script </span>v${REQUIRED_SCRIPT}`); spl.title = L(`Your Apps Script is ${SCRIPT_SEEN === '0' ? 'before 1.0' : 'v' + SCRIPT_SEEN}; this dashboard needs v${REQUIRED_SCRIPT} for everything to work. Tap for how to update.`, `Votre Apps Script est ${SCRIPT_SEEN === '0' ? 'antérieur à 1.0' : 'en v' + SCRIPT_SEEN}; ce tableau de bord a besoin de la v${REQUIRED_SCRIPT}. Touchez pour savoir comment le mettre à jour.`); }
-  const scp = $('#scorePill'), tm = mod('score') !== false && mod('schedule') ? DAYS.get(todayIdx()) : null, sc = tm?.score;
-  scp.classList.toggle('hidden', !sc || sc.score == null);
-  if (sc?.score != null) { scp.innerHTML = `${L('Today', 'Aujourd’hui')} <b>${sc.score}</b>${sc.partial ? `<span class="faint" style="font-weight:500"> ${L('so far', 'jusqu’ici')}</span>` : ''}`; scp.style.color = scoreCol(sc.score); scp.style.background = `color-mix(in srgb, ${scoreCol(sc.score)} 12%, var(--panel))`;
-    scp.title = L('Today’s routine score — tap to see what’s helping and what isn’t', 'Score de routine du jour — touchez pour voir ce qui aide et ce qui nuit'); }
+  // 3.20.1: always shown (score module + schedule on), "Today —" until 3 parts can be scored; tap → routine calendar
+  const scp = $('#scorePill'), on = mod('score') !== false && mod('schedule') && DAYS.size, sc = on ? DAYS.get(todayIdx())?.score : null;
+  scp.classList.toggle('hidden', !on);
+  if (on && sc?.score != null) { scp.innerHTML = `${L('Today', 'Aujourd’hui')} <b>${sc.score}</b>${sc.partial ? `<span class="faint" style="font-weight:500"> ${L('so far', 'jusqu’ici')}</span>` : ''}`; scp.style.color = scoreCol(sc.score); scp.style.background = `color-mix(in srgb, ${scoreCol(sc.score)} 12%, var(--panel))`; }
+  else if (on) { scp.innerHTML = `${L('Today', 'Aujourd’hui')} <b>—</b>`; scp.style.color = 'var(--muted)'; scp.style.background = 'var(--panel)'; }
+  if (on) scp.title = sc?.score != null ? L('Today’s routine score — tap for the routine calendar', 'Score de routine du jour — touchez pour le calendrier de routine')
+    : L('Today’s routine score shows once a few parts of the day are logged (usually after the first nap) — tap for the routine calendar', 'Le score du jour s’affiche quand quelques parties de la journée sont notées (souvent après la première sieste) — touchez pour le calendrier de routine');
   const w = DATA.warnings.filter(x => !x.info).length, info = DATA.warnings.length - w, sn = viewOnly() ? 0 : splitNights().length;
   const hp = $('#healthPill'); hp.classList.toggle('hidden', !DATA.warnings.length && !DATA.newCats.length && !sn);
   hp.querySelector('span').textContent = w ? L(`${w} parse warning${w>1?'s':''}`, `${w} avertissement${w>1?'s':''}`) : sn ? L(`${sn} night${sn>1?'s':''} in pieces`, `${sn} nuit${sn>1?'s':''} en morceaux`) : DATA.newCats.length ? L(`${DATA.newCats.length} new categor${DATA.newCats.length>1?'ies':'y'}`, `${DATA.newCats.length} nouvelle${DATA.newCats.length>1?'s':''} catégorie${DATA.newCats.length>1?'s':''}`) : `${info} note${info>1?'s':''}`;
@@ -6971,6 +6977,17 @@ function provenance(events){
   const fromNotes = noted.filter(e => e.loggedAt != null && e.loggedAt - e.notedAt > 120);
   return { total: ev.length, stamped: stamped.length, realtime: rt.length, sameDay: sameDay.length, later: stamped.length - rt.length - sameDay.length,
     pre: ev.filter(e => e.preTracking).length, none: ev.filter(e => e.loggedAt == null && !e.preTracking).length, noted: noted.length, fromNotes: fromNotes.length };
+}
+
+/* 3.20.1: header score pill → Patterns, routine calendar card opened (if folded) and scrolled into view */
+function goRoutineCalendar(){
+  setView('patterns');
+  requestAnimationFrame(() => {
+    const box = $('#calBox'), c = box?.closest('.card'); if (!c) return;
+    if (c.classList.contains('m2fold') && !c.classList.contains('open')) { c.classList.add('open'); UI.m2open ||= {}; UI.m2open[c.dataset.fold] = true; saveUI(); }
+    const top = c.getBoundingClientRect().top + scrollY - (($('header.app')?.offsetHeight) || 0) - 8;
+    scrollTo({ top: Math.max(0, top), behavior: reduceMotion() ? 'auto' : 'smooth' });
+  });
 }
 
 /* ── Visits & Patterns tab ── */
@@ -16596,7 +16613,7 @@ function wire(){
   $('#scopePill').onclick = () => viewOnly() ? toast($('#scopePill').title) : openSettings('sharing');
   $('#healthPill').onclick = () => { renderHealthModal(); openModal('mHealth'); };
   $('#scriptPill').onclick = () => openSettings('source');
-  $('#scorePill').onclick = () => openDrawer(todayIdx());
+  $('#scorePill').onclick = () => goRoutineCalendar();   // 3.20.1: the pill leads to the routine calendar (today's breakdown: tap today there)
   $('#healthBody').addEventListener('click', e => { const b = e.target.closest('[data-dupdel]'); if (b) cleanDuplicates(b.dataset.dupdel); const m = e.target.closest('[data-splitmerge]'); if (m) mergeSplitNights(m.dataset.splitmerge); });
   document.addEventListener('click', e => {   // v1.45.1: “go” buttons (What's new, tips) and the music tip
     const g = e.target.closest?.('[data-gopane]'); if (g) { if ($('#mNew')?.classList.contains('on')) seenWhatsNew(); closeModals(); openSettings(g.dataset.gopane); }

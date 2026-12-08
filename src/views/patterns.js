@@ -1,3 +1,14 @@
+/* 3.20.1: header score pill → Patterns, routine calendar card opened (if folded) and scrolled into view */
+function goRoutineCalendar(){
+  setView('patterns');
+  requestAnimationFrame(() => {
+    const box = $('#calBox'), c = box?.closest('.card'); if (!c) return;
+    if (c.classList.contains('m2fold') && !c.classList.contains('open')) { c.classList.add('open'); UI.m2open ||= {}; UI.m2open[c.dataset.fold] = true; saveUI(); }
+    const top = c.getBoundingClientRect().top + scrollY - (($('header.app')?.offsetHeight) || 0) - 8;
+    scrollTo({ top: Math.max(0, top), behavior: reduceMotion() ? 'auto' : 'smooth' });
+  });
+}
+
 /* ── Visits & Patterns tab ── */
 function renderPatterns(){
   const days = visibleDays(), [a, b] = rangeBounds();
