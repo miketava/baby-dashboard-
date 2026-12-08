@@ -1726,6 +1726,14 @@ async def grooming_potty(b):
   check('Potty training section: today, in the potty 50%, asked 100%, dry checks, the chart, the reminder setting', '50%' in t and '100%' in t and 'Dry checks' in t and await pg.evaluate("!!CH.chPotty && !!$('[data-pottyevery]')"), t[:300])
   check('no page errors', not errs, errs[:3]); await ctx.close()
 
+async def feed_flip(b):
+  print('3.19.3: the Feed sheet’s left / right icons face opposite ways')
+  ctx, pg, errs = await open_page(b, 'birth', 'en', PHONE, touch=True)
+  await pg.evaluate("openMini('feed')"); await pg.wait_for_timeout(400)
+  r = await pg.evaluate("[!!$('[data-mact=\"feed:left\"] .m2flip'), !$('[data-mact=\"feed:right\"] .m2flip'), getComputedStyle($('.m2flip')).transform]")
+  check('Start left’s 🤱 is mirrored, Start right’s isn’t', r[0] and r[1] and r[2].startswith('matrix(-1'), r)
+  check('no page errors', not errs, errs[:3]); await ctx.close()
+
 async def oral_card(b):
   print('3.19.2: oral hygiene card under Health → Care')
   ctx, pg, errs = await open_page(b, 'placement', 'en', PHONE, touch=True)
@@ -2220,7 +2228,7 @@ async def money_auto_claims(b):
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-    for t in (oral_card, sticky_header, bath_cadence, more_badges, books_stories, tomorrow_fold, today_green, filter_note, care_marks, welcome_first_run, coming_tomorrow, fun_stats, nap_future_end, feeding_extras, visit_presets, visit_flag, adp_balance, milk_windows, private_and_hold, search_all, chart_to_day, app_use, screen_time, plan_three, pumping_stash, end_from_start, grooming_potty, bath_nights, nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
+    for t in (feed_flip, oral_card, sticky_header, bath_cadence, more_badges, books_stories, tomorrow_fold, today_green, filter_note, care_marks, welcome_first_run, coming_tomorrow, fun_stats, nap_future_end, feeding_extras, visit_presets, visit_flag, adp_balance, milk_windows, private_and_hold, search_all, chart_to_day, app_use, screen_time, plan_three, pumping_stash, end_from_start, grooming_potty, bath_nights, nap_nudge, theme_early, health_tabs, visit_people, growth_check, measure_swipe, money_auto_claims, money_month_end, settings_back_money, teeth_tap, money, story_book, tags_in_french, report_sidebar_questions, music_and_trend_baseline, day_summaries, catch_up, snack_edit_live, branding, family_tree, every_view, quick_log, score_weights, filters, tour, day_panel, swipes, templates_and_appointments, settling, doctor_report, redesign_home, redesign_sections, redesign_timeline, redesign_phase4, redesign_fold, translations, connect): await t(b)
     await b.close()
   bad = [r for r in results if not r[1]]
   print(f'\n{len(results) - len(bad)} / {len(results)} checks passed' + (f' · FAILED: {", ".join(r[0] for r in bad)}' if bad else ''))

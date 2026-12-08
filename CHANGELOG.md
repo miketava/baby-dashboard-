@@ -14,6 +14,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 - All icons come from `tools/make-icons.py` (`tools/brand_mark.py` draws the mark; needs `rsvg-convert` and Pillow).
 - Service worker cache `cribsheets-v2`, so installed copies fetch the new icons.
 
+## v3.19.3 — 2026-12-08 · CribSheets · Apps Script v1.16 · Reminders 2.2
+
+- Feed and Milk sheets: the "Start left" 🤱 is mirrored so the baby sits on the side named (`.m2flip`, `scaleX(-1)`).
+
 ## v3.19.2 — 2026-12-07 · CribSheets · Apps Script v1.16 · Reminders 2.2
 
 - **Oral hygiene card** moved out of the Teeth card into its own card (`data-mod="teeth" data-htab="care"`) before Grooming & skin; `oralHTML` drops its own heading. Search entries point to Health → Care.
