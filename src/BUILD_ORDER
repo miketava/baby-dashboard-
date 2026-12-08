@@ -113,4 +113,5 @@ boot/event-wiring.js
 boot/boot.js
 ui/back-button.js
 ui/overlay-inert.js
+ui/sticky-header.js
 shell/end.html

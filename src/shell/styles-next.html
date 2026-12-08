@@ -646,3 +646,12 @@ header.app .btn{justify-content:center}
 .bstars .m2pill{color:#f59e0b}
 .bookfav td{vertical-align:top}
 </style>
+<style>
+/* 3.19.1 — the header (title, settings, refresh, score) stays put while the page scrolls; whatever else sticks to the
+   top (filter bar, day-view nav, timeline hours) sits just under it. --hdrh is kept up to date by a ResizeObserver. */
+header.app{position:sticky;top:0;z-index:45}
+.filterbar{top:var(--hdrh,0px)}
+.dvnav{top:var(--hdrh,0px)}
+.tl-head{top:var(--hdrh,0px)}
+@media print{ header.app{position:static} }
+</style>

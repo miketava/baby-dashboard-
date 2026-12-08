@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.19.1 — 2026-12-07 · CribSheets · Apps Script v1.16 · Reminders 2.2
+
+- **Frozen header.** `header.app` is `position: sticky; top: 0` (z 45; static in print). `ui/sticky-header.js` publishes its height as `--hdrh` (ResizeObserver), and `.filterbar`, `.dvnav` and `.tl-head` stick at `top: var(--hdrh)`.
+
 ## v3.19.0 — 2026-12-06 · CribSheets · Apps Script v1.16 · Reminders 2.2
 
 - **Bath cadence.** `targets.bathEvery` (default 2) and `targets.bathAvoidVisits` (placement path switch, default off). `bathNightOn(D)`: past days = a bath was logged; today and later = simulated from the last bath logged, skipping visit days (logged or on the calendar) when set. Template steps carry `bath: 'yes' | 'no'` (`bathTag` also reads legacy weekday-based bath / bedtime routine pairs); `forWeekday` and `withRoutines` filter with `itemOnNight`. Template editor: Any night / Bath nights / Not bath nights. `migrate6` converts stored templates and seeds `bathEvery` from `bathMin`. Today pill and the bath cadence card use the cadence.

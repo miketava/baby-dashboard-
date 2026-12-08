@@ -1548,6 +1548,15 @@ header.app .btn{justify-content:center}
 .bstars .m2pill{color:#f59e0b}
 .bookfav td{vertical-align:top}
 </style>
+<style>
+/* 3.19.1 — the header (title, settings, refresh, score) stays put while the page scrolls; whatever else sticks to the
+   top (filter bar, day-view nav, timeline hours) sits just under it. --hdrh is kept up to date by a ResizeObserver. */
+header.app{position:sticky;top:0;z-index:45}
+.filterbar{top:var(--hdrh,0px)}
+.dvnav{top:var(--hdrh,0px)}
+.tl-head{top:var(--hdrh,0px)}
+@media print{ header.app{position:static} }
+</style>
 
 <!-- ═════════════════════════════ Header ═════════════════════════════ -->
 <header class="app">
@@ -2085,7 +2094,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.19.0';
+const APP_VERSION = '3.19.1';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -2095,6 +2104,9 @@ const REQUIRED_SCRIPT = '1.16';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.19.1', date:'2026-12-07',
+    en:['📌 The header (CribSheets, search, refresh, settings and the score) now stays at the top while you scroll, on phones and computers. The day view’s date bar and the filter bar sit right under it.'],
+    fr:['📌 L’en-tête (CribSheets, recherche, actualiser, réglages et le score) reste maintenant en haut pendant le défilement, sur téléphone et ordinateur. La barre de date de la vue jour et la barre de filtres se placent juste dessous.'] },
   { v:'3.19.0', date:'2026-12-06',
     en:['🛁 Bath nights now follow a cadence instead of weekdays: every 2 nights by default, counted from the last bath you logged (Settings → Targets → Bath every). Your template’s “Bath + bedtime routine” shows on bath nights and the plain “Bedtime routine” on the others; existing templates were switched over for you. In the template editor, a step can be tied to bath nights, the other nights, or any night.', 'On the placement path, a new switch skips the bath on visit days and moves it to the next night (off by default). The Today pill says when the next bath is, and the bath cadence card compares against your target.', '🔔 Phone reminders (Reminders.gs 2.2) follow the same bath nights. Copy it again from Settings → Reminders and paste it over the old one to update.'],
     fr:['🛁 Les soirs de bain suivent maintenant une fréquence plutôt que des jours de la semaine : aux 2 nuits par défaut, comptées depuis le dernier bain noté (Réglages → Cibles → Bain aux). La « routine bain + coucher » de votre modèle s’affiche les soirs de bain et la « routine du coucher » les autres soirs; vos modèles ont été convertis. Dans l’éditeur de modèles, une étape peut être liée aux soirs de bain, aux autres soirs ou à tous les soirs.', 'En placement, un nouvel interrupteur évite le bain les jours de visite et le reporte au lendemain (désactivé par défaut). La pastille Aujourd’hui indique le prochain bain, et la carte de fréquence des bains compare avec votre cible.', '🔔 Les rappels sur le téléphone (Reminders.gs 2.2) suivent les mêmes soirs de bain. Copiez-le à nouveau depuis Réglages → Rappels et collez-le par-dessus l’ancien.'] },
@@ -16897,6 +16909,10 @@ function ovlSync(){
 { const mo = new MutationObserver(ovlSync);
   const watch = () => document.querySelectorAll('#m2sheet, .modal, .sheet, #drawer').forEach(el => mo.observe(el, { attributes: true, attributeFilter: ['class'] }));
   watch(); ovlSync(); }
+/* 3.19.1 — header frozen at the top: publish its height as --hdrh so the other sticky bars sit right under it. */
+{ const h = document.querySelector('header.app');
+  if (h) { const set = () => document.documentElement.style.setProperty('--hdrh', h.offsetHeight + 'px'); set();
+    if (typeof ResizeObserver === 'function') new ResizeObserver(set).observe(h); else addEventListener('resize', set); } }
 </script>
 </body>
 </html>
