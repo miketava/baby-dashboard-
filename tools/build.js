@@ -30,7 +30,9 @@ scripts.forEach((code, i) => { try { new vm.Script(code, { filename: `index.html
 const ver = (html.match(/const APP_VERSION = '([^']+)'/) || [])[1];
 // The app's name lives only in src/core/version.js (APP_NAME): stamp it into the page and keep the files outside the page in step
 const name = (html.match(/const APP_NAME = '([^']+)'/) || [])[1]; if (!name) fail('APP_NAME missing from src/core/version.js');
-const out = html.replace(/\{\{APP_NAME\}\}/g, name);
+const logo = fs.readFileSync(path.join(root, 'brand', 'logo.svg'), 'utf8').trim();   // the brand mark (tools/make-icons.py); @@ = id prefix per copy
+const out = html.replace(/\{\{APP_NAME\}\}/g, name).replace(/\{\{BRAND_MARK:(\w+)\}\}/g, (_, id) => logo.replace(/@@/g, 'bm' + id).replace(/\n/g, ''));
+if (/\{\{BRAND_MARK/.test(out) || /`/.test(logo)) fail('brand mark placeholder left in the page, or brand/logo.svg holds a backtick');
 const sync = (file, fn) => { const p = path.join(root, file), before = fs.readFileSync(p, 'utf8'), after = fn(before); if (after !== before) { fs.writeFileSync(p, after); console.log(`  ${file}: name updated to ${name}`); } };
 sync('manifest.webmanifest', t => { const m = JSON.parse(t); m.name = name; m.short_name = name; return JSON.stringify(m, null, 2).replace(/\{ "src"/g, '{ "src"') + '\n'; });
 sync('sw.js', t => t.replace(/^\/\/ .*? — service worker:/, `// ${name} — service worker:`));

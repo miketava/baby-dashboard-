@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.19.3', date:'2026-12-08',
+    en:['🌙 New app icon: the moon cradling a sheet, on the Home Screen, in the browser tab and in the header. Installed apps pick it up after a reload (Android may take a day to refresh the Home Screen icon; on iPhone, remove and re-add it to the Home Screen).'],
+    fr:['🌙 Nouvelle icône : la lune qui berce une feuille, sur l’écran d’accueil, dans l’onglet du navigateur et dans l’en-tête. Les apps installées la prennent après un rechargement (Android peut prendre une journée à rafraîchir l’icône de l’écran d’accueil; sur iPhone, retirez-la puis rajoutez-la à l’écran d’accueil).'] },
   { v:'3.19.2', date:'2026-12-07',
     en:['🪥 Oral hygiene has its own card under Health → Care, next to Grooming & skin, instead of sitting inside the Teeth card. Brushing is still one tap in Quick Log.'],
     fr:['🪥 L’hygiène buccale a sa propre carte sous Santé → Soins, à côté de Soins et peau, plutôt que dans la carte Dents. Le brossage reste un toucher dans l’entrée rapide.'] },

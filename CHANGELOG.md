@@ -8,6 +8,12 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.19.3 — 2026-12-08 · CribSheets · Apps Script v1.16 · Reminders 2.2
+
+- **New icon** (moon + sheet): `icon-192/512.png`, `icon-maskable.png`, `apple-touch-icon.png`, a new `favicon.svg` + `favicon-32.png` (replacing the 🌙 emoji favicon), and the header and welcome-screen logo, inlined at build time from `brand/logo.svg` (`{{BRAND_MARK:id}}` placeholders).
+- All icons come from `tools/make-icons.py` (`tools/brand_mark.py` draws the mark; needs `rsvg-convert` and Pillow).
+- Service worker cache `cribsheets-v2`, so installed copies fetch the new icons.
+
 ## v3.19.2 — 2026-12-07 · CribSheets · Apps Script v1.16 · Reminders 2.2
 
 - **Oral hygiene card** moved out of the Teeth card into its own card (`data-mod="teeth" data-htab="care"`) before Grooming & skin; `oralHTML` drops its own heading. Search entries point to Health → Care.
