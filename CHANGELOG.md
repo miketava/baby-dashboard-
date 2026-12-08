@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.19.2 — 2026-12-07 · CribSheets · Apps Script v1.16 · Reminders 2.2
+
+- **Oral hygiene card** moved out of the Teeth card into its own card (`data-mod="teeth" data-htab="care"`) before Grooming & skin; `oralHTML` drops its own heading. Search entries point to Health → Care.
+
 ## v3.19.1 — 2026-12-07 · CribSheets · Apps Script v1.16 · Reminders 2.2
 
 - **Frozen header.** `header.app` is `position: sticky; top: 0` (z 45; static in print). `ui/sticky-header.js` publishes its height as `--hdrh` (ResizeObserver), and `.filterbar`, `.dvnav` and `.tl-head` stick at `top: var(--hdrh)`.

@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.19.2', date:'2026-12-07',
+    en:['🪥 Oral hygiene has its own card under Health → Care, next to Grooming & skin, instead of sitting inside the Teeth card. Brushing is still one tap in Quick Log.'],
+    fr:['🪥 L’hygiène buccale a sa propre carte sous Santé → Soins, à côté de Soins et peau, plutôt que dans la carte Dents. Le brossage reste un toucher dans l’entrée rapide.'] },
   { v:'3.19.1', date:'2026-12-07',
     en:['📌 The header (CribSheets, search, refresh, settings and the score) now stays at the top while you scroll, on phones and computers. The day view’s date bar and the filter bar sit right under it.'],
     fr:['📌 L’en-tête (CribSheets, recherche, actualiser, réglages et le score) reste maintenant en haut pendant le défilement, sur téléphone et ordinateur. La barre de date de la vue jour et la barre de filtres se placent juste dessous.'] },

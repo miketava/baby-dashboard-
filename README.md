@@ -2,7 +2,7 @@
 
 <!-- The app's name lives in src/core/version.js (APP_NAME); the build keeps this heading, the manifest, sw.js and the Apps Script headers in step. -->
 
-**Version 3.19.1** · [Changelog](CHANGELOG.md) · English / Français
+**Version 3.19.2** · [Changelog](CHANGELOG.md) · English / Français
 
 *The baby log that spots the patterns.* A private, free log and dashboard for a baby's or toddler's sleep, feeding, development and daily routine. Your log lives in **your own Google Sheet**. The dashboard is a single web page you can host for free, install on your phone, and share with whoever helps care for your child.
 
@@ -51,7 +51,7 @@ Suggested targets come from your child's age and are updated as they grow; the d
 | 📊 Routine & Visits | **Trends to watch** (three-day shifts in sleep or eating, nap-transition hints), daily **routine score** (how closely the day followed *your* routine), plain-language findings, and on the placement path: before / during / after-visit analysis, visit-by-visit table, **who was there** (each person's visits against the others), **guests** (family and friends, at home or at their place), cocooning. |
 | 😴 Sleep | Sleep per day, wake windows against your targets, which days lead to calmer nights, the last wake window that gives the easiest bedtime, and the effect of outings, visits and car rides. |
 | 🍼 Feeding | Newborn feeds (gaps, longest stretch, left/right balance, cluster feeding), milk by time of day and this week's mix of milk types and who gave the bottles, fluids, **pumping** (left / right, per day, where it went) and the **milk stash** (fridge and freezer bottles, oldest first, with CDC storage times and a nudge to update it after a bottle), foods offered and accepted, **allergen upkeep** (when each allergen group was last offered), allergen groups, **bath cadence** (a bath every 2 nights by default, counted from the last one, optionally not on visit days; and how bath nights compare). |
-| 🩺 Health & Growth | In tabs: milestones, **growth** (WHO percentiles; values that look off are flagged with a “did you mean…?” fix, and impossible ones are caught before saving), health notes and temperatures, **teeth** (tooth chart, teething vs sleep, **oral hygiene**), meds, the **Québec or Ontario vaccine schedule**, and care: **grooming** (nails with the tool used, haircuts, hair washes) and **creams** (how many times a day, check-offs, a 14-day strip, changing or stopping a cream and why). |
+| 🩺 Health & Growth | In tabs: milestones, **growth** (WHO percentiles; values that look off are flagged with a “did you mean…?” fix, and impossible ones are caught before saving), health notes and temperatures, **teeth** (tooth chart, teething vs sleep, **oral hygiene**), meds, the **Québec or Ontario vaccine schedule**, and care: **oral hygiene** (brushing per day and streaks), **grooming** (nails with the tool used, haircuts, hair washes) and **creams** (how many times a day, check-offs, a 14-day strip, changing or stopping a cream and why). |
 | 📝 Check-ins | The **end-of-day check-in** (see below): which days are done and a running summary per area. |
 | 💬 Birth Family | Visits in person (how often, time together, who came, how calm the drop-offs were) next to texts, calls and emails with the birth family: per day, time of day, topics, basic / in-depth / follow-up, reply times, tone, how it compares with the communication agreement, and questions asked again or photo / update requests on visit days. |
 | 🗂️ Data | One row per day and the full event log, sortable, with CSV export. |

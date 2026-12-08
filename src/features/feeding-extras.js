@@ -90,13 +90,13 @@ function logBrush(){ const now = nowMin(); return quickAppend({ ...blankRow(), '
 function oralHTML(){
   const T0 = todayIdx(), br = DATA.events.filter(isBrush), per = D => br.filter(e => e.d === D).length;
   const cow = DATA.events.filter(e => MILKISH.has(e.k) && milkTypeOf(e)?.[0] === 'cow-milk').sort((a, b) => a.s - b.s)[0];
-  if (!br.length && !cow) return `<div class="oral"><h3>🪥 ${L('Oral hygiene', 'Hygiène buccale')}</h3><p class="muted">${L('Tap 🪥 Brush teeth in Quick Log after each brushing (gums count too, before any teeth are in).', 'Touchez 🪥 Brosser les dents dans l’Entrée rapide après chaque brossage (les gencives comptent aussi, avant les dents).')}</p></div>`;
+  if (!br.length && !cow) return `<div class="oral"><p class="muted">${L('Tap 🪥 Brush teeth in Quick Log after each brushing (gums count too, before any teeth are in).', 'Touchez 🪥 Brosser les dents dans l’Entrée rapide après chaque brossage (les gencives comptent aussi, avant les dents).')}</p></div>`;
   const today = per(T0), wk = [...Array(7)].map((_, i) => per(T0 - 7 + i)), days = wk.filter(n => n > 0).length, twice = wk.filter(n => n >= 2).length;
   let streak = 0; for (let D = today ? T0 : T0 - 1; per(D) > 0; D--) streak++;
   const last = br.sort((a, b) => b.s - a.s)[0];
   const strip = [...Array(14)].map((_, i) => { const D = T0 - 13 + i, n = per(D); return `<div class="${n >= 2 ? 'y2' : n ? 'y' : ''}${D === T0 ? ' today' : ''}" title="${esc(fmtDay(D))} · ${n}"><span>${idxDate(D).getUTCDate()}</span>${n ? '🪥'.repeat(Math.min(n, 2)) : ''}</div>`; }).join('');
   const since = cow ? L(`Cow’s milk since ${fmtDayShort(cow.d)}.`, `Lait de vache depuis le ${fmtDayShort(cow.d)}.`) : '';
-  return `<div class="oral"><h3>🪥 ${L('Oral hygiene', 'Hygiène buccale')}</h3>
+  return `<div class="oral">
     <div class="bigstat"><div><div class="v">${today}</div><div class="k">${L('today', 'aujourd’hui')} ${today >= 2 ? '<span class="pill live">✓</span>' : ''}</div></div>
       <div><div class="v">${days}/7</div><div class="k">${L('days brushed this week', 'jours brossés cette semaine')}</div></div>
       <div><div class="v">${twice}/7</div><div class="k">${L('days twice', 'jours deux fois')}</div></div>
