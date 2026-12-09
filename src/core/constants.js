@@ -21,7 +21,7 @@ const DEFAULT_CATS = {
   'Dinner':               { color:'#c2410c', icon:'🍽' },
   'Snack':                { color:'#eab308', icon:'🍎' },
   'Milk':                 { color:'#0ea5e9', icon:'🍼' },
-  'Water':                { color:'#2dd4bf', icon:'🚰' },   // not 💧, which is a wet diaper
+  'Water':                { color:'#2dd4bf', icon:'🥤' },   // a cup (not 💧, which is a wet diaper; not 🥛, which is milk)
   'Bath':                 { color:'#14b8a6', icon:'🛁' },
   'Car Ride':             { color:'#64748b', icon:'🚗' },
   'Visit':                { color:'#ec4899', icon:'🏠' },

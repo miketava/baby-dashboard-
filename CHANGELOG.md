@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.22.1 — 2026-12-09 · Apps Script v1.17 (no script change)
+
+- Water's icon is now a cup 🥤 (was 🚰) everywhere: Quick Log, Today, timeline, search, the Hydration Station badge.
+
 ## v3.22.0 — 2026-12-08 · CribSheets · Apps Script v1.17 · Reminders 2.2
 
 - **Food picker** (`features/food-picker.js`). `foodDB()` (memoized on the event list): every food from meal rows via `foodsOf` (tags + dictionary words in notes) with counts, 60-day counts, last time and per-meal last time. `foodSuggest(cat, typed, have)`: Recent (8, this meal's first), Often (8, `n60 ≥ 2`, this meal weighted), and matches for the typed text (prefix, word start, substring; known foods + the food dictionary). `foodPickHTML` renders the rows; unknown foods get ✨.

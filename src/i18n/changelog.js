@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.22.1', date:'2026-12-09',
+    en:['Water has a new icon, a cup 🥤, everywhere: Quick Log, Today, the timeline, search and the Hydration Station badge.'],
+    fr:['L’eau a une nouvelle icône, un verre 🥤, partout : Journal rapide, Aujourd’hui, la ligne du temps, la recherche et le badge Bien hydraté.'] },
   { v:'3.22.0', date:'2026-12-08',
     en:['🥕 Food suggestions at meals and snacks. The phone’s Food sheet now asks what she ate: Recent (what she’s had lately, this meal first) and Often (most logged over 60 days) are one tap away, and typing shows a short list of matches. Press Enter or type a comma to add something new, marked ✨. Then tap Ate well, Partly or Refused and the foods are saved as the entry’s tags.', 'The Quick Log form does the same under Tags for breakfast, lunch, dinner and snacks: tap a food to add it, type part of one and tap the match. The list builds itself from what you log (tags and food words in notes), so it gets better every day.'],
     fr:['🥕 Suggestions d’aliments aux repas et collations. La feuille Nourriture du téléphone demande maintenant ce qu’elle a mangé : Récents (ce qu’elle a eu dernièrement, ce repas d’abord) et Souvent (les plus notés sur 60 jours) sont à un toucher, et en tapant, une courte liste de suggestions apparaît. Entrée ou une virgule ajoute un nouvel aliment, marqué ✨. Touchez ensuite Bien mangé, En partie ou Refusé : les aliments sont enregistrés comme étiquettes.', 'Le formulaire d’entrée rapide fait de même sous Étiquettes pour le déjeuner, le dîner, le souper et les collations : touchez un aliment pour l’ajouter, tapez-en une partie et touchez la suggestion. La liste se construit à partir de ce que vous notez (étiquettes et mots d’aliments dans les notes) et s’améliore chaque jour.'] },
@@ -343,8 +346,8 @@ const CHANGELOG = [
         'Maintenez une tuile de l’Accueil ou un des gros boutons (il se remplit) pour aller directement au formulaire complet avec l’heure et les notes au lieu de noter maintenant. Maintenir Réveillé / Levé pour la journée ouvre le sommeil en cours avec son heure de fin prête à ajuster.',
         'Correctif : un médicament noté sans son nom (depuis le formulaire complet, ou écrit autrement dans la feuille) coche maintenant la dose la plus proche et n’apparaît plus comme à donner. ✓ Donné utilise aussi l’heure choisie dans la rangée Quand.'] },
   { v:'2.8.3', date:'2026-11-29',
-    en:['Water now has its own icon, 🚰, so it isn’t mixed up with 💧 wet diapers (Quick Log, Home tile, Today, timeline and the Hydration badge).'],
-    fr:['L’eau a maintenant sa propre icône, 🚰, pour ne plus la confondre avec 💧 les couches mouillées (saisie rapide, tuile Accueil, Aujourd’hui, chronologie et le badge Bien hydraté).'] },
+    en:['Water now has its own icon, 🥤, so it isn’t mixed up with 💧 wet diapers (Quick Log, Home tile, Today, timeline and the Hydration badge).'],
+    fr:['L’eau a maintenant sa propre icône, 🥤, pour ne plus la confondre avec 💧 les couches mouillées (saisie rapide, tuile Accueil, Aujourd’hui, chronologie et le badge Bien hydraté).'] },
   { v:'2.8.2', date:'2026-11-29',
     en:['Fix: tapping Edit on an entry’s info panel (from the day view or the day’s list) opened the edit form behind the panel. The panel now closes and the form is on top.'],
     fr:['Correctif : toucher Modifier dans le panneau d’information d’une entrée (vue Jour ou liste du jour) ouvrait le formulaire derrière le panneau. Le panneau se ferme maintenant et le formulaire est au premier plan.'] },

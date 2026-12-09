@@ -2142,7 +2142,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.22.0';
+const APP_VERSION = '3.22.1';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -2152,6 +2152,9 @@ const REQUIRED_SCRIPT = '1.17';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.22.1', date:'2026-12-09',
+    en:['Water has a new icon, a cup 🥤, everywhere: Quick Log, Today, the timeline, search and the Hydration Station badge.'],
+    fr:['L’eau a une nouvelle icône, un verre 🥤, partout : Journal rapide, Aujourd’hui, la ligne du temps, la recherche et le badge Bien hydraté.'] },
   { v:'3.22.0', date:'2026-12-08',
     en:['🥕 Food suggestions at meals and snacks. The phone’s Food sheet now asks what she ate: Recent (what she’s had lately, this meal first) and Often (most logged over 60 days) are one tap away, and typing shows a short list of matches. Press Enter or type a comma to add something new, marked ✨. Then tap Ate well, Partly or Refused and the foods are saved as the entry’s tags.', 'The Quick Log form does the same under Tags for breakfast, lunch, dinner and snacks: tap a food to add it, type part of one and tap the match. The list builds itself from what you log (tags and food words in notes), so it gets better every day.'],
     fr:['🥕 Suggestions d’aliments aux repas et collations. La feuille Nourriture du téléphone demande maintenant ce qu’elle a mangé : Récents (ce qu’elle a eu dernièrement, ce repas d’abord) et Souvent (les plus notés sur 60 jours) sont à un toucher, et en tapant, une courte liste de suggestions apparaît. Entrée ou une virgule ajoute un nouvel aliment, marqué ✨. Touchez ensuite Bien mangé, En partie ou Refusé : les aliments sont enregistrés comme étiquettes.', 'Le formulaire d’entrée rapide fait de même sous Étiquettes pour le déjeuner, le dîner, le souper et les collations : touchez un aliment pour l’ajouter, tapez-en une partie et touchez la suggestion. La liste se construit à partir de ce que vous notez (étiquettes et mots d’aliments dans les notes) et s’améliore chaque jour.'] },
@@ -2494,8 +2497,8 @@ const CHANGELOG = [
         'Maintenez une tuile de l’Accueil ou un des gros boutons (il se remplit) pour aller directement au formulaire complet avec l’heure et les notes au lieu de noter maintenant. Maintenir Réveillé / Levé pour la journée ouvre le sommeil en cours avec son heure de fin prête à ajuster.',
         'Correctif : un médicament noté sans son nom (depuis le formulaire complet, ou écrit autrement dans la feuille) coche maintenant la dose la plus proche et n’apparaît plus comme à donner. ✓ Donné utilise aussi l’heure choisie dans la rangée Quand.'] },
   { v:'2.8.3', date:'2026-11-29',
-    en:['Water now has its own icon, 🚰, so it isn’t mixed up with 💧 wet diapers (Quick Log, Home tile, Today, timeline and the Hydration badge).'],
-    fr:['L’eau a maintenant sa propre icône, 🚰, pour ne plus la confondre avec 💧 les couches mouillées (saisie rapide, tuile Accueil, Aujourd’hui, chronologie et le badge Bien hydraté).'] },
+    en:['Water now has its own icon, 🥤, so it isn’t mixed up with 💧 wet diapers (Quick Log, Home tile, Today, timeline and the Hydration badge).'],
+    fr:['L’eau a maintenant sa propre icône, 🥤, pour ne plus la confondre avec 💧 les couches mouillées (saisie rapide, tuile Accueil, Aujourd’hui, chronologie et le badge Bien hydraté).'] },
   { v:'2.8.2', date:'2026-11-29',
     en:['Fix: tapping Edit on an entry’s info panel (from the day view or the day’s list) opened the edit form behind the panel. The panel now closes and the form is on top.'],
     fr:['Correctif : toucher Modifier dans le panneau d’information d’une entrée (vue Jour ou liste du jour) ouvrait le formulaire derrière le panneau. Le panneau se ferme maintenant et le formulaire est au premier plan.'] },
@@ -3097,7 +3100,7 @@ const DEFAULT_CATS = {
   'Dinner':               { color:'#c2410c', icon:'🍽' },
   'Snack':                { color:'#eab308', icon:'🍎' },
   'Milk':                 { color:'#0ea5e9', icon:'🍼' },
-  'Water':                { color:'#2dd4bf', icon:'🚰' },   // not 💧, which is a wet diaper
+  'Water':                { color:'#2dd4bf', icon:'🥤' },   // a cup (not 💧, which is a wet diaper; not 🥛, which is milk)
   'Bath':                 { color:'#14b8a6', icon:'🛁' },
   'Car Ride':             { color:'#64748b', icon:'🚗' },
   'Visit':                { color:'#ec4899', icon:'🏠' },
@@ -5844,7 +5847,7 @@ function budgetHTML(S0){
   else { const s24 = overlapMin(isSleep, nowA - DAY, nowA); out.push(`<div class="bpill"><div class="row"><span class="k">💤 ${L('Sleep in the last 24 h', 'Sommeil des dernières 24 h')}</span><span class="v">${fmtDur(s24)}</span></div></div>`); }
   const milk = m.milk || 0, mx = tg.milkMax * 1.25;
   if (m.milk != null || S.profile.feeding !== 'breast') out.push(`<div class="bpill"><div class="row"><span class="k">🍼 ${L('Milk so far', 'Lait jusqu’ici')}</span><span class="v">${fmtOz(milk)} / ${fmtOz(tg.milkMin)}–${fmtOz(tg.milkMax)}</span></div>${meter(milk, tg.milkMax, [tg.milkMin, tg.milkMax, mx])}</div>`);
-  if (mod('hydration') && (m.water != null || t.waterMl > 0)) out.push(`<div class="bpill"><div class="row"><span class="k">🚰 ${L('Water so far', 'Eau jusqu’ici')}</span><span class="v">${fmtMl(m.water || 0)}${t.waterMl > 0 ? ' / ' + t.waterMl + ' ml' : ''}</span></div>${t.waterMl > 0 ? meter(m.water || 0, t.waterMl) : ''}</div>`);
+  if (mod('hydration') && (m.water != null || t.waterMl > 0)) out.push(`<div class="bpill"><div class="row"><span class="k">🥤 ${L('Water so far', 'Eau jusqu’ici')}</span><span class="v">${fmtMl(m.water || 0)}${t.waterMl > 0 ? ' / ' + t.waterMl + ' ml' : ''}</span></div>${t.waterMl > 0 ? meter(m.water || 0, t.waterMl) : ''}</div>`);
   // bath night
   const baths = [...DAYS.values()].filter(d => d.bath && d.D <= m.D).map(d => d.D);
   const lastBath = baths.length ? Math.max(...baths) : null;
@@ -10322,7 +10325,7 @@ function qlPresets(){
   if (!sleepOpen) P.push({ e:'💤', label:L('Start Nap', 'Début de sieste'), cat:'Sleep - Nap', start:true }, { e:'🌙', label:'Bedtime', cat:'Sleep - Night', start:true });
   P.push({ e:'⚡', label:'Awake / Restless', cat:'Awake / Restless', start:true });
   P.push({ e:'🍼', label:L('Milk', 'Lait'), cat:'Milk' });   // v1.23.6: one button; the amounts are chips in the form
-  if (mod('hydration')) P.push({ e:'🚰', label:'Water', cat:'Milk', water:true });
+  if (mod('hydration')) P.push({ e:'🥤', label:'Water', cat:'Milk', water:true });
   if (mod('food')) P.push({ e:'🍽', label:L('Food', 'Nourriture'), cat: mealByTime(now), meal:true });   // v1.24.2: one button; breakfast / lunch / snack / dinner are picked in the form
   if (mod('visits')) { const od = openDrop();   // 3.4.0: like bedtime: while a visit is on, Quick Log offers its pick-up (with the same people)
     if (od) P.push({ e:'🤗', label:'Pick-up', sub:`${L('visit', 'visite')} · ${fmtDur(nowAbs() - od.s)}`, live:true, cat:'Handover', tags:'pick-up', notes:'Pick-up', present: pplOf(od).join(', ') });
@@ -11470,7 +11473,7 @@ const ACHIEVEMENTS = [
     tiers:[5, 25, 100], calc: evs => achCount(evs, e => isNap(e) && /car|auto/i.test(e.cat)) },
   { id:'milk', ic:'🍼', n:['Milk Run', 'Tournée du lait'], d:['All the milk and bottles logged, added up.', 'Tout le lait et les biberons notés, additionnés.'],
     tiers:[10, 50, 250, 1000], unit:'L', calc: evs => achProg(evs.filter(e => e.k === 'milk' && e.milk > 0).map(e => ({ at: e.s, x: e.milk * OZ_ML / 1000 }))) },
-  { id:'water', ic:'🚰', n:['Hydration Station', 'Bien hydraté'], d:['All the water logged, added up.', 'Toute l’eau notée, additionnée.'],
+  { id:'water', ic:'🥤', n:['Hydration Station', 'Bien hydraté'], d:['All the water logged, added up.', 'Toute l’eau notée, additionnée.'],
     tiers:[1, 10, 50], unit:'L', show: () => mod('hydration'), calc: evs => achProg(evs.filter(e => e.water > 0).map(e => ({ at: e.s, x: e.water / 1000 }))) },
   { id:'nurse', ic:'🤱', n:['Left, Right, Repeat', 'Gauche, droite, encore'], d:['Breastfeeding sessions (switching sides is still one session).', 'Séances d’allaitement (changer de côté reste une seule séance).'],
     tiers:[50, 250, 1000], show: c => c.path !== 'placement' && mod('newborn'),
@@ -13390,7 +13393,7 @@ function renderMini(){
     // 3.15.0: still breastfeeding after the newborn weeks: the left / right buttons (with which side is next) come along
     const nursing = !water && breastOn() && !mod('newborn'), last = nursing ? FEEDS.filter(f => f.s <= nowAbs() && f.breastMin).pop() : null;
     const hint = sd => last ? (last.lastSide === sd ? L('ended last feed', 'a fini le dernier') : last.firstSide === sd ? L('started last feed', 'a commencé le dernier') : '') : '';
-    body = `${nursing ? `<div class="m2grid2">${bigBtn('feed:left', '<span class="m2flip">🤱</span>', L('Breast, left', 'Sein gauche'), hint('left'))}${bigBtn('feed:right', '🤱', L('Breast, right', 'Sein droit'), hint('right'))}</div><div class="m2lbl">${L('Bottle', 'Biberon')}</div>` : ''}<div class="m2grid${chips.length > 4 ? '3' : '2'}">${chips.map(v => bigBtn(`${k}:${v}`, water ? '🚰' : '🍼', `${v} ${water ? 'ml' : unit}`)).join('')}</div>
+    body = `${nursing ? `<div class="m2grid2">${bigBtn('feed:left', '<span class="m2flip">🤱</span>', L('Breast, left', 'Sein gauche'), hint('left'))}${bigBtn('feed:right', '🤱', L('Breast, right', 'Sein droit'), hint('right'))}</div><div class="m2lbl">${L('Bottle', 'Biberon')}</div>` : ''}<div class="m2grid${chips.length > 4 ? '3' : '2'}">${chips.map(v => bigBtn(`${k}:${v}`, water ? '🥤' : '🍼', `${v} ${water ? 'ml' : unit}`)).join('')}</div>
 `;
   } else if (k === 'meal') {
     title = L('Food', 'Nourriture');   // 3.5.2: covers snacks too
@@ -13670,7 +13673,7 @@ function homeTiles(){
   else out.push({ id: 'milk', ic: '🍼', n: L('Milk', 'Lait'), sub: ago(last(e => e.milk != null)) });
   if (mod('food')) out.push({ id: 'meal', ic: '🍽', n: L('Food', 'Nourriture'), sub: ago(last(isMeal)) });
   if (mod('diapers')) out.push({ id: 'diaper', ic: '🧷', n: L('Diaper', 'Couche'), sub: ago(last(e => e.k === 'diaper')) });
-  if (mod('hydration')) out.push({ id: 'water', ic: '🚰', n: L('Water', 'Eau'), sub: ago(last(e => e.water != null)) });
+  if (mod('hydration')) out.push({ id: 'water', ic: '🥤', n: L('Water', 'Eau'), sub: ago(last(e => e.water != null)) });
   { const ds = medDoses(todayIdx()), due = ds.filter(d => !d.given);
     if (ds.length || mod('health')) out.push({ id: 'meds', ic: '💊', n: L('Meds', 'Médic.'), sub: ds.length ? (due.length ? L(`${due.length} due`, `${due.length} à donner`) : L('all given ✓', 'tout donné ✓')) : '', warn: due.some(d => d.t != null && d.t < nowMin()) }); }
   out.push({ id: 'more', ic: '＋', n: L('More…', 'Plus…'), sub: L('everything else', 'tout le reste') });
@@ -15452,7 +15455,7 @@ function srFeatures(){
     srItem('logbed', '🌙', 'Log bedtime / the night', 'Noter le coucher / la nuit', 'Bedtime, night wakings and the morning wake-up.', 'Coucher, réveils de nuit et lever.', 'bedtime night wake waking coucher nuit reveil', { ql: 'Sleep - Night' }, { log: 1 }),
     srItem('logmilk', '🍼', 'Log a bottle / milk', 'Noter un biberon / du lait', 'Amount, milk type (formula, breast milk, cow’s milk) and who gave it.', 'Quantité, type de lait et qui l’a donné.', 'milk bottle formula cow breast given by', { mini: () => mod('newborn') ? 'feed' : 'milk' }, { log: 1 }),
     srItem('logfood', '🍽', 'Log food / a meal', 'Noter un repas', 'Breakfast, lunch, snack or dinner: what was eaten and how it went, new foods.', 'Déjeuner, dîner, collation ou souper : ce qui a été mangé, nouveaux aliments.', 'meal snack food solids new food', { mini: 'meal' }, { log: 1, mod: 'food' }),
-    srItem('logwater', '🚰', 'Log water', 'Noter de l’eau', 'Water in ml.', 'Eau en ml.', 'water drink', { mini: 'water' }, { log: 1, mod: 'hydration' }),
+    srItem('logwater', '🥤', 'Log water', 'Noter de l’eau', 'Water in ml.', 'Eau en ml.', 'water drink', { mini: 'water' }, { log: 1, mod: 'hydration' }),
     srItem('logdiaper', '🧷', 'Log a diaper', 'Noter une couche', 'Wet, poop or both, how wet, and poop consistency (hard, formed, soft, loose, watery).', 'Pipi, caca ou les deux, et consistance.', 'diaper wet poop consistency soft loose', { mini: 'diaper' }, { log: 1, mod: 'diapers' }),
     srItem('logmeds', '💊', 'Give / log medication', 'Donner / noter un médicament', 'Doses due today and a log of what was given.', 'Doses à donner aujourd’hui et ce qui a été donné.', 'meds medicine dose tylenol', { mini: 'meds' }, { log: 1, mod: 'diapers' }),
     srItem('logmeas', '📏', 'Log weight, length or head', 'Noter poids, taille ou tête', 'Measurements: tick what you measured; checks typos and impossible numbers.', 'Mesures : cochez ce que vous avez mesuré.', 'weight length head measure growth', { fn: () => openMeasure() }, { log: 1, mod: 'growth' }),

@@ -126,7 +126,7 @@ function budgetHTML(S0){
   else { const s24 = overlapMin(isSleep, nowA - DAY, nowA); out.push(`<div class="bpill"><div class="row"><span class="k">💤 ${L('Sleep in the last 24 h', 'Sommeil des dernières 24 h')}</span><span class="v">${fmtDur(s24)}</span></div></div>`); }
   const milk = m.milk || 0, mx = tg.milkMax * 1.25;
   if (m.milk != null || S.profile.feeding !== 'breast') out.push(`<div class="bpill"><div class="row"><span class="k">🍼 ${L('Milk so far', 'Lait jusqu’ici')}</span><span class="v">${fmtOz(milk)} / ${fmtOz(tg.milkMin)}–${fmtOz(tg.milkMax)}</span></div>${meter(milk, tg.milkMax, [tg.milkMin, tg.milkMax, mx])}</div>`);
-  if (mod('hydration') && (m.water != null || t.waterMl > 0)) out.push(`<div class="bpill"><div class="row"><span class="k">🚰 ${L('Water so far', 'Eau jusqu’ici')}</span><span class="v">${fmtMl(m.water || 0)}${t.waterMl > 0 ? ' / ' + t.waterMl + ' ml' : ''}</span></div>${t.waterMl > 0 ? meter(m.water || 0, t.waterMl) : ''}</div>`);
+  if (mod('hydration') && (m.water != null || t.waterMl > 0)) out.push(`<div class="bpill"><div class="row"><span class="k">🥤 ${L('Water so far', 'Eau jusqu’ici')}</span><span class="v">${fmtMl(m.water || 0)}${t.waterMl > 0 ? ' / ' + t.waterMl + ' ml' : ''}</span></div>${t.waterMl > 0 ? meter(m.water || 0, t.waterMl) : ''}</div>`);
   // bath night
   const baths = [...DAYS.values()].filter(d => d.bath && d.D <= m.D).map(d => d.D);
   const lastBath = baths.length ? Math.max(...baths) : null;

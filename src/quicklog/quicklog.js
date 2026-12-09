@@ -62,7 +62,7 @@ function qlPresets(){
   if (!sleepOpen) P.push({ e:'💤', label:L('Start Nap', 'Début de sieste'), cat:'Sleep - Nap', start:true }, { e:'🌙', label:'Bedtime', cat:'Sleep - Night', start:true });
   P.push({ e:'⚡', label:'Awake / Restless', cat:'Awake / Restless', start:true });
   P.push({ e:'🍼', label:L('Milk', 'Lait'), cat:'Milk' });   // v1.23.6: one button; the amounts are chips in the form
-  if (mod('hydration')) P.push({ e:'🚰', label:'Water', cat:'Milk', water:true });
+  if (mod('hydration')) P.push({ e:'🥤', label:'Water', cat:'Milk', water:true });
   if (mod('food')) P.push({ e:'🍽', label:L('Food', 'Nourriture'), cat: mealByTime(now), meal:true });   // v1.24.2: one button; breakfast / lunch / snack / dinner are picked in the form
   if (mod('visits')) { const od = openDrop();   // 3.4.0: like bedtime: while a visit is on, Quick Log offers its pick-up (with the same people)
     if (od) P.push({ e:'🤗', label:'Pick-up', sub:`${L('visit', 'visite')} · ${fmtDur(nowAbs() - od.s)}`, live:true, cat:'Handover', tags:'pick-up', notes:'Pick-up', present: pplOf(od).join(', ') });

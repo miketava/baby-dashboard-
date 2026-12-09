@@ -170,7 +170,7 @@ function renderMini(){
     // 3.15.0: still breastfeeding after the newborn weeks: the left / right buttons (with which side is next) come along
     const nursing = !water && breastOn() && !mod('newborn'), last = nursing ? FEEDS.filter(f => f.s <= nowAbs() && f.breastMin).pop() : null;
     const hint = sd => last ? (last.lastSide === sd ? L('ended last feed', 'a fini le dernier') : last.firstSide === sd ? L('started last feed', 'a commencé le dernier') : '') : '';
-    body = `${nursing ? `<div class="m2grid2">${bigBtn('feed:left', '<span class="m2flip">🤱</span>', L('Breast, left', 'Sein gauche'), hint('left'))}${bigBtn('feed:right', '🤱', L('Breast, right', 'Sein droit'), hint('right'))}</div><div class="m2lbl">${L('Bottle', 'Biberon')}</div>` : ''}<div class="m2grid${chips.length > 4 ? '3' : '2'}">${chips.map(v => bigBtn(`${k}:${v}`, water ? '🚰' : '🍼', `${v} ${water ? 'ml' : unit}`)).join('')}</div>
+    body = `${nursing ? `<div class="m2grid2">${bigBtn('feed:left', '<span class="m2flip">🤱</span>', L('Breast, left', 'Sein gauche'), hint('left'))}${bigBtn('feed:right', '🤱', L('Breast, right', 'Sein droit'), hint('right'))}</div><div class="m2lbl">${L('Bottle', 'Biberon')}</div>` : ''}<div class="m2grid${chips.length > 4 ? '3' : '2'}">${chips.map(v => bigBtn(`${k}:${v}`, water ? '🥤' : '🍼', `${v} ${water ? 'ml' : unit}`)).join('')}</div>
 `;
   } else if (k === 'meal') {
     title = L('Food', 'Nourriture');   // 3.5.2: covers snacks too
