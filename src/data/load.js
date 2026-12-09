@@ -108,13 +108,16 @@ function jsonp(url, timeout=20000){
     document.head.appendChild(sc);
   });
 }
+/** The app's own Google Sheet bridge (native/gsheet.js) reports its own steps. */
+const IS_GS_LIVE = () => typeof GS_HOST !== 'undefined' && String(S.endpoint || '').startsWith(GS_HOST);
 let syncing = false;
 async function syncLive({ quiet=false, skipFlush=false } = {}){
   if (!S.endpoint) { if (!quiet) { toast('No endpoint yet — add one in Settings → Data source'); openSettings('source'); } return false; }
-  if (syncing) return false; syncing = true; $('#btnRefresh').classList.add('spin');
+  if (syncing) return false; syncing = true; $('#btnRefresh').classList.add('spin'); spStart(quiet); let spOk = false;
   if (!quiet && typeof useBump === 'function') useBump('refreshes');   // 3.13.0: the refreshes someone asks for
   try {
-    if (!skipFlush) await flushQueue({ quiet:true });
+    if (!skipFlush) { spStep('send'); await flushQueue({ quiet:true }); }
+    spStep(IS_GS_LIVE() ? 'sheet' : 'fetch');
     const url = new URL(S.endpoint.trim()); url.searchParams.set('token', S.token || ''); url.searchParams.set('_', Date.now());
     const get = async () => {
       url.searchParams.set('token', S.token || ''); url.searchParams.set('_', Date.now());
@@ -133,6 +136,7 @@ async function syncLive({ quiet=false, skipFlush=false } = {}){
     let headers = data.headers, records = data.rows ?? data.data ?? data;
     if (Array.isArray(records) && Array.isArray(records[0])) { headers = records.shift().map(String); records = records.map(r => Object.fromEntries(headers.map((h,i) => [h, r[i]]))); }
     if (!Array.isArray(records)) throw new Error('Unexpected response shape');
+    spStep('draw'); await spPaint();
     if (data.calError) toast(L('Calendar: ', 'Agenda : ') + data.calError, true);
     ingest({ headers: headers || Object.keys(records[0] || {}), records, planned: Array.isArray(data.planned) ? data.planned : null, appts: Array.isArray(data.appts) ? data.appts : null }, 'live', data.viewer ? 'Live · view only' : 'Live · Google Sheet', { viewer: data.viewer || null });
     SCRIPT_SEEN = data.scriptVersion || '0'; renderNotice();
@@ -143,10 +147,11 @@ async function syncLive({ quiet=false, skipFlush=false } = {}){
     if (data.family && typeof famFromServer === 'function' && famFromServer(data.family) && VIEW === 'family') renderFamily();   // V8: family trees
     setTimeout(() => ensureTranslations(), 1500); if (typeof renderVerPill === 'function') renderVerPill();
     if (typeof cfgOnSync === 'function') cfgOnSync(data).catch(e => console.warn('config sync', e));
-    if (!quiet) toast(`Synced ${DATA.events.length} events`);
+    spOk = true; const ms = spDone(true);
+    if (!quiet) toast(L(`Synced ${DATA.events.length} events in ${spSecs(ms)} s`, `${DATA.events.length} événements synchronisés en ${spSecs(ms)} s`));
     return true;
   } catch (err) { toast('Sync failed: ' + err.message, true); return false; }
-  finally { syncing = false; $('#btnRefresh').classList.remove('spin'); }
+  finally { if (!spOk) spDone(false); syncing = false; $('#btnRefresh').classList.remove('spin'); }
 }
 let autoTimer = null;
 function setupAutoRefresh(){ clearInterval(autoTimer); const m = +S.autoRefreshMin; if (m > 0 && S.endpoint) autoTimer = setInterval(() => syncLive({ quiet:true }), m*60000); }

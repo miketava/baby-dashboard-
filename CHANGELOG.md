@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.23.0 — 2026-12-09 · Apps Script v1.17 (no script change)
+
+- Sync progress (`src/ui/sync-progress.js`, hooked into `syncLive`): a thin bar at the top that steps through what a sync is doing and creeps within each step; a caption on syncs someone asked for. Each step is timed: the toast gives the total, `SYNC_PROG.last` and the console the breakdown.
+
 ## v3.22.2 — 2026-12-09 · Apps Script v1.17 (no script change)
 
 - Visit rows (`src/features/visit-people.js`): a pick-up merged into its drop-off's row now shows its own notes and private note under the pick-up line (they were dropped).

@@ -1600,6 +1600,15 @@ header.app{position:sticky;top:0;z-index:45}
 .fchip.on{background:color-mix(in srgb,var(--accent,#6366f1) 15%,transparent);border-color:var(--accent,#6366f1)}
 .fnew{font-size:11px;color:#a855f7}
 #m2food .fchip{min-height:44px}
+
+/* sync progress (ui/sync-progress.js) */
+#syncProg{position:fixed;left:0;right:0;top:0;height:3px;z-index:9999;pointer-events:none;opacity:0;transition:opacity .3s}
+#syncProg.on{opacity:1}
+#syncProg i{display:block;height:100%;background:var(--accent);transform-origin:0 50%;transform:scaleX(0);transition-property:transform;transition-timing-function:ease-out;will-change:transform;box-shadow:0 0 6px var(--accent)}
+#syncProg.bad i{background:#ef4444;box-shadow:none}
+#syncProg span{display:none}
+#syncProg.cap.on span{display:block;position:fixed;top:10px;left:50%;transform:translateX(-50%);padding:4px 12px;border-radius:999px;background:var(--panel);color:var(--text);font-size:12px;border:1px solid var(--border);box-shadow:0 2px 8px rgba(0,0,0,.35);white-space:nowrap}
+#syncProg span:empty{display:none!important}
 </style>
 
 <!-- ═════════════════════════════ Header ═════════════════════════════ -->
@@ -2142,7 +2151,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.22.2';
+const APP_VERSION = '3.23.0';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -2152,6 +2161,9 @@ const REQUIRED_SCRIPT = '1.17';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.23.0', date:'2026-12-09',
+    en:['A progress bar across the top while syncing, with what it’s doing (sending new entries, reading your Sheet, drawing). The “Synced” message now says how long it took.'],
+    fr:['Une barre de progression en haut pendant la synchro, avec l’étape en cours (envoi des nouvelles entrées, lecture de la feuille, affichage). Le message « synchronisés » indique maintenant combien de temps ça a pris.'] },
   { v:'3.22.2', date:'2026-12-09',
     en:['Visits: the pick-up’s notes (and private note) now show on the visit, under the pick-up time. Before, only the drop-off’s notes appeared.'],
     fr:['Visites : les notes du retour (et la note privée) s’affichent maintenant sur la visite, sous l’heure du retour. Avant, seules les notes du départ paraissaient.'] },
@@ -5039,6 +5051,53 @@ function parseCSVText(text){
   return parseCSVFallback(text);
 }
 
+/* ── Sync progress: a thin bar across the top while a sync runs, plus a caption on syncs someone asked for.
+   The bar jumps between the steps it can see (send queued entries, reach the Sheet, work it out, draw) and creeps
+   inside each one, never reaching the end until the sync is done. It moves with transform, so it keeps going while
+   the page is busy drawing. Each step is timed: the "Synced" toast gives the total, SYNC_PROG.last the breakdown. ── */
+const SYNC_PROG = { on: false, t0: 0, step: null, st0: 0, last: null, steps: [], timer: null, at: 0, goal: 0 };
+const SP_STEPS = {
+  send:  { at: 4,  goal: 12, en: 'Sending new entries…',   fr: 'Envoi des nouvelles entrées…' },
+  fetch: { at: 12, goal: 82, en: 'Getting your log…',      fr: 'Récupération du journal…' },
+  sheet: { at: 12, goal: 48, en: 'Reading your Sheet…',    fr: 'Lecture de la feuille…' },
+  cal:   { at: 50, goal: 58, en: 'Checking the calendar…', fr: 'Vérification de l’agenda…' },
+  work:  { at: 60, goal: 82, en: 'Putting it together…',   fr: 'Assemblage…' },
+  draw:  { at: 85, goal: 97, en: 'Drawing…',               fr: 'Affichage…' },
+};
+function spEl(){
+  let b = document.getElementById('syncProg');
+  if (!b) { b = document.createElement('div'); b.id = 'syncProg'; b.innerHTML = '<i></i><span></span>'; document.body.appendChild(b); }
+  return b;
+}
+function spSet(p, ms = 400){ const i = spEl().firstChild; i.style.transitionDuration = ms + 'ms'; i.style.transform = `scaleX(${Math.max(0, Math.min(100, p)) / 100})`; SYNC_PROG.at = p; }
+function spStart(quiet){
+  if (SYNC_PROG.on) return; Object.assign(SYNC_PROG, { on: true, t0: performance.now(), step: null, steps: [] });
+  const b = spEl(); b.classList.toggle('cap', !quiet); b.classList.add('on'); spSet(0, 0); spSet(3);
+  clearInterval(SYNC_PROG.timer);
+  SYNC_PROG.timer = setInterval(() => { if (SYNC_PROG.at < SYNC_PROG.goal) spSet(SYNC_PROG.at + (SYNC_PROG.goal - SYNC_PROG.at) * 0.06, 500); }, 500);   // creep: never quite there
+}
+function spStep(k){
+  if (!SYNC_PROG.on) return; const s = SP_STEPS[k]; if (!s) return; const now = performance.now();
+  if (SYNC_PROG.step) SYNC_PROG.steps.push([SYNC_PROG.step, Math.round(now - SYNC_PROG.st0)]);
+  SYNC_PROG.step = k; SYNC_PROG.st0 = now; SYNC_PROG.goal = s.goal;
+  if (SYNC_PROG.at < s.at) spSet(s.at);
+  spEl().lastChild.textContent = L(s.en, s.fr);
+  if (k === 'draw') spSet(s.goal, 2500);   // drawing blocks the page: let the compositor carry the bar
+}
+/** Ends the bar; returns the total time in ms. */
+function spDone(ok){
+  if (!SYNC_PROG.on) return 0; const now = performance.now();
+  if (SYNC_PROG.step) SYNC_PROG.steps.push([SYNC_PROG.step, Math.round(now - SYNC_PROG.st0)]);
+  const total = Math.round(now - SYNC_PROG.t0); SYNC_PROG.last = { ok, total, steps: SYNC_PROG.steps, at: new Date().toISOString() };
+  console.info('sync', ok ? 'ok' : 'failed', total + 'ms', SYNC_PROG.steps.map(([k, ms]) => `${k} ${ms}ms`).join(' · '));
+  clearInterval(SYNC_PROG.timer); SYNC_PROG.on = false; SYNC_PROG.step = null;
+  const b = spEl(); b.classList.toggle('bad', !ok); spSet(100, 200);
+  setTimeout(() => { if (!SYNC_PROG.on) { b.classList.remove('on', 'bad'); } }, 450);
+  return total;
+}
+const spSecs = ms => (ms / 1000).toFixed(ms < 10000 ? 1 : 0).replace('.', FRL() ? ',' : '.');
+/** Lets the bar and caption paint before work that blocks the page. */
+const spPaint = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
 /* ════════════════════════════════════════════════════════════════════════════
    7. DATA LOADING — demo, CSV, live Apps Script endpoint, local cache, quick-log queue
    ════════════════════════════════════════════════════════════════════════════ */
@@ -5149,13 +5208,16 @@ function jsonp(url, timeout=20000){
     document.head.appendChild(sc);
   });
 }
+/** The app's own Google Sheet bridge (native/gsheet.js) reports its own steps. */
+const IS_GS_LIVE = () => typeof GS_HOST !== 'undefined' && String(S.endpoint || '').startsWith(GS_HOST);
 let syncing = false;
 async function syncLive({ quiet=false, skipFlush=false } = {}){
   if (!S.endpoint) { if (!quiet) { toast('No endpoint yet — add one in Settings → Data source'); openSettings('source'); } return false; }
-  if (syncing) return false; syncing = true; $('#btnRefresh').classList.add('spin');
+  if (syncing) return false; syncing = true; $('#btnRefresh').classList.add('spin'); spStart(quiet); let spOk = false;
   if (!quiet && typeof useBump === 'function') useBump('refreshes');   // 3.13.0: the refreshes someone asks for
   try {
-    if (!skipFlush) await flushQueue({ quiet:true });
+    if (!skipFlush) { spStep('send'); await flushQueue({ quiet:true }); }
+    spStep(IS_GS_LIVE() ? 'sheet' : 'fetch');
     const url = new URL(S.endpoint.trim()); url.searchParams.set('token', S.token || ''); url.searchParams.set('_', Date.now());
     const get = async () => {
       url.searchParams.set('token', S.token || ''); url.searchParams.set('_', Date.now());
@@ -5174,6 +5236,7 @@ async function syncLive({ quiet=false, skipFlush=false } = {}){
     let headers = data.headers, records = data.rows ?? data.data ?? data;
     if (Array.isArray(records) && Array.isArray(records[0])) { headers = records.shift().map(String); records = records.map(r => Object.fromEntries(headers.map((h,i) => [h, r[i]]))); }
     if (!Array.isArray(records)) throw new Error('Unexpected response shape');
+    spStep('draw'); await spPaint();
     if (data.calError) toast(L('Calendar: ', 'Agenda : ') + data.calError, true);
     ingest({ headers: headers || Object.keys(records[0] || {}), records, planned: Array.isArray(data.planned) ? data.planned : null, appts: Array.isArray(data.appts) ? data.appts : null }, 'live', data.viewer ? 'Live · view only' : 'Live · Google Sheet', { viewer: data.viewer || null });
     SCRIPT_SEEN = data.scriptVersion || '0'; renderNotice();
@@ -5184,10 +5247,11 @@ async function syncLive({ quiet=false, skipFlush=false } = {}){
     if (data.family && typeof famFromServer === 'function' && famFromServer(data.family) && VIEW === 'family') renderFamily();   // V8: family trees
     setTimeout(() => ensureTranslations(), 1500); if (typeof renderVerPill === 'function') renderVerPill();
     if (typeof cfgOnSync === 'function') cfgOnSync(data).catch(e => console.warn('config sync', e));
-    if (!quiet) toast(`Synced ${DATA.events.length} events`);
+    spOk = true; const ms = spDone(true);
+    if (!quiet) toast(L(`Synced ${DATA.events.length} events in ${spSecs(ms)} s`, `${DATA.events.length} événements synchronisés en ${spSecs(ms)} s`));
     return true;
   } catch (err) { toast('Sync failed: ' + err.message, true); return false; }
-  finally { syncing = false; $('#btnRefresh').classList.remove('spin'); }
+  finally { if (!spOk) spDone(false); syncing = false; $('#btnRefresh').classList.remove('spin'); }
 }
 let autoTimer = null;
 function setupAutoRefresh(){ clearInterval(autoTimer); const m = +S.autoRefreshMin; if (m > 0 && S.endpoint) autoTimer = setInterval(() => syncLive({ quiet:true }), m*60000); }

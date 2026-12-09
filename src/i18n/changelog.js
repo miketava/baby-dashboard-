@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.23.0', date:'2026-12-09',
+    en:['A progress bar across the top while syncing, with what it’s doing (sending new entries, reading your Sheet, drawing). The “Synced” message now says how long it took.'],
+    fr:['Une barre de progression en haut pendant la synchro, avec l’étape en cours (envoi des nouvelles entrées, lecture de la feuille, affichage). Le message « synchronisés » indique maintenant combien de temps ça a pris.'] },
   { v:'3.22.2', date:'2026-12-09',
     en:['Visits: the pick-up’s notes (and private note) now show on the visit, under the pick-up time. Before, only the drop-off’s notes appeared.'],
     fr:['Visites : les notes du retour (et la note privée) s’affichent maintenant sur la visite, sous l’heure du retour. Avant, seules les notes du départ paraissaient.'] },

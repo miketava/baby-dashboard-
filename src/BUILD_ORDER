@@ -25,6 +25,7 @@ core/measurements.js
 core/settings-store.js
 core/categories.js
 data/parse.js
+ui/sync-progress.js
 data/load.js
 data/quicklog-write.js
 analytics/day-metrics.js

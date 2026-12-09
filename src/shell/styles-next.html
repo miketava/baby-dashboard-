@@ -696,4 +696,13 @@ header.app{position:sticky;top:0;z-index:45}
 .fchip.on{background:color-mix(in srgb,var(--accent,#6366f1) 15%,transparent);border-color:var(--accent,#6366f1)}
 .fnew{font-size:11px;color:#a855f7}
 #m2food .fchip{min-height:44px}
+
+/* sync progress (ui/sync-progress.js) */
+#syncProg{position:fixed;left:0;right:0;top:0;height:3px;z-index:9999;pointer-events:none;opacity:0;transition:opacity .3s}
+#syncProg.on{opacity:1}
+#syncProg i{display:block;height:100%;background:var(--accent);transform-origin:0 50%;transform:scaleX(0);transition-property:transform;transition-timing-function:ease-out;will-change:transform;box-shadow:0 0 6px var(--accent)}
+#syncProg.bad i{background:#ef4444;box-shadow:none}
+#syncProg span{display:none}
+#syncProg.cap.on span{display:block;position:fixed;top:10px;left:50%;transform:translateX(-50%);padding:4px 12px;border-radius:999px;background:var(--panel);color:var(--text);font-size:12px;border:1px solid var(--border);box-shadow:0 2px 8px rgba(0,0,0,.35);white-space:nowrap}
+#syncProg span:empty{display:none!important}
 </style>
