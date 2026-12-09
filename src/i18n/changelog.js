@@ -2,7 +2,7 @@
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
   { v:'3.23.1', date:'2026-12-09',
-    en:['Visits: the pick-up line and its notes now sit with the visit's text, not squeezed under the time.'],
+    en:['Visits: the pick-up line and its notes now sit with the visit’s text, not squeezed under the time.'],
     fr:['Visites : la ligne du retour et ses notes sont maintenant avec le texte de la visite, plus coincées sous l’heure.'] },
   { v:'3.23.0', date:'2026-12-09',
     en:['A progress bar across the top while syncing, with what it’s doing (sending new entries, reading your Sheet, drawing). The “Synced” message now says how long it took.'],
