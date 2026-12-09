@@ -107,7 +107,9 @@ function openDrop(){ const now = nowAbs(); return DATA.events.filter(e => hoSide
     if (pr && pr.pick === e && pr.drop.d === e.d) return '';                 // shown on its drop-off's row
     let h = base(e, D, cont, hitId); const bits = [];
     if (pr && pr.drop === e) { const p = pr.pick, st = [e.outcome, p.outcome].map(o => o ? ocL(o) : '—');
-      bits.push(`🤗 <button type="button" class="linkbtn" data-ev="${p.id}">${L('Pick-up', 'Retour')} ${fmtTime(p.st)}</button> · ${L('visit', 'visite')} ${fmtDur(p.s - e.s)}${e.outcome || p.outcome ? ` · ${esc(st.join(' → '))}` : ''}`); }
+      bits.push(`🤗 <button type="button" class="linkbtn" data-ev="${p.id}">${L('Pick-up', 'Retour')} ${fmtTime(p.st)}</button> · ${L('visit', 'visite')} ${fmtDur(p.s - e.s)}${e.outcome || p.outcome ? ` · ${esc(st.join(' → '))}` : ''}`
+        + (p.notes && !/^\s*(pick-?up|retour)\s*\.?\s*$/i.test(p.notes) ? `<div class="x" style="color:var(--text);margin-top:2px">${noteHTML(p.notes)}</div>` : '')
+        + (p.priv && !viewOnly() ? `<div class="x privnote">🔒 ${esc(p.priv)}</div>` : '')); }
     const pp = pplOf(e), w = PPL_GUEST.has(e.k) ? whereOf(e) : null; if (pp.length || w) bits.push([pp.length ? `👥 ${esc(pp.join(', '))}` : '', w ? esc(whereL(w)) : ''].filter(Boolean).join(' · '));
     return bits.length ? h.replace(/<\/li>\s*$/, `<div class="vppl">${bits.join('<br>')}</div></li>`) : h;
   }; }

@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.22.2', date:'2026-12-09',
+    en:['Visits: the pick-up’s notes (and private note) now show on the visit, under the pick-up time. Before, only the drop-off’s notes appeared.'],
+    fr:['Visites : les notes du retour (et la note privée) s’affichent maintenant sur la visite, sous l’heure du retour. Avant, seules les notes du départ paraissaient.'] },
   { v:'3.22.1', date:'2026-12-09',
     en:['Water has a new icon, a cup 🥤, everywhere: Quick Log, Today, the timeline, search and the Hydration Station badge.'],
     fr:['L’eau a une nouvelle icône, un verre 🥤, partout : Journal rapide, Aujourd’hui, la ligne du temps, la recherche et le badge Bien hydraté.'] },
