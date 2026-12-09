@@ -111,7 +111,7 @@ function openDrop(){ const now = nowAbs(); return DATA.events.filter(e => hoSide
         + (p.notes && !/^\s*(pick-?up|retour)\s*\.?\s*$/i.test(p.notes) ? `<div class="x" style="color:var(--text);margin-top:2px">${noteHTML(p.notes)}</div>` : '')
         + (p.priv && !viewOnly() ? `<div class="x privnote">🔒 ${esc(p.priv)}</div>` : '')); }
     const pp = pplOf(e), w = PPL_GUEST.has(e.k) ? whereOf(e) : null; if (pp.length || w) bits.push([pp.length ? `👥 ${esc(pp.join(', '))}` : '', w ? esc(whereL(w)) : ''].filter(Boolean).join(' · '));
-    return bits.length ? h.replace(/<\/li>\s*$/, `<div class="vppl">${bits.join('<br>')}</div></li>`) : h;
+    return bits.length ? h.replace(/<\/div>\s*<\/li>\s*$/, `<div class="vppl">${bits.join('<br>')}</div></div></li>`) : h;   // inside the entry's text column, not under the time
   }; }
 /** Day view / timeline: a line joining a drop-off to its pick-up. */
 function visitSpans(D){ const a = D * DAY, b = a + DAY, out = [];
