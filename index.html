@@ -1609,6 +1609,12 @@ header.app{position:sticky;top:0;z-index:45}
 #syncProg span{display:none}
 #syncProg.cap.on span{display:block;position:fixed;top:10px;left:50%;transform:translateX(-50%);padding:4px 12px;border-radius:999px;background:var(--panel);color:var(--text);font-size:12px;border:1px solid var(--border);box-shadow:0 2px 8px rgba(0,0,0,.35);white-space:nowrap}
 #syncProg span:empty{display:none!important}
+
+/* iPhone notch / Dynamic Island and home bar (env() is 0 everywhere else): the frozen header, the day drawer and
+   full-screen windows keep their content clear of both. */
+header.app{padding-top:calc(8px + env(safe-area-inset-top))}
+.drawer{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+@media (max-width:720px){ .modal .box{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)} }
 </style>
 
 <!-- ═════════════════════════════ Header ═════════════════════════════ -->
