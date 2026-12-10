@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.23.2', date:'2026-12-09',
+    en:['Coming up: the Tomorrow date no longer sits off-centre in its frame on Android.'],
+    fr:['À venir : la date de demain n’est plus décalée dans son cadre sur Android.'] },
   { v:'3.23.1', date:'2026-12-09',
     en:['Visits: the pick-up line and its notes now sit with the visit’s text, not squeezed under the time.'],
     fr:['Visites : la ligne du retour et ses notes sont maintenant avec le texte de la visite, plus coincées sous l’heure.'] },

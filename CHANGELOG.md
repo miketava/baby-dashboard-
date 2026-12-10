@@ -8,6 +8,11 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.23.2 — 2026-12-09 · Apps Script v1.17 (no script change)
+
+- Coming-up date chips (`styles-base`): no overflow clipping; the top bar and date carry their own corners and the Tomorrow / today-has-a-visit rings are outlines, not shadows. Android's WebView drew the clipped inside a pixel or two off the frame.
+- Header, day drawer and full-screen windows clear the iPhone notch and home bar (Home Screen use).
+
 ## v3.23.1 — 2026-12-09 · Apps Script v1.17 (no script change)
 
 - Visit rows: the pick-up line (and its notes) goes inside the entry's text column; it was appended after it, so the grid put it under the time.

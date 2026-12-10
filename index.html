@@ -435,13 +435,13 @@ h4.hashint{display:flex;align-items:center;justify-content:space-between}
 .upstrip{margin-top:10px;display:flex;flex-direction:column;gap:6px}
 .urow{display:grid;grid-template-columns:26px 44px repeat(3,minmax(24px,1fr) 44px);align-items:center;column-gap:2px;min-width:0}   /* fixed columns: dates line up across rows */
 .uic{font-size:18px;width:26px;flex:none;text-align:center}
-.ucal{flex:none;width:44px;height:46px;padding:0;border:1px solid var(--border);border-radius:9px;background:var(--panel);display:flex;flex-direction:column;overflow:hidden;isolation:isolate;-webkit-tap-highlight-color:transparent;cursor:pointer;color:var(--text)}
-.ucal .m{background:var(--accent);color:#fff;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;line-height:15px}
-.ucal .d{flex:1;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.ucal{flex:none;width:44px;height:46px;padding:0;border:1px solid var(--border);border-radius:9px;background:var(--panel);display:flex;flex-direction:column;-webkit-tap-highlight-color:transparent;cursor:pointer;color:var(--text)}
+.ucal .m{border-radius:8px 8px 0 0;background:var(--accent);color:#fff;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;line-height:15px}
+.ucal .d{border-radius:0 0 8px 8px;flex:1;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
 .ucal.today{cursor:default;background:transparent;border:1.5px dashed var(--muted)} .ucal.today .m{background:transparent;color:var(--muted);font-size:9.5px;letter-spacing:.02em} .ucal.today .d{color:var(--muted)}
-.ucal.today.has{cursor:pointer;border:1px solid var(--good,#10b981);background:var(--panel);box-shadow:0 0 0 2px color-mix(in srgb,var(--good,#10b981) 45%,transparent)} .ucal.today.has .m{background:var(--good,#10b981);color:#04210f} .ucal.today.has .d{color:var(--text);background:color-mix(in srgb,var(--good,#10b981) 16%,var(--panel))}
+.ucal.today.has{cursor:pointer;border:1px solid var(--good,#10b981);background:var(--panel);outline:2px solid color-mix(in srgb,var(--good,#10b981) 45%,transparent);outline-offset:0} .ucal.today.has .m{background:var(--good,#10b981);color:#04210f} .ucal.today.has .d{color:var(--text);background:color-mix(in srgb,var(--good,#10b981) 16%,var(--panel))}
 .ucal.sel{outline:2px solid var(--accent);outline-offset:1px} .ucal.tmrw.sel,.ucal.today.has.sel{outline:none}   /* 3.8.1: the ring already marks them; two rings looked misaligned */
-.ucal.tmrw{border-color:var(--warn,#f59e0b);box-shadow:0 0 0 2px color-mix(in srgb,var(--warn,#f59e0b) 45%,transparent)}   /* 3.8.1: no pulse: animating the ring knocked the clipped inside out of line on phones */
+.ucal.tmrw{border-color:var(--warn,#f59e0b);outline:2px solid color-mix(in srgb,var(--warn,#f59e0b) 45%,transparent);outline-offset:0}   /* no clipping and an outline, not a shadow: on Android the clipped inside drew a pixel or two off the frame */
 .ucal.tmrw .m{background:var(--warn,#f59e0b);color:#1a1300;font-size:9.5px;letter-spacing:.02em}
 .ucal.tmrw .d{background:color-mix(in srgb,var(--warn,#f59e0b) 16%,var(--panel))}
 .upnext.tmrw{color:var(--warn,#f59e0b);font-weight:700}
@@ -2157,7 +2157,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.23.1';
+const APP_VERSION = '3.23.2';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -2167,6 +2167,9 @@ const REQUIRED_SCRIPT = '1.17';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.23.2', date:'2026-12-09',
+    en:['Coming up: the Tomorrow date no longer sits off-centre in its frame on Android.'],
+    fr:['À venir : la date de demain n’est plus décalée dans son cadre sur Android.'] },
   { v:'3.23.1', date:'2026-12-09',
     en:['Visits: the pick-up line and its notes now sit with the visit’s text, not squeezed under the time.'],
     fr:['Visites : la ligne du retour et ses notes sont maintenant avec le texte de la visite, plus coincées sous l’heure.'] },
