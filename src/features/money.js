@@ -55,7 +55,8 @@ function nextStipTileHTML(){
   c.sort((a, b) => a.p.pay - b.p.pay); const n = c[0]; if (!n) return ''; const { x: s, p } = n;
   return `<div class="mn-tile next"><small>${L('Next stipend', 'Prochaine allocation')}${s.split ? ` · ${p.part === 'fixed' ? L('fixed fees', 'frais fixes') : L('the rest', 'le reste')}` : ''}</small><b>${fmt$(p.exp, p.exp % 1 !== 0)}</b><small>${esc(fmtDay(p.pay, { weekday: 'short', month: 'short', day: 'numeric' }))} · ${esc(monthName(s.m, { month: 'long' }))}${s.partial ? ` (${L(`${s.dp} of ${s.days} days`, `${s.dp} j. sur ${s.days}`)})` : ''}</small></div>`;
 }
-function alertsHTML(){ const a = moneyAlerts(); return a.length ? `<div class="mn-alerts">${a.map(([ic, t]) => `<div class="mn-alert"><span>${ic}</span>${esc(t)}</div>`).join('')}</div>` : ''; }
+/** Each reminder can carry its own fix (✓ Transferred, ✓ Claimed…), so a done task never lingers into next month. */
+function alertsHTML(){ const a = moneyAlerts(); return a.length ? `<div class="mn-alerts">${a.map(([ic, t, acts]) => `<div class="mn-alert"><span>${ic}</span><div class="mn-alert-b">${esc(t)}${acts?.length ? `<div class="mn-alert-acts">${acts.map(([lab, attr, main]) => `<button type="button" class="btn sm${main ? ' primary' : ''}" ${attr}>${esc(lab)}</button>`).join('')}</div>` : ''}</div></div>`).join('')}</div>` : ''; }
 function trendCardHTML(m){
   const s = moneySeries(m); if (s.length < 1 || !s.some(x => x.inc || x.out)) return '';
   const tin = s.reduce((a, x) => a + x.inc, 0), tout = s.reduce((a, x) => a + x.out, 0);
@@ -457,6 +458,11 @@ function wireMoney(){
     if (mis) return mfOpen('expense', null, { date: mis.dataset.mnmissing });
     if (tf) { const en = enrichMonth(tf.dataset.mntfsa); if (en.left < 0.5) return; const r = moneyPut({ kind: 'tfsa', date: today(), for: en.m, amount: String(Math.round(en.left * 100) / 100), child: moneyKid() });
       renderMoney(); haptic(10); return snack(L(`✓ ${fmt$(en.left, false)} set aside for ${monthName(en.m, { month: 'long' })}`, `✓ ${fmt$(en.left, false)} mis de côté pour ${monthName(en.m, { month: 'long' })}`), { undo: () => { moneyDrop(r.id); renderMoney(); } }); }
+    const clm = e.target.closest('[data-mnclaimed]'), crp = e.target.closest('[data-mnclaimrep]');
+    if (clm) { const m = clm.dataset.mnclaimed, when = today(), list = moneyRows().filter(r => claimable(r) && !r.claimed && monthOf(r.date) === m);
+      list.forEach(r => moneyPut({ ...r, claimed: when })); renderMoney(); haptic(10);
+      return snack(L(`✓ ${monthName(m, { month: 'long' })} marked as claimed`, `✓ ${monthName(m, { month: 'long' })} marqué comme réclamé`), { undo: () => { list.forEach(r => moneyPut({ ...r, claimed: '' })); renderMoney(); } }); }
+    if (crp) { const m = crp.dataset.mnclaimrep; UIM.claim = { from: m + '-01', to: `${m}-${String(monthDays(m)).padStart(2, '0')}`, open: true, enrich: false }; scrollTo(0, 0); return renderMoney(); }
     if (tr) { const list = tfsaTotals().rows.filter(r => !r.claimed), when = today(); list.forEach(r => moneyPut({ ...r, claimed: when })); renderMoney();
       return snack(L('✓ Marked as transferred', '✓ Marqué comme transféré'), { undo: () => { list.forEach(r => moneyPut({ ...r, claimed: '' })); renderMoney(); } }); }
     if (ed) { const r = MONEY.rows.find(x => x.id === ed.dataset.mnedit); if (r) mfOpen(r.kind, r); return; }

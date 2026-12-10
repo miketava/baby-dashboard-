@@ -245,8 +245,10 @@ function moneyAlerts(){
     const e = enrichMonth(cur), gap = e.toDate - e.spent;
     if (e.toDate > 0 && gap > Math.max(15, e.toDate * 0.25)) out.push(['💝', L(`${fmt$(gap, false)} behind on the $${num$(MS().perDay) || 5} a day this month: ${fmt$(e.left, false)} to spend in ${e.daysLeft} days`, `${fmt$(gap, false)} de retard sur les ${num$(MS().perDay) || 5} $ par jour ce mois-ci : ${fmt$(e.left, false)} à dépenser en ${e.daysLeft} jours`)]);
     const pm = monthAdd(cur, -1), p = enrichMonth(pm);
-    if (p.target > 0 && !p.settled) out.push(['💝', L(`${monthName(pm, { month: 'long' })}: ${fmt$(p.left, false)} of the $${num$(MS().perDay) || 5} a day not accounted for: log what's missing or put it in the TFSA`, `${monthName(pm, { month: 'long' })} : ${fmt$(p.left, false)} des ${num$(MS().perDay) || 5} $ par jour pas encore justifiés : notez ce qui manque ou placez-les dans le CELI`)]);
-    { const t = tfsaTotals(); if (t.todo > 0.5) out.push(['🏦', L(`${fmt$(t.todo, false)} to transfer to the TFSA`, `${fmt$(t.todo, false)} à transférer dans le CELI`)]); }
+    if (p.target > 0 && !p.settled) out.push(['💝', L(`${monthName(pm, { month: 'long' })}: ${fmt$(p.left, false)} of the $${num$(MS().perDay) || 5} a day not accounted for: log what's missing or put it in the TFSA`, `${monthName(pm, { month: 'long' })} : ${fmt$(p.left, false)} des ${num$(MS().perDay) || 5} $ par jour pas encore justifiés : notez ce qui manque ou placez-les dans le CELI`),
+      [[`＋ ${L('Log missing', 'Noter ce qui manque')}`, `data-mnmissing="${pm}-${String(monthDays(pm)).padStart(2, '0')}"`], [`🏦 ${L(`Set ${fmt$(p.left, false)} aside`, `Mettre ${fmt$(p.left, false)} de côté`)}`, `data-mntfsa="${pm}"`, true]]]);
+    { const t = tfsaTotals(); if (t.todo > 0.5) out.push(['🏦', L(`${fmt$(t.todo, false)} to transfer to the TFSA`, `${fmt$(t.todo, false)} à transférer dans le CELI`),
+      [[`✓ ${L('Transferred', 'Transféré')}`, 'data-mntransfer="1"', true]]]); }
     [monthAdd(cur, -3), monthAdd(cur, -2), monthAdd(cur, -1)].forEach(m => { const s = stipMonth(m); if (s.expected == null || stipSched()[0]?.from.slice(0, 7) > m) return;
       s.parts.forEach(p => { if (p.exp == null || p.pay + 3 > T0) return;   // flagged 3 days after its payment date
         const what = s.split ? ` (${stipPartName(p.part)})` : '', mn = monthName(m, { month: 'long' });
@@ -255,7 +257,8 @@ function moneyAlerts(){
   }
   if (placeMoneyOn()) claimMonths().forEach(c => { const due = fmtDay(c.due, { month: 'short', day: 'numeric' });
     out.push(['📄', c.due >= T0 ? L(`${monthName(c.m, { month: 'long' })} mileage and expenses (${fmt$(c.total)}) to claim by ${due}`, `Kilométrage et dépenses de ${monthName(c.m, { month: 'long' })} (${fmt$(c.total)}) à réclamer d’ici le ${due}`)
-      : L(`${monthName(c.m, { month: 'long' })} claim (${fmt$(c.total)}) was due ${due}`, `La réclamation de ${monthName(c.m, { month: 'long' })} (${fmt$(c.total)}) était due le ${due}`)]); });
+      : L(`${monthName(c.m, { month: 'long' })} claim (${fmt$(c.total)}) was due ${due}`, `La réclamation de ${monthName(c.m, { month: 'long' })} (${fmt$(c.total)}) était due le ${due}`),
+      [[`✓ ${L('Claimed', 'Réclamé')}`, `data-mnclaimed="${c.m}"`, true], [`📄 ${L('Report', 'Rapport')}`, `data-mnclaimrep="${c.m}"`]]]); });
   if (placeMoneyOn() && autoTripsNeedKm()) out.push(['🚗', L('Visit trips are on, but the distance from home to the visit place isn’t known yet: log one trip there (or tap Look up) and the rest fill in.', 'Les trajets de visite sont activés, mais la distance de la maison au lieu de visite n’est pas encore connue : notez un trajet (ou touchez Calculer) et le reste se remplit.')]);
   parents().forEach(p => { const q = qpipStatus(p), late = q.due.filter(x => x.D + 6 < T0 - 14);
     if (late.length) out.push(['👶', L(`${p.name || '?'}: ${late.length} leave week${late.length > 1 ? 's' : ''} not paid after 2 weeks (oldest from ${fmtDay(late[0].D, { month: 'short', day: 'numeric' })})`, `${p.name || '?'} : ${late.length} semaine${late.length > 1 ? 's' : ''} de congé non payée${late.length > 1 ? 's' : ''} après 2 semaines (la plus ancienne du ${fmtDay(late[0].D, { month: 'short', day: 'numeric' })})`)]); });

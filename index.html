@@ -1643,6 +1643,8 @@ header.app{padding-top:calc(8px + env(safe-area-inset-top))}
 .pcdot{opacity:.22;margin-right:2px} .pcdot.on{opacity:1}
 .pcsum{font-size:14px} .pcset{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:14px;flex-wrap:wrap}
 #mParent h4{margin:18px 0 6px}
+
+.mn-alert-b{flex:1;min-width:0} .mn-alert-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 </style>
 
 <!-- ═════════════════════════════ Header ═════════════════════════════ -->
@@ -2185,7 +2187,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.24.1';
+const APP_VERSION = '3.24.2';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -2195,6 +2197,9 @@ const REQUIRED_SCRIPT = '1.17';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.24.2', date:'2026-12-10',
+    en:['Money reminders now come with their fix: ✓ Transferred on the TFSA one, ✓ Claimed and Report on the claim one, and Log missing / Set aside on last month’s $5 a day. Done tasks no longer follow you into the next month (each tap can be undone).'],
+    fr:['Les rappels d’argent ont maintenant leur bouton : ✓ Transféré pour le CELI, ✓ Réclamé et Rapport pour la réclamation, Noter ce qui manque / Mettre de côté pour les 5 $ par jour du mois passé. Ce qui est fait ne vous suit plus le mois suivant (chaque geste peut être annulé).'] },
   { v:'3.24.1', date:'2026-12-10',
     en:['Money now uses 💵, a green dollar bill, so it’s easier to spot.'],
     fr:['L’argent utilise maintenant 💵, un billet vert, plus facile à repérer.'] },
@@ -9204,8 +9209,10 @@ function moneyAlerts(){
     const e = enrichMonth(cur), gap = e.toDate - e.spent;
     if (e.toDate > 0 && gap > Math.max(15, e.toDate * 0.25)) out.push(['💝', L(`${fmt$(gap, false)} behind on the $${num$(MS().perDay) || 5} a day this month: ${fmt$(e.left, false)} to spend in ${e.daysLeft} days`, `${fmt$(gap, false)} de retard sur les ${num$(MS().perDay) || 5} $ par jour ce mois-ci : ${fmt$(e.left, false)} à dépenser en ${e.daysLeft} jours`)]);
     const pm = monthAdd(cur, -1), p = enrichMonth(pm);
-    if (p.target > 0 && !p.settled) out.push(['💝', L(`${monthName(pm, { month: 'long' })}: ${fmt$(p.left, false)} of the $${num$(MS().perDay) || 5} a day not accounted for: log what's missing or put it in the TFSA`, `${monthName(pm, { month: 'long' })} : ${fmt$(p.left, false)} des ${num$(MS().perDay) || 5} $ par jour pas encore justifiés : notez ce qui manque ou placez-les dans le CELI`)]);
-    { const t = tfsaTotals(); if (t.todo > 0.5) out.push(['🏦', L(`${fmt$(t.todo, false)} to transfer to the TFSA`, `${fmt$(t.todo, false)} à transférer dans le CELI`)]); }
+    if (p.target > 0 && !p.settled) out.push(['💝', L(`${monthName(pm, { month: 'long' })}: ${fmt$(p.left, false)} of the $${num$(MS().perDay) || 5} a day not accounted for: log what's missing or put it in the TFSA`, `${monthName(pm, { month: 'long' })} : ${fmt$(p.left, false)} des ${num$(MS().perDay) || 5} $ par jour pas encore justifiés : notez ce qui manque ou placez-les dans le CELI`),
+      [[`＋ ${L('Log missing', 'Noter ce qui manque')}`, `data-mnmissing="${pm}-${String(monthDays(pm)).padStart(2, '0')}"`], [`🏦 ${L(`Set ${fmt$(p.left, false)} aside`, `Mettre ${fmt$(p.left, false)} de côté`)}`, `data-mntfsa="${pm}"`, true]]]);
+    { const t = tfsaTotals(); if (t.todo > 0.5) out.push(['🏦', L(`${fmt$(t.todo, false)} to transfer to the TFSA`, `${fmt$(t.todo, false)} à transférer dans le CELI`),
+      [[`✓ ${L('Transferred', 'Transféré')}`, 'data-mntransfer="1"', true]]]); }
     [monthAdd(cur, -3), monthAdd(cur, -2), monthAdd(cur, -1)].forEach(m => { const s = stipMonth(m); if (s.expected == null || stipSched()[0]?.from.slice(0, 7) > m) return;
       s.parts.forEach(p => { if (p.exp == null || p.pay + 3 > T0) return;   // flagged 3 days after its payment date
         const what = s.split ? ` (${stipPartName(p.part)})` : '', mn = monthName(m, { month: 'long' });
@@ -9214,7 +9221,8 @@ function moneyAlerts(){
   }
   if (placeMoneyOn()) claimMonths().forEach(c => { const due = fmtDay(c.due, { month: 'short', day: 'numeric' });
     out.push(['📄', c.due >= T0 ? L(`${monthName(c.m, { month: 'long' })} mileage and expenses (${fmt$(c.total)}) to claim by ${due}`, `Kilométrage et dépenses de ${monthName(c.m, { month: 'long' })} (${fmt$(c.total)}) à réclamer d’ici le ${due}`)
-      : L(`${monthName(c.m, { month: 'long' })} claim (${fmt$(c.total)}) was due ${due}`, `La réclamation de ${monthName(c.m, { month: 'long' })} (${fmt$(c.total)}) était due le ${due}`)]); });
+      : L(`${monthName(c.m, { month: 'long' })} claim (${fmt$(c.total)}) was due ${due}`, `La réclamation de ${monthName(c.m, { month: 'long' })} (${fmt$(c.total)}) était due le ${due}`),
+      [[`✓ ${L('Claimed', 'Réclamé')}`, `data-mnclaimed="${c.m}"`, true], [`📄 ${L('Report', 'Rapport')}`, `data-mnclaimrep="${c.m}"`]]]); });
   if (placeMoneyOn() && autoTripsNeedKm()) out.push(['🚗', L('Visit trips are on, but the distance from home to the visit place isn’t known yet: log one trip there (or tap Look up) and the rest fill in.', 'Les trajets de visite sont activés, mais la distance de la maison au lieu de visite n’est pas encore connue : notez un trajet (ou touchez Calculer) et le reste se remplit.')]);
   parents().forEach(p => { const q = qpipStatus(p), late = q.due.filter(x => x.D + 6 < T0 - 14);
     if (late.length) out.push(['👶', L(`${p.name || '?'}: ${late.length} leave week${late.length > 1 ? 's' : ''} not paid after 2 weeks (oldest from ${fmtDay(late[0].D, { month: 'short', day: 'numeric' })})`, `${p.name || '?'} : ${late.length} semaine${late.length > 1 ? 's' : ''} de congé non payée${late.length > 1 ? 's' : ''} après 2 semaines (la plus ancienne du ${fmtDay(late[0].D, { month: 'short', day: 'numeric' })})`)]); });
@@ -9292,7 +9300,8 @@ function nextStipTileHTML(){
   c.sort((a, b) => a.p.pay - b.p.pay); const n = c[0]; if (!n) return ''; const { x: s, p } = n;
   return `<div class="mn-tile next"><small>${L('Next stipend', 'Prochaine allocation')}${s.split ? ` · ${p.part === 'fixed' ? L('fixed fees', 'frais fixes') : L('the rest', 'le reste')}` : ''}</small><b>${fmt$(p.exp, p.exp % 1 !== 0)}</b><small>${esc(fmtDay(p.pay, { weekday: 'short', month: 'short', day: 'numeric' }))} · ${esc(monthName(s.m, { month: 'long' }))}${s.partial ? ` (${L(`${s.dp} of ${s.days} days`, `${s.dp} j. sur ${s.days}`)})` : ''}</small></div>`;
 }
-function alertsHTML(){ const a = moneyAlerts(); return a.length ? `<div class="mn-alerts">${a.map(([ic, t]) => `<div class="mn-alert"><span>${ic}</span>${esc(t)}</div>`).join('')}</div>` : ''; }
+/** Each reminder can carry its own fix (✓ Transferred, ✓ Claimed…), so a done task never lingers into next month. */
+function alertsHTML(){ const a = moneyAlerts(); return a.length ? `<div class="mn-alerts">${a.map(([ic, t, acts]) => `<div class="mn-alert"><span>${ic}</span><div class="mn-alert-b">${esc(t)}${acts?.length ? `<div class="mn-alert-acts">${acts.map(([lab, attr, main]) => `<button type="button" class="btn sm${main ? ' primary' : ''}" ${attr}>${esc(lab)}</button>`).join('')}</div>` : ''}</div></div>`).join('')}</div>` : ''; }
 function trendCardHTML(m){
   const s = moneySeries(m); if (s.length < 1 || !s.some(x => x.inc || x.out)) return '';
   const tin = s.reduce((a, x) => a + x.inc, 0), tout = s.reduce((a, x) => a + x.out, 0);
@@ -9694,6 +9703,11 @@ function wireMoney(){
     if (mis) return mfOpen('expense', null, { date: mis.dataset.mnmissing });
     if (tf) { const en = enrichMonth(tf.dataset.mntfsa); if (en.left < 0.5) return; const r = moneyPut({ kind: 'tfsa', date: today(), for: en.m, amount: String(Math.round(en.left * 100) / 100), child: moneyKid() });
       renderMoney(); haptic(10); return snack(L(`✓ ${fmt$(en.left, false)} set aside for ${monthName(en.m, { month: 'long' })}`, `✓ ${fmt$(en.left, false)} mis de côté pour ${monthName(en.m, { month: 'long' })}`), { undo: () => { moneyDrop(r.id); renderMoney(); } }); }
+    const clm = e.target.closest('[data-mnclaimed]'), crp = e.target.closest('[data-mnclaimrep]');
+    if (clm) { const m = clm.dataset.mnclaimed, when = today(), list = moneyRows().filter(r => claimable(r) && !r.claimed && monthOf(r.date) === m);
+      list.forEach(r => moneyPut({ ...r, claimed: when })); renderMoney(); haptic(10);
+      return snack(L(`✓ ${monthName(m, { month: 'long' })} marked as claimed`, `✓ ${monthName(m, { month: 'long' })} marqué comme réclamé`), { undo: () => { list.forEach(r => moneyPut({ ...r, claimed: '' })); renderMoney(); } }); }
+    if (crp) { const m = crp.dataset.mnclaimrep; UIM.claim = { from: m + '-01', to: `${m}-${String(monthDays(m)).padStart(2, '0')}`, open: true, enrich: false }; scrollTo(0, 0); return renderMoney(); }
     if (tr) { const list = tfsaTotals().rows.filter(r => !r.claimed), when = today(); list.forEach(r => moneyPut({ ...r, claimed: when })); renderMoney();
       return snack(L('✓ Marked as transferred', '✓ Marqué comme transféré'), { undo: () => { list.forEach(r => moneyPut({ ...r, claimed: '' })); renderMoney(); } }); }
     if (ed) { const r = MONEY.rows.find(x => x.id === ed.dataset.mnedit); if (r) mfOpen(r.kind, r); return; }
