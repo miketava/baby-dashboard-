@@ -118,4 +118,5 @@ boot/boot.js
 ui/back-button.js
 ui/overlay-inert.js
 ui/sticky-header.js
+features/parent-check.js
 shell/end.html

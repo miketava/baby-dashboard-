@@ -711,4 +711,32 @@ header.app{position:sticky;top:0;z-index:45}
 header.app{padding-top:calc(8px + env(safe-area-inset-top))}
 .drawer{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
 @media (max-width:720px){ .modal .box{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)} }
+
+/* V13 parent check-in (features/parent-check.js) */
+#pcHost{margin:12px 0}
+.pccard{border:1px solid var(--border);border-radius:16px;background:var(--panel);padding:14px 14px 12px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.pccard.flat{box-shadow:none}
+.pccard.intro p{margin:6px 0 10px;color:var(--muted);font-size:14px}
+.pccard.done{display:flex;align-items:center;gap:10px;justify-content:space-between;font-size:14px}
+.pchead{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:16px}
+.pchead .grow{flex:1}
+.pcx{background:none;border:0;color:var(--muted);font-size:18px;line-height:1;padding:6px 8px;margin:-6px -6px -6px 0;cursor:pointer;border-radius:8px}
+.pcq{margin:10px 0}
+.pcl{font-weight:650;margin-bottom:6px;font-size:14px} .pcl small,.pcband{font-weight:400;color:var(--muted)}
+.pcv{color:var(--accent)}
+.pcslide{width:100%;accent-color:var(--accent);margin:4px 0 8px;height:28px}
+.pcrow{display:flex;flex-wrap:wrap;gap:6px}
+.pcchip{border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--text);padding:7px 12px;font:inherit;font-size:14px;cursor:pointer;min-height:36px}
+.pcchip.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent);font-weight:600}
+.pclink{background:none;border:0;padding:6px 0;color:var(--muted);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
+.pcfine{color:var(--muted);font-size:12.5px;margin-top:6px}
+.pcend{margin-top:12px}
+.pcnudge{border-radius:12px;padding:10px 12px;margin:4px 0 8px;background:color-mix(in srgb,var(--accent) 10%,transparent);font-size:14px;line-height:1.4}
+.pcnudge.rough{background:color-mix(in srgb,#ec4899 10%,transparent)}
+.pcnudge.good{background:color-mix(in srgb,var(--good,#10b981) 12%,transparent)}
+.pcres{margin:8px 0 0;padding-left:18px;font-size:14px;line-height:1.5} .pcres a{color:var(--accent)}
+.pcweek{width:100%;border-collapse:collapse;font-size:14px} .pcweek td{padding:5px 4px;border-bottom:1px solid var(--border)} .pcnone{color:var(--muted)}
+.pcdot{opacity:.22;margin-right:2px} .pcdot.on{opacity:1}
+.pcsum{font-size:14px} .pcset{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:14px;flex-wrap:wrap}
+#mParent h4{margin:18px 0 6px}
 </style>

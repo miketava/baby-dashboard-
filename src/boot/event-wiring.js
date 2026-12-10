@@ -57,7 +57,7 @@ function wire(){
   $('#bbar').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.ql != null) openQuickLog(); else if (b.dataset.more != null) openMore(); else if (b.dataset.v) setView(b.dataset.v); };
   $('#moreList').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.v) return setView(b.dataset.v);
     closeMore();
-    const a = b.dataset.act; if (a === 'report') $('#btnReport').click(); else if (a === 'settings') $('#btnSettings').click(); else if (a === 'tour') $('#btnHelp').click(); else if (a === 'lang') $('#btnLang').click(); else if (a === 'theme') { $('#btnTheme').click(); renderNav(); } else if (a === 'csv') $('#btnCsv').click(); };
+    const a = b.dataset.act; if (a === 'report') $('#btnReport').click(); else if (a === 'settings') $('#btnSettings').click(); else if (a === 'tour') $('#btnHelp').click(); else if (a === 'lang') $('#btnLang').click(); else if (a === 'theme') { $('#btnTheme').click(); renderNav(); } else if (a === 'csv') $('#btnCsv').click(); else if (a === 'parentcheck') openParentCheck(); };
   $('#moreClose').onclick = closeMore;
   $('#moreFoot').onclick = e => { const b = e.target.closest('[data-lang]'); if (!b || b.dataset.lang === S.lang) return; setLang(b.dataset.lang); renderNav(); haptic(8); };   // stays open, now in the other language
   $('#verPill').onclick = () => openSettings('about');
