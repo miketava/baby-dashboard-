@@ -15,7 +15,7 @@ const SET_INFO = {
   templates: ['🗓️', 'Day templates and calendar appointments', 'Modèles de journée et rendez-vous'],
   score:     ['📊', 'What the routine score counts, and how much', 'Ce que compte le score de routine, et combien'],
   reports:   ['📄', 'Report title, prepared by, sections', 'Titre du rapport, préparé par, sections'],
-  money:     ['💰', 'ADP ($5 a day), mileage rate and places, stipend amounts, QPIP parents and leave weeks', 'ADP (5 $ par jour), taux et endroits du kilométrage, allocation, parents et semaines RQAP'],
+  money:     ['💵', 'ADP ($5 a day), mileage rate and places, stipend amounts, QPIP parents and leave weeks', 'ADP (5 $ par jour), taux et endroits du kilométrage, allocation, parents et semaines RQAP'],
   cats:      ['🏷️', 'Categories and their colours', 'Catégories et leurs couleurs'],
   foods:     ['🥕', 'Food words and allergens', 'Aliments et allergènes'],
   presets:   ['🔎', 'Saved filter presets', 'Filtres enregistrés'],

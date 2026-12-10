@@ -29,7 +29,7 @@ const NAV = () => [
   { v:'potty',     ic:'🚽', g:'analysis',  n:L('Potty training', 'Propreté'), mod:'potty' },   // 3.16.0
   { v:'contact',   ic:'💬', g:'placement', n:L('Birth Family', 'Famille biologique'), mod:'familyContact' },
   { v:'family',    ic:'🌳', g: S.profile?.path === 'placement' || !S.profile?.path ? 'placement' : 'fun', n:L('Family tree', 'Arbre familial'), mod:'familyTree' },
-  { v:'money',     ic:'💰', g:'money',     n:L('Money', 'Argent'), mod:'money' },   // V9
+  { v:'money',     ic:'💵', g:'money',     n:L('Money', 'Argent'), mod:'money' },   // V9
   { v:'data',      ic:'🗂️', g:'data',      n:L('Data', 'Données') },
   { v:'awards',    ic:'🏆', g:'fun',       n:L('Badges', 'Badges'), mod:'badges' },
   ...(typeof viewOnly === 'function' && viewOnly() ? [] : [{ v:'stats', ic:'📊', g:'fun', n:L('Stats', 'Statistiques') }]),   // 3.7.2 (not for viewer keys)

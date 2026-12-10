@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.24.1', date:'2026-12-10',
+    en:['Money now uses 💵, a green dollar bill, so it’s easier to spot.'],
+    fr:['L’argent utilise maintenant 💵, un billet vert, plus facile à repérer.'] },
   { v:'3.24.0', date:'2026-12-09',
     en:['New: a quick daily check-in for you (More → My check-in): your sleep, meals, water, a shower, a moment for yourself and how the day went. It stays private on this device, never in your Sheet or reports. Weekly patterns can bring a kind suggestion, and help lines if things have been rough.'],
     fr:['Nouveau : un petit bilan quotidien pour vous (Plus → Mon bilan) : sommeil, repas, eau, douche, un moment pour vous et votre journée. Privé sur cet appareil, jamais dans votre feuille ni vos rapports. Une suggestion bienveillante selon votre semaine, et des ressources si c’est difficile.'] },

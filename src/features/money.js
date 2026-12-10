@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════
-   V9 · 💰 MONEY — the section: month overview, $5/day, mileage, stipend, QPIP, other income,
+   V9 · 💵 MONEY — the section: month overview, $5/day, mileage, stipend, QPIP, other income,
    bottom-sheet forms with big tiles, the leave-week grid, the claim report.
    ═══════════════════════════════════════════════════════════════════ */
 let UIM = { m: null, claim: null, adp: null };   // m: the month shown (set on first draw)
@@ -308,8 +308,8 @@ function qpipEstText(p){
   if (!g) return L('Add the salary, or the gross per week from your QPIP notice, to estimate the net.', 'Ajoutez le salaire, ou le brut par semaine de votre avis RQAP, pour estimer le net.');
   return L(`${typed ? '' : '≈ '}${fmt$(g)} gross${typed ? ' (as entered)' : ''}, about ${fmt$(qpipNetEst(g))} net a week${!typed && sal && sal > mie ? ` (salary capped at ${fmt$(mie, false)} for ${qpipYear(p)})` : ''}`, `${typed ? '' : '≈ '}${fmt$(g)} brut${typed ? ' (tel qu’entré)' : ''}, environ ${fmt$(qpipNetEst(g))} net par semaine${!typed && sal && sal > mie ? ` (salaire plafonné à ${fmt$(mie, false)} pour ${qpipYear(p)})` : ''}`);
 }
-/** 3.0.4: the same settings in Settings → 💰 Money. */
-const moneySetPaneHTML = () => `<p class="hint" style="margin-top:0">${L('Used by the 💰 Money section. Saved in the Sheet’s Config tab, so both phones share them.', 'Utilisés par la section 💰 Argent. Enregistrés dans l’onglet Config de la feuille, partagés par les deux téléphones.')}</p><div id="mnSetPane">${settingsHTML(false)}</div>`;
+/** 3.0.4: the same settings in Settings → 💵 Money. */
+const moneySetPaneHTML = () => `<p class="hint" style="margin-top:0">${L('Used by the 💵 Money section. Saved in the Sheet’s Config tab, so both phones share them.', 'Utilisés par la section 💵 Argent. Enregistrés dans l’onglet Config de la feuille, partagés par les deux téléphones.')}</p><div id="mnSetPane">${settingsHTML(false)}</div>`;
 /** Redraw the money settings wherever they're open (the sheet, Settings), and the section behind. */
 function moneySetRepaint(){ if (MF?.kind === 'settings') mfPaint(); const p = $('#mnSetPane'); if (p) p.innerHTML = settingsHTML(false); if (VIEW === 'money') renderMoney(); }
 /* ── leave weeks: tap weeks on a grid, or fill a range ── */
@@ -530,7 +530,7 @@ function wireMoney(){
     if (t.dataset.mfchk) { if (t.dataset.mfchk === 'newbase') MF.newbase = t.checked; else if (t.dataset.mfchk === 'claimed') MF.r.claimed = t.checked ? today() : ''; else MF.r[t.dataset.mfchk] = t.checked ? '1' : ''; }
     if (t.dataset.mfv === 'date' && (MF.kind === 'trip' || MF.kind === 'qpip' || MF.kind === 'stipend')) mfPaint(); });
 }
-/* ── money settings: the same handlers in the sheet and in Settings → 💰 Money ── */
+/* ── money settings: the same handlers in the sheet and in Settings → 💵 Money ── */
 function wireMoneySettings(box){
   if (!box || box.dataset.mnset) return; box.dataset.mnset = '1';
   box.addEventListener('click', e => { const t = e.target;

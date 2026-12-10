@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════
-   V9 · 💰 MONEY — data: records, sync with the Sheet's Money tab (script v1.14+), settings, the sums
+   V9 · 💵 MONEY — data: records, sync with the Sheet's Money tab (script v1.14+), settings, the sums
    Records: expense · trip · stipend · qpip · income (see the V9 spec). Settings live in S.money (Config tab).
    Never sent to viewer keys, never in caseworker or doctor reports.
    ═══════════════════════════════════════════════════════════════════ */

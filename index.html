@@ -1395,7 +1395,7 @@ main{overflow-x:clip}
 .m2units{display:flex;border:1px solid var(--border);border-radius:12px;overflow:hidden;flex:none}
 .m2unit{min-width:52px;min-height:48px;border:0;background:var(--panel2);color:var(--muted);font:inherit;font-weight:800;font-size:15px;cursor:pointer}
 .m2unit.on{background:var(--accent);color:#fff} .m2save{width:100%;min-height:58px;margin-top:16px} .m2save:disabled{opacity:.4;box-shadow:none;cursor:default}
-/* V9: 💰 Money */
+/* V9: 💵 Money */
 .mn-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px} .mn-bar .btn{min-height:44px;min-width:44px;justify-content:center} .mn-month{font-size:17px;min-width:130px;text-align:center;text-transform:capitalize} .mn-sp{flex:1}
 .mn-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:12px}
 .mn-tile{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
@@ -2185,7 +2185,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.24.0';
+const APP_VERSION = '3.24.1';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -2195,6 +2195,9 @@ const REQUIRED_SCRIPT = '1.17';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.24.1', date:'2026-12-10',
+    en:['Money now uses 💵, a green dollar bill, so it’s easier to spot.'],
+    fr:['L’argent utilise maintenant 💵, un billet vert, plus facile à repérer.'] },
   { v:'3.24.0', date:'2026-12-09',
     en:['New: a quick daily check-in for you (More → My check-in): your sleep, meals, water, a shower, a moment for yourself and how the day went. It stays private on this device, never in your Sheet or reports. Weekly patterns can bring a kind suggestion, and help lines if things have been rough.'],
     fr:['Nouveau : un petit bilan quotidien pour vous (Plus → Mon bilan) : sommeil, repas, eau, douche, un moment pour vous et votre journée. Privé sur cet appareil, jamais dans votre feuille ni vos rapports. Une suggestion bienveillante selon votre semaine, et des ressources si c’est difficile.'] },
@@ -8955,7 +8958,7 @@ function qMatchAny(e, q){
   return e.tags.some(t => t.includes(q) || tagWords(t).includes(q) || (TAG_FR[t] || '').toLowerCase().includes(q) || (TR.get(trKey('fr', tagWords(t))) || '').toLowerCase().includes(q) || (TR.get(trKey('en', tagWords(t))) || '').toLowerCase().includes(q));
 }
 /* ═══════════════════════════════════════════════════════════════════
-   V9 · 💰 MONEY — data: records, sync with the Sheet's Money tab (script v1.14+), settings, the sums
+   V9 · 💵 MONEY — data: records, sync with the Sheet's Money tab (script v1.14+), settings, the sums
    Records: expense · trip · stipend · qpip · income (see the V9 spec). Settings live in S.money (Config tab).
    Never sent to viewer keys, never in caseworker or doctor reports.
    ═══════════════════════════════════════════════════════════════════ */
@@ -9233,7 +9236,7 @@ function moneyMonth(m){
     unclaimed: moneyRows().filter(r => claimable(r) && !r.claimed).reduce((s, r) => s + (r.kind === 'trip' ? tripMoney(r) || 0 : amt(r)), 0) };
 }
 /* ═══════════════════════════════════════════════════════════════════
-   V9 · 💰 MONEY — the section: month overview, $5/day, mileage, stipend, QPIP, other income,
+   V9 · 💵 MONEY — the section: month overview, $5/day, mileage, stipend, QPIP, other income,
    bottom-sheet forms with big tiles, the leave-week grid, the claim report.
    ═══════════════════════════════════════════════════════════════════ */
 let UIM = { m: null, claim: null, adp: null };   // m: the month shown (set on first draw)
@@ -9542,8 +9545,8 @@ function qpipEstText(p){
   if (!g) return L('Add the salary, or the gross per week from your QPIP notice, to estimate the net.', 'Ajoutez le salaire, ou le brut par semaine de votre avis RQAP, pour estimer le net.');
   return L(`${typed ? '' : '≈ '}${fmt$(g)} gross${typed ? ' (as entered)' : ''}, about ${fmt$(qpipNetEst(g))} net a week${!typed && sal && sal > mie ? ` (salary capped at ${fmt$(mie, false)} for ${qpipYear(p)})` : ''}`, `${typed ? '' : '≈ '}${fmt$(g)} brut${typed ? ' (tel qu’entré)' : ''}, environ ${fmt$(qpipNetEst(g))} net par semaine${!typed && sal && sal > mie ? ` (salaire plafonné à ${fmt$(mie, false)} pour ${qpipYear(p)})` : ''}`);
 }
-/** 3.0.4: the same settings in Settings → 💰 Money. */
-const moneySetPaneHTML = () => `<p class="hint" style="margin-top:0">${L('Used by the 💰 Money section. Saved in the Sheet’s Config tab, so both phones share them.', 'Utilisés par la section 💰 Argent. Enregistrés dans l’onglet Config de la feuille, partagés par les deux téléphones.')}</p><div id="mnSetPane">${settingsHTML(false)}</div>`;
+/** 3.0.4: the same settings in Settings → 💵 Money. */
+const moneySetPaneHTML = () => `<p class="hint" style="margin-top:0">${L('Used by the 💵 Money section. Saved in the Sheet’s Config tab, so both phones share them.', 'Utilisés par la section 💵 Argent. Enregistrés dans l’onglet Config de la feuille, partagés par les deux téléphones.')}</p><div id="mnSetPane">${settingsHTML(false)}</div>`;
 /** Redraw the money settings wherever they're open (the sheet, Settings), and the section behind. */
 function moneySetRepaint(){ if (MF?.kind === 'settings') mfPaint(); const p = $('#mnSetPane'); if (p) p.innerHTML = settingsHTML(false); if (VIEW === 'money') renderMoney(); }
 /* ── leave weeks: tap weeks on a grid, or fill a range ── */
@@ -9764,7 +9767,7 @@ function wireMoney(){
     if (t.dataset.mfchk) { if (t.dataset.mfchk === 'newbase') MF.newbase = t.checked; else if (t.dataset.mfchk === 'claimed') MF.r.claimed = t.checked ? today() : ''; else MF.r[t.dataset.mfchk] = t.checked ? '1' : ''; }
     if (t.dataset.mfv === 'date' && (MF.kind === 'trip' || MF.kind === 'qpip' || MF.kind === 'stipend')) mfPaint(); });
 }
-/* ── money settings: the same handlers in the sheet and in Settings → 💰 Money ── */
+/* ── money settings: the same handlers in the sheet and in Settings → 💵 Money ── */
 function wireMoneySettings(box){
   if (!box || box.dataset.mnset) return; box.dataset.mnset = '1';
   box.addEventListener('click', e => { const t = e.target;
@@ -12306,7 +12309,7 @@ const NAV = () => [
   { v:'potty',     ic:'🚽', g:'analysis',  n:L('Potty training', 'Propreté'), mod:'potty' },   // 3.16.0
   { v:'contact',   ic:'💬', g:'placement', n:L('Birth Family', 'Famille biologique'), mod:'familyContact' },
   { v:'family',    ic:'🌳', g: S.profile?.path === 'placement' || !S.profile?.path ? 'placement' : 'fun', n:L('Family tree', 'Arbre familial'), mod:'familyTree' },
-  { v:'money',     ic:'💰', g:'money',     n:L('Money', 'Argent'), mod:'money' },   // V9
+  { v:'money',     ic:'💵', g:'money',     n:L('Money', 'Argent'), mod:'money' },   // V9
   { v:'data',      ic:'🗂️', g:'data',      n:L('Data', 'Données') },
   { v:'awards',    ic:'🏆', g:'fun',       n:L('Badges', 'Badges'), mod:'badges' },
   ...(typeof viewOnly === 'function' && viewOnly() ? [] : [{ v:'stats', ic:'📊', g:'fun', n:L('Stats', 'Statistiques') }]),   // 3.7.2 (not for viewer keys)
@@ -14639,7 +14642,7 @@ const SET_INFO = {
   templates: ['🗓️', 'Day templates and calendar appointments', 'Modèles de journée et rendez-vous'],
   score:     ['📊', 'What the routine score counts, and how much', 'Ce que compte le score de routine, et combien'],
   reports:   ['📄', 'Report title, prepared by, sections', 'Titre du rapport, préparé par, sections'],
-  money:     ['💰', 'ADP ($5 a day), mileage rate and places, stipend amounts, QPIP parents and leave weeks', 'ADP (5 $ par jour), taux et endroits du kilométrage, allocation, parents et semaines RQAP'],
+  money:     ['💵', 'ADP ($5 a day), mileage rate and places, stipend amounts, QPIP parents and leave weeks', 'ADP (5 $ par jour), taux et endroits du kilométrage, allocation, parents et semaines RQAP'],
   cats:      ['🏷️', 'Categories and their colours', 'Catégories et leurs couleurs'],
   foods:     ['🥕', 'Food words and allergens', 'Aliments et allergènes'],
   presets:   ['🔎', 'Saved filter presets', 'Filtres enregistrés'],
@@ -15612,7 +15615,7 @@ function srFeatures(){
     srItem('contact', '💬', 'Birth family contact', 'Contact avec la famille biologique', 'Texts, calls, visits in person, the contact log.', 'Textos, appels, visites, journal.', 'birth family contact visits texts', v('contact'), { mod: 'familyContact' }),
     srItem('tree', '🌳', 'Family tree', 'Arbre familial', 'Your family and the birth family.', 'Votre famille et la famille biologique.', 'family tree relatives grandparents', v('family'), { mod: 'familyTree' }),
     srItem('story', '📖', 'The story so far', 'L’histoire jusqu’ici', 'The day summaries as a book, with a bookmark.', 'Les résumés en livre.', 'story book pages summaries', v('story')),
-    srItem('money', '💰', 'Money', 'Argent', 'ADP, stipend, mileage, QPIP, expenses.', 'ADP, allocation, kilométrage, RQAP, dépenses.', 'money budget adp stipend qpip', v('money'), { mod: 'money' }),
+    srItem('money', '💵', 'Money', 'Argent', 'ADP, stipend, mileage, QPIP, expenses.', 'ADP, allocation, kilométrage, RQAP, dépenses.', 'money budget adp stipend qpip', v('money'), { mod: 'money' }),
     srItem('adpbal', '🧮', 'ADP balance (not spent, TFSA)', 'Solde ADP (non dépensé, CELI)', 'Money → the ADP card: received, spent with receipts, not spent, in the TFSA.', 'Argent → la carte ADP.', 'adp balance remainder tfsa unspent', v('money', '.mn-adpbal'), { mod: 'money' }),
     srItem('badges', '🏆', 'Badges', 'Badges', 'Achievements for logging, sleep, foods and more.', 'Réussites.', 'badges achievements', v('awards'), { mod: 'badges' }),
     srItem('stats', '📊', 'Stats', 'Statistiques', 'Just-for-fun totals: diapers changed, bottles, hours slept.', 'Totaux pour le plaisir.', 'stats totals fun numbers', v('stats')),
@@ -15691,7 +15694,7 @@ function srRun(q){
 const srOff = x => x.mod && !mod(x.mod);
 function srRowHTML(kind, x, Q){
   if (kind === 'logs') {
-    if (x.money) { const r = x.money; return `<button type="button" class="srow" data-sgo="money:${esc(r.id)}"><span class="sic">💰</span><span class="stx"><b>${esc(r.kind === 'expense' && typeof expType === 'function' ? expType(r.type).n() : r.kind)}${r.amount ? ' · ' + esc(fmt$(num$(r.amount))) : ''}</b><small>${esc(r.date || '')}${r.note ? ' · ' : ''}${srMark(r.note || '', Q)}</small></span></button>`; }
+    if (x.money) { const r = x.money; return `<button type="button" class="srow" data-sgo="money:${esc(r.id)}"><span class="sic">💵</span><span class="stx"><b>${esc(r.kind === 'expense' && typeof expType === 'function' ? expType(r.type).n() : r.kind)}${r.amount ? ' · ' + esc(fmt$(num$(r.amount))) : ''}</b><small>${esc(r.date || '')}${r.note ? ' · ' : ''}${srMark(r.note || '', Q)}</small></span></button>`; }
     const e = x, txt = [e.notes, !viewOnly() && e.priv ? '🔒 ' + e.priv : '', e.tags.length ? e.tags.map(tagL).join(', ') : '', e.raw?.present ? '👥 ' + e.raw.present : ''].filter(Boolean).join(' · ');
     return `<button type="button" class="srow" data-sgo="ev:${e.id}"><span class="sic">${cat(e.cat).icon || '•'}</span><span class="stx"><b>${esc(catL(e.cat))}${e.milk != null ? ' · ' + fmtOz(e.milk) : ''}</b><small>${esc(fmtDay(e.d, { weekday: 'short', month: 'short', day: 'numeric', year: e.d < todayIdx() - 300 ? 'numeric' : undefined }))}${e.allDay ? '' : ' ' + fmtTime(e.st)}${txt ? ' · ' : ''}${srMark(txt, Q)}</small></span></button>`;
   }

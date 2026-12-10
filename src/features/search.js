@@ -126,7 +126,7 @@ function srFeatures(){
     srItem('contact', '💬', 'Birth family contact', 'Contact avec la famille biologique', 'Texts, calls, visits in person, the contact log.', 'Textos, appels, visites, journal.', 'birth family contact visits texts', v('contact'), { mod: 'familyContact' }),
     srItem('tree', '🌳', 'Family tree', 'Arbre familial', 'Your family and the birth family.', 'Votre famille et la famille biologique.', 'family tree relatives grandparents', v('family'), { mod: 'familyTree' }),
     srItem('story', '📖', 'The story so far', 'L’histoire jusqu’ici', 'The day summaries as a book, with a bookmark.', 'Les résumés en livre.', 'story book pages summaries', v('story')),
-    srItem('money', '💰', 'Money', 'Argent', 'ADP, stipend, mileage, QPIP, expenses.', 'ADP, allocation, kilométrage, RQAP, dépenses.', 'money budget adp stipend qpip', v('money'), { mod: 'money' }),
+    srItem('money', '💵', 'Money', 'Argent', 'ADP, stipend, mileage, QPIP, expenses.', 'ADP, allocation, kilométrage, RQAP, dépenses.', 'money budget adp stipend qpip', v('money'), { mod: 'money' }),
     srItem('adpbal', '🧮', 'ADP balance (not spent, TFSA)', 'Solde ADP (non dépensé, CELI)', 'Money → the ADP card: received, spent with receipts, not spent, in the TFSA.', 'Argent → la carte ADP.', 'adp balance remainder tfsa unspent', v('money', '.mn-adpbal'), { mod: 'money' }),
     srItem('badges', '🏆', 'Badges', 'Badges', 'Achievements for logging, sleep, foods and more.', 'Réussites.', 'badges achievements', v('awards'), { mod: 'badges' }),
     srItem('stats', '📊', 'Stats', 'Statistiques', 'Just-for-fun totals: diapers changed, bottles, hours slept.', 'Totaux pour le plaisir.', 'stats totals fun numbers', v('stats')),
@@ -205,7 +205,7 @@ function srRun(q){
 const srOff = x => x.mod && !mod(x.mod);
 function srRowHTML(kind, x, Q){
   if (kind === 'logs') {
-    if (x.money) { const r = x.money; return `<button type="button" class="srow" data-sgo="money:${esc(r.id)}"><span class="sic">💰</span><span class="stx"><b>${esc(r.kind === 'expense' && typeof expType === 'function' ? expType(r.type).n() : r.kind)}${r.amount ? ' · ' + esc(fmt$(num$(r.amount))) : ''}</b><small>${esc(r.date || '')}${r.note ? ' · ' : ''}${srMark(r.note || '', Q)}</small></span></button>`; }
+    if (x.money) { const r = x.money; return `<button type="button" class="srow" data-sgo="money:${esc(r.id)}"><span class="sic">💵</span><span class="stx"><b>${esc(r.kind === 'expense' && typeof expType === 'function' ? expType(r.type).n() : r.kind)}${r.amount ? ' · ' + esc(fmt$(num$(r.amount))) : ''}</b><small>${esc(r.date || '')}${r.note ? ' · ' : ''}${srMark(r.note || '', Q)}</small></span></button>`; }
     const e = x, txt = [e.notes, !viewOnly() && e.priv ? '🔒 ' + e.priv : '', e.tags.length ? e.tags.map(tagL).join(', ') : '', e.raw?.present ? '👥 ' + e.raw.present : ''].filter(Boolean).join(' · ');
     return `<button type="button" class="srow" data-sgo="ev:${e.id}"><span class="sic">${cat(e.cat).icon || '•'}</span><span class="stx"><b>${esc(catL(e.cat))}${e.milk != null ? ' · ' + fmtOz(e.milk) : ''}</b><small>${esc(fmtDay(e.d, { weekday: 'short', month: 'short', day: 'numeric', year: e.d < todayIdx() - 300 ? 'numeric' : undefined }))}${e.allDay ? '' : ' ' + fmtTime(e.st)}${txt ? ' · ' : ''}${srMark(txt, Q)}</small></span></button>`;
   }

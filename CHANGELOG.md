@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.24.1 — 2026-12-10 · Apps Script v1.17 (no script change)
+
+- Money icon 💰 → 💵 (green bill reads as money; the beige bag didn't): nav, Settings menu, search, section comments. Old changelog entries keep 💰.
+
 ## v3.24.0 — 2026-12-09 · Apps Script v1.17 (no script change)
 
 - **V13 parent check-in** (`src/features/parent-check.js`; spec: *V13 spec — parent check-in*): a Today card from 18:00 (or once bedtime is logged): sleep in the last 24 h (30-min steps, or "in bits"), meals, water, shower, time for yourself, mood (optional, "Stop asking this"). On for new families; a one-time tip for families already logging. More → My check-in: today, the week (4 weeks behind a link), settings (time, mood, one-parent wording, delete history) and help lines. Weekly-pattern suggestions at most once a week; a rough run shows Info-Social 811 / 811, Postpartum Support International and 988. Four private badges (Checked In, Took a Break, Hydrated, Fed the Feeder). Device-only storage `bld.parent.v1`; `tests/parent_check.test.js` checks nothing reaches the Sheet, the queue, the network or any export.
