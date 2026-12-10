@@ -62,8 +62,8 @@ document.addEventListener('click', e => {
   renderMini = function(){ base(); if (M2S?.kind !== 'meal') return;
     const s = M2S.sel; s.foods ||= []; const grid = $('#m2sheetBody .m2grid3'); if (!grid) return;
     grid.insertAdjacentHTML('beforebegin', `<div class="m2lbl">${L('What she ate', 'Ce qu’elle a mangé')}</div>
-      <label class="m2field"><input type="text" data-ftype value="${esc(s.ftyped || '')}" placeholder="${esc(L('Type a food…', 'Tapez un aliment…'))}" autocomplete="off" enterkeyhint="done"></label>
-      <div id="m2food" class="fpick">${foodPickHTML('m2', s.meal, s.foods, s.ftyped || '')}</div><div class="m2lbl">${L('How it went', 'Comment ça s’est passé')}</div>`); }; }
+      <div id="m2food" class="fpick">${foodPickHTML('m2', s.meal, s.foods, s.ftyped || '')}</div>
+      <label class="m2field"><input type="text" data-ftype value="${esc(s.ftyped || '')}" placeholder="${esc(L('Type a food…', 'Tapez un aliment…'))}" autocomplete="off" enterkeyhint="done"></label><div class="m2lbl">${L('How it went', 'Comment ça s’est passé')}</div>`); }; }
 document.addEventListener('input', e => { if (M2S?.kind !== 'meal' || !e.target.matches?.('[data-ftype]')) return; const s = M2S.sel;
   const v = e.target.value; if (/,\s*$/.test(v)) { const f = foodNorm(v.replace(/,\s*$/, '')); if (f && !s.foods.includes(f)) s.foods.push(f); e.target.value = ''; s.ftyped = ''; }
   else s.ftyped = v;
@@ -87,3 +87,8 @@ let FP_CARRY = null;
 { const base = miniDetail; miniDetail = function(){ const s = M2S?.kind === 'meal' ? M2S.sel : null; FP_CARRY = s ? fpSelFoods(s) : null; return base(); }; }
 { const base = openQuickLogWith;
   openQuickLogWith = function(row, ...rest){ if (FP_CARRY?.length && row && !row['Tags']) row['Tags'] = FP_CARRY.join(', '); FP_CARRY = null; return base(row, ...rest); }; }
+
+/* 3.24.3: the matches sit ABOVE the food box (the keyboard covers whatever is below it); when the keyboard opens, keep the
+   box in the middle of what's still visible so the chips just above it stay in view. */
+document.addEventListener('focusin', e => { if (!e.target.matches?.('[data-ftype], #qlForm [name=Tags]')) return;
+  const t = e.target; setTimeout(() => { try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch {} }, 350); });

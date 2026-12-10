@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.24.3 — 2026-12-10 · Apps Script v1.17 (no script change)
+
+- Food picker: the chips (On the plate / Matches / Recent / Often) render above the typing box in the phone Food sheet and the Quick Log form, and the box scrolls to the middle when focused, so the on-screen keyboard never covers the matches. Also removes a stray `>` after the Quick Log Tags box.
+
 ## v3.24.2 — 2026-12-10 · Apps Script v1.17 (no script change)
 
 - Money reminders (`moneyAlerts` → `alertsHTML`) carry actions, so a done task can be cleared where it's flagged: TFSA → ✓ Transferred (`data-mntransfer`); a month to claim → ✓ Claimed (new `data-mnclaimed`: marks that month's claimable rows) and Report (new `data-mnclaimrep`: opens the claim report for that month); last month's unsettled $5/day → Log missing / Set aside. Undo on each. Reported through Send feedback (0.9.0).

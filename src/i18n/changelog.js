@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.24.3', date:'2026-12-10',
+    en:['Food: the matches and Recent foods now sit just above the box you type in, so the keyboard no longer hides them.'],
+    fr:['Aliments : les suggestions et les aliments récents sont maintenant juste au-dessus de la case où vous tapez : le clavier ne les cache plus.'] },
   { v:'3.24.2', date:'2026-12-10',
     en:['Money reminders now come with their fix: ✓ Transferred on the TFSA one, ✓ Claimed and Report on the claim one, and Log missing / Set aside on last month’s $5 a day. Done tasks no longer follow you into the next month (each tap can be undone).'],
     fr:['Les rappels d’argent ont maintenant leur bouton : ✓ Transféré pour le CELI, ✓ Réclamé et Rapport pour la réclamation, Noter ce qui manque / Mettre de côté pour les 5 $ par jour du mois passé. Ce qui est fait ne vous suit plus le mois suivant (chaque geste peut être annulé).'] },
