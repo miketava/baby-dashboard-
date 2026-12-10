@@ -1645,6 +1645,21 @@ header.app{padding-top:calc(8px + env(safe-area-inset-top))}
 #mParent h4{margin:18px 0 6px}
 
 .mn-alert-b{flex:1;min-width:0} .mn-alert-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+
+/* 3.24.4 — tablets (touch, wider than a phone): a week of columns fills the screen, and everything is finger-sized */
+.tlpage{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}
+.tl.v.fit .col{min-width:0}
+.tl.v.fit .col .tl-lab{justify-content:flex-start;overflow:hidden}
+@media (pointer:coarse) and (min-width:721px){
+  main .btn,.filterbar .btn,header.app .btn{min-height:44px;padding-left:14px;padding-right:14px;font-size:15px}
+  main .btn.sm,.filterbar .btn.sm{min-height:40px;font-size:14px}
+  .btn.icon,header.app .btn.icon{min-width:44px;min-height:44px}
+  .seg button,.chip,.pcchip,.fbk{min-height:40px;font-size:14.5px}
+  .tabs button,nav.tabs a,.tabs .tab{min-height:48px;font-size:15px}
+  .fbtn,.ibtn{min-width:36px;min-height:36px}
+  input,select,textarea{font-size:16px}
+  .linkbtn{padding:6px 4px}
+}
 </style>
 
 <!-- ═════════════════════════════ Header ═════════════════════════════ -->
@@ -1684,7 +1699,7 @@ header.app{padding-top:calc(8px + env(safe-area-inset-top))}
 <!-- ═════════════════════════════ Global filter bar ═════════════════════════════ -->
 <div class="filterbar" id="filterbar">
   <div class="line">
-    <button class="btn sm" id="filterToggle">☰ Filters <span id="filterSummary" class="muted"></span></button><button class="btn sm ghost hidden" id="filterReset" title="Reset filters">✕</button><button class="btn sm primary" id="filterDone">Done</button>
+    <button class="btn sm" id="filterToggle">☰ Filters <span id="filterSummary" class="muted"></span></button><button class="btn sm ghost hidden" id="filterReset" title="Reset filters">✕</button><button class="btn sm ghost hidden" id="filterOrig" title="Forget my default filters">↺ Original filters</button><button class="btn sm primary" id="filterDone">Done</button>
     <div class="row wrap collapsible">
       <span class="lbl">Range</span>
       <div class="seg" id="rangeSeg">
@@ -2187,7 +2202,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.24.3';
+const APP_VERSION = '3.24.4';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -2197,6 +2212,11 @@ const REQUIRED_SCRIPT = '1.17';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.24.4', date:'2026-12-10',
+    en:['iPad and tablets: the Timeline opens as columns, a week at a time sized to the screen (‹ Earlier / Later › to page), and buttons are bigger for fingers.',
+        'Filtered notices have “Make default”: the current filters become your default view on this device, the notice goes away, and Clear comes back to them. “↺ Original filters” in the filter bar undoes it.'],
+    fr:['iPad et tablettes : la chronologie s’ouvre en colonnes, une semaine à la fois ajustée à l’écran (‹ Plus tôt / Plus tard ›), et les boutons sont plus gros pour les doigts.',
+        'Les avis « Filtré » ont « Par défaut » : les filtres actuels deviennent votre vue par défaut sur cet appareil, l’avis disparaît et Effacer y revient. « ↺ Original filters » dans la barre de filtres l’annule.'] },
   { v:'3.24.3', date:'2026-12-10',
     en:['Food: the matches and Recent foods now sit just above the box you type in, so the keyboard no longer hides them.'],
     fr:['Aliments : les suggestions et les aliments récents sont maintenant juste au-dessus de la case où vous tapez : le clavier ne les cache plus.'] },
@@ -5711,6 +5731,19 @@ const isNewFood = e => e.tags.some(t => /^(new|new-?food|first)$/.test(t)) || /f
    ════════════════════════════════════════════════════════════════════════════ */
 const DEFAULT_FILTER = { range:'last14', from:null, to:null, dayType:'all', q:'', hidden:[] };
 let F = Object.assign({ ...DEFAULT_FILTER }, lsGet(LS_FILTER, {}));
+/* 3.24.4: "Make default" on a Filtered notice saves the current filters as this device's own default: the notice then
+   stays away while they're in use, and Clear comes back to them. "Original filters" in the bar forgets it. */
+const LS_FDEF = 'bld.filterdefault.v1';
+let FDEF = lsGet(LS_FDEF, null);
+const fDefault = () => Object.assign({ ...DEFAULT_FILTER }, FDEF ? structuredClone(FDEF) : {});
+const fSnap = f => ({ range: f.range, from: f.range === 'custom' ? f.from : null, to: f.range === 'custom' ? f.to : null, dayType: f.dayType, q: f.q || '', hidden: [...(f.hidden || [])].sort() });
+/** Do the filters match the default, counting only categories present in the log? */
+function fIsDefault(present){
+  const a = fSnap(F), d = fSnap(fDefault()), h = x => x.hidden.filter(c => !present || present.has(c)).join('|');
+  return a.range === d.range && a.from === d.from && a.to === d.to && a.dayType === d.dayType && a.q === d.q && h(a) === h(d);
+}
+function fMakeDefault(){ FDEF = fSnap(F); lsSet(LS_FDEF, FDEF); }
+function fForgetDefault(){ FDEF = null; try { localStorage.removeItem(LS_FDEF); } catch {} }
 const saveFilter = () => lsSet(LS_FILTER, F);
 /** Categories hidden by the filter bar. The Today section ignores them (it has no filter bar), so it always shows everything. */
 let IGNORE_FILTER = false;
@@ -5809,11 +5842,11 @@ function renderFilterBar(){
   const n = visibleDays().length;
   $('#dayCount').textContent = `${n} day${n === 1 ? '' : 's'} shown`;
   const [a,b] = rangeBounds();
-  const nh = F.hidden.filter(c => present.has(c)).length, active = F.range !== DEFAULT_FILTER.range || F.dayType !== 'all' || !!F.q || nh > 0;
+  const nh = F.hidden.filter(c => present.has(c)).length, active = !fIsDefault(present);
   $('#filterSummary').textContent = `· ${fmtDayShort(a)}–${fmtDayShort(b)} · ${plural(n, 'day', 'days', 'jour', 'jours')}${F.dayType !== 'all' ? ' · ' + $('#fDayType').selectedOptions[0].text : ''}${F.q ? ' · “' + F.q + '”' : ''}${nh ? ' · ' + plural(nh, 'category hidden', 'categories hidden', 'catégorie masquée', 'catégories masquées') : ''}`;
   $('#catToggle').textContent = (nh ? L(`🏷 Categories · ${nh} hidden`, `🏷 Catégories · ${nh} masquée${nh > 1 ? 's' : ''}`) : L('🏷 Categories', '🏷 Catégories')) + (UI.catsOpen ? ' ▴' : ' ▾');
   $('#filterbar').classList.toggle('cats', !!UI.catsOpen);
-  $('#filterbar').classList.toggle('active', active); $('#filterReset').classList.toggle('hidden', !active); syncFilterBtns();
+  $('#filterbar').classList.toggle('active', active); $('#filterReset').classList.toggle('hidden', !active); $('#filterOrig')?.classList.toggle('hidden', !FDEF); syncFilterBtns();
 }
 function renderAll(){ applyModules(); renderNotice(); renderHeader(); renderFilterBar(); renderToday(); renderView(); }
 function renderView(){
@@ -6200,9 +6233,13 @@ function dayRowHTML(m, { vert=false, today=false } = {}){
   const h = MK + lanes*LH + 2;
   return `<div class="tl-row" data-day="${m.D}">${today ? '<div class="tl-lab"></div>' : lab}<div class="tl-track" style="height:${Math.max(h, 40)}px">${shade}${overlayHTML(m, false)}${blocks}${vsl}${mks}${lnk}${nowL}</div></div>`;
 }
+/* 3.24.4 — tablets (touch, wider than a phone): columns by default, 7 days at a time sized to the screen, with
+   ‹ Earlier / Later › to page through. Picking Rows or Columns in Display keeps that choice (S.orientTouched). */
+const tlTablet = () => innerWidth > 720 && matchMedia('(pointer: coarse)').matches;
+const tlOrient = () => S.orientTouched ? S.orientation : tlTablet() ? 'v' : S.orientation;
 function renderTimeline(){
-  const days = visibleDays(); const vert = S.orientation === 'v';
-  $$('#orientSeg button').forEach(b => b.classList.toggle('on', b.dataset.o === S.orientation));
+  const days = visibleDays(); const vert = tlOrient() === 'v';
+  $$('#orientSeg button').forEach(b => b.classList.toggle('on', b.dataset.o === tlOrient()));
   $$('#sortSeg button').forEach(b => b.classList.toggle('on', b.dataset.s === S.sortDays));
   $$('#labSeg button').forEach(b => b.classList.toggle('on', b.dataset.l === (tlCompact() ? 'compact' : 'full')));
   $('#ovToggle').checked = S.overlayOn; $('#careToggle').checked = S.showCare;
@@ -6220,10 +6257,24 @@ function renderTimeline(){
   $('#tlLegend').innerHTML = `<b class="tlk-h">${L('Colour key', 'Légende des couleurs')}</b>` + lg;
   if (multiKid() && S.kidView === 'all') return renderTimelineAll();
   if (!days.length) { $('#timeline').innerHTML = emptyState(); return; }
-  const list = S.sortDays === 'desc' ? [...days].reverse() : days;
+  let list = S.sortDays === 'desc' ? [...days].reverse() : days, page = '';
+  const fit = vert && tlTablet();
+  if (fit && days.length > 7) {                       // a week at a time: page 0 = the latest 7 days
+    const pages = Math.ceil(days.length / 7); UI.tlPage = Math.max(0, Math.min(pages - 1, UI.tlPage || 0));
+    const end = days.length - UI.tlPage * 7, chunk = days.slice(Math.max(0, end - 7), end);
+    list = S.sortDays === 'desc' ? [...chunk].reverse() : chunk;
+    page = `<div class="tlpage"><button type="button" class="btn sm" data-tlpage="1"${UI.tlPage >= pages - 1 ? ' disabled' : ''}>‹ ${L('Earlier', 'Plus tôt')}</button><b>${esc(fmtDayShort(chunk[0].D))} – ${esc(fmtDayShort(chunk[chunk.length - 1].D))}</b><button type="button" class="btn sm" data-tlpage="-1"${UI.tlPage <= 0 ? ' disabled' : ''}>${L('Later', 'Plus tard')} ›</button></div>`;
+  }
   if (vert) {
     const axis = Array.from({length:25}, (_,h) => `<span style="top:${h/24*100}%">${pad(h)}:00</span>`).join('');
-    $('#timeline').innerHTML = `<div class="tl v" style="--vt:${Math.max(560, Math.min(900, innerHeight - 260))}px;--vh:74px;min-width:${Math.max(400, list.length*96 + 50)}px"><div class="tl-vaxis" style="height:var(--vt)">${axis}</div><div class="cols">${list.map(m => dayRowHTML(m, { vert:true })).join('')}</div></div>`;
+    const top = fit ? Math.max(0, ($('#timeline').getBoundingClientRect().top || 0) + scrollY - scrollY) : 0;
+    const vt = fit ? Math.max(380, innerHeight - top - 74 - (page ? 52 : 0) - 28) : Math.max(560, Math.min(900, innerHeight - 260));
+    $('#timeline').innerHTML = page + `<div class="tl v${fit ? ' fit' : ''}" style="--vt:${vt}px;--vh:74px;min-width:${fit ? 0 : Math.max(400, list.length*96 + 50)}px"><div class="tl-vaxis" style="height:var(--vt)">${axis}</div><div class="cols">${list.map(m => dayRowHTML(m, { vert:true })).join('')}</div></div>`;
+    if (fit) {   // day headers as tall as the busiest day's labels; the hour grid gives up the same height, so it still fits
+      const tl = $('#timeline .tl.v'), labs = [...tl.querySelectorAll('.col .tl-lab')];
+      labs.forEach(l => l.style.height = 'auto'); const need = Math.min(170, Math.max(74, ...labs.map(l => l.scrollHeight + 2))); labs.forEach(l => l.style.height = '');
+      if (need > 74) { tl.style.setProperty('--vh', need + 'px'); tl.style.setProperty('--vt', Math.max(360, vt - (need - 74)) + 'px'); }
+    }
   } else {
     $('#timeline').innerHTML = `<div class="tl h">${axisHTML()}${list.map(m => dayRowHTML(m)).join('')}</div>`;
   }
@@ -6374,6 +6425,8 @@ function showTip(e, x, y){
 }
 function hideTip(){ tip.classList.remove('on'); }
 
+
+document.addEventListener('click', e => { const b = e.target.closest('[data-tlpage]'); if (!b || b.disabled) return; UI.tlPage = Math.max(0, (UI.tlPage || 0) + +b.dataset.tlpage); renderTimeline(); });
 /* ════════════════════════════════════════════════════════════════════════════
    13. DAY DRAWER (click-to-inspect)
    ════════════════════════════════════════════════════════════════════════════ */
@@ -12834,7 +12887,7 @@ function syncFilterBtns(){
   $$('.fbtn').forEach(b => { const h = b.closest('.card-head'); if (!h) return; let n = h.nextElementSibling?.classList.contains('fltnote') ? h.nextElementSibling : null;
     if (!desc) { n?.remove(); return; }
     if (!n) { n = document.createElement('div'); n.className = 'fltnote'; n.setAttribute('data-noi18n', ''); h.insertAdjacentElement('afterend', n); }
-    const html = `<span class="ft"><span class="fi">⚠</span> <b>${L('Filtered', 'Filtré')}</b> · ${esc(desc)}</span><span class="fa"><button type="button" class="linkbtn" data-fedit>${L('Change', 'Modifier')}</button><button type="button" class="linkbtn" data-fclear>${L('Clear', 'Effacer')}</button></span>`;
+    const html = `<span class="ft"><span class="fi">⚠</span> <b>${L('Filtered', 'Filtré')}</b> · ${esc(desc)}</span><span class="fa"><button type="button" class="linkbtn" data-fedit>${L('Change', 'Modifier')}</button><button type="button" class="linkbtn" data-fdefault>${L('Make default', 'Par défaut')}</button><button type="button" class="linkbtn" data-fclear>${L('Clear', 'Effacer')}</button></span>`;
     if (n.innerHTML !== html) n.innerHTML = html; });
 }
 /** What the filters change from the default, in a few words: “Visit days · 3 categories hidden (Milk, Bath…) · “teeth””. */
@@ -12848,6 +12901,9 @@ function filterDesc(){
   return bits.join(' · ');
 }
 document.addEventListener('click', e => {
+  if (e.target.closest('[data-fdefault]')) { e.stopPropagation(); const prev = FDEF; fMakeDefault(); renderAll();
+    const msg = L('Saved as your default view on this device. Clear now comes back to it.', 'Enregistré comme vue par défaut sur cet appareil. Effacer y revient maintenant.');
+    if (typeof snack === 'function') snack(msg, { undo: () => { FDEF = prev; prev ? lsSet(LS_FDEF, prev) : fForgetDefault(); renderAll(); } }); else toast(msg); return; }
   if (e.target.closest('[data-fclear]')) { e.stopPropagation(); $('#filterReset')?.click(); return; }
   if (e.target.closest('[data-fedit]')) { e.stopPropagation(); $('#filterbar')?.classList.add('open'); $('#filterbar')?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }); }
 });
@@ -17012,7 +17068,8 @@ function wire(){
   $('#catToggle').onclick = () => { UI.catsOpen = !UI.catsOpen; saveUI(); renderFilterBar(); };
   $('#tlOpts').onclick = () => $('#tlOpts').closest('.card').classList.toggle('opts');
   $('#filterDone').onclick = () => $('#filterbar').classList.remove('open');
-  $('#filterReset').onclick = () => { F = Object.assign({ ...DEFAULT_FILTER }); saveFilter(); renderAll(); toast(L('Filters reset', 'Filtres réinitialisés')); };
+  $('#filterReset').onclick = () => { F = fDefault(); saveFilter(); renderAll(); toast(FDEF ? L('Back to your default filters', 'Retour à vos filtres par défaut') : L('Filters reset', 'Filtres réinitialisés')); };
+  $('#filterOrig')?.addEventListener('click', () => { fForgetDefault(); F = fDefault(); saveFilter(); renderAll(); toast(L('Back to the original filters (last 14 days, everything shown)', 'Retour aux filtres d’origine (14 derniers jours, tout affiché)')); });
   document.addEventListener('click', e => { const fb = $('#filterbar'); if (fb.classList.contains('open') && !fb.contains(e.target) && !e.target.closest?.('.fbtn')) fb.classList.remove('open'); }, true);
   $('#rangeSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; F.range = b.dataset.r; ensureCustomRange(); saveFilter(); renderAll(); };
   $('#fFrom').onchange = e => { const v = parseDate(e.target.value); if (v != null) { F.from = v; saveFilter(); renderAll(); } };
@@ -17056,7 +17113,7 @@ function wire(){
     closeMini?.(); setTrendFrom(v); toast(v ? L(`Trends now compare with days since ${fmtDayShort(parseDate(v))}`, `Les tendances comparent maintenant avec les jours depuis le ${fmtDayShort(parseDate(v))}`) : L('Trends use all days again', 'Les tendances reprennent tous les jours')); });   // v1.31: acknowledge a trend
   $('#btnTodayDay').onclick = () => { if (DAYS.has(todayIdx())) openDrawer(todayIdx()); };
   // Timeline toolbar
-  $('#orientSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.orientation = b.dataset.o; saveSettings(); renderTimeline(); };
+  $('#orientSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.orientation = b.dataset.o; S.orientTouched = true; saveSettings(); renderTimeline(); };
   $('#labSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.tlLabels = b.dataset.l; saveSettings(); renderTimeline(); };
   $('#sortSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.sortDays = b.dataset.s; saveSettings(); renderTimeline(); };
   $('#ovToggle').onchange = e => { S.overlayOn = e.target.checked; saveSettings(); renderTimeline(); renderToday(); };
@@ -17288,7 +17345,7 @@ function wire(){
       case 'vExport': { const v = S.share.viewers[+b.dataset.i]; download(`baby_dashboard_viewer_${(v.label || 'viewer').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.json`, JSON.stringify(viewerConfig(v), null, 2), 'application/json'); break; }
       case 'vRemove': if (confirm(scriptAtLeast('1.7') ? L('Remove this viewer key? It stops working right away.', 'Supprimer cette clé lecteur ? Elle cesse de fonctionner tout de suite.') : 'Remove this viewer key from the list? Also delete its line from VIEWERS in Apps Script and deploy a new version to revoke access.')) { S.share.viewers.splice(+b.dataset.i, 1); saveSettings(); renderSettings(); if (await pushViewers()) toast(L('Viewer key revoked', 'Clé lecteur révoquée')); } break;
       case 'clearCache': localStorage.removeItem(LS_CACHE); toast('Cached data cleared'); break;
-      case 'resetAll': if (confirm('Reset all settings to defaults on this device?')) { localStorage.removeItem(LS_SETTINGS); localStorage.removeItem(LS_FILTER); S = structuredClone(DEFAULT_SETTINGS); S.schema = 2; F = { ...DEFAULT_FILTER }; applyTheme(); analyze(); ensureCustomRange(); setupAutoRefresh(); renderAll(); renderSettings(); toast('Settings reset'); } break;
+      case 'resetAll': if (confirm('Reset all settings to defaults on this device?')) { localStorage.removeItem(LS_SETTINGS); localStorage.removeItem(LS_FILTER); localStorage.removeItem('bld.filterdefault.v1'); S = structuredClone(DEFAULT_SETTINGS); S.schema = 2; F = { ...DEFAULT_FILTER }; applyTheme(); analyze(); ensureCustomRange(); setupAutoRefresh(); renderAll(); renderSettings(); toast('Settings reset'); } break;
     }
   });
   // Drag & drop CSV anywhere
@@ -17298,7 +17355,7 @@ function wire(){
   addEventListener('dragover', e => e.preventDefault());
   addEventListener('drop', e => { e.preventDefault(); dragN = 0; dz.classList.remove('on'); const f = e.dataTransfer.files[0]; if (!f) return; if (/\.json$/i.test(f.name)) importConfig(f); else loadCSVFile(f); });
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { if (S.theme === 'auto') { applyTheme(); renderAll(); } });
-  addEventListener('resize', debounce(() => { if (VIEW === 'timeline' && S.orientation === 'v') renderTimeline(); }, 200));
+  addEventListener('resize', debounce(() => { if (VIEW === 'timeline' && tlOrient() === 'v') renderTimeline(); }, 200));
   addEventListener('online', () => { if (S.endpoint && QUEUE.some(q => q.status === 'pending')) syncLive({ quiet:true }); });
 }
 /** The EN | FR toggle next to the settings cog: the highlighted half is the language in use. */

@@ -3,6 +3,19 @@
    ════════════════════════════════════════════════════════════════════════════ */
 const DEFAULT_FILTER = { range:'last14', from:null, to:null, dayType:'all', q:'', hidden:[] };
 let F = Object.assign({ ...DEFAULT_FILTER }, lsGet(LS_FILTER, {}));
+/* 3.24.4: "Make default" on a Filtered notice saves the current filters as this device's own default: the notice then
+   stays away while they're in use, and Clear comes back to them. "Original filters" in the bar forgets it. */
+const LS_FDEF = 'bld.filterdefault.v1';
+let FDEF = lsGet(LS_FDEF, null);
+const fDefault = () => Object.assign({ ...DEFAULT_FILTER }, FDEF ? structuredClone(FDEF) : {});
+const fSnap = f => ({ range: f.range, from: f.range === 'custom' ? f.from : null, to: f.range === 'custom' ? f.to : null, dayType: f.dayType, q: f.q || '', hidden: [...(f.hidden || [])].sort() });
+/** Do the filters match the default, counting only categories present in the log? */
+function fIsDefault(present){
+  const a = fSnap(F), d = fSnap(fDefault()), h = x => x.hidden.filter(c => !present || present.has(c)).join('|');
+  return a.range === d.range && a.from === d.from && a.to === d.to && a.dayType === d.dayType && a.q === d.q && h(a) === h(d);
+}
+function fMakeDefault(){ FDEF = fSnap(F); lsSet(LS_FDEF, FDEF); }
+function fForgetDefault(){ FDEF = null; try { localStorage.removeItem(LS_FDEF); } catch {} }
 const saveFilter = () => lsSet(LS_FILTER, F);
 /** Categories hidden by the filter bar. The Today section ignores them (it has no filter bar), so it always shows everything. */
 let IGNORE_FILTER = false;

@@ -126,9 +126,13 @@ function dayRowHTML(m, { vert=false, today=false } = {}){
   const h = MK + lanes*LH + 2;
   return `<div class="tl-row" data-day="${m.D}">${today ? '<div class="tl-lab"></div>' : lab}<div class="tl-track" style="height:${Math.max(h, 40)}px">${shade}${overlayHTML(m, false)}${blocks}${vsl}${mks}${lnk}${nowL}</div></div>`;
 }
+/* 3.24.4 — tablets (touch, wider than a phone): columns by default, 7 days at a time sized to the screen, with
+   ‹ Earlier / Later › to page through. Picking Rows or Columns in Display keeps that choice (S.orientTouched). */
+const tlTablet = () => innerWidth > 720 && matchMedia('(pointer: coarse)').matches;
+const tlOrient = () => S.orientTouched ? S.orientation : tlTablet() ? 'v' : S.orientation;
 function renderTimeline(){
-  const days = visibleDays(); const vert = S.orientation === 'v';
-  $$('#orientSeg button').forEach(b => b.classList.toggle('on', b.dataset.o === S.orientation));
+  const days = visibleDays(); const vert = tlOrient() === 'v';
+  $$('#orientSeg button').forEach(b => b.classList.toggle('on', b.dataset.o === tlOrient()));
   $$('#sortSeg button').forEach(b => b.classList.toggle('on', b.dataset.s === S.sortDays));
   $$('#labSeg button').forEach(b => b.classList.toggle('on', b.dataset.l === (tlCompact() ? 'compact' : 'full')));
   $('#ovToggle').checked = S.overlayOn; $('#careToggle').checked = S.showCare;
@@ -146,10 +150,24 @@ function renderTimeline(){
   $('#tlLegend').innerHTML = `<b class="tlk-h">${L('Colour key', 'Légende des couleurs')}</b>` + lg;
   if (multiKid() && S.kidView === 'all') return renderTimelineAll();
   if (!days.length) { $('#timeline').innerHTML = emptyState(); return; }
-  const list = S.sortDays === 'desc' ? [...days].reverse() : days;
+  let list = S.sortDays === 'desc' ? [...days].reverse() : days, page = '';
+  const fit = vert && tlTablet();
+  if (fit && days.length > 7) {                       // a week at a time: page 0 = the latest 7 days
+    const pages = Math.ceil(days.length / 7); UI.tlPage = Math.max(0, Math.min(pages - 1, UI.tlPage || 0));
+    const end = days.length - UI.tlPage * 7, chunk = days.slice(Math.max(0, end - 7), end);
+    list = S.sortDays === 'desc' ? [...chunk].reverse() : chunk;
+    page = `<div class="tlpage"><button type="button" class="btn sm" data-tlpage="1"${UI.tlPage >= pages - 1 ? ' disabled' : ''}>‹ ${L('Earlier', 'Plus tôt')}</button><b>${esc(fmtDayShort(chunk[0].D))} – ${esc(fmtDayShort(chunk[chunk.length - 1].D))}</b><button type="button" class="btn sm" data-tlpage="-1"${UI.tlPage <= 0 ? ' disabled' : ''}>${L('Later', 'Plus tard')} ›</button></div>`;
+  }
   if (vert) {
     const axis = Array.from({length:25}, (_,h) => `<span style="top:${h/24*100}%">${pad(h)}:00</span>`).join('');
-    $('#timeline').innerHTML = `<div class="tl v" style="--vt:${Math.max(560, Math.min(900, innerHeight - 260))}px;--vh:74px;min-width:${Math.max(400, list.length*96 + 50)}px"><div class="tl-vaxis" style="height:var(--vt)">${axis}</div><div class="cols">${list.map(m => dayRowHTML(m, { vert:true })).join('')}</div></div>`;
+    const top = fit ? Math.max(0, ($('#timeline').getBoundingClientRect().top || 0) + scrollY - scrollY) : 0;
+    const vt = fit ? Math.max(380, innerHeight - top - 74 - (page ? 52 : 0) - 28) : Math.max(560, Math.min(900, innerHeight - 260));
+    $('#timeline').innerHTML = page + `<div class="tl v${fit ? ' fit' : ''}" style="--vt:${vt}px;--vh:74px;min-width:${fit ? 0 : Math.max(400, list.length*96 + 50)}px"><div class="tl-vaxis" style="height:var(--vt)">${axis}</div><div class="cols">${list.map(m => dayRowHTML(m, { vert:true })).join('')}</div></div>`;
+    if (fit) {   // day headers as tall as the busiest day's labels; the hour grid gives up the same height, so it still fits
+      const tl = $('#timeline .tl.v'), labs = [...tl.querySelectorAll('.col .tl-lab')];
+      labs.forEach(l => l.style.height = 'auto'); const need = Math.min(170, Math.max(74, ...labs.map(l => l.scrollHeight + 2))); labs.forEach(l => l.style.height = '');
+      if (need > 74) { tl.style.setProperty('--vh', need + 'px'); tl.style.setProperty('--vt', Math.max(360, vt - (need - 74)) + 'px'); }
+    }
   } else {
     $('#timeline').innerHTML = `<div class="tl h">${axisHTML()}${list.map(m => dayRowHTML(m)).join('')}</div>`;
   }
@@ -300,3 +318,5 @@ function showTip(e, x, y){
 }
 function hideTip(){ tip.classList.remove('on'); }
 
+
+document.addEventListener('click', e => { const b = e.target.closest('[data-tlpage]'); if (!b || b.disabled) return; UI.tlPage = Math.max(0, (UI.tlPage || 0) + +b.dataset.tlpage); renderTimeline(); });

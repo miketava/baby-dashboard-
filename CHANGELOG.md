@@ -8,6 +8,11 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.24.4 — 2026-12-10 · Apps Script v1.17 (no script change)
+
+- Tablets (touch and wider than 720 px): Timeline defaults to columns (`tlOrient()`; picking Rows/Columns sets `S.orientTouched` and is kept), 7 days per page (‹ Earlier / Later ›, `UI.tlPage`), sized to the screen with day headers as tall as the busiest day's labels. Finger-sized buttons, chips, tabs and inputs (`(pointer:coarse) and (min-width:721px)`).
+- Filters: "Make default" on every Filtered notice saves the current filters as this device's default (`bld.filterdefault.v1`); the notice only shows when filters differ from it, and ✕ Clear returns to it. "↺ Original filters" in the filter bar forgets it. Reset-all clears it too.
+
 ## v3.24.3 — 2026-12-10 · Apps Script v1.17 (no script change)
 
 - Food picker: the chips (On the plate / Matches / Recent / Often) render above the typing box in the phone Food sheet and the Quick Log form, and the box scrolls to the middle when focused, so the on-screen keyboard never covers the matches. Also removes a stray `>` after the Quick Log Tags box.

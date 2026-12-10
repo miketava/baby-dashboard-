@@ -41,7 +41,7 @@ function syncFilterBtns(){
   $$('.fbtn').forEach(b => { const h = b.closest('.card-head'); if (!h) return; let n = h.nextElementSibling?.classList.contains('fltnote') ? h.nextElementSibling : null;
     if (!desc) { n?.remove(); return; }
     if (!n) { n = document.createElement('div'); n.className = 'fltnote'; n.setAttribute('data-noi18n', ''); h.insertAdjacentElement('afterend', n); }
-    const html = `<span class="ft"><span class="fi">⚠</span> <b>${L('Filtered', 'Filtré')}</b> · ${esc(desc)}</span><span class="fa"><button type="button" class="linkbtn" data-fedit>${L('Change', 'Modifier')}</button><button type="button" class="linkbtn" data-fclear>${L('Clear', 'Effacer')}</button></span>`;
+    const html = `<span class="ft"><span class="fi">⚠</span> <b>${L('Filtered', 'Filtré')}</b> · ${esc(desc)}</span><span class="fa"><button type="button" class="linkbtn" data-fedit>${L('Change', 'Modifier')}</button><button type="button" class="linkbtn" data-fdefault>${L('Make default', 'Par défaut')}</button><button type="button" class="linkbtn" data-fclear>${L('Clear', 'Effacer')}</button></span>`;
     if (n.innerHTML !== html) n.innerHTML = html; });
 }
 /** What the filters change from the default, in a few words: “Visit days · 3 categories hidden (Milk, Bath…) · “teeth””. */
@@ -55,6 +55,9 @@ function filterDesc(){
   return bits.join(' · ');
 }
 document.addEventListener('click', e => {
+  if (e.target.closest('[data-fdefault]')) { e.stopPropagation(); const prev = FDEF; fMakeDefault(); renderAll();
+    const msg = L('Saved as your default view on this device. Clear now comes back to it.', 'Enregistré comme vue par défaut sur cet appareil. Effacer y revient maintenant.');
+    if (typeof snack === 'function') snack(msg, { undo: () => { FDEF = prev; prev ? lsSet(LS_FDEF, prev) : fForgetDefault(); renderAll(); } }); else toast(msg); return; }
   if (e.target.closest('[data-fclear]')) { e.stopPropagation(); $('#filterReset')?.click(); return; }
   if (e.target.closest('[data-fedit]')) { e.stopPropagation(); $('#filterbar')?.classList.add('open'); $('#filterbar')?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }); }
 });

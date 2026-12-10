@@ -61,11 +61,11 @@ function renderFilterBar(){
   const n = visibleDays().length;
   $('#dayCount').textContent = `${n} day${n === 1 ? '' : 's'} shown`;
   const [a,b] = rangeBounds();
-  const nh = F.hidden.filter(c => present.has(c)).length, active = F.range !== DEFAULT_FILTER.range || F.dayType !== 'all' || !!F.q || nh > 0;
+  const nh = F.hidden.filter(c => present.has(c)).length, active = !fIsDefault(present);
   $('#filterSummary').textContent = `· ${fmtDayShort(a)}–${fmtDayShort(b)} · ${plural(n, 'day', 'days', 'jour', 'jours')}${F.dayType !== 'all' ? ' · ' + $('#fDayType').selectedOptions[0].text : ''}${F.q ? ' · “' + F.q + '”' : ''}${nh ? ' · ' + plural(nh, 'category hidden', 'categories hidden', 'catégorie masquée', 'catégories masquées') : ''}`;
   $('#catToggle').textContent = (nh ? L(`🏷 Categories · ${nh} hidden`, `🏷 Catégories · ${nh} masquée${nh > 1 ? 's' : ''}`) : L('🏷 Categories', '🏷 Catégories')) + (UI.catsOpen ? ' ▴' : ' ▾');
   $('#filterbar').classList.toggle('cats', !!UI.catsOpen);
-  $('#filterbar').classList.toggle('active', active); $('#filterReset').classList.toggle('hidden', !active); syncFilterBtns();
+  $('#filterbar').classList.toggle('active', active); $('#filterReset').classList.toggle('hidden', !active); $('#filterOrig')?.classList.toggle('hidden', !FDEF); syncFilterBtns();
 }
 function renderAll(){ applyModules(); renderNotice(); renderHeader(); renderFilterBar(); renderToday(); renderView(); }
 function renderView(){

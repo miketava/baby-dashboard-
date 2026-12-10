@@ -1,6 +1,11 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.24.4', date:'2026-12-10',
+    en:['iPad and tablets: the Timeline opens as columns, a week at a time sized to the screen (‹ Earlier / Later › to page), and buttons are bigger for fingers.',
+        'Filtered notices have “Make default”: the current filters become your default view on this device, the notice goes away, and Clear comes back to them. “↺ Original filters” in the filter bar undoes it.'],
+    fr:['iPad et tablettes : la chronologie s’ouvre en colonnes, une semaine à la fois ajustée à l’écran (‹ Plus tôt / Plus tard ›), et les boutons sont plus gros pour les doigts.',
+        'Les avis « Filtré » ont « Par défaut » : les filtres actuels deviennent votre vue par défaut sur cet appareil, l’avis disparaît et Effacer y revient. « ↺ Original filters » dans la barre de filtres l’annule.'] },
   { v:'3.24.3', date:'2026-12-10',
     en:['Food: the matches and Recent foods now sit just above the box you type in, so the keyboard no longer hides them.'],
     fr:['Aliments : les suggestions et les aliments récents sont maintenant juste au-dessus de la case où vous tapez : le clavier ne les cache plus.'] },

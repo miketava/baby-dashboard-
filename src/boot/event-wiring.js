@@ -36,7 +36,8 @@ function wire(){
   $('#catToggle').onclick = () => { UI.catsOpen = !UI.catsOpen; saveUI(); renderFilterBar(); };
   $('#tlOpts').onclick = () => $('#tlOpts').closest('.card').classList.toggle('opts');
   $('#filterDone').onclick = () => $('#filterbar').classList.remove('open');
-  $('#filterReset').onclick = () => { F = Object.assign({ ...DEFAULT_FILTER }); saveFilter(); renderAll(); toast(L('Filters reset', 'Filtres réinitialisés')); };
+  $('#filterReset').onclick = () => { F = fDefault(); saveFilter(); renderAll(); toast(FDEF ? L('Back to your default filters', 'Retour à vos filtres par défaut') : L('Filters reset', 'Filtres réinitialisés')); };
+  $('#filterOrig')?.addEventListener('click', () => { fForgetDefault(); F = fDefault(); saveFilter(); renderAll(); toast(L('Back to the original filters (last 14 days, everything shown)', 'Retour aux filtres d’origine (14 derniers jours, tout affiché)')); });
   document.addEventListener('click', e => { const fb = $('#filterbar'); if (fb.classList.contains('open') && !fb.contains(e.target) && !e.target.closest?.('.fbtn')) fb.classList.remove('open'); }, true);
   $('#rangeSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; F.range = b.dataset.r; ensureCustomRange(); saveFilter(); renderAll(); };
   $('#fFrom').onchange = e => { const v = parseDate(e.target.value); if (v != null) { F.from = v; saveFilter(); renderAll(); } };
@@ -80,7 +81,7 @@ function wire(){
     closeMini?.(); setTrendFrom(v); toast(v ? L(`Trends now compare with days since ${fmtDayShort(parseDate(v))}`, `Les tendances comparent maintenant avec les jours depuis le ${fmtDayShort(parseDate(v))}`) : L('Trends use all days again', 'Les tendances reprennent tous les jours')); });   // v1.31: acknowledge a trend
   $('#btnTodayDay').onclick = () => { if (DAYS.has(todayIdx())) openDrawer(todayIdx()); };
   // Timeline toolbar
-  $('#orientSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.orientation = b.dataset.o; saveSettings(); renderTimeline(); };
+  $('#orientSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.orientation = b.dataset.o; S.orientTouched = true; saveSettings(); renderTimeline(); };
   $('#labSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.tlLabels = b.dataset.l; saveSettings(); renderTimeline(); };
   $('#sortSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.sortDays = b.dataset.s; saveSettings(); renderTimeline(); };
   $('#ovToggle').onchange = e => { S.overlayOn = e.target.checked; saveSettings(); renderTimeline(); renderToday(); };
@@ -312,7 +313,7 @@ function wire(){
       case 'vExport': { const v = S.share.viewers[+b.dataset.i]; download(`baby_dashboard_viewer_${(v.label || 'viewer').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.json`, JSON.stringify(viewerConfig(v), null, 2), 'application/json'); break; }
       case 'vRemove': if (confirm(scriptAtLeast('1.7') ? L('Remove this viewer key? It stops working right away.', 'Supprimer cette clé lecteur ? Elle cesse de fonctionner tout de suite.') : 'Remove this viewer key from the list? Also delete its line from VIEWERS in Apps Script and deploy a new version to revoke access.')) { S.share.viewers.splice(+b.dataset.i, 1); saveSettings(); renderSettings(); if (await pushViewers()) toast(L('Viewer key revoked', 'Clé lecteur révoquée')); } break;
       case 'clearCache': localStorage.removeItem(LS_CACHE); toast('Cached data cleared'); break;
-      case 'resetAll': if (confirm('Reset all settings to defaults on this device?')) { localStorage.removeItem(LS_SETTINGS); localStorage.removeItem(LS_FILTER); S = structuredClone(DEFAULT_SETTINGS); S.schema = 2; F = { ...DEFAULT_FILTER }; applyTheme(); analyze(); ensureCustomRange(); setupAutoRefresh(); renderAll(); renderSettings(); toast('Settings reset'); } break;
+      case 'resetAll': if (confirm('Reset all settings to defaults on this device?')) { localStorage.removeItem(LS_SETTINGS); localStorage.removeItem(LS_FILTER); localStorage.removeItem('bld.filterdefault.v1'); S = structuredClone(DEFAULT_SETTINGS); S.schema = 2; F = { ...DEFAULT_FILTER }; applyTheme(); analyze(); ensureCustomRange(); setupAutoRefresh(); renderAll(); renderSettings(); toast('Settings reset'); } break;
     }
   });
   // Drag & drop CSV anywhere
@@ -322,7 +323,7 @@ function wire(){
   addEventListener('dragover', e => e.preventDefault());
   addEventListener('drop', e => { e.preventDefault(); dragN = 0; dz.classList.remove('on'); const f = e.dataTransfer.files[0]; if (!f) return; if (/\.json$/i.test(f.name)) importConfig(f); else loadCSVFile(f); });
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { if (S.theme === 'auto') { applyTheme(); renderAll(); } });
-  addEventListener('resize', debounce(() => { if (VIEW === 'timeline' && S.orientation === 'v') renderTimeline(); }, 200));
+  addEventListener('resize', debounce(() => { if (VIEW === 'timeline' && tlOrient() === 'v') renderTimeline(); }, 200));
   addEventListener('online', () => { if (S.endpoint && QUEUE.some(q => q.status === 'pending')) syncLive({ quiet:true }); });
 }
 /** The EN | FR toggle next to the settings cog: the highlighted half is the language in use. */
