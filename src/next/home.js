@@ -65,7 +65,8 @@ function fullForm(btn){
   const p = window.__m2p?.[+act]; if (!p) return;
   if (p.instant) return runAction(+act);   // breastfeeding side switch / end: nothing to fill in
   if (p.op === 'end' && p.target) { openEdit(p.target); setTimeout(() => { const f = $('#qlForm [name="End Time"]'); if (f && !f.value) { f.value = fmtTime(nowMin()); f.dispatchEvent(new Event('input', { bubbles: true })); } }, 60); return; }
-  openQuickLogWith({ 'Category': p.cat, 'Start Time': fmtTime(nowMin()) });
+  // 3.24.6: keep what the action carries: a Pick-up is a Handover tagged pick-up (with who was there), or the visit never closes
+  openQuickLogWith({ 'Category': p.cat, 'Start Time': fmtTime(nowMin()), ...(p.tags ? { 'Tags': p.tags } : {}), ...(p.notes ? { 'Notes': p.notes } : {}), ...(p.present ? { 'Present': p.present } : {}) });
 }
 { let hold = null;
   const HOLD = '.m2tile, .m2primary, .m2second', cancel = () => { if (hold) { clearTimeout(hold.t); hold.b.classList.remove('holding'); if (!hold.fired) hold = null; } };

@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.24.6', date:'2026-12-11',
+    en:['Visits: tapping Pick-up on the Today card now ends the visit. Before, it saved a plain handover and the Pick-up button stayed. A plain handover logged during a visit now counts as its pick-up.'],
+    fr:['Visites : toucher Retour sur la carte Aujourd’hui termine maintenant la visite. Avant, ça enregistrait une simple remise et le bouton Retour restait. Une simple remise notée pendant une visite compte maintenant comme son retour.'] },
   { v:'3.24.5', date:'2026-12-10',
     en:['Food: the typing box no longer jumps up as you type. The space above it stays the same height, with matches just above the box.'],
     fr:['Aliments : la case ne remonte plus pendant que vous tapez. L’espace au-dessus garde sa hauteur, avec les suggestions juste au-dessus de la case.'] },

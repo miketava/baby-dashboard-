@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.24.6 — 2026-12-11 · Apps Script v1.17 (no script change)
+
+- Visits: tapping Pick-up on the Today card saved a plain Handover (without the pick-up tag), so the visit stayed open and the Pick-up button stuck. The card now keeps the tag, notes and people; a plain Handover during an open visit counts as its pick-up, which also fixes rows already saved.
+
 ## v3.24.5 — 2026-12-10 · Apps Script v1.17 (no script change)
 
 - Food picker: while the typing box has focus, the chip area (`.fpick.locked`) keeps the height it had (≤ 34% of the screen), with matches bottom-aligned above the box and scrolling if needed; released 400 ms after leaving the box. Typing no longer shifts the box as Recent/Often filter down to matches.

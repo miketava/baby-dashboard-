@@ -94,8 +94,10 @@ let VP_MEMO = null;
 function VPAIR(){
   if (VP_MEMO && VP_MEMO.ev === DATA.events && VP_MEMO.n === DATA.events.length) return VP_MEMO.m;
   const m = new Map(); let open = null;
-  DATA.events.filter(e => hoSide(e)).sort((a, b) => a.s - b.s).forEach(e => {
-    if (hoSide(e) === 'drop') { open = e; return; }
+  // 3.24.6: a plain Handover (no drop-off / pick-up tag or note) during an open visit is its pick-up
+  DATA.events.filter(e => e.k === 'handover').sort((a, b) => a.s - b.s).forEach(e => {
+    const side = hoSide(e) || (open ? 'pick' : null); if (!side) return;
+    if (side === 'drop') { open = e; return; }
     if (open && e.s - open.s <= 12 * 60 && e.s >= open.s) { const p = { drop: open, pick: e }; m.set(open.id, p); m.set(e.id, p); open = null; }
   });
   VP_MEMO = { ev: DATA.events, n: DATA.events.length, m }; return m;
