@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.24.5', date:'2026-12-10',
+    en:['Food: the typing box no longer jumps up as you type. The space above it stays the same height, with matches just above the box.'],
+    fr:['Aliments : la case ne remonte plus pendant que vous tapez. L’espace au-dessus garde sa hauteur, avec les suggestions juste au-dessus de la case.'] },
   { v:'3.24.4', date:'2026-12-10',
     en:['iPad and tablets: the Timeline opens as columns, a week at a time sized to the screen (‹ Earlier / Later › to page), and buttons are bigger for fingers.',
         'Filtered notices have “Make default”: the current filters become your default view on this device, the notice goes away, and Clear comes back to them. “↺ Original filters” in the filter bar undoes it.'],

@@ -1660,6 +1660,10 @@ header.app{padding-top:calc(8px + env(safe-area-inset-top))}
   input,select,textarea{font-size:16px}
   .linkbtn{padding:6px 4px}
 }
+
+/* food chips held still while typing (food-picker.js) */
+.fpick.locked{display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain}
+.fpick.locked>:first-child{margin-top:auto}
 </style>
 
 <!-- ═════════════════════════════ Header ═════════════════════════════ -->
@@ -2202,7 +2206,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.24.4';
+const APP_VERSION = '3.24.5';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -2212,6 +2216,9 @@ const REQUIRED_SCRIPT = '1.17';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.24.5', date:'2026-12-10',
+    en:['Food: the typing box no longer jumps up as you type. The space above it stays the same height, with matches just above the box.'],
+    fr:['Aliments : la case ne remonte plus pendant que vous tapez. L’espace au-dessus garde sa hauteur, avec les suggestions juste au-dessus de la case.'] },
   { v:'3.24.4', date:'2026-12-10',
     en:['iPad and tablets: the Timeline opens as columns, a week at a time sized to the screen (‹ Earlier / Later › to page), and buttons are bigger for fingers.',
         'Filtered notices have “Make default”: the current filters become your default view on this device, the notice goes away, and Clear comes back to them. “↺ Original filters” in the filter bar undoes it.'],
@@ -17028,8 +17035,19 @@ let FP_CARRY = null;
 
 /* 3.24.3: the matches sit ABOVE the food box (the keyboard covers whatever is below it); when the keyboard opens, keep the
    box in the middle of what's still visible so the chips just above it stay in view. */
+/* 3.24.5: while the box has focus, the chip area keeps the height it had (at most about a third of the screen), so
+   typing — which shrinks Recent / Often down to a few matches — never moves the box. Matches sit at the bottom of the
+   area, right above the box; the area scrolls if a long list needs it. Released a moment after leaving the box (so a
+   tap on a chip lands where it was aimed). */
+const fpBoxFor = t => t.matches('[data-ftype]') ? $('#m2food') : $('#qlFood');
+let FP_UNLOCK = null;
 document.addEventListener('focusin', e => { if (!e.target.matches?.('[data-ftype], #qlForm [name=Tags]')) return;
-  const t = e.target; setTimeout(() => { try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch {} }, 350); });
+  const t = e.target, box = fpBoxFor(t); clearTimeout(FP_UNLOCK);
+  if (box && !box.classList.contains('locked')) { box.style.height = Math.min(box.offsetHeight, Math.round(innerHeight * 0.34)) + 'px'; box.classList.add('locked'); }
+  setTimeout(() => { try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch {} }, 350); });
+document.addEventListener('focusout', e => { if (!e.target.matches?.('[data-ftype], #qlForm [name=Tags]')) return;
+  const box = fpBoxFor(e.target); clearTimeout(FP_UNLOCK);
+  FP_UNLOCK = setTimeout(() => { if (box && !box.parentElement?.contains(document.activeElement?.closest?.('[data-ftype], [name=Tags]') || null)) { box.classList.remove('locked'); box.style.height = ''; } }, 400); });
 /* ════════════════════════════════════════════════════════════════════════════
    22. EVENT WIRING
    ════════════════════════════════════════════════════════════════════════════ */

@@ -756,4 +756,8 @@ header.app{padding-top:calc(8px + env(safe-area-inset-top))}
   input,select,textarea{font-size:16px}
   .linkbtn{padding:6px 4px}
 }
+
+/* food chips held still while typing (food-picker.js) */
+.fpick.locked{display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain}
+.fpick.locked>:first-child{margin-top:auto}
 </style>

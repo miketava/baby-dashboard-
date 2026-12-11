@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.24.5 — 2026-12-10 · Apps Script v1.17 (no script change)
+
+- Food picker: while the typing box has focus, the chip area (`.fpick.locked`) keeps the height it had (≤ 34% of the screen), with matches bottom-aligned above the box and scrolling if needed; released 400 ms after leaving the box. Typing no longer shifts the box as Recent/Often filter down to matches.
+
 ## v3.24.4 — 2026-12-10 · Apps Script v1.17 (no script change)
 
 - Tablets (touch and wider than 720 px): Timeline defaults to columns (`tlOrient()`; picking Rows/Columns sets `S.orientTouched` and is kept), 7 days per page (‹ Earlier / Later ›, `UI.tlPage`), sized to the screen with day headers as tall as the busiest day's labels. Finger-sized buttons, chips, tabs and inputs (`(pointer:coarse) and (min-width:721px)`).

@@ -90,5 +90,16 @@ let FP_CARRY = null;
 
 /* 3.24.3: the matches sit ABOVE the food box (the keyboard covers whatever is below it); when the keyboard opens, keep the
    box in the middle of what's still visible so the chips just above it stay in view. */
+/* 3.24.5: while the box has focus, the chip area keeps the height it had (at most about a third of the screen), so
+   typing — which shrinks Recent / Often down to a few matches — never moves the box. Matches sit at the bottom of the
+   area, right above the box; the area scrolls if a long list needs it. Released a moment after leaving the box (so a
+   tap on a chip lands where it was aimed). */
+const fpBoxFor = t => t.matches('[data-ftype]') ? $('#m2food') : $('#qlFood');
+let FP_UNLOCK = null;
 document.addEventListener('focusin', e => { if (!e.target.matches?.('[data-ftype], #qlForm [name=Tags]')) return;
-  const t = e.target; setTimeout(() => { try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch {} }, 350); });
+  const t = e.target, box = fpBoxFor(t); clearTimeout(FP_UNLOCK);
+  if (box && !box.classList.contains('locked')) { box.style.height = Math.min(box.offsetHeight, Math.round(innerHeight * 0.34)) + 'px'; box.classList.add('locked'); }
+  setTimeout(() => { try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch {} }, 350); });
+document.addEventListener('focusout', e => { if (!e.target.matches?.('[data-ftype], #qlForm [name=Tags]')) return;
+  const box = fpBoxFor(e.target); clearTimeout(FP_UNLOCK);
+  FP_UNLOCK = setTimeout(() => { if (box && !box.parentElement?.contains(document.activeElement?.closest?.('[data-ftype], [name=Tags]') || null)) { box.classList.remove('locked'); box.style.height = ''; } }, 400); });
