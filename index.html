@@ -2206,7 +2206,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.25.0';
+const APP_VERSION = '3.25.1';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -2216,6 +2216,9 @@ const REQUIRED_SCRIPT = '1.17';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.25.1', date:'2026-12-12',
+    en:['About: a space between the app name and its version.'],
+    fr:['À propos : une espace entre le nom de l’app et sa version.'] },
   { v:'3.25.0', date:'2026-12-12',
     en:['Vaccine schedules for every province: British Columbia, Alberta, Saskatchewan, Manitoba, Ontario, Québec, New Brunswick, Nova Scotia, Prince Edward Island and Newfoundland and Labrador. Pick yours in Settings. Ontario now includes chickenpox at 15 months.'],
     fr:['Calendriers de vaccination pour toutes les provinces : Colombie-Britannique, Alberta, Saskatchewan, Manitoba, Ontario, Québec, Nouveau-Brunswick, Nouvelle-Écosse, Île-du-Prince-Édouard et Terre-Neuve-et-Labrador. Choisissez la vôtre dans les Réglages. L’Ontario inclut maintenant la varicelle à 15 mois.'] },
@@ -13281,7 +13284,7 @@ const clText = e => FRL() && e.fr ? e.fr : e.en;
 function aboutPaneHTML(){
   const sv = DATA.source !== 'live' ? L('not connected', 'non connecté') : !SCRIPT_SEEN ? L('not synced yet', 'pas encore synchronisé') : SCRIPT_SEEN === '0' ? L('older than 1.0 — please update', 'antérieur à 1.0 — à mettre à jour') : 'v' + SCRIPT_SEEN + (scriptOutdated() ? L(' — please update', ' — à mettre à jour') : ' ✓');
   return `<div class="kgrid" style="grid-template-columns:repeat(auto-fill,minmax(180px,1fr));margin-bottom:10px">
-      <div class="kpi"><span>${APP_NAME}</span><b>v${APP_VERSION}</b></div>
+      <div class="kpi"><span>${APP_NAME}</span> <b>v${APP_VERSION}</b></div>
       <div class="kpi"><span>Apps Script</span><b style="font-size:15px">${esc(sv)}</b><span class="faint">${L('needs', 'requis :')} v${REQUIRED_SCRIPT}</span></div></div>
     <p class="hint" style="margin-top:0">${L('The dashboard is the index.html file you host; the Apps Script lives in your Sheet. When a release needs a new script, a notice tells you — paste the new Code.gs and deploy a new version (same URL).', 'Le tableau de bord est le fichier index.html que vous hébergez; l’Apps Script vit dans votre feuille. Quand une version exige un nouveau script, un avis vous le dit — collez le nouveau Code.gs et déployez une nouvelle version (même URL).')}</p>
     <h4>${L('Changelog', 'Historique des versions')}</h4>
