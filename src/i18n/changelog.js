@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.24.8', date:'2026-12-12',
+    en:['Timeline on phones: the day’s entries are listed under the day column, in order. Tap one for details, or ✏️ to fix it.'],
+    fr:['Chronologie sur téléphone : les entrées du jour sont listées sous la colonne du jour, dans l’ordre. Touchez-en une pour les détails, ou ✏️ pour la corriger.'] },
   { v:'3.24.7', date:'2026-12-12',
     en:['The warning pill no longer counts a “Logged twice” pair you chose to keep both of. Before, it said “1 parse warning” while Data health showed nothing.'],
     fr:['La pastille d’avertissement ne compte plus une paire « Notée deux fois » que vous avez choisi de garder en double. Avant, elle affichait « 1 avertissement » alors que Santé des données ne montrait rien.'] },

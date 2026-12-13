@@ -54,7 +54,7 @@ function renderDayView(){
     let ch = card.querySelector('.dvchips'); if (!ch) { card.querySelector('.dvnav').insertAdjacentHTML('afterend', '<div class="dvchips"></div>'); ch = card.querySelector('.dvchips'); }
     ch.innerHTML = chips; ch.hidden = !chips;
     const ag = card.querySelector('.dvag'); ag.innerHTML = `${hours}${blocks}${vs}${lk}${mk}${now}${segs.length || marks.length ? '' : `<p class="dvempty">${L('Nothing logged this day', 'Rien de noté ce jour-là')}</p>`}`;
-    return dvFirstScroll(D, segs);
+    dvEntries(D); return dvFirstScroll(D, segs);
   }
   box.innerHTML = `${mode}
     <div class="card dvcard" data-noswipe>
@@ -65,10 +65,26 @@ function renderDayView(){
         <button type="button" class="btn dvtoday" data-dvtoday ${D >= T0 ? 'hidden' : ''}>${L('Today', 'Auj.')} »</button></div>
       ${chips ? `<div class="dvchips">${chips}</div>` : ''}
       <div class="dvag" style="height:${y(24 * 60)}px">${hours}${blocks}${vs}${lk}${mk}${now}${segs.length || marks.length ? '' : `<p class="dvempty">${L('Nothing logged this day', 'Rien de noté ce jour-là')}</p>`}</div>
-    </div>`;
-  dvFirstScroll(D, segs);
+    </div><div class="card dventries" id="dvEntries"></div>`;
+  dvEntries(D); dvFirstScroll(D, segs);
 }
 /** 3.14.0: the day button says when it isn't today (“3 days ago”), green when it is. */
+/** The day's entries under the column, in order, like Today's entries: tap one for details, ✏️ to fix it. */
+function dvEntries(D){
+  const box = $('#dvEntries'); if (!box) return;
+  const hid = hiddenSet(), m = DAYS.get(D);
+  const carry = DATA.events.filter(e => e.t != null && e.d < D && e.t > D * DAY && showOnGrid(e, hid));
+  const own = (m?.evs || []).filter(e => showOnGrid(e, hid)).sort((a, b) => (b.allDay ? 1 : 0) - (a.allDay ? 1 : 0) || a.s - b.s);
+  const all = [...carry.map(e => [e, true]), ...own.map(e => [e, false])], open = UI.dvEvAll === D, N = 10;
+  box.innerHTML = `<div class="card-head"><div><h2>${esc(L('Entries', 'Entrées'))}</h2><div class="sub">${all.length ? esc(L(`${all.length} entr${all.length === 1 ? 'y' : 'ies'} · in order · tap one for details, ✏️ to fix it`, `${plural(all.length, 'entrée', 'entrées', 'entrée', 'entrées')} · dans l’ordre · touchez-en une pour les détails, ✏️ pour corriger`)) : ''}</div></div></div>
+    ${all.length ? `<ul class="evlist">${(open ? all : all.slice(0, N)).map(([e, c]) => evLi(e, D, c, null)).join('')}</ul>${all.length > N ? `<button type="button" class="btn sm ghost" data-dvevall style="margin-top:6px">${open ? L('Show fewer', 'Voir moins') : L(`Show all ${all.length}`, `Tout voir (${all.length})`)}</button>` : ''}`
+      : `<p class="muted" style="margin:4px 0">${esc(L('Nothing logged this day.', 'Rien de noté ce jour-là.'))}</p>`}`;
+}
+document.addEventListener('click', e => {
+  const box = e.target.closest?.('#dvEntries'); if (!box) return;
+  if (e.target.closest('[data-dvevall]')) { UI.dvEvAll = UI.dvEvAll === dvDay() ? null : dvDay(); saveUI(); return dvEntries(dvDay()); }
+  const li = e.target.closest('li[data-ev]'); if (li && !e.target.closest('[data-edit], a')) { const ev = evById(li.dataset.ev); if (ev) openDrawer(ev.d, ev.id); }
+});
 function dvDateHTML(D, T0){ const n = T0 - D;
   return `<span>${esc(fmtDay(D, { weekday: 'short', month: n > 0 ? 'short' : 'long', day: 'numeric' }))}</span>${n === 0 ? `<small class="dvrel">${L('today', 'aujourd’hui')}</small>` : n > 0 ? `<small class="dvrel">${n === 1 ? L('yesterday', 'hier') : L(`${n} days ago`, `il y a ${n} jours`)}</small>` : ''}`; }
 /** Once when the Timeline is opened: bring now (today) or the morning into view. Changing day never scrolls. */
