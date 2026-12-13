@@ -29,8 +29,10 @@ function renderHeader(){
   else if (on) { scp.innerHTML = `${L('Today', 'Aujourd’hui')} <b>—</b>`; scp.style.color = 'var(--muted)'; scp.style.background = 'var(--panel)'; }
   if (on) scp.title = sc?.score != null ? L('Today’s routine score — tap for the routine calendar', 'Score de routine du jour — touchez pour le calendrier de routine')
     : L('Today’s routine score shows once a few parts of the day are logged (usually after the first nap) — tap for the routine calendar', 'Le score du jour s’affiche quand quelques parties de la journée sont notées (souvent après la première sieste) — touchez pour le calendrier de routine');
-  const w = DATA.warnings.filter(x => !x.info).length, info = DATA.warnings.length - w, sn = viewOnly() ? 0 : splitNights().length;
-  const hp = $('#healthPill'); hp.classList.toggle('hidden', !DATA.warnings.length && !DATA.newCats.length && !sn);
+  // count what the Data health window lists: a "Logged twice" pair you chose to keep both of is no longer a warning
+  const kept = new Set(S.dupKeep || []), shown = DATA.warnings.filter(x => !(x.double && (DATA.dups || []).some(p => p[2] === 'double' && p[0].row === x.row && kept.has(dblKey(p)))));
+  const w = shown.filter(x => !x.info).length, info = shown.length - w, sn = viewOnly() ? 0 : splitNights().length;
+  const hp = $('#healthPill'); hp.classList.toggle('hidden', !shown.length && !DATA.newCats.length && !sn);
   hp.querySelector('span').textContent = w ? L(`${w} parse warning${w>1?'s':''}`, `${w} avertissement${w>1?'s':''}`) : sn ? L(`${sn} night${sn>1?'s':''} in pieces`, `${sn} nuit${sn>1?'s':''} en morceaux`) : DATA.newCats.length ? L(`${DATA.newCats.length} new categor${DATA.newCats.length>1?'ies':'y'}`, `${DATA.newCats.length} nouvelle${DATA.newCats.length>1?'s':''} catégorie${DATA.newCats.length>1?'s':''}`) : `${info} note${info>1?'s':''}`;
   hp.style.background = w ? '' : 'var(--accent-soft)'; hp.style.color = w ? '' : 'var(--accent)';
   $('#syncInfo').textContent = DATA.source === 'demo' ? '' : L('Last synced ', 'Synchronisé le ') + new Date(DATA.synced).toLocaleString(LOC(), { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' });
