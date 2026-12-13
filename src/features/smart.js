@@ -195,17 +195,77 @@ const VAX_QC = () => [
   { mo:18, v:L('Meningococcal · measles-mumps-rubella-varicella · hepatitis A-hepatitis B', 'Méningocoque · rougeole-rubéole-oreillons-varicelle · hépatite A-hépatite B'), late:true },
   { mo:48, to:72, v:L('Diphtheria-pertussis-tetanus-polio (between 4 and 6 years)', 'Diphtérie-coqueluche-tétanos-polio (entre 4 et 6 ans)') },
 ];
-// Ontario's routine publicly funded schedule, birth to 6 (ontario.ca, checked Nov 2026)
+// Provincial routine schedules, birth to 6 (each province's own published schedule, checked Dec 2026; see the V12 spec).
+// Names are the diseases covered, not brands, so a product change (e.g. Men-C → Men-C-ACYW) doesn't need an update.
+const VX = {
+  d5: () => L('Diphtheria-pertussis-tetanus-polio-Hib', 'Diphtérie-coqueluche-tétanos-polio-Hib'),
+  d6: () => L('Diphtheria-pertussis-tetanus-hepatitis B-polio-Hib', 'Diphtérie-coqueluche-tétanos-hépatite B-polio-Hib'),
+  pn: () => L('pneumococcal', 'pneumocoque'), ro: () => L('rotavirus', 'rotavirus'), mn: () => L('meningococcal', 'méningocoque'),
+  hb: () => L('hepatitis B', 'hépatite B'), mmr: () => L('measles-mumps-rubella', 'rougeole-oreillons-rubéole'),
+  mmrv: () => L('measles-mumps-rubella-varicella', 'rougeole-oreillons-rubéole-varicelle'), va: () => L('varicella (chickenpox)', 'varicelle'),
+  bst: () => L('Tetanus-diphtheria-pertussis-polio', 'Tétanos-diphtérie-coqueluche-polio'),
+};
+const vxj = (...k) => { const t = k.map(x => typeof x === 'function' ? x() : VX[x] ? VX[x]() : x).join(' · '); return t.charAt(0).toUpperCase() + t.slice(1); };
+const by46 = () => L(' (between 4 and 6 years)', ' (entre 4 et 6 ans)');
 const VAX_ON = () => [
-  { mo:2,  v:L('Diphtheria-pertussis-tetanus-polio-Hib · pneumococcal · rotavirus', 'Diphtérie-coqueluche-tétanos-polio-Hib · pneumocoque · rotavirus') },
-  { mo:4,  v:L('Diphtheria-pertussis-tetanus-polio-Hib · pneumococcal · rotavirus', 'Diphtérie-coqueluche-tétanos-polio-Hib · pneumocoque · rotavirus') },
-  { mo:6,  v:L('Diphtheria-pertussis-tetanus-polio-Hib', 'Diphtérie-coqueluche-tétanos-polio-Hib') },
-  { mo:12, v:L('Pneumococcal · meningococcal C · measles-mumps-rubella', 'Pneumocoque · méningocoque C · rougeole-oreillons-rubéole'), late:true },
-  { mo:18, v:L('Diphtheria-pertussis-tetanus-polio-Hib', 'Diphtérie-coqueluche-tétanos-polio-Hib') },
-  { mo:48, to:72, v:L('Tetanus-diphtheria-pertussis-polio · measles-mumps-rubella-varicella (between 4 and 6 years)', 'Tétanos-diphtérie-coqueluche-polio · rougeole-oreillons-rubéole-varicelle (entre 4 et 6 ans)'), late:true },
+  { mo:2,  v:vxj('d5', 'pn', 'ro') }, { mo:4, v:vxj('d5', 'pn', 'ro') }, { mo:6, v:vxj('d5') },
+  { mo:12, v:vxj('pn', 'mn', 'mmr'), late:true }, { mo:15, v:vxj('va') }, { mo:18, v:vxj('d5') },
+  { mo:48, to:72, v:vxj('bst', 'mmrv') + by46() },
 ];
-const VAX_SCHEDULES = { qc: { table: VAX_QC, name: () => L('Québec schedule', 'calendrier du Québec'), src: () => L('From the Québec immunization program (PIQ)', 'Selon le Programme d’immunisation du Québec (PIQ)') },
-                        on: { table: VAX_ON, name: () => L('Ontario schedule', 'calendrier de l’Ontario'), src: () => L('From Ontario’s routine immunization schedule', 'Selon le calendrier de vaccination systématique de l’Ontario') } };
+const VAX_BC = () => [
+  { mo:2,  v:vxj('d6', 'pn', 'ro', 'mn') }, { mo:4, v:vxj('d6', 'pn', 'ro') },
+  { mo:6,  v:vxj('d6') + L(' (+ hepatitis A for Indigenous children)', ' (+ hépatite A pour les enfants autochtones)') },
+  { mo:12, v:vxj('pn', 'mn', 'mmr', 'va'), late:true },
+  { mo:18, v:vxj('d5') + L(' (+ hepatitis A for Indigenous children)', ' (+ hépatite A pour les enfants autochtones)') },
+  { mo:48, to:72, v:vxj('bst', 'mmrv') + by46() },
+];
+const VAX_AB = () => [
+  { mo:2,  v:vxj('d6', 'pn', 'ro') }, { mo:4, v:vxj('d6', 'pn', 'ro') }, { mo:6, v:vxj('d6') },
+  { mo:12, v:vxj('mmrv', 'mn', 'pn'), late:true }, { mo:18, v:vxj('d5', 'mmrv') },
+  { mo:48, to:72, v:vxj('bst') + L(' (at 4 years)', ' (à 4 ans)') },
+];
+const VAX_SK = () => [
+  { mo:2,  v:vxj('d5', 'pn', 'ro') }, { mo:4, v:vxj('d5', 'pn', 'ro') }, { mo:6, v:vxj('d5', 'ro') },
+  { mo:12, v:vxj('mmrv', 'mn', 'pn') + L(' (+ hepatitis A in First Nations and northern communities)', ' (+ hépatite A dans les communautés des Premières Nations et du Nord)'), late:true },
+  { mo:18, v:vxj('d5', 'mmrv') }, { mo:48, to:72, v:vxj('bst') + by46() },
+];
+const VAX_MB = () => [
+  { mo:2,  v:vxj('d5', 'pn', 'ro') }, { mo:4, v:vxj('d5', 'pn', 'ro') }, { mo:6, v:vxj('d5') },
+  { mo:12, v:vxj('mmrv', 'mn', 'pn'), late:true }, { mo:18, v:vxj('d5') },
+  { mo:48, to:72, v:vxj('bst', 'mmrv') + by46() },
+];
+const VAX_NB = () => [
+  { mo:0,  v:vxj('hb') + L(' (at birth)', ' (à la naissance)') },
+  { mo:2,  v:vxj('hb', 'd5', 'pn', 'ro') }, { mo:4, v:vxj('d5', 'pn', 'ro') }, { mo:6, v:vxj('hb', 'd5', 'ro') },
+  { mo:12, v:vxj('mmrv', 'mn', 'pn'), late:true }, { mo:18, v:vxj('d5', 'mmrv') },
+  { mo:48, to:72, v:vxj('bst') + L(' (at 4 years)', ' (à 4 ans)') },
+];
+const VAX_NS = () => [
+  { mo:2,  v:vxj('d5', 'pn', 'ro') }, { mo:4, v:vxj('d5', 'pn', 'ro') }, { mo:6, v:vxj('d5', 'ro') },
+  { mo:12, v:vxj('mmrv', 'mn', 'pn'), late:true }, { mo:18, v:vxj('d5', 'mmrv') },
+  { mo:48, to:72, v:vxj('bst') + by46() },
+];
+const VAX_PE = () => [
+  { mo:2,  v:vxj('d6', 'pn', 'ro') }, { mo:4, v:vxj('d6', 'pn', 'ro') }, { mo:6, v:vxj('d6', 'ro') },
+  { mo:12, v:vxj('mmrv', 'mn', 'pn'), late:true }, { mo:18, v:vxj('d5', 'mmrv') },
+  { mo:48, to:72, v:vxj('bst') + L(' (between 4 and 5 years)', ' (entre 4 et 5 ans)') },
+];
+const VAX_NL = () => [
+  { mo:2,  v:vxj('d5', 'pn', 'ro') }, { mo:4, v:vxj('d5', 'pn', 'ro') }, { mo:6, v:vxj('d5') },
+  { mo:12, v:vxj('pn', 'mmrv', 'mn'), late:true }, { mo:18, v:vxj('d5', 'mmrv') },
+  { mo:48, to:72, v:vxj('bst') + by46() },
+];
+/** Provinces with a schedule, in the order they're listed (territories: logged without a schedule for now, V12 §5). */
+const VAX_PROVINCES = [['bc', 'British Columbia', 'Colombie-Britannique'], ['ab', 'Alberta', 'Alberta'], ['sk', 'Saskatchewan', 'Saskatchewan'], ['mb', 'Manitoba', 'Manitoba'],
+  ['on', 'Ontario', 'Ontario'], ['qc', 'Québec', 'Québec'], ['nb', 'New Brunswick', 'Nouveau-Brunswick'], ['ns', 'Nova Scotia', 'Nouvelle-Écosse'],
+  ['pe', 'Prince Edward Island', 'Île-du-Prince-Édouard'], ['nl', 'Newfoundland and Labrador', 'Terre-Neuve-et-Labrador']];
+const VAX_TABLES = { qc: VAX_QC, on: VAX_ON, bc: VAX_BC, ab: VAX_AB, sk: VAX_SK, mb: VAX_MB, nb: VAX_NB, ns: VAX_NS, pe: VAX_PE, nl: VAX_NL };
+const VAX_SCHEDULES = Object.fromEntries(VAX_PROVINCES.map(([k, en, fr]) => [k, { table: VAX_TABLES[k],
+  name: () => k === 'qc' ? L('Québec schedule', 'calendrier du Québec') : L(`${en} schedule`, `calendrier : ${fr}`),
+  src: () => k === 'qc' ? L('From the Québec immunization program (PIQ)', 'Selon le Programme d’immunisation du Québec (PIQ)') : L(`From ${en}’s routine immunization schedule (checked Dec 2026). Your public health nurse has the final word.`, `Selon le calendrier de vaccination de : ${fr} (vérifié en déc. 2026). L’infirmière de santé publique a le dernier mot.`) }]));
+/** <option>s for a province picker: every province with a schedule, then "elsewhere / off". */
+const vaxOptions = cur => VAX_PROVINCES.map(([k, en, fr]) => `<option value="${k}"${cur === k ? ' selected' : ''}>${esc(L(en, fr))}</option>`).join('')
+  + `<option value="off"${cur === 'off' ? ' selected' : ''}>${esc(L('Territories / elsewhere: no schedule', 'Territoires / ailleurs : pas de calendrier'))}</option>`;
 const vaxSched = () => VAX_SCHEDULES[S.vaxSchedule || 'qc'] || null;
 const addMonths = (D, mo) => { const d = idxDate(D); d.setUTCMonth(d.getUTCMonth() + mo); return parseDate(d.toISOString().slice(0, 10)); };
 function vaxStatus(){

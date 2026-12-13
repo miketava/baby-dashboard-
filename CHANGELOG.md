@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.25.0 — 2026-12-12 · Apps Script v1.17 (no script change)
+
+- Vaccine schedules for all ten provinces (`VAX_PROVINCES`, `VAX_TABLES`, `vaxOptions`), from each province's published schedule (checked Dec 2026); disease names, not brands. Ontario adds varicella at 15 months. Territories: no schedule yet. Wizard guesses the province from the time zone (`vaxGuess`).
+
 ## v3.24.8 — 2026-12-12 · Apps Script v1.17 (no script change)
 
 - Phone Timeline (Day layout): an Entries card under the column lists the day's entries in order (`dvEntries`), same rows as Today's entries; tap for the day drawer, ✏️ to edit; 10 shown, “Show all”.

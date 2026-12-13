@@ -6,7 +6,7 @@ const wizSteps = () => W?.addKid ? WIZ_STEPS.slice(1, 5) : W?.welcome ? WIZ_STEP
 function openWizard(opts = {}){
   const P = S.profile;
   W = { addKid: !!opts.addKid, prevKid: opts.prevKid, step:0, name:P.name, dob:P.dob, sex:P.sex, path:P.path || '', units:P.units || 'imperial', feeding:P.feeding || 'mixed', modules:{ ...ALL_ON, ...P.modules },
-        data: P.trial ? 'empty' : DATA.source === 'demo' ? 'demo' : 'keep', tour: !P.trial, first: !P.onboarded || !!P.trial, welcome: !P.onboarded && !opts.addKid && !opts.noWelcome, demoPath: 'routine', vax: S.vaxSchedule || (STORED_SETTINGS ? 'qc' : FRL() ? 'qc' : 'on') };
+        data: P.trial ? 'empty' : DATA.source === 'demo' ? 'demo' : 'keep', tour: !P.trial, first: !P.onboarded || !!P.trial, welcome: !P.onboarded && !opts.addKid && !opts.noWelcome, demoPath: 'routine', vax: S.vaxSchedule || (STORED_SETTINGS ? 'qc' : vaxGuess()) };
   renderWizard(); openModal('mWizard');
 }
 function renderWizard(){
@@ -53,7 +53,7 @@ function renderWizard(){
       <div class="field">Units<div class="seg" id="wUnits"><button data-u="imperial" class="${W.units === 'imperial' ? 'on' : ''}">oz · lb · in · °F</button><button data-u="metric" class="${W.units === 'metric' ? 'on' : ''}">ml · kg · cm · °C</button></div></div>
       <div class="field">Feeding right now<div class="seg wrapseg" id="wFeed">${[['breast','Breast'],['formula','Formula'],['mixed','Mixed'],['solids','Solids too']].map(([k, l]) => `<button data-f="${k}" class="${W.feeding === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
     </div><p class="hint">Milk amounts are shown in your units everywhere; a Sheet column named <span class="mono">Milk (ml)</span> is read as ml automatically.</p>
-    ${W.addKid ? '' : `<label class="field" style="margin-top:10px">${L('Vaccine schedule (where you live)', 'Calendrier de vaccination (où vous habitez)')}<select id="wVax">${[['qc', 'Québec'], ['on', 'Ontario'], ['off', L('Elsewhere / don’t track vaccines', 'Ailleurs / ne pas suivre')]].map(([k, l]) => `<option value="${k}" ${W.vax === k ? 'selected' : ''}>${l}</option>`).join('')}</select><span class="faint">${L('Reminds you when the next vaccines are due and what to watch for after. Other places: choose the last option and log Vaccine rows as they happen.', 'Vous rappelle les prochains vaccins et quoi surveiller après. Ailleurs : choisissez la dernière option et notez les vaccins au fur et à mesure.')}</span></label>`}`;
+    ${W.addKid ? '' : `<label class="field" style="margin-top:10px">${L('Vaccine schedule (where you live)', 'Calendrier de vaccination (où vous habitez)')}<select id="wVax">${vaxOptions(W.vax)}</select><span class="faint">${L('Reminds you when the next vaccines are due and what to watch for after. Other places: choose the last option and log Vaccine rows as they happen.', 'Vous rappelle les prochains vaccins et quoi surveiller après. Ailleurs : choisissez la dernière option et notez les vaccins au fur et à mesure.')}</span></label>`}`;
   else if (st === 'features') h = `<h3>Features</h3><p class="muted">Pre-selected for <b>${esc(PATHS[W.path]?.label || '')}</b>. Untick anything you don't need — hidden features keep their data and come back when re-enabled.</p>
     <div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0 2px"><button type="button" class="btn sm" data-wmods="rec">✨ ${L('Recommended', 'Recommandé')}</button><button type="button" class="btn sm" data-wmods="all">☑️ ${L('Everything', 'Tout')}</button><button type="button" class="btn sm" data-wmods="min">◻️ ${L('Just the basics', 'L’essentiel')}</button></div>
     ${MOD_GROUPS.map(([en, fr, keys]) => `<h4 style="margin:12px 0 4px">${L(en, fr)}</h4><div class="modlist">${MODULES.filter(([k]) => keys.includes(k)).map(([k, l, d]) => `<label class="modrow"><input type="checkbox" data-m="${k}" ${W.modules[k] ? 'checked' : ''}><span><b>${l}</b><span class="muted">${d}</span></span></label>`).join('')}</div>`).join('')}`;
@@ -144,3 +144,11 @@ function trialBarSync(){
 }
 { const base = renderAll; renderAll = function(){ const r = base.apply(this, arguments); try { trialBarSync(); } catch {} return r; }; }
 { const base = endTour; endTour = function(){ const r = base.apply(this, arguments); trialBarSync(); return r; }; }
+
+/** First guess for the province, from the phone's time zone (and French for Toronto/Montréal); always shown to confirm. */
+function vaxGuess(){
+  let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch {}
+  const z = { 'America/Vancouver': 'bc', 'America/Edmonton': 'ab', 'America/Regina': 'sk', 'America/Swift_Current': 'sk', 'America/Winnipeg': 'mb',
+    'America/Moncton': 'nb', 'America/Halifax': 'ns', 'America/Glace_Bay': 'ns', 'America/St_Johns': 'nl', 'America/Goose_Bay': 'nl' }[tz];
+  return z || (FRL() || tz === 'America/Montreal' ? 'qc' : 'on');
+}

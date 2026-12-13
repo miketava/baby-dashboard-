@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.25.0', date:'2026-12-12',
+    en:['Vaccine schedules for every province: British Columbia, Alberta, Saskatchewan, Manitoba, Ontario, Québec, New Brunswick, Nova Scotia, Prince Edward Island and Newfoundland and Labrador. Pick yours in Settings. Ontario now includes chickenpox at 15 months.'],
+    fr:['Calendriers de vaccination pour toutes les provinces : Colombie-Britannique, Alberta, Saskatchewan, Manitoba, Ontario, Québec, Nouveau-Brunswick, Nouvelle-Écosse, Île-du-Prince-Édouard et Terre-Neuve-et-Labrador. Choisissez la vôtre dans les Réglages. L’Ontario inclut maintenant la varicelle à 15 mois.'] },
   { v:'3.24.8', date:'2026-12-12',
     en:['Timeline on phones: the day’s entries are listed under the day column, in order. Tap one for details, or ✏️ to fix it.'],
     fr:['Chronologie sur téléphone : les entrées du jour sont listées sous la colonne du jour, dans l’ordre. Touchez-en une pour les détails, ou ✏️ pour la corriger.'] },

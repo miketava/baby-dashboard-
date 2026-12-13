@@ -2206,7 +2206,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.24.8';
+const APP_VERSION = '3.25.0';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -2216,6 +2216,9 @@ const REQUIRED_SCRIPT = '1.17';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.25.0', date:'2026-12-12',
+    en:['Vaccine schedules for every province: British Columbia, Alberta, Saskatchewan, Manitoba, Ontario, Québec, New Brunswick, Nova Scotia, Prince Edward Island and Newfoundland and Labrador. Pick yours in Settings. Ontario now includes chickenpox at 15 months.'],
+    fr:['Calendriers de vaccination pour toutes les provinces : Colombie-Britannique, Alberta, Saskatchewan, Manitoba, Ontario, Québec, Nouveau-Brunswick, Nouvelle-Écosse, Île-du-Prince-Édouard et Terre-Neuve-et-Labrador. Choisissez la vôtre dans les Réglages. L’Ontario inclut maintenant la varicelle à 15 mois.'] },
   { v:'3.24.8', date:'2026-12-12',
     en:['Timeline on phones: the day’s entries are listed under the day column, in order. Tap one for details, or ✏️ to fix it.'],
     fr:['Chronologie sur téléphone : les entrées du jour sont listées sous la colonne du jour, dans l’ordre. Touchez-en une pour les détails, ou ✏️ pour la corriger.'] },
@@ -11156,17 +11159,77 @@ const VAX_QC = () => [
   { mo:18, v:L('Meningococcal · measles-mumps-rubella-varicella · hepatitis A-hepatitis B', 'Méningocoque · rougeole-rubéole-oreillons-varicelle · hépatite A-hépatite B'), late:true },
   { mo:48, to:72, v:L('Diphtheria-pertussis-tetanus-polio (between 4 and 6 years)', 'Diphtérie-coqueluche-tétanos-polio (entre 4 et 6 ans)') },
 ];
-// Ontario's routine publicly funded schedule, birth to 6 (ontario.ca, checked Nov 2026)
+// Provincial routine schedules, birth to 6 (each province's own published schedule, checked Dec 2026; see the V12 spec).
+// Names are the diseases covered, not brands, so a product change (e.g. Men-C → Men-C-ACYW) doesn't need an update.
+const VX = {
+  d5: () => L('Diphtheria-pertussis-tetanus-polio-Hib', 'Diphtérie-coqueluche-tétanos-polio-Hib'),
+  d6: () => L('Diphtheria-pertussis-tetanus-hepatitis B-polio-Hib', 'Diphtérie-coqueluche-tétanos-hépatite B-polio-Hib'),
+  pn: () => L('pneumococcal', 'pneumocoque'), ro: () => L('rotavirus', 'rotavirus'), mn: () => L('meningococcal', 'méningocoque'),
+  hb: () => L('hepatitis B', 'hépatite B'), mmr: () => L('measles-mumps-rubella', 'rougeole-oreillons-rubéole'),
+  mmrv: () => L('measles-mumps-rubella-varicella', 'rougeole-oreillons-rubéole-varicelle'), va: () => L('varicella (chickenpox)', 'varicelle'),
+  bst: () => L('Tetanus-diphtheria-pertussis-polio', 'Tétanos-diphtérie-coqueluche-polio'),
+};
+const vxj = (...k) => { const t = k.map(x => typeof x === 'function' ? x() : VX[x] ? VX[x]() : x).join(' · '); return t.charAt(0).toUpperCase() + t.slice(1); };
+const by46 = () => L(' (between 4 and 6 years)', ' (entre 4 et 6 ans)');
 const VAX_ON = () => [
-  { mo:2,  v:L('Diphtheria-pertussis-tetanus-polio-Hib · pneumococcal · rotavirus', 'Diphtérie-coqueluche-tétanos-polio-Hib · pneumocoque · rotavirus') },
-  { mo:4,  v:L('Diphtheria-pertussis-tetanus-polio-Hib · pneumococcal · rotavirus', 'Diphtérie-coqueluche-tétanos-polio-Hib · pneumocoque · rotavirus') },
-  { mo:6,  v:L('Diphtheria-pertussis-tetanus-polio-Hib', 'Diphtérie-coqueluche-tétanos-polio-Hib') },
-  { mo:12, v:L('Pneumococcal · meningococcal C · measles-mumps-rubella', 'Pneumocoque · méningocoque C · rougeole-oreillons-rubéole'), late:true },
-  { mo:18, v:L('Diphtheria-pertussis-tetanus-polio-Hib', 'Diphtérie-coqueluche-tétanos-polio-Hib') },
-  { mo:48, to:72, v:L('Tetanus-diphtheria-pertussis-polio · measles-mumps-rubella-varicella (between 4 and 6 years)', 'Tétanos-diphtérie-coqueluche-polio · rougeole-oreillons-rubéole-varicelle (entre 4 et 6 ans)'), late:true },
+  { mo:2,  v:vxj('d5', 'pn', 'ro') }, { mo:4, v:vxj('d5', 'pn', 'ro') }, { mo:6, v:vxj('d5') },
+  { mo:12, v:vxj('pn', 'mn', 'mmr'), late:true }, { mo:15, v:vxj('va') }, { mo:18, v:vxj('d5') },
+  { mo:48, to:72, v:vxj('bst', 'mmrv') + by46() },
 ];
-const VAX_SCHEDULES = { qc: { table: VAX_QC, name: () => L('Québec schedule', 'calendrier du Québec'), src: () => L('From the Québec immunization program (PIQ)', 'Selon le Programme d’immunisation du Québec (PIQ)') },
-                        on: { table: VAX_ON, name: () => L('Ontario schedule', 'calendrier de l’Ontario'), src: () => L('From Ontario’s routine immunization schedule', 'Selon le calendrier de vaccination systématique de l’Ontario') } };
+const VAX_BC = () => [
+  { mo:2,  v:vxj('d6', 'pn', 'ro', 'mn') }, { mo:4, v:vxj('d6', 'pn', 'ro') },
+  { mo:6,  v:vxj('d6') + L(' (+ hepatitis A for Indigenous children)', ' (+ hépatite A pour les enfants autochtones)') },
+  { mo:12, v:vxj('pn', 'mn', 'mmr', 'va'), late:true },
+  { mo:18, v:vxj('d5') + L(' (+ hepatitis A for Indigenous children)', ' (+ hépatite A pour les enfants autochtones)') },
+  { mo:48, to:72, v:vxj('bst', 'mmrv') + by46() },
+];
+const VAX_AB = () => [
+  { mo:2,  v:vxj('d6', 'pn', 'ro') }, { mo:4, v:vxj('d6', 'pn', 'ro') }, { mo:6, v:vxj('d6') },
+  { mo:12, v:vxj('mmrv', 'mn', 'pn'), late:true }, { mo:18, v:vxj('d5', 'mmrv') },
+  { mo:48, to:72, v:vxj('bst') + L(' (at 4 years)', ' (à 4 ans)') },
+];
+const VAX_SK = () => [
+  { mo:2,  v:vxj('d5', 'pn', 'ro') }, { mo:4, v:vxj('d5', 'pn', 'ro') }, { mo:6, v:vxj('d5', 'ro') },
+  { mo:12, v:vxj('mmrv', 'mn', 'pn') + L(' (+ hepatitis A in First Nations and northern communities)', ' (+ hépatite A dans les communautés des Premières Nations et du Nord)'), late:true },
+  { mo:18, v:vxj('d5', 'mmrv') }, { mo:48, to:72, v:vxj('bst') + by46() },
+];
+const VAX_MB = () => [
+  { mo:2,  v:vxj('d5', 'pn', 'ro') }, { mo:4, v:vxj('d5', 'pn', 'ro') }, { mo:6, v:vxj('d5') },
+  { mo:12, v:vxj('mmrv', 'mn', 'pn'), late:true }, { mo:18, v:vxj('d5') },
+  { mo:48, to:72, v:vxj('bst', 'mmrv') + by46() },
+];
+const VAX_NB = () => [
+  { mo:0,  v:vxj('hb') + L(' (at birth)', ' (à la naissance)') },
+  { mo:2,  v:vxj('hb', 'd5', 'pn', 'ro') }, { mo:4, v:vxj('d5', 'pn', 'ro') }, { mo:6, v:vxj('hb', 'd5', 'ro') },
+  { mo:12, v:vxj('mmrv', 'mn', 'pn'), late:true }, { mo:18, v:vxj('d5', 'mmrv') },
+  { mo:48, to:72, v:vxj('bst') + L(' (at 4 years)', ' (à 4 ans)') },
+];
+const VAX_NS = () => [
+  { mo:2,  v:vxj('d5', 'pn', 'ro') }, { mo:4, v:vxj('d5', 'pn', 'ro') }, { mo:6, v:vxj('d5', 'ro') },
+  { mo:12, v:vxj('mmrv', 'mn', 'pn'), late:true }, { mo:18, v:vxj('d5', 'mmrv') },
+  { mo:48, to:72, v:vxj('bst') + by46() },
+];
+const VAX_PE = () => [
+  { mo:2,  v:vxj('d6', 'pn', 'ro') }, { mo:4, v:vxj('d6', 'pn', 'ro') }, { mo:6, v:vxj('d6', 'ro') },
+  { mo:12, v:vxj('mmrv', 'mn', 'pn'), late:true }, { mo:18, v:vxj('d5', 'mmrv') },
+  { mo:48, to:72, v:vxj('bst') + L(' (between 4 and 5 years)', ' (entre 4 et 5 ans)') },
+];
+const VAX_NL = () => [
+  { mo:2,  v:vxj('d5', 'pn', 'ro') }, { mo:4, v:vxj('d5', 'pn', 'ro') }, { mo:6, v:vxj('d5') },
+  { mo:12, v:vxj('pn', 'mmrv', 'mn'), late:true }, { mo:18, v:vxj('d5', 'mmrv') },
+  { mo:48, to:72, v:vxj('bst') + by46() },
+];
+/** Provinces with a schedule, in the order they're listed (territories: logged without a schedule for now, V12 §5). */
+const VAX_PROVINCES = [['bc', 'British Columbia', 'Colombie-Britannique'], ['ab', 'Alberta', 'Alberta'], ['sk', 'Saskatchewan', 'Saskatchewan'], ['mb', 'Manitoba', 'Manitoba'],
+  ['on', 'Ontario', 'Ontario'], ['qc', 'Québec', 'Québec'], ['nb', 'New Brunswick', 'Nouveau-Brunswick'], ['ns', 'Nova Scotia', 'Nouvelle-Écosse'],
+  ['pe', 'Prince Edward Island', 'Île-du-Prince-Édouard'], ['nl', 'Newfoundland and Labrador', 'Terre-Neuve-et-Labrador']];
+const VAX_TABLES = { qc: VAX_QC, on: VAX_ON, bc: VAX_BC, ab: VAX_AB, sk: VAX_SK, mb: VAX_MB, nb: VAX_NB, ns: VAX_NS, pe: VAX_PE, nl: VAX_NL };
+const VAX_SCHEDULES = Object.fromEntries(VAX_PROVINCES.map(([k, en, fr]) => [k, { table: VAX_TABLES[k],
+  name: () => k === 'qc' ? L('Québec schedule', 'calendrier du Québec') : L(`${en} schedule`, `calendrier : ${fr}`),
+  src: () => k === 'qc' ? L('From the Québec immunization program (PIQ)', 'Selon le Programme d’immunisation du Québec (PIQ)') : L(`From ${en}’s routine immunization schedule (checked Dec 2026). Your public health nurse has the final word.`, `Selon le calendrier de vaccination de : ${fr} (vérifié en déc. 2026). L’infirmière de santé publique a le dernier mot.`) }]));
+/** <option>s for a province picker: every province with a schedule, then "elsewhere / off". */
+const vaxOptions = cur => VAX_PROVINCES.map(([k, en, fr]) => `<option value="${k}"${cur === k ? ' selected' : ''}>${esc(L(en, fr))}</option>`).join('')
+  + `<option value="off"${cur === 'off' ? ' selected' : ''}>${esc(L('Territories / elsewhere: no schedule', 'Territoires / ailleurs : pas de calendrier'))}</option>`;
 const vaxSched = () => VAX_SCHEDULES[S.vaxSchedule || 'qc'] || null;
 const addMonths = (D, mo) => { const d = idxDate(D); d.setUTCMonth(d.getUTCMonth() + mo); return parseDate(d.toISOString().slice(0, 10)); };
 function vaxStatus(){
@@ -12529,7 +12592,7 @@ const wizSteps = () => W?.addKid ? WIZ_STEPS.slice(1, 5) : W?.welcome ? WIZ_STEP
 function openWizard(opts = {}){
   const P = S.profile;
   W = { addKid: !!opts.addKid, prevKid: opts.prevKid, step:0, name:P.name, dob:P.dob, sex:P.sex, path:P.path || '', units:P.units || 'imperial', feeding:P.feeding || 'mixed', modules:{ ...ALL_ON, ...P.modules },
-        data: P.trial ? 'empty' : DATA.source === 'demo' ? 'demo' : 'keep', tour: !P.trial, first: !P.onboarded || !!P.trial, welcome: !P.onboarded && !opts.addKid && !opts.noWelcome, demoPath: 'routine', vax: S.vaxSchedule || (STORED_SETTINGS ? 'qc' : FRL() ? 'qc' : 'on') };
+        data: P.trial ? 'empty' : DATA.source === 'demo' ? 'demo' : 'keep', tour: !P.trial, first: !P.onboarded || !!P.trial, welcome: !P.onboarded && !opts.addKid && !opts.noWelcome, demoPath: 'routine', vax: S.vaxSchedule || (STORED_SETTINGS ? 'qc' : vaxGuess()) };
   renderWizard(); openModal('mWizard');
 }
 function renderWizard(){
@@ -12576,7 +12639,7 @@ function renderWizard(){
       <div class="field">Units<div class="seg" id="wUnits"><button data-u="imperial" class="${W.units === 'imperial' ? 'on' : ''}">oz · lb · in · °F</button><button data-u="metric" class="${W.units === 'metric' ? 'on' : ''}">ml · kg · cm · °C</button></div></div>
       <div class="field">Feeding right now<div class="seg wrapseg" id="wFeed">${[['breast','Breast'],['formula','Formula'],['mixed','Mixed'],['solids','Solids too']].map(([k, l]) => `<button data-f="${k}" class="${W.feeding === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
     </div><p class="hint">Milk amounts are shown in your units everywhere; a Sheet column named <span class="mono">Milk (ml)</span> is read as ml automatically.</p>
-    ${W.addKid ? '' : `<label class="field" style="margin-top:10px">${L('Vaccine schedule (where you live)', 'Calendrier de vaccination (où vous habitez)')}<select id="wVax">${[['qc', 'Québec'], ['on', 'Ontario'], ['off', L('Elsewhere / don’t track vaccines', 'Ailleurs / ne pas suivre')]].map(([k, l]) => `<option value="${k}" ${W.vax === k ? 'selected' : ''}>${l}</option>`).join('')}</select><span class="faint">${L('Reminds you when the next vaccines are due and what to watch for after. Other places: choose the last option and log Vaccine rows as they happen.', 'Vous rappelle les prochains vaccins et quoi surveiller après. Ailleurs : choisissez la dernière option et notez les vaccins au fur et à mesure.')}</span></label>`}`;
+    ${W.addKid ? '' : `<label class="field" style="margin-top:10px">${L('Vaccine schedule (where you live)', 'Calendrier de vaccination (où vous habitez)')}<select id="wVax">${vaxOptions(W.vax)}</select><span class="faint">${L('Reminds you when the next vaccines are due and what to watch for after. Other places: choose the last option and log Vaccine rows as they happen.', 'Vous rappelle les prochains vaccins et quoi surveiller après. Ailleurs : choisissez la dernière option et notez les vaccins au fur et à mesure.')}</span></label>`}`;
   else if (st === 'features') h = `<h3>Features</h3><p class="muted">Pre-selected for <b>${esc(PATHS[W.path]?.label || '')}</b>. Untick anything you don't need — hidden features keep their data and come back when re-enabled.</p>
     <div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0 2px"><button type="button" class="btn sm" data-wmods="rec">✨ ${L('Recommended', 'Recommandé')}</button><button type="button" class="btn sm" data-wmods="all">☑️ ${L('Everything', 'Tout')}</button><button type="button" class="btn sm" data-wmods="min">◻️ ${L('Just the basics', 'L’essentiel')}</button></div>
     ${MOD_GROUPS.map(([en, fr, keys]) => `<h4 style="margin:12px 0 4px">${L(en, fr)}</h4><div class="modlist">${MODULES.filter(([k]) => keys.includes(k)).map(([k, l, d]) => `<label class="modrow"><input type="checkbox" data-m="${k}" ${W.modules[k] ? 'checked' : ''}><span><b>${l}</b><span class="muted">${d}</span></span></label>`).join('')}</div>`).join('')}`;
@@ -12667,6 +12730,14 @@ function trialBarSync(){
 }
 { const base = renderAll; renderAll = function(){ const r = base.apply(this, arguments); try { trialBarSync(); } catch {} return r; }; }
 { const base = endTour; endTour = function(){ const r = base.apply(this, arguments); trialBarSync(); return r; }; }
+
+/** First guess for the province, from the phone's time zone (and French for Toronto/Montréal); always shown to confirm. */
+function vaxGuess(){
+  let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch {}
+  const z = { 'America/Vancouver': 'bc', 'America/Edmonton': 'ab', 'America/Regina': 'sk', 'America/Swift_Current': 'sk', 'America/Winnipeg': 'mb',
+    'America/Moncton': 'nb', 'America/Halifax': 'ns', 'America/Glace_Bay': 'ns', 'America/St_Johns': 'nl', 'America/Goose_Bay': 'nl' }[tz];
+  return z || (FRL() || tz === 'America/Montreal' ? 'qc' : 'on');
+}
 /* ── Guided tour ── */
 let TOUR = null;
 const cardOf = sel => () => $(sel)?.closest('.card');
@@ -13276,7 +13347,7 @@ function renderSettings(){
     const perm = !('Notification' in window) ? 'not supported in this browser' : Notification.permission;
     h = `<h4>In-browser reminders (while this tab is open)</h4>
       <div class="row wrap" style="gap:16px">${chk('reminders.enabled','Enable tab reminders')}${chk('reminders.chime','Soft chime')}</div>
-      <div class="fgrid" style="margin-top:10px">${numField('reminders.lead','Minutes before',5)}<label class="field">${L('Vaccine schedule', 'Calendrier de vaccination')}<select data-set="vaxSchedule"><option value="qc" ${(S.vaxSchedule || 'qc') === 'qc' ? 'selected' : ''}>${L('Québec (PIQ)', 'Québec (PIQ)')}</option><option value="on" ${S.vaxSchedule === 'on' ? 'selected' : ''}>Ontario</option><option value="off" ${S.vaxSchedule === 'off' ? 'selected' : ''}>${L('Off', 'Désactivé')}</option></select></label>${mod('checkins') ? `<label class="field">${L('End-of-day check-in reminder', 'Rappel du bilan de fin de journée')}<input type="time" data-set="checkinAt" value="${esc(S.checkinAt || '19:30')}"></label>` : ''}</div>
+      <div class="fgrid" style="margin-top:10px">${numField('reminders.lead','Minutes before',5)}<label class="field">${L('Vaccine schedule', 'Calendrier de vaccination')}<select data-set="vaxSchedule">${vaxOptions(S.vaxSchedule || 'qc')}</select></label>${mod('checkins') ? `<label class="field">${L('End-of-day check-in reminder', 'Rappel du bilan de fin de journée')}<input type="time" data-set="checkinAt" value="${esc(S.checkinAt || '19:30')}"></label>` : ''}</div>
       <div class="row wrap" style="gap:16px;margin-top:10px">${chk('reminders.naps','Naps &amp; bedtime')}${chk('reminders.meals','Meals')}${chk('reminders.cutoff','Hard nap cutoff')}${chk('reminders.dynamic','Live “nap window opens” (from actual wake time)')}</div>
       ${mod('newborn') ? `<div class="fgrid" style="margin-top:10px">${numField('reminders.feedEvery','Feed reminder: minutes after a feed starts (0 = off)',15,'e.g. 150 = remind 2½ h after each feed began')}</div>` : ''}
       <div class="row wrap" style="margin-top:10px"><button class="btn" data-act="testRem">Send a test reminder</button><span class="muted">Notification permission: <b>${esc(perm)}</b></span></div>
