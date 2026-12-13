@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.25.3 — 2026-12-12 · Apps Script v1.17 (no script change)
+
+- Guided tour icon 🧭 in the More sheet.
+
 ## v3.25.2 — 2026-12-12 · Apps Script v1.17 (no script change)
 
 - More sheet regrouped: `records` group (Money, Data + Report, Import CSV), App group (Settings, feedback, tour, theme, sandbox), My check-in in Daily; no one-button groups. `#morePlus` slot (app only: the CribSheets+ bar).

@@ -2209,7 +2209,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.25.2';
+const APP_VERSION = '3.25.3';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -2219,6 +2219,7 @@ const REQUIRED_SCRIPT = '1.17';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.25.3', date:'2026-12-12', en:['The guided tour has a compass icon 🧭.'], fr:['La visite guidée a une icône de boussole 🧭.'] },
   { v:'3.25.2', date:'2026-12-12',
     en:['More menu (phones): clearer groups. Money, Data, Report and Import CSV sit together under “Data & reports”; Settings, feedback, the tour and dark mode under “App”; My check-in under Daily.'],
     fr:['Menu Plus (téléphones) : des groupes plus clairs. Argent, Données, Rapport et Importer un CSV sont ensemble sous « Données et rapports »; Paramètres, commentaires, la visite et le mode sombre sous « Application »; Mon bilan sous Au quotidien.'] },
@@ -12505,7 +12506,7 @@ function renderNav(){
   tabs.forEach(t => { if (t.g !== last) { close(last); m += `<div class="mgrp">${esc(grp(t.g))}</div>`; last = t.g; }
     m += `<button data-v="${t.v}" class="${t.v === VIEW ? 'on' : ''}"><span class="ti" aria-hidden="true">${t.ic}</span>${esc(t.n)}</button>`; });
   close(last); Object.values(EX).forEach(x => m += x);   // a group with no sections left: its actions still show (in the app group)
-  m += `<div class="mgrp">${esc(L('App', 'Application'))}</div>${act('settings', '⚙️', 'Settings', 'Paramètres')}${typeof openFeedback === 'function' ? act('feedback', '✉️', 'Send feedback', 'Envoyer un commentaire') : ''}${act('tour', '❔', 'Guided tour', 'Visite guidée')}`
+  m += `<div class="mgrp">${esc(L('App', 'Application'))}</div>${act('settings', '⚙️', 'Settings', 'Paramètres')}${typeof openFeedback === 'function' ? act('feedback', '✉️', 'Send feedback', 'Envoyer un commentaire') : ''}${act('tour', '🧭', 'Guided tour', 'Visite guidée')}`
     + `<button data-act="theme"><span class="ti">${document.documentElement.dataset.theme === 'dark' ? '☀️' : '🌙'}</span>${esc(document.documentElement.dataset.theme === 'dark' ? L('Light mode', 'Mode clair') : L('Dark mode', 'Mode sombre'))}</button>`
     + (SANDBOX || viewOnly() ? '' : `<button data-sbx="enter"><span class="ti">🧪</span>${esc(L('Show a new setup', 'Voir une nouvelle configuration'))}</button>`);
   const mp = $('#morePlus');

@@ -1,6 +1,7 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.25.3', date:'2026-12-12', en:['The guided tour has a compass icon 🧭.'], fr:['La visite guidée a une icône de boussole 🧭.'] },
   { v:'3.25.2', date:'2026-12-12',
     en:['More menu (phones): clearer groups. Money, Data, Report and Import CSV sit together under “Data & reports”; Settings, feedback, the tour and dark mode under “App”; My check-in under Daily.'],
     fr:['Menu Plus (téléphones) : des groupes plus clairs. Argent, Données, Rapport et Importer un CSV sont ensemble sous « Données et rapports »; Paramètres, commentaires, la visite et le mode sombre sous « Application »; Mon bilan sous Au quotidien.'] },

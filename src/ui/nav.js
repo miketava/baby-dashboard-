@@ -63,7 +63,7 @@ function renderNav(){
   tabs.forEach(t => { if (t.g !== last) { close(last); m += `<div class="mgrp">${esc(grp(t.g))}</div>`; last = t.g; }
     m += `<button data-v="${t.v}" class="${t.v === VIEW ? 'on' : ''}"><span class="ti" aria-hidden="true">${t.ic}</span>${esc(t.n)}</button>`; });
   close(last); Object.values(EX).forEach(x => m += x);   // a group with no sections left: its actions still show (in the app group)
-  m += `<div class="mgrp">${esc(L('App', 'Application'))}</div>${act('settings', '⚙️', 'Settings', 'Paramètres')}${typeof openFeedback === 'function' ? act('feedback', '✉️', 'Send feedback', 'Envoyer un commentaire') : ''}${act('tour', '❔', 'Guided tour', 'Visite guidée')}`
+  m += `<div class="mgrp">${esc(L('App', 'Application'))}</div>${act('settings', '⚙️', 'Settings', 'Paramètres')}${typeof openFeedback === 'function' ? act('feedback', '✉️', 'Send feedback', 'Envoyer un commentaire') : ''}${act('tour', '🧭', 'Guided tour', 'Visite guidée')}`
     + `<button data-act="theme"><span class="ti">${document.documentElement.dataset.theme === 'dark' ? '☀️' : '🌙'}</span>${esc(document.documentElement.dataset.theme === 'dark' ? L('Light mode', 'Mode clair') : L('Dark mode', 'Mode sombre'))}</button>`
     + (SANDBOX || viewOnly() ? '' : `<button data-sbx="enter"><span class="ti">🧪</span>${esc(L('Show a new setup', 'Voir une nouvelle configuration'))}</button>`);
   const mp = $('#morePlus');
