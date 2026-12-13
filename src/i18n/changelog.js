@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.24.7', date:'2026-12-12',
+    en:['The warning pill no longer counts a “Logged twice” pair you chose to keep both of. Before, it said “1 parse warning” while Data health showed nothing.'],
+    fr:['La pastille d’avertissement ne compte plus une paire « Notée deux fois » que vous avez choisi de garder en double. Avant, elle affichait « 1 avertissement » alors que Santé des données ne montrait rien.'] },
   { v:'3.24.6', date:'2026-12-11',
     en:['Visits: tapping Pick-up on the Today card now ends the visit. Before, it saved a plain handover and the Pick-up button stayed. A plain handover logged during a visit now counts as its pick-up.'],
     fr:['Visites : toucher Retour sur la carte Aujourd’hui termine maintenant la visite. Avant, ça enregistrait une simple remise et le bouton Retour restait. Une simple remise notée pendant une visite compte maintenant comme son retour.'] },

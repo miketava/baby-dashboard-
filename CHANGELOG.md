@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.24.7 — 2026-12-12 · Apps Script v1.17 (no script change)
+
+- Header warning pill counts what the Data health window lists: a Logged-twice pair kept as both (`S.dupKeep`) no longer shows as “1 parse warning”.
+
 ## v3.24.6 — 2026-12-11 · Apps Script v1.17 (no script change)
 
 - Visits: tapping Pick-up on the Today card saved a plain Handover (without the pick-up tag), so the visit stayed open and the Pick-up button stuck. The card now keeps the tag, notes and people; a plain Handover during an open visit counts as its pick-up, which also fixes rows already saved.
