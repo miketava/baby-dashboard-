@@ -12,7 +12,7 @@ function applyModules(){
   document.body.classList.toggle('viewonly', viewOnly());
 }
 /* ── Navigation: one list of sections, drawn as a sidebar (wide screens), icon tabs (medium) or a bottom bar + More sheet (phones) ── */
-const TAB_GROUPS = { daily:['Daily', 'Au quotidien'], analysis:['Analysis', 'Analyses'], placement:['Placement', 'Placement'], money:['Money', 'Argent'], data:['Data', 'Données'], fun:['Just for fun', 'Pour le plaisir'] };
+const TAB_GROUPS = { daily:['Daily', 'Au quotidien'], analysis:['Analysis', 'Analyses'], placement:['Placement', 'Placement'], records:['Data & reports', 'Données et rapports'], fun:['Just for fun', 'Pour le plaisir'] };
 const NAV = () => [
   { v:'today',     ic:'📅', g:'daily',     n:L('Today', 'Aujourd’hui') },
   { v:'timeline',  ic:'🗓️', g:'daily',     n:L('Timeline', 'Chronologie') },
@@ -29,8 +29,8 @@ const NAV = () => [
   { v:'potty',     ic:'🚽', g:'analysis',  n:L('Potty training', 'Propreté'), mod:'potty' },   // 3.16.0
   { v:'contact',   ic:'💬', g:'placement', n:L('Birth Family', 'Famille biologique'), mod:'familyContact' },
   { v:'family',    ic:'🌳', g: S.profile?.path === 'placement' || !S.profile?.path ? 'placement' : 'fun', n:L('Family tree', 'Arbre familial'), mod:'familyTree' },
-  { v:'money',     ic:'💵', g:'money',     n:L('Money', 'Argent'), mod:'money' },   // V9
-  { v:'data',      ic:'🗂️', g:'data',      n:L('Data', 'Données') },
+  { v:'money',     ic:'💵', g:'records',   n:L('Money', 'Argent'), mod:'money' },   // V9
+  { v:'data',      ic:'🗂️', g:'records',   n:L('Data', 'Données') },
   { v:'awards',    ic:'🏆', g:'fun',       n:L('Badges', 'Badges'), mod:'badges' },
   ...(typeof viewOnly === 'function' && viewOnly() ? [] : [{ v:'stats', ic:'📊', g:'fun', n:L('Stats', 'Statistiques') }]),   // 3.7.2 (not for viewer keys)
 ].filter(t => !t.mod || mod(t.mod));
@@ -52,10 +52,24 @@ function renderNav(){
   $('#bbar').innerHTML = one('today') + one('timeline')
     + (mod('quicklog') ? `<button class="bplus" data-ql title="${esc(L('Log something', 'Noter quelque chose'))}"><i aria-hidden="true">＋</i>${esc(L('Log', 'Noter'))}</button>` : '<span></span>')
     + one(four) + `<button data-more class="${moreOn ? 'on' : ''}"><span class="ti" aria-hidden="true">${moreOn ? (tabs.find(x => x.v === VIEW)?.ic || '☰') : '☰'}</span>${esc(moreOn ? (tabs.find(x => x.v === VIEW)?.n || L('More', 'Plus')) : L('More', 'Plus'))}</button>`;
+  // More sheet: the sections by group, each group followed by its own actions (no one-button groups); CribSheets+ is the bar below
+  const act = (a, ic, en, fr, extra = '') => `<button data-act="${a}"${extra}><span class="ti">${ic}</span>${esc(L(en, fr))}</button>`;
+  const EX = {
+    daily: act('parentcheck', '🫶', 'My check-in', 'Mon bilan'),
+    records: act('report', '📄', 'Report', 'Rapport') + (S.endpoint ? '' : act('csv', '📥', 'Import CSV', 'Importer un CSV')),
+  };
   last = ''; let m = '';
-  tabs.forEach(t => { if (t.g !== last) { m += `<div class="mgrp">${esc(grp(t.g))}</div>`; last = t.g; }
+  const close = g => { if (g && EX[g]) { m += EX[g]; delete EX[g]; } };
+  tabs.forEach(t => { if (t.g !== last) { close(last); m += `<div class="mgrp">${esc(grp(t.g))}</div>`; last = t.g; }
     m += `<button data-v="${t.v}" class="${t.v === VIEW ? 'on' : ''}"><span class="ti" aria-hidden="true">${t.ic}</span>${esc(t.n)}</button>`; });
-  m += `<div class="mgrp">${esc(L('More', 'Plus'))}</div><button data-act="report"><span class="ti">📄</span>${esc(L('Report', 'Rapport'))}</button><button data-act="settings"><span class="ti">⚙️</span>${esc(L('Settings', 'Paramètres'))}</button><button data-act="parentcheck"><span class="ti">🫶</span>${esc(L('My check-in', 'Mon bilan'))}</button><button data-act="tour"><span class="ti">❔</span>${esc(L('Guided tour', 'Visite guidée'))}</button><button data-act="theme"><span class="ti">${document.documentElement.dataset.theme === 'dark' ? '☀️' : '🌙'}</span>${esc(document.documentElement.dataset.theme === 'dark' ? L('Light mode', 'Mode clair') : L('Dark mode', 'Mode sombre'))}</button>${S.endpoint ? '' : `<button data-act="csv"><span class="ti">📥</span>${esc(L('Import CSV', 'Importer un CSV'))}</button>`}`;
+  close(last); Object.values(EX).forEach(x => m += x);   // a group with no sections left: its actions still show (in the app group)
+  m += `<div class="mgrp">${esc(L('App', 'Application'))}</div>${act('settings', '⚙️', 'Settings', 'Paramètres')}${typeof openFeedback === 'function' ? act('feedback', '✉️', 'Send feedback', 'Envoyer un commentaire') : ''}${act('tour', '❔', 'Guided tour', 'Visite guidée')}`
+    + `<button data-act="theme"><span class="ti">${document.documentElement.dataset.theme === 'dark' ? '☀️' : '🌙'}</span>${esc(document.documentElement.dataset.theme === 'dark' ? L('Light mode', 'Mode clair') : L('Dark mode', 'Mode sombre'))}</button>`
+    + (SANDBOX || viewOnly() ? '' : `<button data-sbx="enter"><span class="ti">🧪</span>${esc(L('Show a new setup', 'Voir une nouvelle configuration'))}</button>`);
+  const mp = $('#morePlus');
+  if (mp) { const on = typeof openPaywall === 'function'; mp.hidden = !on;
+    if (on) { const st = typeof plusState === 'function' ? plusState() : null;
+      mp.innerHTML = `<button type="button" data-act="plus" class="moreplus-b${st?.active ? ' have' : ''}"><span class="pw-mark">✚</span><b>CribSheets+</b><small>${esc(st?.active ? (st.product === 'grant' || st.product === 'lifetime' ? L('On · for life', 'Actif · à vie') : st.trial ? L('On · free trial', 'Actif · essai gratuit') : L('On', 'Actif')) : L('See what Plus adds', 'Voir ce que Plus ajoute'))}</small><span class="mp-go">›</span></button>`; } }
   $('#moreList').innerHTML = m; $('#moreTitle').textContent = L('All sections', 'Toutes les sections');
 }
 function openMore(){ hideTip(); $('#moreSheet').classList.add('on'); $('#scrim').classList.add('on'); }
