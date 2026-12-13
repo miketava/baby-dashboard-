@@ -6,18 +6,20 @@
    ════════════════════════════════════════════════════════════════════════════ */
 let SET_OPEN = false;
 const SET_INFO = {
-  general:   ['⚙️', 'Who am I, language, theme, music, translation, private notes', 'Qui je suis, langue, thème, musique, traduction, notes privées'],
+  general:   ['📱', 'Who am I, language, theme, haptics, sleep music', 'Qui je suis, langue, thème, vibrations, musique'],
+  display:   ['🗓️', 'Week start, subtitle, when a day ends, how instant entries look', 'Début de semaine, sous-titre, fin de journée, entrées instantanées'],
+  notes:     ['🔒', 'Translate notes, private notes', 'Traduction des notes, notes privées'],
   profile:   ['👶', 'Name, birth date, family path, features on or off', 'Nom, date de naissance, parcours, fonctions activées'],
   source:    ['🔗', 'Google Sheet connection, Apps Script, other phones', 'Connexion à la feuille Google, Apps Script, autres téléphones'],
   guide:     ['🧭', 'Set up the Sheet and the script, step by step', 'Installer la feuille et le script, étape par étape'],
   notify:    ['🔔', 'Reminders, medications, vaccines, phone push', 'Rappels, médicaments, vaccins, notifications'],
   targets:   ['🎯', 'Sleep, milk, water and wake-window targets', 'Cibles de sommeil, de lait, d’eau et d’éveil'],
-  templates: ['🗓️', 'Day templates and calendar appointments', 'Modèles de journée et rendez-vous'],
+  templates: ['📋', 'Day templates and calendar appointments', 'Modèles de journée et rendez-vous'],
   score:     ['📊', 'What the routine score counts, and how much', 'Ce que compte le score de routine, et combien'],
   reports:   ['📄', 'Report title, prepared by, sections', 'Titre du rapport, préparé par, sections'],
   money:     ['💵', 'ADP ($5 a day), mileage rate and places, stipend amounts, QPIP parents and leave weeks', 'ADP (5 $ par jour), taux et endroits du kilométrage, allocation, parents et semaines RQAP'],
   cats:      ['🏷️', 'Categories and their colours', 'Catégories et leurs couleurs'],
-  foods:     ['🥕', 'Food words and allergens', 'Aliments et allergènes'],
+  foods:     ['🥕', 'Extra food names to recognize in meal notes', 'Noms d’aliments à reconnaître dans les notes de repas'],
   presets:   ['🔎', 'Saved filter presets', 'Filtres enregistrés'],
   sharing:   ['🤝', 'Viewer keys for a caseworker, versions', 'Clés de lecture pour l’intervenant, versions'],
   backup:    ['💾', 'Export, import, sync settings', 'Exporter, importer, synchroniser les réglages'],

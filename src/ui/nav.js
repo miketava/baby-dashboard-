@@ -65,7 +65,7 @@ function renderNav(){
   close(last); Object.values(EX).forEach(x => m += x);   // a group with no sections left: its actions still show (in the app group)
   m += `<div class="mgrp">${esc(L('App', 'Application'))}</div>${act('settings', '⚙️', 'Settings', 'Paramètres')}${typeof openFeedback === 'function' ? act('feedback', '✉️', 'Send feedback', 'Envoyer un commentaire') : ''}${act('tour', '🧭', 'Guided tour', 'Visite guidée')}`
     + `<button data-act="theme"><span class="ti">${document.documentElement.dataset.theme === 'dark' ? '☀️' : '🌙'}</span>${esc(document.documentElement.dataset.theme === 'dark' ? L('Light mode', 'Mode clair') : L('Dark mode', 'Mode sombre'))}</button>`
-    + (SANDBOX || viewOnly() ? '' : `<button data-sbx="enter"><span class="ti">🧪</span>${esc(L('Show a new setup', 'Voir une nouvelle configuration'))}</button>`);
+    + ((typeof SANDBOX !== 'undefined' && SANDBOX) || viewOnly() ? '' : `<button data-sbx="enter"><span class="ti">🧪</span>${esc(L('Show a new setup', 'Voir une nouvelle configuration'))}</button>`);
   const mp = $('#morePlus');
   if (mp) { const on = typeof openPaywall === 'function'; mp.hidden = !on;
     if (on) { const st = typeof plusState === 'function' ? plusState() : null;

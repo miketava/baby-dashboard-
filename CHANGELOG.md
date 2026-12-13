@@ -8,6 +8,11 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.26.0 — 2026-12-12 · Apps Script v1.17 (no script change)
+
+- Settings: grouped nav (`#setNav .sgrp` headers); `general` split into `general` (This phone), `display` (Display & day) and `notes` (Notes & privacy); SET_INFO entries; search link for private notes → `notes`; Foods page rewritten in plain words.
+- Fix: the More sheet (3.25.2) referenced the app-only `SANDBOX`, which threw in the web edition's nav render and stopped the page; now guarded with `typeof`.
+
 ## v3.25.3 — 2026-12-12 · Apps Script v1.17 (no script change)
 
 - Guided tour icon 🧭 in the More sheet.

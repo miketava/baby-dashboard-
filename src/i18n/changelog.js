@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.26.0', date:'2026-12-12',
+    en:['Settings reorganized into groups: You, Day to day, Routine, Logging, Reports & money, Data & sync, About. “General” is now three pages: This phone (name, language, theme), Display & day (week start, subtitle, when a day ends) and Notes & privacy (translation, private notes). The Foods page explains what it’s for.', 'Fixes an error from 3.25.2 that could stop the page from loading.'],
+    fr:['Paramètres réorganisés en groupes : Vous, Au quotidien, Routine, Saisie, Rapports et argent, Données et synchronisation, À propos. « Général » devient trois pages : Ce téléphone (nom, langue, thème), Affichage et journée (début de semaine, sous-titre, fin de journée) et Notes et confidentialité (traduction, notes privées). La page Aliments explique à quoi elle sert.', 'Corrige une erreur de la 3.25.2 qui pouvait empêcher la page de se charger.'] },
   { v:'3.25.3', date:'2026-12-12', en:['The guided tour has a compass icon 🧭.'], fr:['La visite guidée a une icône de boussole 🧭.'] },
   { v:'3.25.2', date:'2026-12-12',
     en:['More menu (phones): clearer groups. Money, Data, Report and Import CSV sit together under “Data & reports”; Settings, feedback, the tour and dark mode under “App”; My check-in under Daily.'],

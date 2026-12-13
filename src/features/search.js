@@ -180,7 +180,7 @@ function srSettings(){
   // a few that people look for by another name
   items.push({ id: 'set:x:script', ic: '🔗', t: L('Apps Script & Google Sheet connection', 'Apps Script et connexion à la feuille Google'), d: L('Settings → Data source', 'Paramètres → Source de données'), kw: 'appscript apps script google sheet endpoint deploy url token secret', go: { settings: 'source' } },
     { id: 'set:x:viewer', ic: '🤝', t: L('Viewer keys (read-only access for a caseworker)', 'Clés de lecture (accès pour l’intervenant)'), d: L('Settings → Sharing & viewers', 'Paramètres → Partage'), kw: 'viewer key share caseworker grandparent read only', go: { settings: 'sharing' } },
-    { id: 'set:x:priv', ic: '🔒', t: L('Private notes', 'Notes privées'), d: L('Settings → General: turn on a second notes box only the family sees', 'Paramètres → Général'), kw: 'private notes secret family only', go: { settings: 'general', find: L('Private notes', 'Notes privées') } },
+    { id: 'set:x:priv', ic: '🔒', t: L('Private notes', 'Notes privées'), d: L('Settings → Notes & privacy: a second notes box only the family sees', 'Paramètres → Notes et confidentialité'), kw: 'private notes secret family only translate', go: { settings: 'notes', find: L('Private notes', 'Notes privées') } },
     { id: 'set:x:features', ic: '👶', t: L('Turn features on or off', 'Activer ou désactiver des fonctions'), d: L('Settings → Child & features', 'Paramètres → Enfant et fonctions'), kw: 'features modules enable disable turn on off hide', go: { settings: 'profile' } });
   SR_SET = { lang: S.lang, items }; return items;
 }
