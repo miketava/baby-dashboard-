@@ -129,6 +129,15 @@ function groomCardHTML(){
   const tools = ev => GROOM_TOOLS.filter(([v]) => ev.tags.includes(v)).map(([, en, fr]) => L(en, fr)).join(' + ');
   const lastN = p => lastGroom(t => t.has('nails') && (t.has(p) || (!t.has('hands') && !t.has('feet'))));
   const cut = lastGroom(t => t.has('haircut')), cuts = DATA.events.filter(e => isGroom(e) && e.tags.includes('haircut')).sort((a, b) => a.s - b.s);
+  return `<div class="gr-list">
+      ${row('✋', L('Fingernails', 'Ongles des mains'), lastN('hands'), tools)}${row('🦶', L('Toenails', 'Ongles des pieds'), lastN('feet'), tools)}
+      ${row('💇', L('Haircut', 'Coupe de cheveux'), cut, ev => `${ev.tags.includes('salon') ? L('salon', 'salon') : ev.tags.includes('at-home') ? L('at home', 'à la maison') : ''}${cuts.length ? L(` · ${cuts.length} so far, first ${fmtDayShort(cuts[0].d)}`, ` · ${cuts.length} jusqu’ici, première le ${fmtDayShort(cuts[0].d)}`) : ''}`)}
+      ${row('🚿', L('Hair wash', 'Lavage des cheveux'), lastGroom(t => t.has('hair-wash')))}${row('👃', L('Nose', 'Nez'), lastGroom(t => t.has('nose')))}</div>
+    ${creamsSectionHTML()}`;
+}
+/** The creams: in use (checked off per day), add / change / stop, and the ones tried before. Shown in Health → Grooming & skin and in Settings → Care & creams. */
+function creamsSectionHTML(){
+  const T0 = todayIdx();
   const all = creams(), act = all.filter(c => creamActive(c)), past = all.filter(c => !creamActive(c) && c.until).sort((a, b) => b.until.localeCompare(a.until));
   const strip = c => { const days = []; for (let D = Math.max(T0 - 13, c.from ? parseDate(c.from) : T0 - 13); D <= T0; D++) days.push({ D, n: creamUses(c, D) }); const per = +c.perDay || 1;
     return `<div class="medstrip">${days.map(d => `<i class="${d.n >= per ? 'ok' : d.D === T0 ? 'today' : d.n ? 'part' : 'miss'}" title="${esc(fmtDayShort(d.D))}: ${d.n}/${per}"></i>`).join('')}</div>`; };
@@ -139,15 +148,11 @@ function groomCardHTML(){
       <div class="row" style="gap:8px"><label class="field" style="flex:2">${L('Where on the body', 'Où sur le corps')}<input type="text" data-crf="area" placeholder="${esc(L('e.g. cheeks, elbows', 'p. ex. joues, coudes'))}"></label><label class="field" style="flex:1">${L('Times a day', 'Fois par jour')}<input type="number" min="1" max="12" data-crf="perDay" value="${UI.crForm.perDay || 3}"></label></div>`}
       ${UI.crForm.from || UI.crForm.stop ? `<label class="field">${L(`What didn’t work with ${esc(UI.crForm.fromName)}? (optional)`, `Qu’est-ce qui n’a pas marché avec ${esc(UI.crForm.fromName)}? (facultatif)`)}<input type="text" data-crf="why" placeholder="${esc(L('e.g. still red after 2 weeks, stung', 'p. ex. encore rouge après 2 semaines, piquait'))}"></label>` : ''}
       <div class="row" style="gap:8px"><button type="button" class="btn sm primary" data-crsave>✓ ${L('Save', 'Enregistrer')}</button><button type="button" class="btn sm ghost" data-crcancel>${L('Cancel', 'Annuler')}</button></div></div>` : '';
-  return `<div class="gr-list">
-      ${row('✋', L('Fingernails', 'Ongles des mains'), lastN('hands'), tools)}${row('🦶', L('Toenails', 'Ongles des pieds'), lastN('feet'), tools)}
-      ${row('💇', L('Haircut', 'Coupe de cheveux'), cut, ev => `${ev.tags.includes('salon') ? L('salon', 'salon') : ev.tags.includes('at-home') ? L('at home', 'à la maison') : ''}${cuts.length ? L(` · ${cuts.length} so far, first ${fmtDayShort(cuts[0].d)}`, ` · ${cuts.length} jusqu’ici, première le ${fmtDayShort(cuts[0].d)}`) : ''}`)}
-      ${row('🚿', L('Hair wash', 'Lavage des cheveux'), lastGroom(t => t.has('hair-wash')))}${row('👃', L('Nose', 'Nez'), lastGroom(t => t.has('nose')))}</div>
-    <h4 class="gr-h">${L('Creams', 'Crèmes')}</h4>${act.map(creamHTML).join('') || `<p class="faint">${L('No cream in use. Add the one your doctor suggested and every application can be checked off.', 'Aucune crème en cours. Ajoutez celle suggérée par votre médecin pour cocher chaque application.')}</p>`}
+  return `<h4 class="gr-h">${L('Creams', 'Crèmes')}</h4>${act.map(creamHTML).join('') || `<p class="faint">${L('No cream in use. Add the one your doctor suggested and every application can be checked off.', 'Aucune crème en cours. Ajoutez celle suggérée par votre médecin pour cocher chaque application.')}</p>`}
     ${form || (viewOnly() ? '' : `<button type="button" class="btn sm" data-cradd>＋ ${L('Add a cream', 'Ajouter une crème')}</button>`)}
     ${past.length ? `<details class="gr-past"><summary>${L(`Creams tried before (${past.length})`, `Crèmes essayées avant (${past.length})`)}</summary>${past.map(c => `<p><b>${esc(c.name)}</b> <span class="faint">${c.from ? fmtDayShort(parseDate(c.from)) + ' – ' : ''}${fmtDayShort(parseDate(c.until))}</span>${c.why ? `<br>${esc(c.why)}` : ''}</p>`).join('')}</details>` : ''}`;
 }
-function renderGroom(){ const b = $('#groomBox'); if (b) b.innerHTML = mod('grooming') ? groomCardHTML() : ''; }
+function renderGroom(){ const b = $('#groomBox'); if (b) b.innerHTML = mod('grooming') ? groomCardHTML() : ''; const sc = $('#setCreams'); if (sc) sc.innerHTML = creamsSectionHTML(); }
 { const base = renderHealth; renderHealth = function(){ base(); renderGroom(); }; }
 document.addEventListener('click', e => {
   if (e.target.closest('[data-cradd]')) { UI.crForm = { perDay: 3 }; return renderGroom(); }
@@ -155,7 +160,7 @@ document.addEventListener('click', e => {
   if (sw || st) { const c = creams().find(x => x.id === (sw || st).dataset[sw ? 'crswitch' : 'crstop']); if (!c) return; UI.crForm = { from: sw ? c.id : null, stop: st ? c.id : null, fromName: c.name, perDay: c.perDay || 3 }; return renderGroom(); }
   if (e.target.closest('[data-crcancel]')) { UI.crForm = null; return renderGroom(); }
   if (e.target.closest('[data-crsave]')) {
-    const f = UI.crForm, v = k => $(`#groomBox [data-crf="${k}"]`)?.value.trim() || '', T = isoOf(todayIdx()), Y = isoOf(todayIdx() - 1); S.creams ||= [];
+    const box = e.target.closest('#groomBox, #setCreams') || $('#groomBox'), f = UI.crForm, v = k => box?.querySelector(`[data-crf="${k}"]`)?.value.trim() || '', T = isoOf(todayIdx()), Y = isoOf(todayIdx() - 1); S.creams ||= [];
     const old = f.from || f.stop ? S.creams.find(x => x.id === (f.from || f.stop)) : null;
     if (!f.stop && !v('name')) return toast(L('Add the cream’s name', 'Ajoutez le nom de la crème'), true);
     if (old) { old.until = f.stop ? T : Y; if (v('why')) old.why = v('why'); }

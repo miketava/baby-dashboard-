@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.26.1 — 2026-12-13 · Apps Script v1.17 (no script change)
+
+- Settings → Care & creams (`care`, needs the grooming module): the creams editor (`creamsSectionHTML`, split out of `groomCardHTML`) in `#setCreams`; the save handler reads the form from whichever box was clicked.
+
 ## v3.26.0 — 2026-12-12 · Apps Script v1.17 (no script change)
 
 - Settings: grouped nav (`#setNav .sgrp` headers); `general` split into `general` (This phone), `display` (Display & day) and `notes` (Notes & privacy); SET_INFO entries; search link for private notes → `notes`; Foods page rewritten in plain words.

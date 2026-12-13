@@ -13,6 +13,7 @@ const SET_INFO = {
   source:    ['🔗', 'Google Sheet connection, Apps Script, other phones', 'Connexion à la feuille Google, Apps Script, autres téléphones'],
   guide:     ['🧭', 'Set up the Sheet and the script, step by step', 'Installer la feuille et le script, étape par étape'],
   notify:    ['🔔', 'Reminders, medications, vaccines, phone push', 'Rappels, médicaments, vaccins, notifications'],
+  care:      ['🧴', 'Creams in use, how often, what was tried before', 'Crèmes en cours, combien de fois, ce qui a été essayé'],
   targets:   ['🎯', 'Sleep, milk, water and wake-window targets', 'Cibles de sommeil, de lait, d’eau et d’éveil'],
   templates: ['📋', 'Day templates and calendar appointments', 'Modèles de journée et rendez-vous'],
   score:     ['📊', 'What the routine score counts, and how much', 'Ce que compte le score de routine, et combien'],

@@ -98,6 +98,7 @@ function renderSettings(){
       ${numField('instantWidth','Block width (min)',5)}
     </div>
     <p class="hint">Instant events never count toward duration totals. Sleep, visits and other span-type rows with a start but no end are shown as <b>in progress</b> if they began recently.</p>`;
+  else if (setPane === 'care') h = `<p class="hint" style="margin-top:0">${L('The same creams as in Health → Grooming & skin: each application can be checked off there or from Today. Medications and their dose reminders are under Reminders.', 'Les mêmes crèmes que dans Santé → Soins et peau : chaque application se coche là ou depuis Aujourd’hui. Les médicaments et leurs rappels sont dans Rappels.')}</p><div id="setCreams">${typeof creamsSectionHTML === 'function' ? creamsSectionHTML() : ''}</div>`;
   else if (setPane === 'notes') h = `
     <h4>🌐 ${L('Notes in the app’s language', 'Notes dans la langue de l’app')}</h4>
     <div>${chk('translateNotes', L('Translate notes written in the other language (English ⇄ French)', 'Traduire les notes écrites dans l’autre langue (anglais ⇄ français)'))}</div>
