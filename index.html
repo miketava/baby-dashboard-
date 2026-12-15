@@ -1669,6 +1669,9 @@ header.app{padding-top:calc(8px + env(safe-area-inset-top))}
 .fpick.locked>:first-child{margin-top:auto}
 #setNav .sgrp{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--faint);font-weight:700;margin:14px 10px 4px}
 #setNav .sgrp:first-child{margin-top:4px}
+.dvm.grp{width:auto;min-width:56px;padding:0 8px;gap:2px;font-size:14px}.dvm.grp b{margin-left:4px;font-size:11px;min-width:16px;height:16px;line-height:16px;border-radius:8px;background:var(--accent);color:#fff;text-align:center;padding:0 4px}
+.dvglist{display:flex;flex-direction:column;gap:6px}.dvgrow{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--panel2,var(--panel));color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.dvgrow .tm{font-variant-numeric:tabular-nums;color:var(--muted);min-width:44px}.dvgrow .ic{font-size:18px}.dvgrow .nm{display:flex;flex-direction:column;flex:1}.dvgrow .nm small{color:var(--muted)}.dvgrow .go{color:var(--muted);font-size:18px}
 </style>
 
 <!-- ═════════════════════════════ Header ═════════════════════════════ -->
@@ -2221,7 +2224,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.26.3';
+const APP_VERSION = '3.26.4';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -2231,6 +2234,9 @@ const REQUIRED_SCRIPT = '1.17';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.26.4', date:'2026-12-15',
+    en:['Day timeline: quick entries within 30 minutes of each other (meds, diapers, brushing around bath time…) are one pill with their icons and a count. Tap it to see the list, then an entry for its details.'],
+    fr:['Chronologie du jour : les entrées rapides à moins de 30 minutes l’une de l’autre (médicaments, couches, brossage autour du bain…) forment une seule pastille avec leurs icônes et un nombre. Touchez-la pour voir la liste, puis une entrée pour ses détails.'] },
   { v:'3.26.3', date:'2026-12-15',
     en:['Awake / Restless has an “Asleep during it” field (minutes): when she dozed on and off before you could leave, those minutes count as sleep, not awake time, in the night’s totals.'],
     fr:['Éveillé / Agité a un champ « Endormi·e pendant » (minutes) : quand elle s’est assoupie par moments avant que vous puissiez partir, ces minutes comptent comme du sommeil, pas de l’éveil, dans les totaux de la nuit.'] },
@@ -14239,10 +14245,13 @@ function renderDayView(){
     const time = `${fmtTime(Math.max(e.s, D * DAY) - D * DAY)}${e.t != null ? '–' + (e.ongoing ? L('now', 'maint.') : fmtTime(Math.min(e.t, (D + 1) * DAY) - D * DAY)) : ''}`;
     return `<button type="button" class="dvb${inner ? ' in' : ''}${e.ongoing ? ' live' : ''}${sg.cl ? ' cl' : ''}${sg.cr ? ' cr' : ''}" data-dvev="${e.id}" style="top:${y(top)}px;height:${h.toFixed(1)}px;--l:${lane};--n:${n};--c:${col}">
       <span class="dvt">${cat(e.cat).icon}${tall || (sg.x1 - sg.x0) >= 25 ? ` <b>${esc(catL(e.cat))}</b>` : ''}</span>${tall ? `<small>${time}${isSleep(e) && e.so > e.s && !sg.cl ? ` · ${L('asleep', 'endormie')} ${fmtTime((e.so - e.d * DAY) % DAY)}` : ''}</small>` : ''}</button>`; }).join('');
-  // instant entries: icons in the right-hand column; ones closer than 26 px share the row side by side
-  let lastY = -99, slot = 0;
-  const mk = marks.slice().sort((a, b) => a.x - b.x).map(k => { const py = k.x / 60 * DV_H; slot = py - lastY < 26 ? slot + 1 : 0; if (!slot) lastY = py;
-    return `<button type="button" class="dvm" data-dvev="${k.e.id}" style="top:${(py - 13).toFixed(1)}px;--s:${Math.min(slot, 2)}" title="${esc(catL(k.e.cat) + ' ' + fmtTime(k.x))}">${cat(k.e.cat).icon}</button>`; }).join('');
+  // instant entries: icons in the right-hand column. 0.15: ones within 30 minutes of each other are one pill
+  // (two icons + "+N"); tapping it lists them, so a busy bath-and-bedtime half hour doesn't pile up
+  const groups = []; marks.slice().sort((a, b) => a.x - b.x).forEach(k => { const g = groups[groups.length - 1]; if (g && k.x - g[0].x <= 30) g.push(k); else groups.push([k]); });
+  const mk = groups.map(g => { const py = g[0].x / 60 * DV_H;
+    if (g.length === 1) { const k = g[0]; return `<button type="button" class="dvm" data-dvev="${k.e.id}" style="top:${(py - 13).toFixed(1)}px;--s:0" title="${esc(catL(k.e.cat) + ' ' + fmtTime(k.x))}">${cat(k.e.cat).icon}</button>`; }
+    const ic = [...new Set(g.map(k => cat(k.e.cat).icon))];
+    return `<button type="button" class="dvm grp" data-dvgrp="${g.map(k => k.e.id).join(',')}" style="top:${(py - 13).toFixed(1)}px;--s:0" title="${esc(L(`${g.length} entries`, `${g.length} entrées`))}">${ic.slice(0, 2).join('')}<b>${g.length}</b></button>`; }).join('');
   const lk = links.map(k => `<i class="dvlink" style="top:${y(k.x0)}px;height:${Math.max(2, (k.x1 - k.x0) / 60 * DV_H).toFixed(1)}px"></i><button type="button" class="dvm" data-dvev="${k.e.id}" style="top:${(k.x0 / 60 * DV_H - 13).toFixed(1)}px;--s:0">💬</button>`).join('');
   const vs = visitSpans(D).map(k => `<i class="dvlink dvvisit" style="top:${y(k.x0)}px;height:${Math.max(2, (k.x1 - k.x0) / 60 * DV_H).toFixed(1)}px" title="${esc(L('Visit', 'Visite') + ' ' + fmtTime(k.x0) + '–' + fmtTime(k.x1))}"></i>`).join('');   // 3.4.0: drop-off → pick-up
   const now = D === T0 ? `<div class="dvnow" style="top:${y(nowMin())}px"><span>${fmtTime(nowMin())}</span></div>` : '';
@@ -14316,6 +14325,14 @@ function dvGo(delta){
   return true;
 }
 /** Details of one entry in the bottom sheet, with Edit and Open the day. */
+/** A cluster of quick entries (within 30 min): list them; tap one for its details. */
+function dvGroup(ids){
+  const evs = ids.map(evById).filter(Boolean).sort((a, b) => a.s - b.s); if (!evs.length) return;
+  const t = e => fmtTime(e.st ?? 0);
+  openSheet(L(`${evs.length} entries · ${t(evs[0])}–${t(evs[evs.length - 1])}`, `${evs.length} entrées · ${t(evs[0])}–${t(evs[evs.length - 1])}`),
+    `<div class="dvglist">${evs.map(e => `<button type="button" class="dvgrow" data-dvgev="${e.id}"><span class="tm">${t(e)}</span><span class="ic">${cat(e.cat).icon}</span><span class="nm">${esc(catL(e.cat))}${e.notes ? `<small>${esc(String(e.notes).slice(0, 60))}</small>` : ''}</span><span class="go">›</span></button>`).join('')}</div>`);
+}
+document.addEventListener('click', e => { const r = e.target.closest('[data-dvgev]'); if (!r) return; haptic(5); dvInfo(r.dataset.dvgev); });
 function dvInfo(id){
   const e = evById(id); if (!e) return;
   const canEdit = !editBlock(e);   // includes your own just-logged entries, even with example data
@@ -14328,6 +14345,7 @@ function dvInfo(id){
     const g = e.target.closest('[data-dvgo]'); if (g) return dvGo(+g.dataset.dvgo);
     if (e.target.closest('[data-dvtoday]')) { const d = todayIdx() - dvDay(); if (d > 0) dvGo(d); return; }   // 3.14.0: back to today in one tap
     const d = e.target.closest('[data-dvday]'); if (d) return openDrawer(+d.dataset.dvday);
+    const gp = e.target.closest('[data-dvgrp]'); if (gp) { haptic(5); return dvGroup(gp.dataset.dvgrp.split(',')); }
     const b = e.target.closest('[data-dvev]'); if (b) { haptic(5); return dvInfo(b.dataset.dvev); }
   });
   let x0 = null, y0 = 0, dx = 0, on = false;

@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.26.4', date:'2026-12-15',
+    en:['Day timeline: quick entries within 30 minutes of each other (meds, diapers, brushing around bath time…) are one pill with their icons and a count. Tap it to see the list, then an entry for its details.'],
+    fr:['Chronologie du jour : les entrées rapides à moins de 30 minutes l’une de l’autre (médicaments, couches, brossage autour du bain…) forment une seule pastille avec leurs icônes et un nombre. Touchez-la pour voir la liste, puis une entrée pour ses détails.'] },
   { v:'3.26.3', date:'2026-12-15',
     en:['Awake / Restless has an “Asleep during it” field (minutes): when she dozed on and off before you could leave, those minutes count as sleep, not awake time, in the night’s totals.'],
     fr:['Éveillé / Agité a un champ « Endormi·e pendant » (minutes) : quand elle s’est assoupie par moments avant que vous puissiez partir, ces minutes comptent comme du sommeil, pas de l’éveil, dans les totaux de la nuit.'] },

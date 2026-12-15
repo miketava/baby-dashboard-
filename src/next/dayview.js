@@ -29,10 +29,13 @@ function renderDayView(){
     const time = `${fmtTime(Math.max(e.s, D * DAY) - D * DAY)}${e.t != null ? '–' + (e.ongoing ? L('now', 'maint.') : fmtTime(Math.min(e.t, (D + 1) * DAY) - D * DAY)) : ''}`;
     return `<button type="button" class="dvb${inner ? ' in' : ''}${e.ongoing ? ' live' : ''}${sg.cl ? ' cl' : ''}${sg.cr ? ' cr' : ''}" data-dvev="${e.id}" style="top:${y(top)}px;height:${h.toFixed(1)}px;--l:${lane};--n:${n};--c:${col}">
       <span class="dvt">${cat(e.cat).icon}${tall || (sg.x1 - sg.x0) >= 25 ? ` <b>${esc(catL(e.cat))}</b>` : ''}</span>${tall ? `<small>${time}${isSleep(e) && e.so > e.s && !sg.cl ? ` · ${L('asleep', 'endormie')} ${fmtTime((e.so - e.d * DAY) % DAY)}` : ''}</small>` : ''}</button>`; }).join('');
-  // instant entries: icons in the right-hand column; ones closer than 26 px share the row side by side
-  let lastY = -99, slot = 0;
-  const mk = marks.slice().sort((a, b) => a.x - b.x).map(k => { const py = k.x / 60 * DV_H; slot = py - lastY < 26 ? slot + 1 : 0; if (!slot) lastY = py;
-    return `<button type="button" class="dvm" data-dvev="${k.e.id}" style="top:${(py - 13).toFixed(1)}px;--s:${Math.min(slot, 2)}" title="${esc(catL(k.e.cat) + ' ' + fmtTime(k.x))}">${cat(k.e.cat).icon}</button>`; }).join('');
+  // instant entries: icons in the right-hand column. 0.15: ones within 30 minutes of each other are one pill
+  // (two icons + "+N"); tapping it lists them, so a busy bath-and-bedtime half hour doesn't pile up
+  const groups = []; marks.slice().sort((a, b) => a.x - b.x).forEach(k => { const g = groups[groups.length - 1]; if (g && k.x - g[0].x <= 30) g.push(k); else groups.push([k]); });
+  const mk = groups.map(g => { const py = g[0].x / 60 * DV_H;
+    if (g.length === 1) { const k = g[0]; return `<button type="button" class="dvm" data-dvev="${k.e.id}" style="top:${(py - 13).toFixed(1)}px;--s:0" title="${esc(catL(k.e.cat) + ' ' + fmtTime(k.x))}">${cat(k.e.cat).icon}</button>`; }
+    const ic = [...new Set(g.map(k => cat(k.e.cat).icon))];
+    return `<button type="button" class="dvm grp" data-dvgrp="${g.map(k => k.e.id).join(',')}" style="top:${(py - 13).toFixed(1)}px;--s:0" title="${esc(L(`${g.length} entries`, `${g.length} entrées`))}">${ic.slice(0, 2).join('')}<b>${g.length}</b></button>`; }).join('');
   const lk = links.map(k => `<i class="dvlink" style="top:${y(k.x0)}px;height:${Math.max(2, (k.x1 - k.x0) / 60 * DV_H).toFixed(1)}px"></i><button type="button" class="dvm" data-dvev="${k.e.id}" style="top:${(k.x0 / 60 * DV_H - 13).toFixed(1)}px;--s:0">💬</button>`).join('');
   const vs = visitSpans(D).map(k => `<i class="dvlink dvvisit" style="top:${y(k.x0)}px;height:${Math.max(2, (k.x1 - k.x0) / 60 * DV_H).toFixed(1)}px" title="${esc(L('Visit', 'Visite') + ' ' + fmtTime(k.x0) + '–' + fmtTime(k.x1))}"></i>`).join('');   // 3.4.0: drop-off → pick-up
   const now = D === T0 ? `<div class="dvnow" style="top:${y(nowMin())}px"><span>${fmtTime(nowMin())}</span></div>` : '';
@@ -106,6 +109,14 @@ function dvGo(delta){
   return true;
 }
 /** Details of one entry in the bottom sheet, with Edit and Open the day. */
+/** A cluster of quick entries (within 30 min): list them; tap one for its details. */
+function dvGroup(ids){
+  const evs = ids.map(evById).filter(Boolean).sort((a, b) => a.s - b.s); if (!evs.length) return;
+  const t = e => fmtTime(e.st ?? 0);
+  openSheet(L(`${evs.length} entries · ${t(evs[0])}–${t(evs[evs.length - 1])}`, `${evs.length} entrées · ${t(evs[0])}–${t(evs[evs.length - 1])}`),
+    `<div class="dvglist">${evs.map(e => `<button type="button" class="dvgrow" data-dvgev="${e.id}"><span class="tm">${t(e)}</span><span class="ic">${cat(e.cat).icon}</span><span class="nm">${esc(catL(e.cat))}${e.notes ? `<small>${esc(String(e.notes).slice(0, 60))}</small>` : ''}</span><span class="go">›</span></button>`).join('')}</div>`);
+}
+document.addEventListener('click', e => { const r = e.target.closest('[data-dvgev]'); if (!r) return; haptic(5); dvInfo(r.dataset.dvgev); });
 function dvInfo(id){
   const e = evById(id); if (!e) return;
   const canEdit = !editBlock(e);   // includes your own just-logged entries, even with example data
@@ -118,6 +129,7 @@ function dvInfo(id){
     const g = e.target.closest('[data-dvgo]'); if (g) return dvGo(+g.dataset.dvgo);
     if (e.target.closest('[data-dvtoday]')) { const d = todayIdx() - dvDay(); if (d > 0) dvGo(d); return; }   // 3.14.0: back to today in one tap
     const d = e.target.closest('[data-dvday]'); if (d) return openDrawer(+d.dataset.dvday);
+    const gp = e.target.closest('[data-dvgrp]'); if (gp) { haptic(5); return dvGroup(gp.dataset.dvgrp.split(',')); }
     const b = e.target.closest('[data-dvev]'); if (b) { haptic(5); return dvInfo(b.dataset.dvev); }
   });
   let x0 = null, y0 = 0, dx = 0, on = false;

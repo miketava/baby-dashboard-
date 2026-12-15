@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.26.4 — 2026-12-15 · Apps Script v1.17 (no script change)
+
+- Day view: instant marks grouped when within 30 min of the group's first (`.dvm.grp`, two distinct icons + count); tap → `dvGroup()` sheet listing them; row → `dvInfo()`.
+
 ## v3.26.3 — 2026-12-15 · Apps Script v1.17 (no script change)
 
 - Awake / Restless: Value = minutes asleep during the period (`ev.asleepIn`, capped at its length); `dozed()` in day metrics moves them from overnight awake to night sleep and the 24 h total; field with 10–50 chips in the form; “😴 40m of it asleep” on the entry.
