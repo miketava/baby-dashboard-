@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.26.2 — 2026-12-15 · Apps Script v1.17 (no script change)
+
+- Quick Log: ✂️ Grooming preset (`groom`, grooming module) opens the Grooming & skin mini sheet; Brush teeth: tap → form, hold → `logBrush()` (was one tap).
+
 ## v3.26.1 — 2026-12-13 · Apps Script v1.17 (no script change)
 
 - Settings → Care & creams (`care`, needs the grooming module): the creams editor (`creamsSectionHTML`, split out of `groomCardHTML`) in `#setCreams`; the save handler reads the form from whichever box was clicked.

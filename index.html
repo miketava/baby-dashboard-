@@ -2221,7 +2221,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.26.1';
+const APP_VERSION = '3.26.2';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -2231,6 +2231,9 @@ const REQUIRED_SCRIPT = '1.17';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.26.2', date:'2026-12-15',
+    en:['Quick Log has a ✂️ Grooming button again (nails, haircut, cream…); before, it was only on the Today tiles.', 'Brush teeth works like the other buttons: a tap opens the form so you can set the time or add a note; hold it to log it right now.'],
+    fr:['Le Journal rapide a de nouveau un bouton ✂️ Soins (ongles, coupe, crème…); avant, il n’était que sur les tuiles d’Aujourd’hui.', 'Brosser les dents fonctionne comme les autres boutons : un toucher ouvre le formulaire pour choisir l’heure ou ajouter une note; maintenez-le pour noter tout de suite.'] },
   { v:'3.26.1', date:'2026-12-13',
     en:['Settings → Care & creams: add, change or stop a cream from Settings too, not only from Health → Grooming & skin.'],
     fr:['Paramètres → Soins et crèmes : ajoutez, changez ou arrêtez une crème aussi depuis les Paramètres, pas seulement depuis Santé → Soins et peau.'] },
@@ -10568,7 +10571,8 @@ function qlPresets(){
   if (mod('diapers')) P.push({ e:'💧', label:'Diaper - Wet', cat:'Diaper - Wet' }, { e:'💩', label:'Diaper - Poop', cat:'Diaper - Poop' }, { e:'💧💩', label:L('Wet + poop', 'Pipi + caca'), cat:'Diaper - Wet + Poop', sub:L('one change, counts as both', 'un change, compte pour les deux') }, { e:'💊', label:'Meds', cat:'Meds' });
   if (mod('milestones')) P.push({ e:'⭐', label:'Add Milestone', cat:'Milestone', allDay:true });
   if (mod('growth')) P.push({ e:'📏', label:L('Measurements', 'Mesures'), cat:'Weight', measure:true, sub:L('weight · length · head', 'poids · taille · tête') });   // 2.9.8: one button; tick what you measured
-  if (mod('teeth')) P.push({ e:'🪥', label:L('Brush teeth', 'Brosser les dents'), cat:'Brush Teeth', brush:true, sub:L('one tap · gums count too', 'un toucher · les gencives aussi') });   // 3.6.0
+  if (mod('teeth')) P.push({ e:'🪥', label:L('Brush teeth', 'Brosser les dents'), cat:'Brush Teeth', brush:true, sub:L('gums count too · hold to log now', 'les gencives aussi · maintenir pour noter') });   // 3.6.0
+  if (mod('grooming')) P.push({ e:'✂️', label:L('Grooming', 'Soins'), cat:'Grooming', groom:true, sub:L('nails · haircut · cream…', 'ongles · coupe · crème…') });   // 0.15: was only a Today tile
   if (mod('health')) P.push({ e:'🌡️', label:'Temperature', cat:'Temperature', value:true });
   if (mod('health')) P.push({ e:'✚', label:'Log Incident', cat:'Health / Incident' }, { e:'🩺', label:'Appointment', cat:'Medical / Appointment', start:true });
   P.push({ e:'🛁', label:'Bath', cat:'Bath', start:true }, { e:'🚗', label:'Car Ride', cat:'Car Ride', start:true }, { e:'🛒', label:'Outing', cat:'Outing / Excursion', start:true }, ...(mod('checkins') ? [{ e:'📝', label:L('Day check-in', 'Bilan du jour'), checkin:true }] : []), { e:'🧸', label:L('Play', 'Jeu'), cat:'Play', start:true }, ...(mod('books') ? [{ e:'📚', label:L('Story', 'Histoire'), cat:'Story Time' }] : []), ...(mod('screen') ? [{ e:'📺', label:L('Screen time', 'Temps d’écran'), cat:'Screen Time', start:true }] : []), ...(mod('familyContact') ? [{ e:'💬', label:L('Family contact', 'Contact famille'), cat:'Family Contact', tags: S.lastContactTags || 'text, from-family' }] : []), ...(mod('cocooning') ? [{ e:'👥', label:'Guests', cat:'Guest', start:true }] : []), { e:'✏️', label:'Custom…', cat:'' });
@@ -10578,7 +10582,7 @@ function qlPresets(){
 const QL_GROUPS = [['sleep', 'Sleep', 'Sommeil'], ['feed', 'Feeding', 'Alimentation'], ['diaper', 'Diapers', 'Couches'],
   ['health', 'Health & growth', 'Santé et croissance'], ['day', 'Activities', 'Activités'], ['family', 'Visits & family', 'Visites et famille'], ['other', 'Other', 'Autre']];
 function qlGroup(p){
-  if (p.brush) return 'health';
+  if (p.brush || p.groom) return 'health';
   if (p.instant || p.water || p.meal) return 'feed';   // breastfeeding start / switch / end
   // things in progress (End nap…) sit first in their own group, highlighted
   const k = p.cat ? catKind(p.cat) : '', c = p.cat || '';
@@ -10694,7 +10698,9 @@ function openQuickLogWith(row){ if (viewOnly()) return toast(L('This is a view-o
 function qlQuick(i){
   const p = window.__qlp?.[i]; if (!p || !canLog()) return; haptic(25);
   if (p.op === 'end' && p.target) { closeQuickLog(); return quickEnd(p.target); }
-  if (p.instant || p.brush || p.checkin || p.measure) return pickPreset(i);
+  if (p.brush) { closeQuickLog(); return logBrush(); }   // hold = log it now; a tap opens the form like the others
+  if (p.groom) { closeQuickLog(); return openMini('groom'); }
+  if (p.instant || p.checkin || p.measure) return pickPreset(i);
   if (p.water) { closeQuickLog(); return openMini('water'); }
   if (p.meal) { closeQuickLog(); return openMini('meal'); }
   if (p.cat === 'Milk' && !p.milk) { closeQuickLog(); return openMini(mod('newborn') ? 'feed' : 'milk'); }
@@ -10717,7 +10723,7 @@ function qlQuick(i){
 async function pickPreset(i){
   const p = window.__qlp[i]; if (!p) return;
   if (p.checkin) { closeQuickLog(); return openCheckin(); }
-  if (p.brush) { closeQuickLog(); return logBrush(); }   // 3.6.0: one tap
+  if (p.groom) { closeQuickLog(); return openMini('groom'); }
   if (p.measure) { closeQuickLog(); return openMeasure(); }
   if (p.instant) {   // one-tap breastfeeding actions
     const now = nowMin(), base = { 'Date': isoOf(todayIdx()), 'Start Time': fmtTime(now), 'End Time':'', 'Duration (min)':'', 'Category':'Breastfeed', 'Milk (oz)':'', 'Notes':'', 'Water (ml)':'', 'Tags':'', 'Outcome / Rating':'', 'Value':'' };
@@ -15810,7 +15816,7 @@ function srFeatures(){
     srItem('logmeds', '💊', 'Give / log medication', 'Donner / noter un médicament', 'Doses due today and a log of what was given.', 'Doses à donner aujourd’hui et ce qui a été donné.', 'meds medicine dose tylenol', { mini: 'meds' }, { log: 1, mod: 'diapers' }),
     srItem('logmeas', '📏', 'Log weight, length or head', 'Noter poids, taille ou tête', 'Measurements: tick what you measured; checks typos and impossible numbers.', 'Mesures : cochez ce que vous avez mesuré.', 'weight length head measure growth', { fn: () => openMeasure() }, { log: 1, mod: 'growth' }),
     srItem('logtooth', '🦷', 'Log a new tooth', 'Noter une nouvelle dent', 'Health & Growth → Teeth: tap the tooth on the chart when it comes through.', 'Santé et croissance → Dents : touchez la dent sur le schéma quand elle perce.', 'tooth teeth eruption teething came through chart', v('health', '#teethBox', 'teeth'), { log: 1, mod: 'teeth' }),
-    srItem('logbrush', '🪥', 'Brush teeth', 'Brosser les dents', 'One tap in Quick Log (gums count too). Oral hygiene shows under Health → Care.', 'Un toucher dans l’entrée rapide (les gencives comptent).', 'brush teeth oral hygiene gums', { fn: () => logBrush() }, { log: 1, mod: 'teeth' }),
+    srItem('logbrush', '🪥', 'Brush teeth', 'Brosser les dents', 'Quick Log → Brush teeth (gums count too; hold to log it now). Oral hygiene shows under Health → Care.', 'Un toucher dans l’entrée rapide (les gencives comptent).', 'brush teeth oral hygiene gums', { fn: () => logBrush() }, { log: 1, mod: 'teeth' }),
     srItem('logtemp', '🌡️', 'Log a temperature', 'Noter une température', 'Temperature in Quick Log; fevers show in Health.', 'Température dans l’entrée rapide.', 'temperature fever', { ql: 'Temperature' }, { log: 1, mod: 'health' }),
     srItem('logmile', '⭐', 'Log a milestone', 'Noter une étape', 'Firsts for the family updates and the milestones feed.', 'Premières fois, pour la famille.', 'milestone first steps words', { ql: 'Milestone' }, { log: 1, mod: 'milestones' }),
     srItem('logincident', '✚', 'Log an incident', 'Noter un incident', 'A fall, a rash, anything health-related.', 'Une chute, une éruption, tout ce qui touche la santé.', 'incident injury fall rash bump', { ql: 'Health / Incident' }, { log: 1, mod: 'health' }),

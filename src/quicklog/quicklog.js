@@ -73,7 +73,8 @@ function qlPresets(){
   if (mod('diapers')) P.push({ e:'💧', label:'Diaper - Wet', cat:'Diaper - Wet' }, { e:'💩', label:'Diaper - Poop', cat:'Diaper - Poop' }, { e:'💧💩', label:L('Wet + poop', 'Pipi + caca'), cat:'Diaper - Wet + Poop', sub:L('one change, counts as both', 'un change, compte pour les deux') }, { e:'💊', label:'Meds', cat:'Meds' });
   if (mod('milestones')) P.push({ e:'⭐', label:'Add Milestone', cat:'Milestone', allDay:true });
   if (mod('growth')) P.push({ e:'📏', label:L('Measurements', 'Mesures'), cat:'Weight', measure:true, sub:L('weight · length · head', 'poids · taille · tête') });   // 2.9.8: one button; tick what you measured
-  if (mod('teeth')) P.push({ e:'🪥', label:L('Brush teeth', 'Brosser les dents'), cat:'Brush Teeth', brush:true, sub:L('one tap · gums count too', 'un toucher · les gencives aussi') });   // 3.6.0
+  if (mod('teeth')) P.push({ e:'🪥', label:L('Brush teeth', 'Brosser les dents'), cat:'Brush Teeth', brush:true, sub:L('gums count too · hold to log now', 'les gencives aussi · maintenir pour noter') });   // 3.6.0
+  if (mod('grooming')) P.push({ e:'✂️', label:L('Grooming', 'Soins'), cat:'Grooming', groom:true, sub:L('nails · haircut · cream…', 'ongles · coupe · crème…') });   // 0.15: was only a Today tile
   if (mod('health')) P.push({ e:'🌡️', label:'Temperature', cat:'Temperature', value:true });
   if (mod('health')) P.push({ e:'✚', label:'Log Incident', cat:'Health / Incident' }, { e:'🩺', label:'Appointment', cat:'Medical / Appointment', start:true });
   P.push({ e:'🛁', label:'Bath', cat:'Bath', start:true }, { e:'🚗', label:'Car Ride', cat:'Car Ride', start:true }, { e:'🛒', label:'Outing', cat:'Outing / Excursion', start:true }, ...(mod('checkins') ? [{ e:'📝', label:L('Day check-in', 'Bilan du jour'), checkin:true }] : []), { e:'🧸', label:L('Play', 'Jeu'), cat:'Play', start:true }, ...(mod('books') ? [{ e:'📚', label:L('Story', 'Histoire'), cat:'Story Time' }] : []), ...(mod('screen') ? [{ e:'📺', label:L('Screen time', 'Temps d’écran'), cat:'Screen Time', start:true }] : []), ...(mod('familyContact') ? [{ e:'💬', label:L('Family contact', 'Contact famille'), cat:'Family Contact', tags: S.lastContactTags || 'text, from-family' }] : []), ...(mod('cocooning') ? [{ e:'👥', label:'Guests', cat:'Guest', start:true }] : []), { e:'✏️', label:'Custom…', cat:'' });
@@ -83,7 +84,7 @@ function qlPresets(){
 const QL_GROUPS = [['sleep', 'Sleep', 'Sommeil'], ['feed', 'Feeding', 'Alimentation'], ['diaper', 'Diapers', 'Couches'],
   ['health', 'Health & growth', 'Santé et croissance'], ['day', 'Activities', 'Activités'], ['family', 'Visits & family', 'Visites et famille'], ['other', 'Other', 'Autre']];
 function qlGroup(p){
-  if (p.brush) return 'health';
+  if (p.brush || p.groom) return 'health';
   if (p.instant || p.water || p.meal) return 'feed';   // breastfeeding start / switch / end
   // things in progress (End nap…) sit first in their own group, highlighted
   const k = p.cat ? catKind(p.cat) : '', c = p.cat || '';
@@ -199,7 +200,9 @@ function openQuickLogWith(row){ if (viewOnly()) return toast(L('This is a view-o
 function qlQuick(i){
   const p = window.__qlp?.[i]; if (!p || !canLog()) return; haptic(25);
   if (p.op === 'end' && p.target) { closeQuickLog(); return quickEnd(p.target); }
-  if (p.instant || p.brush || p.checkin || p.measure) return pickPreset(i);
+  if (p.brush) { closeQuickLog(); return logBrush(); }   // hold = log it now; a tap opens the form like the others
+  if (p.groom) { closeQuickLog(); return openMini('groom'); }
+  if (p.instant || p.checkin || p.measure) return pickPreset(i);
   if (p.water) { closeQuickLog(); return openMini('water'); }
   if (p.meal) { closeQuickLog(); return openMini('meal'); }
   if (p.cat === 'Milk' && !p.milk) { closeQuickLog(); return openMini(mod('newborn') ? 'feed' : 'milk'); }
@@ -222,7 +225,7 @@ function qlQuick(i){
 async function pickPreset(i){
   const p = window.__qlp[i]; if (!p) return;
   if (p.checkin) { closeQuickLog(); return openCheckin(); }
-  if (p.brush) { closeQuickLog(); return logBrush(); }   // 3.6.0: one tap
+  if (p.groom) { closeQuickLog(); return openMini('groom'); }
   if (p.measure) { closeQuickLog(); return openMeasure(); }
   if (p.instant) {   // one-tap breastfeeding actions
     const now = nowMin(), base = { 'Date': isoOf(todayIdx()), 'Start Time': fmtTime(now), 'End Time':'', 'Duration (min)':'', 'Category':'Breastfeed', 'Milk (oz)':'', 'Notes':'', 'Water (ml)':'', 'Tags':'', 'Outcome / Rating':'', 'Value':'' };

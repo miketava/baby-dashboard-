@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.26.2', date:'2026-12-15',
+    en:['Quick Log has a ✂️ Grooming button again (nails, haircut, cream…); before, it was only on the Today tiles.', 'Brush teeth works like the other buttons: a tap opens the form so you can set the time or add a note; hold it to log it right now.'],
+    fr:['Le Journal rapide a de nouveau un bouton ✂️ Soins (ongles, coupe, crème…); avant, il n’était que sur les tuiles d’Aujourd’hui.', 'Brosser les dents fonctionne comme les autres boutons : un toucher ouvre le formulaire pour choisir l’heure ou ajouter une note; maintenez-le pour noter tout de suite.'] },
   { v:'3.26.1', date:'2026-12-13',
     en:['Settings → Care & creams: add, change or stop a cream from Settings too, not only from Health → Grooming & skin.'],
     fr:['Paramètres → Soins et crèmes : ajoutez, changez ou arrêtez une crème aussi depuis les Paramètres, pas seulement depuis Santé → Soins et peau.'] },
