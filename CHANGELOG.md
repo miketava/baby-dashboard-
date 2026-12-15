@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.27.1 — 2026-12-15 · Apps Script v1.17 (no script change)
+
+- Quick Log form: milk input `step="any"` (was 0.5 oz / 5 ml), decimal keypad.
+
 ## v3.27.0 — 2026-12-15 · Apps Script v1.17 (no script change)
 
 - Day milk total: feeds before `S.milkNightCut` (default 210 = 03:30; 0 = by date) belong to the day before (Overnight window). Setting in Display & day.

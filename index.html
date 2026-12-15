@@ -2224,7 +2224,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.27.0';
+const APP_VERSION = '3.27.1';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -2234,6 +2234,7 @@ const REQUIRED_SCRIPT = '1.17';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.27.1', date:'2026-12-15', en:['Milk amounts can be any fraction, like 3.25 oz, not only halves.'], fr:['Les quantités de lait acceptent n’importe quelle fraction, comme 3,25 oz, pas seulement les demies.'] },
   { v:'3.27.0', date:'2026-12-15',
     en:['Night feeds before 3:30 a.m. count toward the day before, since the night isn’t over yet. Change the time (or turn it off) in Settings → Display & day.', 'If there’s usually milk before a nap or bedtime and none is logged, Today reminds you, with “Log it” (time and usual amount filled in) or “No milk this time”.'],
     fr:['Les boires de nuit avant 3 h 30 comptent pour la veille, puisque la nuit n’est pas finie. Changez l’heure (ou désactivez) dans Paramètres → Affichage et journée.', 'S’il y a d’habitude du lait avant une sieste ou le coucher et qu’aucun n’est noté, Aujourd’hui vous le rappelle, avec « Le noter » (heure et quantité habituelle remplies) ou « Pas de lait cette fois ».'] },
@@ -10675,7 +10676,7 @@ function renderQuickLog(){
       <label class="field tfield">${catKindNow === 'contact' ? L('Replied at / call ended <span class="faint">(optional)</span>', 'Réponse envoyée / fin d’appel <span class="faint">(facultatif)</span>') : `End time <span class="faint">(blank = ${DURATIONAL.has(catKindNow) ? 'in progress' : 'instant'})</span>`}<input type="time" name="End Time" value="${v('End Time')}"></label>
       ${agoChips('End Time', catKindNow === 'contact' ? L('Replied', 'Réponse') : L('Ended', 'Fin'))}   <!-- v1.44.2: under every time field, new entries and edits alike -->
       ${isSleep({ k: catKindNow }) && !/car/i.test(f.row['Category'] || '') ? asleepFieldHTML(f.row, '') : ''}
-      ${showMilk ? `<label class="field">Milk (${MU()})<input type="number" step="${metric() ? 5 : 0.5}" min="0" name="Milk (oz)" value="${f.row['Milk (oz)'] === '' || f.row['Milk (oz)'] == null ? '' : toDisp(+f.row['Milk (oz)'])}"></label>` : ''}
+      ${showMilk ? `<label class="field">Milk (${MU()})<input type="number" step="any" inputmode="decimal" min="0" name="Milk (oz)" value="${f.row['Milk (oz)'] === '' || f.row['Milk (oz)'] == null ? '' : toDisp(+f.row['Milk (oz)'])}"></label>` : ''}
       ${/milk|bottle/i.test(f.row['Category'] || '') ? `<div class="full tchips" data-for="Milk (oz)">${milkChips().map(a => `<button type="button" class="chip ${f.row['Milk (oz)'] !== '' && f.row['Milk (oz)'] != null && Math.abs(toDisp(+f.row['Milk (oz)']) - a) < .01 ? '' : f.row['Milk (oz)'] !== '' && f.row['Milk (oz)'] != null ? 'off' : ''}" data-set-v="${a}">${a} ${MU()}</button>`).join('')}</div>` : ''}
       ${catKindNow === 'awake' ? dozedFieldHTML(f.row) : ''}
       ${['pump','growth','temp','meds'].includes(catKindNow) ? `<label class="field">${catKindNow === 'meds' ? L('Dose', 'Dose') : catKindNow === 'pump' ? 'Amount pumped' : catKindNow === 'temp' ? 'Temperature' : 'Measurement'}<input type="text" name="Value" value="${v('Value')}" placeholder="${catKindNow === 'meds' ? L('e.g. 2 ml', 'p. ex. 2 ml') : catKindNow === 'pump' ? (metric() ? 'e.g. 90 ml' : 'e.g. 3 oz') : catKindNow === 'temp' ? (metric() ? 'e.g. 37.6 °C' : 'e.g. 99.7 °F') : /head/i.test(f.row['Category']) ? (metric() ? 'e.g. 35.2 cm' : 'e.g. 13.9 in') : /height|length/i.test(f.row['Category']) ? (metric() ? 'e.g. 54 cm' : 'e.g. 21.3 in') : (metric() ? 'e.g. 4.2 kg' : 'e.g. 9 lb 4 oz')}"></label>` : ''}
