@@ -52,9 +52,11 @@ function analyze(){
     const lastNapEnd = naps.length ? Math.max(...naps.map(n => n.t)) - D*DAY : null;
     // The "night" attached to day D: the following night (boundary 06:00) or the preceding one (boundary 00:00).
     const A = B > 0 ? D : D - 1;
-    const overnightAwake = overlapMin(isAwake, A*DAY + nS, (A+1)*DAY + nE);
-    const nightSleep = overlapMin(isNight, A*DAY + 720, (A+1)*DAY + 720);
-    const total24 = overlapMin(isSleep, D*DAY + B, (D+1)*DAY + B);
+    // 0.15: sleep inside an Awake / Restless period (its "asleep during it" minutes) counts as sleep, not awake time
+    const dozed = (a, b) => DATA.events.reduce((m, e) => m + (isAwake(e) && e.asleepIn && e.t != null && e.s < b && e.t > a ? Math.round(e.asleepIn * (Math.min(b, e.t) - Math.max(a, e.s)) / Math.max(1, e.t - e.s)) : 0), 0);
+    const overnightAwake = Math.max(0, overlapMin(isAwake, A*DAY + nS, (A+1)*DAY + nE) - dozed(A*DAY + nS, (A+1)*DAY + nE));
+    const nightSleep = overlapMin(isNight, A*DAY + 720, (A+1)*DAY + 720) + dozed(A*DAY + nS, (A+1)*DAY + nE);
+    const total24 = overlapMin(isSleep, D*DAY + B, (D+1)*DAY + B) + dozed(D*DAY + B, (D+1)*DAY + B);
     const complete24 = wake != null && bed != null && (B > 0 ? wakeOf(D+1) != null : overlapMin(isNight, D*DAY - 1, D*DAY) > 0);
     // Milk: per-feed occasion (relative to the day's naps) + hourly distribution
     const milkEv = evs.filter(e => e.milk != null);

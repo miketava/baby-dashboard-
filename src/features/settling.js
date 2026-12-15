@@ -75,3 +75,11 @@ function renderSoothe(days){
     ? L(`Fastest to fall asleep with ${name(ok[0].k).toLowerCase()} (${fmtDur(ok[0].settle)}); slowest with ${name(ok[ok.length - 1].k).toLowerCase()} (${fmtDur(ok[ok.length - 1].settle)}).`, `Endormissement le plus rapide avec « ${name(ok[0].k).toLowerCase()} » (${fmtDur(ok[0].settle)}); le plus lent avec « ${name(ok[ok.length - 1].k).toLowerCase()} » (${fmtDur(ok[ok.length - 1].settle)}).`)
     : L('Needs a few more naps or bedtimes with a method and an “asleep at” time.', 'Il faut quelques siestes ou couchers de plus avec une méthode et une heure d’endormissement.');
 }
+
+/** Awake / Restless: how much of it she was actually asleep (minutes), e.g. dozing on and off before you could leave. Stored in Value. */
+function dozedFieldHTML(row){
+  const v = row['Value'] || '';
+  return `<label class="field tfield">${L('Asleep during it', 'Endormi·e pendant')} <span class="faint">${L('(optional · minutes · she dozed on and off before you could leave)', '(facultatif · minutes · elle s’est assoupie par moments avant que vous puissiez partir)')}</span><input type="number" min="0" step="5" inputmode="numeric" name="Value" value="${esc(v)}" placeholder="${esc(L('e.g. 40', 'p. ex. 40'))}"></label>
+    <div class="full tchips"><span class="faint">${L('minutes', 'minutes')}</span>${[10, 20, 30, 40, 50].map(m => `<button type="button" class="chip" data-dozed="${m}">${m}</button>`).join('')}</div>`;
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-dozed]'); if (!b) return; const f = b.closest('form') || document; const i = f.querySelector('input[name="Value"]'); if (i) { i.value = b.dataset.dozed; i.dispatchEvent(new Event('input', { bubbles: true })); } });

@@ -140,6 +140,7 @@ function renderQuickLog(){
       <label class="field">End time<input type="time" name="End Time" value="${v('End Time')}" required></label>
       ${agoChips('End Time', L('Ended', 'Fin'))}
       ${isSleep({ k: catKindNow }) && !/car/i.test(f.row['Category']) ? asleepFieldHTML(f.row, fmtTime(f.target.st)) : ''}
+      ${catKindNow === 'awake' ? dozedFieldHTML(f.row) : ''}
       ${catKindNow === 'screen' ? `<label class="field">Tags <span class="faint">(comma-separated)</span><input type="text" name="Tags" value="${v('Tags')}"></label>${screenEndChipsHTML(f.target)}` : ''}${catKindNow === 'pump' ? `<label class="field">Tags <span class="faint">(comma-separated)</span><input type="text" name="Tags" value="${v('Tags')}"></label>${pumpChipsHTML({ Tags: f.target?.tags?.join(', ') || '' }, true)}` : ''}
       ${isSleep({ k: catKindNow }) || catKindNow === 'awake' ? `<label class="field">Tags <span class="faint">(comma-separated)</span><input type="text" name="Tags" value="${v('Tags')}"></label>${soothChipsHTML(f.row['Tags'], catKindNow === 'awake' ? 'awake' : 'sleep')}` : ''}`
     : `${catTilesHTML(f, known, catKindNow, v)}
@@ -151,6 +152,7 @@ function renderQuickLog(){
       ${isSleep({ k: catKindNow }) && !/car/i.test(f.row['Category'] || '') ? asleepFieldHTML(f.row, '') : ''}
       ${showMilk ? `<label class="field">Milk (${MU()})<input type="number" step="${metric() ? 5 : 0.5}" min="0" name="Milk (oz)" value="${f.row['Milk (oz)'] === '' || f.row['Milk (oz)'] == null ? '' : toDisp(+f.row['Milk (oz)'])}"></label>` : ''}
       ${/milk|bottle/i.test(f.row['Category'] || '') ? `<div class="full tchips" data-for="Milk (oz)">${milkChips().map(a => `<button type="button" class="chip ${f.row['Milk (oz)'] !== '' && f.row['Milk (oz)'] != null && Math.abs(toDisp(+f.row['Milk (oz)']) - a) < .01 ? '' : f.row['Milk (oz)'] !== '' && f.row['Milk (oz)'] != null ? 'off' : ''}" data-set-v="${a}">${a} ${MU()}</button>`).join('')}</div>` : ''}
+      ${catKindNow === 'awake' ? dozedFieldHTML(f.row) : ''}
       ${['pump','growth','temp','meds'].includes(catKindNow) ? `<label class="field">${catKindNow === 'meds' ? L('Dose', 'Dose') : catKindNow === 'pump' ? 'Amount pumped' : catKindNow === 'temp' ? 'Temperature' : 'Measurement'}<input type="text" name="Value" value="${v('Value')}" placeholder="${catKindNow === 'meds' ? L('e.g. 2 ml', 'p. ex. 2 ml') : catKindNow === 'pump' ? (metric() ? 'e.g. 90 ml' : 'e.g. 3 oz') : catKindNow === 'temp' ? (metric() ? 'e.g. 37.6 °C' : 'e.g. 99.7 °F') : /head/i.test(f.row['Category']) ? (metric() ? 'e.g. 35.2 cm' : 'e.g. 13.9 in') : /height|length/i.test(f.row['Category']) ? (metric() ? 'e.g. 54 cm' : 'e.g. 21.3 in') : (metric() ? 'e.g. 4.2 kg' : 'e.g. 9 lb 4 oz')}"></label>` : ''}
       ${showWater ? `<label class="field">Water (ml)<input type="number" step="5" min="0" name="Water (ml)" value="${v('Water (ml)')}"></label>` : ''}
       ${catKindNow === 'water' ? `<div class="full tchips" data-for="Water (ml)">${waterChips().map(a => `<button type="button" class="chip" data-set-v="${a}">${a} ml</button>`).join('')}</div>` : ''}

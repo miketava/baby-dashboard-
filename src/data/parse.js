@@ -103,6 +103,8 @@ function parseRecords(records, headers){
     ev.match = Object.fromEntries(['date', 'cat', 'start'].filter(f => map[f]).map(f => [map[f], String(rec[map[f]] ?? '')]));
     ev.mk = measureKind(ev);
     if (ev.mk && raw.value) { ev.mv = parseMeasure(raw.value, ev.mk); if (ev.mv == null) warnings.push({ row, msg:`Couldn't read the ${ev.mk} value "${raw.value}" — try e.g. ${{ weight:'3.4 kg or 7 lb 8 oz', length:'52 cm or 20.5 in', head:'35 cm', temp:'37.6 °C or 99.7 °F', volume:'90 ml or 3 oz' }[ev.mk]}` }); }
+    // 0.15: Awake / Restless — minutes she was actually asleep during the period (Value), e.g. 40 of a 60-minute settle
+    if (info.kind === 'awake' && raw.value) { const a = parseFloat(String(raw.value).replace(',', '.')); if (isFinite(a) && a > 0) ev.asleepIn = t != null ? Math.min(Math.round(a), t - s) : Math.round(a); }
     events.push(ev);
   });
   for (const [name, { ty, rows }] of typos) warnings.push({ row: rows.length > 3 ? rows.slice(0,3).join(', ') + '…' : rows.join(', '), msg:`Category “${name}” looks like a typo of “${ty}” (${rows.length} row${rows.length>1?'s':''}) — kept as its own category; fix it in the Sheet to merge` });

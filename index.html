@@ -2221,7 +2221,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.26.2';
+const APP_VERSION = '3.26.3';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -2231,6 +2231,9 @@ const REQUIRED_SCRIPT = '1.17';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.26.3', date:'2026-12-15',
+    en:['Awake / Restless has an “Asleep during it” field (minutes): when she dozed on and off before you could leave, those minutes count as sleep, not awake time, in the night’s totals.'],
+    fr:['Éveillé / Agité a un champ « Endormi·e pendant » (minutes) : quand elle s’est assoupie par moments avant que vous puissiez partir, ces minutes comptent comme du sommeil, pas de l’éveil, dans les totaux de la nuit.'] },
   { v:'3.26.2', date:'2026-12-15',
     en:['Quick Log has a ✂️ Grooming button again (nails, haircut, cream…); before, it was only on the Today tiles.', 'Brush teeth works like the other buttons: a tap opens the form so you can set the time or add a note; hold it to log it right now.'],
     fr:['Le Journal rapide a de nouveau un bouton ✂️ Soins (ongles, coupe, crème…); avant, il n’était que sur les tuiles d’Aujourd’hui.', 'Brosser les dents fonctionne comme les autres boutons : un toucher ouvre le formulaire pour choisir l’heure ou ajouter une note; maintenez-le pour noter tout de suite.'] },
@@ -5106,6 +5109,8 @@ function parseRecords(records, headers){
     ev.match = Object.fromEntries(['date', 'cat', 'start'].filter(f => map[f]).map(f => [map[f], String(rec[map[f]] ?? '')]));
     ev.mk = measureKind(ev);
     if (ev.mk && raw.value) { ev.mv = parseMeasure(raw.value, ev.mk); if (ev.mv == null) warnings.push({ row, msg:`Couldn't read the ${ev.mk} value "${raw.value}" — try e.g. ${{ weight:'3.4 kg or 7 lb 8 oz', length:'52 cm or 20.5 in', head:'35 cm', temp:'37.6 °C or 99.7 °F', volume:'90 ml or 3 oz' }[ev.mk]}` }); }
+    // 0.15: Awake / Restless — minutes she was actually asleep during the period (Value), e.g. 40 of a 60-minute settle
+    if (info.kind === 'awake' && raw.value) { const a = parseFloat(String(raw.value).replace(',', '.')); if (isFinite(a) && a > 0) ev.asleepIn = t != null ? Math.min(Math.round(a), t - s) : Math.round(a); }
     events.push(ev);
   });
   for (const [name, { ty, rows }] of typos) warnings.push({ row: rows.length > 3 ? rows.slice(0,3).join(', ') + '…' : rows.join(', '), msg:`Category “${name}” looks like a typo of “${ty}” (${rows.length} row${rows.length>1?'s':''}) — kept as its own category; fix it in the Sheet to merge` });
@@ -5516,9 +5521,11 @@ function analyze(){
     const lastNapEnd = naps.length ? Math.max(...naps.map(n => n.t)) - D*DAY : null;
     // The "night" attached to day D: the following night (boundary 06:00) or the preceding one (boundary 00:00).
     const A = B > 0 ? D : D - 1;
-    const overnightAwake = overlapMin(isAwake, A*DAY + nS, (A+1)*DAY + nE);
-    const nightSleep = overlapMin(isNight, A*DAY + 720, (A+1)*DAY + 720);
-    const total24 = overlapMin(isSleep, D*DAY + B, (D+1)*DAY + B);
+    // 0.15: sleep inside an Awake / Restless period (its "asleep during it" minutes) counts as sleep, not awake time
+    const dozed = (a, b) => DATA.events.reduce((m, e) => m + (isAwake(e) && e.asleepIn && e.t != null && e.s < b && e.t > a ? Math.round(e.asleepIn * (Math.min(b, e.t) - Math.max(a, e.s)) / Math.max(1, e.t - e.s)) : 0), 0);
+    const overnightAwake = Math.max(0, overlapMin(isAwake, A*DAY + nS, (A+1)*DAY + nE) - dozed(A*DAY + nS, (A+1)*DAY + nE));
+    const nightSleep = overlapMin(isNight, A*DAY + 720, (A+1)*DAY + 720) + dozed(A*DAY + nS, (A+1)*DAY + nE);
+    const total24 = overlapMin(isSleep, D*DAY + B, (D+1)*DAY + B) + dozed(D*DAY + B, (D+1)*DAY + B);
     const complete24 = wake != null && bed != null && (B > 0 ? wakeOf(D+1) != null : overlapMin(isNight, D*DAY - 1, D*DAY) > 0);
     // Milk: per-feed occasion (relative to the day's naps) + hourly distribution
     const milkEv = evs.filter(e => e.milk != null);
@@ -6358,7 +6365,7 @@ function evLi(e, D, cont, hitId){
     const col = catColor(e.cat);
     const tm = e.allDay ? 'All day' : cont ? `00:00 – ${fmtTime(e.t - D*DAY)}` : e.t == null ? fmtTime(e.st) : `${fmtTime(e.st)} – ${e.ongoing ? 'now' : fmtTime(e.t - e.d*DAY)}`;
     const asl = isSleep(e) && e.so > e.s && !cont ? (e.settleHow === 'assumed' ? L(` asleep · ~${fmtTime((e.so - e.d * DAY) % DAY)}`, ` de sommeil · ~${fmtTime((e.so - e.d * DAY) % DAY)}`) : L(` asleep · ${fmtTime((e.so - e.d * DAY) % DAY)} (${fmtDur(e.so - e.s)} to settle)`, ` de sommeil · ${fmtTime((e.so - e.d * DAY) % DAY)} (${fmtDur(e.so - e.s)} pour s’endormir)`)) : '';
-    const bits = [e.t != null ? fmtDur(cont ? e.t - D*DAY : e.dur) + (e.ongoing ? ' so far' : '') + (e.t != null ? asl : '') : e.allDay ? '' : 'instant', e.milk != null ? fmtOz(e.milk) : '', e.water != null ? fmtMl(e.water) : '',
+    const bits = [e.t != null ? fmtDur(cont ? e.t - D*DAY : e.dur) + (e.ongoing ? ' so far' : '') + (e.t != null ? asl : '') : e.allDay ? '' : 'instant', e.asleepIn ? L(`😴 ${fmtDur(e.asleepIn)} of it asleep`, `😴 ${fmtDur(e.asleepIn)} endormi·e`) : '', e.milk != null ? fmtOz(e.milk) : '', e.water != null ? fmtMl(e.water) : '',
       cont ? L(`continued from ${fmtTime(e.st)} the night before`, `suite de ${fmtTime(e.st)} la veille`) : e.cross && !e.ongoing ? L('continues past midnight', 'se poursuit après minuit') : '', e.local ? L('not in Sheet yet', 'pas encore dans la feuille') : ''].filter(Boolean).join(' · ');
     return `<li class="${e.id === hitId ? 'hit' : ''}" data-ev="${e.id}"><div class="tm">${tm}${e.raw?.by ? `<span class="by">${esc(e.raw.by)}</span>` : ''}</div><div><div class="c"><i style="background:${col}"></i>${cat(e.cat).icon} ${esc(e.cat)} ${ocPill(e.outcome)}${e.editedAt ? ` <span class="faint" title="Edited At">✎ ${L('edited', 'modifié')}</span>` : ''}${viewOnly() || DATA.source === 'demo' ? '' : `<button class="evedit" data-edit="${e.id}" title="${L('Edit or delete', 'Modifier ou supprimer')}" aria-label="${L('Edit', 'Modifier')}">✏️</button>`}</div><div class="x">${bits}</div>${e.k === 'screen' && typeof scrInfo === 'function' ? (c => c.content || c.link ? `<div class="x">📺 <b>${esc(c.content || '')}</b>${c.episode ? ' · ' + esc(c.episode) : ''} ${scrLinkHTML(scrLinkFor(c.content, c.platform, c.link, c.episode))}</div>` : '')(scrInfo(e)) : ''}${(v => v ? `<div class="x vsplan ${v.bad ? 'bad' : ''}">🎯 ${esc(v.txt)}</div>` : '')(mod('schedule') && !cont ? sleepVsPlan(e) : null)}${e.tags.length ? `<div class="x">${e.tags.map(t => `<span class="tagchip" title="${esc(t)}">${esc(tagL(t))}</span>`).join(' ')}</div>` : ''}${e.notes ? `<div class="x" style="color:var(--text);margin-top:2px">${noteHTML(e.notes)}</div>` : ''}${e.priv && !viewOnly() ? `<div class="x privnote" title="${esc(L('Private: only for the family', 'Privé : pour la famille seulement'))}">🔒 ${esc(e.priv)}</div>` : ''}${Object.entries(e.extra||{}).map(([k,v]) => `<div class="x">${esc(k)}: ${esc(v)}</div>`).join('')}</div></li>`;
   }
@@ -8823,6 +8830,14 @@ function renderSoothe(days){
     : L('Needs a few more naps or bedtimes with a method and an “asleep at” time.', 'Il faut quelques siestes ou couchers de plus avec une méthode et une heure d’endormissement.');
 }
 
+/** Awake / Restless: how much of it she was actually asleep (minutes), e.g. dozing on and off before you could leave. Stored in Value. */
+function dozedFieldHTML(row){
+  const v = row['Value'] || '';
+  return `<label class="field tfield">${L('Asleep during it', 'Endormi·e pendant')} <span class="faint">${L('(optional · minutes · she dozed on and off before you could leave)', '(facultatif · minutes · elle s’est assoupie par moments avant que vous puissiez partir)')}</span><input type="number" min="0" step="5" inputmode="numeric" name="Value" value="${esc(v)}" placeholder="${esc(L('e.g. 40', 'p. ex. 40'))}"></label>
+    <div class="full tchips"><span class="faint">${L('minutes', 'minutes')}</span>${[10, 20, 30, 40, 50].map(m => `<button type="button" class="chip" data-dozed="${m}">${m}</button>`).join('')}</div>`;
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-dozed]'); if (!b) return; const f = b.closest('form') || document; const i = f.querySelector('input[name="Value"]'); if (i) { i.value = b.dataset.dozed; i.dispatchEvent(new Event('input', { bubbles: true })); } });
+
 /* ════════════════════════════════════════════════════════════════════════════
    18. VIEW 5 — RAW DATA (rollup + event log)
    ════════════════════════════════════════════════════════════════════════════ */
@@ -10638,6 +10653,7 @@ function renderQuickLog(){
       <label class="field">End time<input type="time" name="End Time" value="${v('End Time')}" required></label>
       ${agoChips('End Time', L('Ended', 'Fin'))}
       ${isSleep({ k: catKindNow }) && !/car/i.test(f.row['Category']) ? asleepFieldHTML(f.row, fmtTime(f.target.st)) : ''}
+      ${catKindNow === 'awake' ? dozedFieldHTML(f.row) : ''}
       ${catKindNow === 'screen' ? `<label class="field">Tags <span class="faint">(comma-separated)</span><input type="text" name="Tags" value="${v('Tags')}"></label>${screenEndChipsHTML(f.target)}` : ''}${catKindNow === 'pump' ? `<label class="field">Tags <span class="faint">(comma-separated)</span><input type="text" name="Tags" value="${v('Tags')}"></label>${pumpChipsHTML({ Tags: f.target?.tags?.join(', ') || '' }, true)}` : ''}
       ${isSleep({ k: catKindNow }) || catKindNow === 'awake' ? `<label class="field">Tags <span class="faint">(comma-separated)</span><input type="text" name="Tags" value="${v('Tags')}"></label>${soothChipsHTML(f.row['Tags'], catKindNow === 'awake' ? 'awake' : 'sleep')}` : ''}`
     : `${catTilesHTML(f, known, catKindNow, v)}
@@ -10649,6 +10665,7 @@ function renderQuickLog(){
       ${isSleep({ k: catKindNow }) && !/car/i.test(f.row['Category'] || '') ? asleepFieldHTML(f.row, '') : ''}
       ${showMilk ? `<label class="field">Milk (${MU()})<input type="number" step="${metric() ? 5 : 0.5}" min="0" name="Milk (oz)" value="${f.row['Milk (oz)'] === '' || f.row['Milk (oz)'] == null ? '' : toDisp(+f.row['Milk (oz)'])}"></label>` : ''}
       ${/milk|bottle/i.test(f.row['Category'] || '') ? `<div class="full tchips" data-for="Milk (oz)">${milkChips().map(a => `<button type="button" class="chip ${f.row['Milk (oz)'] !== '' && f.row['Milk (oz)'] != null && Math.abs(toDisp(+f.row['Milk (oz)']) - a) < .01 ? '' : f.row['Milk (oz)'] !== '' && f.row['Milk (oz)'] != null ? 'off' : ''}" data-set-v="${a}">${a} ${MU()}</button>`).join('')}</div>` : ''}
+      ${catKindNow === 'awake' ? dozedFieldHTML(f.row) : ''}
       ${['pump','growth','temp','meds'].includes(catKindNow) ? `<label class="field">${catKindNow === 'meds' ? L('Dose', 'Dose') : catKindNow === 'pump' ? 'Amount pumped' : catKindNow === 'temp' ? 'Temperature' : 'Measurement'}<input type="text" name="Value" value="${v('Value')}" placeholder="${catKindNow === 'meds' ? L('e.g. 2 ml', 'p. ex. 2 ml') : catKindNow === 'pump' ? (metric() ? 'e.g. 90 ml' : 'e.g. 3 oz') : catKindNow === 'temp' ? (metric() ? 'e.g. 37.6 °C' : 'e.g. 99.7 °F') : /head/i.test(f.row['Category']) ? (metric() ? 'e.g. 35.2 cm' : 'e.g. 13.9 in') : /height|length/i.test(f.row['Category']) ? (metric() ? 'e.g. 54 cm' : 'e.g. 21.3 in') : (metric() ? 'e.g. 4.2 kg' : 'e.g. 9 lb 4 oz')}"></label>` : ''}
       ${showWater ? `<label class="field">Water (ml)<input type="number" step="5" min="0" name="Water (ml)" value="${v('Water (ml)')}"></label>` : ''}
       ${catKindNow === 'water' ? `<div class="full tchips" data-for="Water (ml)">${waterChips().map(a => `<button type="button" class="chip" data-set-v="${a}">${a} ml</button>`).join('')}</div>` : ''}

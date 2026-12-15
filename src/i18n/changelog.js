@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.26.3', date:'2026-12-15',
+    en:['Awake / Restless has an “Asleep during it” field (minutes): when she dozed on and off before you could leave, those minutes count as sleep, not awake time, in the night’s totals.'],
+    fr:['Éveillé / Agité a un champ « Endormi·e pendant » (minutes) : quand elle s’est assoupie par moments avant que vous puissiez partir, ces minutes comptent comme du sommeil, pas de l’éveil, dans les totaux de la nuit.'] },
   { v:'3.26.2', date:'2026-12-15',
     en:['Quick Log has a ✂️ Grooming button again (nails, haircut, cream…); before, it was only on the Today tiles.', 'Brush teeth works like the other buttons: a tap opens the form so you can set the time or add a note; hold it to log it right now.'],
     fr:['Le Journal rapide a de nouveau un bouton ✂️ Soins (ongles, coupe, crème…); avant, il n’était que sur les tuiles d’Aujourd’hui.', 'Brosser les dents fonctionne comme les autres boutons : un toucher ouvre le formulaire pour choisir l’heure ou ajouter une note; maintenez-le pour noter tout de suite.'] },
