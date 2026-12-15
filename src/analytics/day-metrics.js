@@ -59,7 +59,9 @@ function analyze(){
     const total24 = overlapMin(isSleep, D*DAY + B, (D+1)*DAY + B) + dozed(D*DAY + B, (D+1)*DAY + B);
     const complete24 = wake != null && bed != null && (B > 0 ? wakeOf(D+1) != null : overlapMin(isNight, D*DAY - 1, D*DAY) > 0);
     // Milk: per-feed occasion (relative to the day's naps) + hourly distribution
-    const milkEv = evs.filter(e => e.milk != null);
+    // 0.15: feeds in the small hours (before S.milkNightCut, default 03:30) belong to the night, so to the day before
+    const CUT = S.milkNightCut == null ? 210 : +S.milkNightCut, early = e => CUT > 0 && e.st != null && e.st < CUT;
+    const milkEv = evs.filter(e => e.milk != null && !early(e)).concat(CUT > 0 ? DATA.events.filter(e => e.d === D + 1 && e.milk != null && early(e)) : []);
     // 3.10.3: looser: a feed counts “around” a nap or bedtime from 90 min before it starts (the wind-down) to 30 min after (settling),
     // whichever sleep is nearest; before the first nap's window it's Morning, after bedtime it's Overnight, anything else is Other times.
     const win = { Morning:0, 'Nap 1':0, 'Nap 2':0, Bedtime:0, Overnight:0, Other:0, Untimed:0 };
@@ -70,7 +72,7 @@ function analyze(){
     milkEv.forEach(e => {
       if (e.st == null) { win.Untimed += e.milk; return; }
       hours[Math.floor(e.st/60)] += e.milk;
-      const t = e.st < wakeM - 60 && e.st < 300 ? e.st + 1440 : e.st;   // after midnight belongs to the night
+      const t = e.d !== D ? e.st + 1440 : e.st < wakeM - 60 && e.st < 300 ? e.st + 1440 : e.st;   // after midnight belongs to the night
       let best = null;
       anchors.forEach(([w, a, end]) => { if (t >= a - 90 && t <= Math.max(a + 30, Math.min(end ?? a, a + 30))) { const d = Math.abs(t - a); if (!best || d < best[1]) best = [w, d]; } });
       const w = best ? best[0] : t > bedM + 30 || t < wakeM ? 'Overnight' : t < (anchors[0]?.[1] ?? 600) - 90 ? 'Morning' : 'Other';

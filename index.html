@@ -2224,7 +2224,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.26.4';
+const APP_VERSION = '3.27.0';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -2234,6 +2234,9 @@ const REQUIRED_SCRIPT = '1.17';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.27.0', date:'2026-12-15',
+    en:['Night feeds before 3:30 a.m. count toward the day before, since the night isn’t over yet. Change the time (or turn it off) in Settings → Display & day.', 'If there’s usually milk before a nap or bedtime and none is logged, Today reminds you, with “Log it” (time and usual amount filled in) or “No milk this time”.'],
+    fr:['Les boires de nuit avant 3 h 30 comptent pour la veille, puisque la nuit n’est pas finie. Changez l’heure (ou désactivez) dans Paramètres → Affichage et journée.', 'S’il y a d’habitude du lait avant une sieste ou le coucher et qu’aucun n’est noté, Aujourd’hui vous le rappelle, avec « Le noter » (heure et quantité habituelle remplies) ou « Pas de lait cette fois ».'] },
   { v:'3.26.4', date:'2026-12-15',
     en:['Day timeline: quick entries within 30 minutes of each other (meds, diapers, brushing around bath time…) are one pill with their icons and a count. Tap it to see the list, then an entry for its details.'],
     fr:['Chronologie du jour : les entrées rapides à moins de 30 minutes l’une de l’autre (médicaments, couches, brossage autour du bain…) forment une seule pastille avec leurs icônes et un nombre. Touchez-la pour voir la liste, puis une entrée pour ses détails.'] },
@@ -3413,6 +3416,7 @@ const DEFAULT_SETTINGS = {
   endpoint: '', token: '',
   autoRefreshMin: 0,             // 0 = off
   cacheData: true,               // keep last loaded data on this device for offline use
+  milkNightCut: 210,             // 0.15: milk before 03:30 counts for the day before (0 = calendar date)
   dayBoundary: 360,              // 360 = 06:00 (nights attach to the evening before), 0 = midnight
   instantMode: 'marker',         // marker | block
   instantWidth: 15,
@@ -5534,7 +5538,9 @@ function analyze(){
     const total24 = overlapMin(isSleep, D*DAY + B, (D+1)*DAY + B) + dozed(D*DAY + B, (D+1)*DAY + B);
     const complete24 = wake != null && bed != null && (B > 0 ? wakeOf(D+1) != null : overlapMin(isNight, D*DAY - 1, D*DAY) > 0);
     // Milk: per-feed occasion (relative to the day's naps) + hourly distribution
-    const milkEv = evs.filter(e => e.milk != null);
+    // 0.15: feeds in the small hours (before S.milkNightCut, default 03:30) belong to the night, so to the day before
+    const CUT = S.milkNightCut == null ? 210 : +S.milkNightCut, early = e => CUT > 0 && e.st != null && e.st < CUT;
+    const milkEv = evs.filter(e => e.milk != null && !early(e)).concat(CUT > 0 ? DATA.events.filter(e => e.d === D + 1 && e.milk != null && early(e)) : []);
     // 3.10.3: looser: a feed counts “around” a nap or bedtime from 90 min before it starts (the wind-down) to 30 min after (settling),
     // whichever sleep is nearest; before the first nap's window it's Morning, after bedtime it's Overnight, anything else is Other times.
     const win = { Morning:0, 'Nap 1':0, 'Nap 2':0, Bedtime:0, Overnight:0, Other:0, Untimed:0 };
@@ -5545,7 +5551,7 @@ function analyze(){
     milkEv.forEach(e => {
       if (e.st == null) { win.Untimed += e.milk; return; }
       hours[Math.floor(e.st/60)] += e.milk;
-      const t = e.st < wakeM - 60 && e.st < 300 ? e.st + 1440 : e.st;   // after midnight belongs to the night
+      const t = e.d !== D ? e.st + 1440 : e.st < wakeM - 60 && e.st < 300 ? e.st + 1440 : e.st;   // after midnight belongs to the night
       let best = null;
       anchors.forEach(([w, a, end]) => { if (t >= a - 90 && t <= Math.max(a + 30, Math.min(end ?? a, a + 30))) { const d = Math.abs(t - a); if (!best || d < best[1]) best = [w, d]; } });
       const w = best ? best[0] : t > bedM + 30 || t < wakeM ? 'Overnight' : t < (anchors[0]?.[1] ?? 600) - 90 ? 'Morning' : 'Other';
@@ -11074,8 +11080,35 @@ function nudgeCallouts(m, D){
     const what = c === NUDGE_NAP ? L('nap', 'sieste') : catL(c);
     out.push({ cls:'info', html:L(`📝 No <b>${esc(what)}</b> logged yet today (usually around ${fmtTime(Math.round(typ))}).`, `📝 Pas encore de <b>${esc(what)}</b> aujourd’hui (d’habitude vers ${fmtTime(Math.round(typ))}).`) });
   });
+  // 0.15: the usual milk before a nap or bedtime, not logged (easy to forget, and it pulls the routine score down)
+  milkGapNudges(D).forEach(c => out.unshift(c));
   return out.slice(0, 2);
 }
+const MILK_NO_KEY = 'cs.milkno', milkNo = () => { try { return JSON.parse(localStorage.getItem(MILK_NO_KEY)) || []; } catch { return []; } };
+function milkGapNudges(D){
+  if (!mod('feeding') && !DATA.events.some(e => e.milk != null)) return [];
+  const nowA = nowAbs(), no = new Set(milkNo());
+  const sleepsOf = d => { const naps = DATA.events.filter(e => e.d === d && isNap(e) && e.st != null).sort((a, b) => a.s - b.s);
+    const bed = DATA.events.filter(e => e.d === d && isNight(e) && e.st != null && e.st >= 1020).sort((a, b) => a.s - b.s)[0];
+    return [['nap1', naps[0]], ['nap2', naps[1]], ['bed', bed]]; };
+  const milkNear = s => DATA.events.filter(x => x.milk != null && x.s >= s - 90 && x.s <= s + 30);
+  const stats = {}; for (let d = D - 14; d < D; d++) sleepsOf(d).forEach(([k, e]) => { if (!e) return; const st = stats[k] ||= { n: 0, hit: 0, oz: [], cat: [] }; st.n++; const mm = milkNear(e.s); if (mm.length) { st.hit++; st.oz.push(mm.reduce((a, x) => a + x.milk, 0)); st.cat.push(mm[0].cat); } });
+  const out = [];
+  sleepsOf(D).forEach(([k, e]) => { const st = stats[k]; if (!e || !st || st.n < 5 || st.hit / st.n < .7) return;
+    if (nowA - e.s < 15 || nowA - e.s > 6 * 60 || milkNear(e.s).length || no.has(`${D}:${k}`)) return;
+    const oz = medianOf(st.oz), c = st.cat.sort((a, b) => st.cat.filter(x => x === b).length - st.cat.filter(x => x === a).length)[0];
+    const what = k === 'bed' ? L('bedtime', 'le coucher') : k === 'nap1' ? L('the first nap', 'la 1re sieste') : L('the second nap', 'la 2e sieste');
+    out.push({ cls:'info', html: L(`🍼 No milk logged before <b>${what}</b> (${fmtTime(e.st)}). There usually is, about ${fmtOz(oz)}.`, `🍼 Pas de lait noté avant <b>${what}</b> (${fmtTime(e.st)}). Il y en a d’habitude, environ ${fmtOz(oz)}.`)
+      + ` <span class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button type="button" class="btn sm primary" data-milkgap="${esc(c)}|${Math.max(0, e.st - 15)}|${oz}">${L('Log it', 'Le noter')}</button><button type="button" class="btn sm ghost" data-milkno="${D}:${k}">${L('No milk this time', 'Pas de lait cette fois')}</button></span>` });
+  });
+  return out;
+}
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-milkgap]');
+  if (g) { const [c, st, oz] = g.dataset.milkgap.split('|'); return openQuickLogWith({ 'Category': c, 'Start Time': fmtTime(+st), 'Milk (oz)': String(+(+oz).toFixed(2)) }); }
+  const n = e.target.closest('[data-milkno]');
+  if (n) { const a = milkNo().filter(x => +x.split(':')[0] >= todayIdx() - 3); a.push(n.dataset.milkno); try { localStorage.setItem(MILK_NO_KEY, JSON.stringify(a)); } catch {} renderAll(); }
+});
 
 /* ── Bedtime-relative routines: items with beforeBed (minutes) follow that day's bedtime; Baseline's weekday routines carry over ── */
 function withRoutines(tp, m){
@@ -13458,6 +13491,7 @@ function renderSettings(){
     <h4>Day logic</h4>
     <div class="fgrid">
       <label class="field">Day boundary<select data-set="dayBoundary" data-num><option value="360" ${+S.dayBoundary === 360 ? 'selected' : ''}>06:00 — night belongs to the evening before</option><option value="0" ${+S.dayBoundary === 0 ? 'selected' : ''}>00:00 — calendar date</option></select></label>
+      <label class="field">${L('Night feeds before', 'Boires de nuit avant')}<select data-set="milkNightCut" data-num>${[[0, L('off: count by date', 'non : selon la date')], [120, '02:00'], [180, '03:00'], [210, '03:30'], [240, '04:00'], [300, '05:00']].map(([v, l]) => `<option value="${v}" ${(S.milkNightCut ?? 210) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       ${timeField('targets.nightStart','Overnight window starts')}${timeField('targets.nightEnd','Overnight window ends')}
     </div>
     <p class="hint">With a 06:00 boundary, a 01:00 or 03:00 wake-up is attributed to the night that started the previous evening, so each row reads “day → the night after it”. The timeline grid always splits midnight-crossing events at 24:00 regardless.</p>

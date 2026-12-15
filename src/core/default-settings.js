@@ -5,6 +5,7 @@ const DEFAULT_SETTINGS = {
   endpoint: '', token: '',
   autoRefreshMin: 0,             // 0 = off
   cacheData: true,               // keep last loaded data on this device for offline use
+  milkNightCut: 210,             // 0.15: milk before 03:30 counts for the day before (0 = calendar date)
   dayBoundary: 360,              // 360 = 06:00 (nights attach to the evening before), 0 = midnight
   instantMode: 'marker',         // marker | block
   instantWidth: 15,

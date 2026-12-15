@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.27.0', date:'2026-12-15',
+    en:['Night feeds before 3:30 a.m. count toward the day before, since the night isn’t over yet. Change the time (or turn it off) in Settings → Display & day.', 'If there’s usually milk before a nap or bedtime and none is logged, Today reminds you, with “Log it” (time and usual amount filled in) or “No milk this time”.'],
+    fr:['Les boires de nuit avant 3 h 30 comptent pour la veille, puisque la nuit n’est pas finie. Changez l’heure (ou désactivez) dans Paramètres → Affichage et journée.', 'S’il y a d’habitude du lait avant une sieste ou le coucher et qu’aucun n’est noté, Aujourd’hui vous le rappelle, avec « Le noter » (heure et quantité habituelle remplies) ou « Pas de lait cette fois ».'] },
   { v:'3.26.4', date:'2026-12-15',
     en:['Day timeline: quick entries within 30 minutes of each other (meds, diapers, brushing around bath time…) are one pill with their icons and a count. Tap it to see the list, then an entry for its details.'],
     fr:['Chronologie du jour : les entrées rapides à moins de 30 minutes l’une de l’autre (médicaments, couches, brossage autour du bain…) forment une seule pastille avec leurs icônes et un nombre. Touchez-la pour voir la liste, puis une entrée pour ses détails.'] },

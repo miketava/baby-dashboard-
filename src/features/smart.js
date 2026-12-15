@@ -53,8 +53,35 @@ function nudgeCallouts(m, D){
     const what = c === NUDGE_NAP ? L('nap', 'sieste') : catL(c);
     out.push({ cls:'info', html:L(`📝 No <b>${esc(what)}</b> logged yet today (usually around ${fmtTime(Math.round(typ))}).`, `📝 Pas encore de <b>${esc(what)}</b> aujourd’hui (d’habitude vers ${fmtTime(Math.round(typ))}).`) });
   });
+  // 0.15: the usual milk before a nap or bedtime, not logged (easy to forget, and it pulls the routine score down)
+  milkGapNudges(D).forEach(c => out.unshift(c));
   return out.slice(0, 2);
 }
+const MILK_NO_KEY = 'cs.milkno', milkNo = () => { try { return JSON.parse(localStorage.getItem(MILK_NO_KEY)) || []; } catch { return []; } };
+function milkGapNudges(D){
+  if (!mod('feeding') && !DATA.events.some(e => e.milk != null)) return [];
+  const nowA = nowAbs(), no = new Set(milkNo());
+  const sleepsOf = d => { const naps = DATA.events.filter(e => e.d === d && isNap(e) && e.st != null).sort((a, b) => a.s - b.s);
+    const bed = DATA.events.filter(e => e.d === d && isNight(e) && e.st != null && e.st >= 1020).sort((a, b) => a.s - b.s)[0];
+    return [['nap1', naps[0]], ['nap2', naps[1]], ['bed', bed]]; };
+  const milkNear = s => DATA.events.filter(x => x.milk != null && x.s >= s - 90 && x.s <= s + 30);
+  const stats = {}; for (let d = D - 14; d < D; d++) sleepsOf(d).forEach(([k, e]) => { if (!e) return; const st = stats[k] ||= { n: 0, hit: 0, oz: [], cat: [] }; st.n++; const mm = milkNear(e.s); if (mm.length) { st.hit++; st.oz.push(mm.reduce((a, x) => a + x.milk, 0)); st.cat.push(mm[0].cat); } });
+  const out = [];
+  sleepsOf(D).forEach(([k, e]) => { const st = stats[k]; if (!e || !st || st.n < 5 || st.hit / st.n < .7) return;
+    if (nowA - e.s < 15 || nowA - e.s > 6 * 60 || milkNear(e.s).length || no.has(`${D}:${k}`)) return;
+    const oz = medianOf(st.oz), c = st.cat.sort((a, b) => st.cat.filter(x => x === b).length - st.cat.filter(x => x === a).length)[0];
+    const what = k === 'bed' ? L('bedtime', 'le coucher') : k === 'nap1' ? L('the first nap', 'la 1re sieste') : L('the second nap', 'la 2e sieste');
+    out.push({ cls:'info', html: L(`🍼 No milk logged before <b>${what}</b> (${fmtTime(e.st)}). There usually is, about ${fmtOz(oz)}.`, `🍼 Pas de lait noté avant <b>${what}</b> (${fmtTime(e.st)}). Il y en a d’habitude, environ ${fmtOz(oz)}.`)
+      + ` <span class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button type="button" class="btn sm primary" data-milkgap="${esc(c)}|${Math.max(0, e.st - 15)}|${oz}">${L('Log it', 'Le noter')}</button><button type="button" class="btn sm ghost" data-milkno="${D}:${k}">${L('No milk this time', 'Pas de lait cette fois')}</button></span>` });
+  });
+  return out;
+}
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-milkgap]');
+  if (g) { const [c, st, oz] = g.dataset.milkgap.split('|'); return openQuickLogWith({ 'Category': c, 'Start Time': fmtTime(+st), 'Milk (oz)': String(+(+oz).toFixed(2)) }); }
+  const n = e.target.closest('[data-milkno]');
+  if (n) { const a = milkNo().filter(x => +x.split(':')[0] >= todayIdx() - 3); a.push(n.dataset.milkno); try { localStorage.setItem(MILK_NO_KEY, JSON.stringify(a)); } catch {} renderAll(); }
+});
 
 /* ── Bedtime-relative routines: items with beforeBed (minutes) follow that day's bedtime; Baseline's weekday routines carry over ── */
 function withRoutines(tp, m){

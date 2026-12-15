@@ -8,6 +8,11 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.27.0 — 2026-12-15 · Apps Script v1.17 (no script change)
+
+- Day milk total: feeds before `S.milkNightCut` (default 210 = 03:30; 0 = by date) belong to the day before (Overnight window). Setting in Display & day.
+- `milkGapNudges(D)`: nap 1 / nap 2 / bedtime with milk in [start − 90, start + 30] on ≥ 70 % of ≥ 5 of the last 14 days; today's sleep started 15 min–6 h ago with none → Today callout (Log it → form prefilled with the usual category, start − 15, median amount; No milk this time → `cs.milkno`).
+
 ## v3.26.4 — 2026-12-15 · Apps Script v1.17 (no script change)
 
 - Day view: instant marks grouped when within 30 min of the group's first (`.dvm.grp`, two distinct icons + count); tap → `dvGroup()` sheet listing them; row → `dvInfo()`.

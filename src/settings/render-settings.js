@@ -89,6 +89,7 @@ function renderSettings(){
     <h4>Day logic</h4>
     <div class="fgrid">
       <label class="field">Day boundary<select data-set="dayBoundary" data-num><option value="360" ${+S.dayBoundary === 360 ? 'selected' : ''}>06:00 — night belongs to the evening before</option><option value="0" ${+S.dayBoundary === 0 ? 'selected' : ''}>00:00 — calendar date</option></select></label>
+      <label class="field">${L('Night feeds before', 'Boires de nuit avant')}<select data-set="milkNightCut" data-num>${[[0, L('off: count by date', 'non : selon la date')], [120, '02:00'], [180, '03:00'], [210, '03:30'], [240, '04:00'], [300, '05:00']].map(([v, l]) => `<option value="${v}" ${(S.milkNightCut ?? 210) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       ${timeField('targets.nightStart','Overnight window starts')}${timeField('targets.nightEnd','Overnight window ends')}
     </div>
     <p class="hint">With a 06:00 boundary, a 01:00 or 03:00 wake-up is attributed to the night that started the previous evening, so each row reads “day → the night after it”. The timeline grid always splits midnight-crossing events at 24:00 regardless.</p>
