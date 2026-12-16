@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.28.1 — 2026-12-16 · Apps Script v1.17 (no script change)
+
+- Speed: `analyze()` looks only at the events within 3 days of each day (same results, checked on 365 days / 6.7k rows: load 725 → 209 ms, analyze 607 → 65 ms); `foodsOf()` builds its word patterns once and remembers results (Nutrition 257 → 155 ms).
+
 ## v3.28.0 — 2026-12-16 · Apps Script v1.17 (no script change)
 
 - `src/` is now generated from the CribSheets app repo by `tools/sync-web.js` (everything but the store, purchases, bundled music, feedback tickets and app-only tweaks), so the two editions can't drift. Brings in the app's V15 onboarding, sandbox, daycare and fixes; the web wizard keeps the Google Sheet option. Checked with the smoke test (every view, Settings page and report, EN/FR, phone and computer).

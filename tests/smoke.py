@@ -38,7 +38,7 @@ async def hold(pg, sel, ms=650):
 async def open_page(browser, profile='placement', lang='en', vp=DESKTOP, touch=False, extra=None, at=None):
   ctx = await browser.new_context(viewport={'width': vp[0], 'height': vp[1]}, timezone_id='America/Toronto', has_touch=touch, is_mobile=touch)
   settings = {'seenVersion': VERSION, 'lang': lang, **(extra or {})}
-  await ctx.add_init_script("if(!sessionStorage.t){sessionStorage.t=1;const s=%s;s.profile=%s;localStorage.setItem('bld.settings.v1',JSON.stringify(s));localStorage.setItem('bld.me.v1','{\"name\":\"Test\"}')}" % (json.dumps(settings), PROFILES[profile]))
+  await ctx.add_init_script("if(!sessionStorage.t && !localStorage.getItem('bld.settings.v1')){sessionStorage.t=1;const s=%s;s.profile=%s;localStorage.setItem('bld.settings.v1',JSON.stringify(s));localStorage.setItem('bld.me.v1','{\"name\":\"Test\"}')}" % (json.dumps(settings), PROFILES[profile]))
   await ctx.route('**/*', lambda r: libs(r) if r.request.url.startswith('http') else r.continue_())
   pg = await ctx.new_page(); errs = []
   if at: await pg.clock.set_fixed_time(at)   # e.g. '2026-11-28T16:00:00-05:00'

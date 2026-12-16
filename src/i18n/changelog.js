@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.28.1', date:'2026-12-16',
+    en:['Faster with a long log: a year of entries now loads about three times faster, and the Nutrition page opens quicker.'],
+    fr:['Plus rapide avec un long journal : une année d’entrées se charge maintenant environ trois fois plus vite, et la page Alimentation s’ouvre plus vite.'] },
   { v:'3.28.0', date:'2026-12-16',
     en:['The web edition now shares its code with the CribSheets app, so it gets the app’s recent improvements too: a simpler first-time setup, a “Show a new setup” sandbox to look around without touching your log, daycare days, and many small fixes.', 'Your data, your Google Sheet and Apps Script work exactly as before.'],
     fr:['L’édition web partage maintenant son code avec l’app CribSheets, elle reçoit donc aussi ses améliorations récentes : une première configuration plus simple, un bac à sable « Voir une nouvelle configuration » pour explorer sans toucher à votre journal, les journées de garderie et beaucoup de petites corrections.', 'Vos données, votre feuille Google et Apps Script fonctionnent exactement comme avant.'] },

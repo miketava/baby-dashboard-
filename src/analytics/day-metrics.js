@@ -3,13 +3,15 @@
    8. ANALYTICS — per-day metrics, midnight rollover, day-boundary attribution, live "in progress"
    ════════════════════════════════════════════════════════════════════════════ */
 /** Sum of minutes of events matching `pred` that overlap [a, b). */
-function overlapMin(pred, a, b){ let m = 0; for (const e of DATA.events) { const s = e.so ?? e.s; if (e.t != null && s < b && e.t > a && pred(e)) { m += Math.min(b, e.t) - Math.max(a, s); if (e.wakes) for (const [w0, w1] of e.wakes) { const o = Math.min(b, w1) - Math.max(a, w0); if (o > 0) m -= o; } } } return m; }   // v1.41: minus restless stretches logged inside a sleep   // sleep counts from when she was asleep (v1.27)
+/** 0.15.5: analyze() narrows these to the events around the day it's on (a year of data: ~10× faster). */
+let EV_SCOPE = null; const EVS = () => EV_SCOPE || DATA.events;
+function overlapMin(pred, a, b){ let m = 0; for (const e of EVS()) { const s = e.so ?? e.s; if (e.t != null && s < b && e.t > a && pred(e)) { m += Math.min(b, e.t) - Math.max(a, s); if (e.wakes) for (const [w0, w1] of e.wakes) { const o = Math.min(b, w1) - Math.max(a, w0); if (o > 0) m -= o; } } } return m; }   // v1.41: minus restless stretches logged inside a sleep   // sleep counts from when she was asleep (v1.27)
 /** Wake-up time on day D: latest end of a (finished) night-sleep segment between 04:00 and 12:00. */
-function wakeOf(D){ let w = null; for (const e of DATA.events) if (isNight(e) && !e.ongoing && e.t >= D*DAY + 240 && e.t <= D*DAY + 720) w = Math.max(w ?? 0, e.t - D*DAY); return w; }
+function wakeOf(D){ let w = null; for (const e of EVS()) if (isNight(e) && !e.ongoing && e.t >= D*DAY + 240 && e.t <= D*DAY + 720) w = Math.max(w ?? 0, e.t - D*DAY); return w; }
 /** Bedtime on day D: earliest night-sleep start dated D at/after 15:00. */
-function bedOf(D){ let b = null; for (const e of DATA.events) if (isNight(e) && e.d === D && e.st != null && e.st >= 900) b = Math.min(b ?? 1e9, e.st); return b; }
+function bedOf(D){ let b = null; for (const e of EVS()) if (isNight(e) && e.d === D && e.st != null && e.st >= 900) b = Math.min(b ?? 1e9, e.st); return b; }
 /** That night's entry (the earliest Sleep - Night dated D at/after 15:00): its start is going up, its .so is asleep. */
-function bedEntry(D){ let b = null; for (const e of DATA.events) if (isNight(e) && e.d === D && e.st != null && e.st >= 900 && (!b || e.st < b.st)) b = e; return b; }
+function bedEntry(D){ let b = null; for (const e of EVS()) if (isNight(e) && e.d === D && e.st != null && e.st >= 900 && (!b || e.st < b.st)) b = e; return b; }
 
 /**
  * Rows with a start but no end for a span-type category (e.g. "Start Nap" from Quick Log) are
@@ -45,15 +47,22 @@ function analyze(){
   for (const [D, evs] of [...byDay]) if (D > today || (D !== today && evs.length && evs.every(e => ['growth','tooth','vaccine'].includes(e.k)))) byDay.delete(D);
   const B = +S.dayBoundary, t = T();
   const nS = parseTime(t.nightStart) ?? 1320, nE = parseTime(t.nightEnd) ?? 360;
+  // events by day, so each day only looks at the few days around it
+  const byD = new Map(), long = [];
+  for (const e of DATA.events) { const d0 = Math.floor((e.s ?? e.d * DAY) / DAY), d1 = Math.floor(((e.t ?? e.s ?? e.d * DAY)) / DAY);
+    if (d1 - d0 > 3 || e.d < d0 - 1 || e.d > d1 + 1) { long.push(e); continue; } for (let d = d0; d <= d1; d++) { if (!byD.has(d)) byD.set(d, []); byD.get(d).push(e); } }
+  const nearOf = D => { const seen = new Set(long), out = long.slice(); for (let d = D - 3; d <= D + 3; d++) for (const e of byD.get(d) || []) if (!seen.has(e)) { seen.add(e); out.push(e); } return out; };
+  try {
   for (const D of [...byDay.keys()].sort((a,b) => a-b)) {
     const evs = byDay.get(D);
+    EV_SCOPE = nearOf(D);
     const naps = evs.filter(e => isNap(e) && e.t != null).sort((a,b) => a.s - b.s);
     const wake = wakeOf(D), bed = bedOf(D), bedE = bedEntry(D), bedAsleep = bedE ? bedE.so - D*DAY : null;
     const lastNapEnd = naps.length ? Math.max(...naps.map(n => n.t)) - D*DAY : null;
     // The "night" attached to day D: the following night (boundary 06:00) or the preceding one (boundary 00:00).
     const A = B > 0 ? D : D - 1;
     // 0.15: sleep inside an Awake / Restless period (its "asleep during it" minutes) counts as sleep, not awake time
-    const dozed = (a, b) => DATA.events.reduce((m, e) => m + (isAwake(e) && e.asleepIn && e.t != null && e.s < b && e.t > a ? Math.round(e.asleepIn * (Math.min(b, e.t) - Math.max(a, e.s)) / Math.max(1, e.t - e.s)) : 0), 0);
+    const dozed = (a, b) => EV_SCOPE.reduce((m, e) => m + (isAwake(e) && e.asleepIn && e.t != null && e.s < b && e.t > a ? Math.round(e.asleepIn * (Math.min(b, e.t) - Math.max(a, e.s)) / Math.max(1, e.t - e.s)) : 0), 0);
     const overnightAwake = Math.max(0, overlapMin(isAwake, A*DAY + nS, (A+1)*DAY + nE) - dozed(A*DAY + nS, (A+1)*DAY + nE));
     const nightSleep = overlapMin(isNight, A*DAY + 720, (A+1)*DAY + 720) + dozed(A*DAY + nS, (A+1)*DAY + nE);
     const total24 = overlapMin(isSleep, D*DAY + B, (D+1)*DAY + B) + dozed(D*DAY + B, (D+1)*DAY + B);
@@ -61,7 +70,7 @@ function analyze(){
     // Milk: per-feed occasion (relative to the day's naps) + hourly distribution
     // 0.15: feeds in the small hours (before S.milkNightCut, default 03:30) belong to the night, so to the day before
     const CUT = S.milkNightCut == null ? 210 : +S.milkNightCut, early = e => CUT > 0 && e.st != null && e.st < CUT;
-    const milkEv = evs.filter(e => e.milk != null && !early(e)).concat(CUT > 0 ? DATA.events.filter(e => e.d === D + 1 && e.milk != null && early(e)) : []);
+    const milkEv = evs.filter(e => e.milk != null && !early(e)).concat(CUT > 0 ? EV_SCOPE.filter(e => e.d === D + 1 && e.milk != null && early(e)) : []);
     // 3.10.3: looser: a feed counts “around” a nap or bedtime from 90 min before it starts (the wind-down) to 30 min after (settling),
     // whichever sleep is nearest; before the first nap's window it's Morning, after bedtime it's Overnight, anything else is Other times.
     const win = { Morning:0, 'Nap 1':0, 'Nap 2':0, Bedtime:0, Overnight:0, Other:0, Untimed:0 };
@@ -91,16 +100,16 @@ function analyze(){
       if (bedE && bedE.settleHow !== 'assumed') effort = bedAsleep - Math.min(bed, ...cands);   // v1.27: up to when she was really asleep
       else if (cands.length) effort = bed - Math.min(...cands);
       const bAbs = D*DAY + (bedAsleep ?? bed);
-      firstTry = !DATA.events.some(e => isWaking(e) && e.s > bAbs && e.s <= bAbs + 60);
+      firstTry = !EV_SCOPE.some(e => isWaking(e) && e.s > bAbs && e.s <= bAbs + 60);
     }
     // Late-evening / overnight feed (21:00–00:30, not during a wake-up) → wake-up between 00:30 and 03:00?
-    const lateFeed = DATA.events.some(e => e.milk != null && e.st != null && e.s >= A*DAY + 1260 && e.s < (A+1)*DAY + 30 && !DATA.events.some(w => isAwake(w) && w.t != null && e.s >= w.s && e.s <= w.t));
-    const earlyWake = DATA.events.some(e => isWaking(e) && e.s >= (A+1)*DAY + 30 && e.s <= (A+1)*DAY + 180);
+    const lateFeed = EV_SCOPE.some(e => e.milk != null && e.st != null && e.s >= A*DAY + 1260 && e.s < (A+1)*DAY + 30 && !EV_SCOPE.some(w => isAwake(w) && w.t != null && e.s >= w.s && e.s <= w.t));
+    const earlyWake = EV_SCOPE.some(e => isWaking(e) && e.s >= (A+1)*DAY + 30 && e.s <= (A+1)*DAY + 180);
     // v1.46: the night's wakings (≥ 5 min), from when she fell asleep at bedtime to the morning wake-up
     const nBed = bedEntry(A), nWake = wakeOf(A+1);
     const wk0 = nBed ? nBed.so ?? nBed.s : A*DAY + nS, wk1 = nWake != null ? (A+1)*DAY + nWake : (A+1)*DAY + nE;
-    const nightWakes = DATA.events.filter(e => isWaking(e) && e.s > wk0 && e.s < wk1).sort((a, b) => a.s - b.s);
-    const nightDiapers = DATA.events.filter(e => e.k === 'diaper' && e.st != null && e.s >= A*DAY + nS && e.s < (A+1)*DAY + nE).length;
+    const nightWakes = EV_SCOPE.filter(e => isWaking(e) && e.s > wk0 && e.s < wk1).sort((a, b) => a.s - b.s);
+    const nightDiapers = EV_SCOPE.filter(e => e.k === 'diaper' && e.st != null && e.s >= A*DAY + nS && e.s < (A+1)*DAY + nE).length;
     const dinner = evs.filter(e => isMeal(e) && /dinner|supper/i.test(e.cat) && e.st != null).sort((a,b) => a.st - b.st)[0];
     DAYS.set(D, {
       D, evs, naps, wake, bed, lastNapEnd,
@@ -135,6 +144,7 @@ function analyze(){
       incidents: evs.filter(e => e.k === 'incident').length, milestones: evs.filter(e => e.k === 'milestone').length,
     });
   }
+  } finally { EV_SCOPE = null; }
   for (const [D, m] of DAYS) {
     for (const k of ['ww1','ww2','wwFinal']) if (!(m[k] > 0)) m[k] = null;
     m.afterVisit = !m.visit && !!DAYS.get(D-1)?.visit;
