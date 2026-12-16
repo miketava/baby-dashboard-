@@ -24,7 +24,7 @@ const MODULES = [
   ['cocooning',    'Cocooning',                'Outings and guests per week during a quiet settling-in period, and how the child did on those days'],
   ['reminders',    'Reminders',                'Browser and phone reminders before naps, meals and feeds'],
   ['quicklog',     'Quick Log',                'One-tap logging that writes to the Sheet'],
-  ['familyTree',   'Family trees',             'Your family and the birth family as two browsable trees (first names only), backed up to the Sheet and never shared'],
+  ['familyTree',   'Family tree',              'Your family around your child as a browsable tree (first names only; with adoption or foster care, the birth family as a second tree), backed up to the Sheet and never shared'],
   ['money',        'Money',                    'Expenses, income and QPIP parental leave weeks and deposits'],
   ['placementMoney','Placement money',         'The ADP ($5 a day) for the child’s well-being, the monthly stipend, mileage and the claim report'],
   ['grooming',     'Grooming & skin',          'Nails (hands, feet, which tool), haircuts, hair washes, nose and ears, and creams (e.g. for eczema) checked off each time, with the ones that didn’t work'],
@@ -34,13 +34,6 @@ const MODULES = [
   ['badges',       'Badges & achievements',                   'Tiered badges for logging, diapers, sleep, foods and more, with a little celebration when one unlocks'],
 ];
 const ALL_ON = Object.fromEntries(MODULES.filter(([k]) => !['screen', 'potty'].includes(k)).map(([k]) => [k, true]));   // screen time and potty training are offered at the right age (unless set)
-/** How the setup wizard groups the features. */
-const MOD_GROUPS = [
-  ['Sleep & routine', 'Sommeil et routine', ['schedule', 'reminders', 'quicklog', 'badges']],
-  ['Feeding & health', 'Alimentation et santé', ['newborn', 'food', 'hydration', 'diapers', 'growth', 'teeth', 'health', 'milestones', 'grooming', 'potty', 'screen', 'books']],
-  ['Placement & caseworker', 'Placement et intervenant', ['visits', 'workerReports', 'checkins', 'familyContact', 'cocooning', 'familyTree', 'placementMoney']],
-  ['Money', 'Argent', ['money']],
-];
 const PATHS = {
   birth:     { label:'Birth / newborn', icon:'👶', blurb:'Feeding, diapers, growth and sleep for a new baby. No fixed schedule needed.', demo:'newborn',
                modules:{ ...ALL_ON, schedule:false, visits:false, workerReports:false, food:false, hydration:false, cocooning:false, familyContact:false, checkins:false, placementMoney:false } },

@@ -16,6 +16,7 @@ function catKind(n){
   if (/breast|nurs|latch/.test(s)) return 'nurse';
   if (/tummy/.test(s)) return 'tummy';
   if (/sleep|\bnap|night/.test(s)) return /night/.test(s) ? 'night' : 'nap';
+  if (/day ?care|garderie|\bcpe\b|pre-?school|pr[ée]-?maternelle|^school\b|^[ée]cole\b|nursery school/.test(s)) return 'care';   // V15: the daycare day (before handover: no drop-off rows for it)
   if (/handover|hand-off|drop-?off|pick-?up|exchange/.test(s)) return 'handover';
   if (/behaviou?r|mood|reaction|emotion/.test(s)) return 'behaviour';
   if (/awake|restless|waking|cry|fuss|tantrum/.test(s)) return 'awake';

@@ -3,6 +3,7 @@ const assert = require('assert'), { load } = require('./gas_mock');
 let n = 0; const t = (name, f) => { f(); n++; console.log('  ✓ ' + name); };
 const D = '2026-12-02';   // a Wednesday
 const at = hhmm => new Date(D + 'T' + hhmm + ':00Z');   // the mock runs in UTC
+{ const real = Date.now, base = Date.parse(D + 'T12:00:00Z'), t0 = real(); Date.now = () => base + (real() - t0); }   // calendar reads look ±14/60 days from "now": keep now on the test day
 const baseline = { id: 'baseline', name: 'Baseline Home Day', items: [
   { label: 'Breakfast', kind: 'meal', start: '07:45' }, { label: 'Wind-down + milk', kind: 'note', start: '09:55', note: '4–5 oz' },
   { label: 'Nap 1', kind: 'nap', start: '10:15', end: '11:30' }, { label: 'Lunch', kind: 'meal', start: '12:00' }, { label: 'Nap 2', kind: 'nap', start: '14:45', end: '16:00' },

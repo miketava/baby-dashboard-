@@ -209,6 +209,13 @@ function renderTrends(){
   const fromHTML = (f != null ? `<p class="faint" style="margin:6px 0 0">${L(`“Usually” counts days since ${esc(fmtDayShort(f))} (new routine)`, `« D’habitude » compte les jours depuis le ${esc(fmtDayShort(f))} (nouvelle routine)`)}${need ? L(` · trends start after ${need} more day${need > 1 ? 's' : ''}`, ` · les tendances reprennent dans ${need} jour${need > 1 ? 's' : ''}`) : ''}.${ro ? '' : ` <button type="button" class="btn sm ghost" data-act="trendFrom">${L('Change', 'Modifier')}</button>`}</p>`
     : ro ? '' : `<p class="faint" style="margin:6px 0 0"><button type="button" class="btn sm ghost" data-act="trendFrom">${L('Routine changed? Compare from a date →', 'La routine a changé? Comparer à partir d’une date →')}</button></p>`);
   const doneHTML = done.length ? `<details class="trend-done" style="margin-top:6px"><summary class="faint">${L(`Acknowledged (${done.length})`, `Pris en compte (${done.length})`)}</summary><ul class="find" style="opacity:.7">${done.map(x => `<li>${x.icon} ${esc(x.text)} <span class="faint">· ${L(`acknowledged ${relDay(parseDate(x.acked.at))}`, `pris en compte ${relDay(parseDate(x.acked.at))}`)}${x.acked.by ? ' · ' + esc(x.acked.by) : ''}</span>${ro ? '' : ` <button class="btn sm ghost" data-act="trendUndo" data-k="${x.key}">${L('Undo', 'Annuler')}</button>`}</li>`).join('')}</ul></details>` : '';
+  if (!plusOK() && a.length) {   // Free: the top trend only, no acknowledgements (V11b §4)
+    const more = a.length - 1;
+    box.innerHTML = `<ul class="find"><li>${a[0].icon} ${esc(a[0].text)}</li></ul>` + (more > 0
+      ? plusMore('trends', more === 1 ? '1 more trend to watch, and “Got it” to clear them, with Plus.' : `${more} more trends to watch, and “Got it” to clear them, with Plus.`, more === 1 ? '1 autre tendance à surveiller, et « Compris » pour les effacer, avec Plus.' : `${more} autres tendances à surveiller, et « Compris » pour les effacer, avec Plus.`)
+      : plusMore('trends', 'All trends, “Got it” and nap-transition hints come with Plus.', 'Toutes les tendances, « Compris » et les indices de transition de siestes viennent avec Plus.'));
+    return;
+  }
   if (!a.length && done.length) { box.innerHTML = `<p class="muted" style="margin:2px 0">${L('Nothing new to watch.', 'Rien de nouveau à surveiller.')}</p>${doneHTML}${fromHTML}`; return; }
   box.innerHTML = a.length ? `<ul class="find">${a.map(x => `<li>${x.icon} ${esc(x.text)}${ackBtn(x)}</li>`).join('')}</ul>${doneHTML}${fromHTML}`
     : `<p class="muted" style="margin:2px 0">${L('Nothing unusual in the last three days compared with the two weeks before.', 'Rien d’inhabituel dans les trois derniers jours par rapport aux deux semaines précédentes.')}</p>${fromHTML}`;
@@ -406,8 +413,3 @@ function logVaccineFromSchedule(mo){
   toast(L('Set the date from the booklet, then Save', 'Indiquez la date du carnet, puis Enregistrer'));
 }
 
-/** “＋ Past measurement” on the Growth card: Quick Log for a Weight / Height / Head row with an editable date (e.g. from the health booklet). */
-function logPastMeasurement(kind = 'Weight'){
-  openQuickLogWith({ 'Date': isoOf(todayIdx()), 'Start Time':'', 'End Time':'', 'Category': kind, 'Value':'', 'Notes': L('From the health booklet', 'D’après le carnet de santé') });
-  toast(L('Set the date and the measurement, then Save', 'Indiquez la date et la mesure, puis Enregistrer'));
-}

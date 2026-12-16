@@ -68,7 +68,8 @@ function renderDayView(){
         <button type="button" class="btn dvtoday" data-dvtoday ${D >= T0 ? 'hidden' : ''}>${L('Today', 'Auj.')} »</button></div>
       ${chips ? `<div class="dvchips">${chips}</div>` : ''}
       <div class="dvag" style="height:${y(24 * 60)}px">${hours}${blocks}${vs}${lk}${mk}${now}${segs.length || marks.length ? '' : `<p class="dvempty">${L('Nothing logged this day', 'Rien de noté ce jour-là')}</p>`}</div>
-    </div><div class="card dventries" id="dvEntries"></div>`;
+      <div class="dventries" id="dvEntries"></div>
+    </div>`;   /* inside the day card, so the sticky date bar stays on top while reading the list */
   dvEntries(D); dvFirstScroll(D, segs);
 }
 /** 3.14.0: the day button says when it isn't today (“3 days ago”), green when it is. */

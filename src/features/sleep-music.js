@@ -22,16 +22,18 @@ function sleepWindowAt(m, now){
   }
   return best;
 }
-/** {url, kind} when there's a playlist for the current nap / bedtime window; else null. */
+/** {url, kind} when there's a playlist for the current nap / bedtime window, or {builtin, kind} for the app's own
+    sleep music (0.15.0, features/music.js: what's set for naps / bedtime in Music); else null. */
 function sleepMusicNow(m, now){
-  const nap = String(S.music?.nap || '').trim(), bed = String(S.music?.bed || '').trim() || nap;
-  if (!musicOk(nap) && !musicOk(bed)) return null;
-  const w = sleepWindowAt(m, now), k = w?.k, u = k === 'bed' ? bed : nap;
-  return k && musicOk(u) ? { url: u, kind: k, key: `${m.D}:${k}:${w.t}` } : null;
+  const w = sleepWindowAt(m, now), k = w?.k; if (!k) return null;
+  const d = typeof MUSIC_ON !== 'undefined' && MUSIC_ON ? muDefFor(k) : null;
+  if (d?.builtin) return { builtin: d.builtin, kind: k, key: `${m.D}:${k}:${w.t}` };
+  const nap = String(S.music?.nap || '').trim(), bed = String(S.music?.bed || '').trim() || nap, u = d?.url || (k === 'bed' ? bed : nap);
+  return musicOk(u) ? { url: u, kind: k, key: `${m.D}:${k}:${w.t}` } : null;
 }
 /** v1.45.1: a one-time tip, around nap / bedtime, once 3+ sleeps were logged this week without a playlist set. */
 function sleepMusicTip(m, now){
-  if (viewOnly() || S.musicTipOff || musicOk(S.music?.nap) || musicOk(S.music?.bed) || !sleepWindow(m, now)) return null;
+  if (viewOnly() || S.musicTipOff || (typeof MUSIC_ON !== 'undefined' && MUSIC_ON && muBuiltinOk()) || musicOk(S.music?.nap) || musicOk(S.music?.bed) || !sleepWindow(m, now)) return null;
   if (DATA.events.filter(e => isSleep(e) && !isCarNap(e) && e.d >= todayIdx() - 7).length < 3) return null;
   if (S.musicTipLater != null && DATA.events.filter(e => isSleep(e) && !isCarNap(e) && e.s > S.musicTipLater).length < 4) return null;   // “Later”: again after 4 more naps / bedtimes
   return { cls: 'info', html: `🎵 ${L('<b>Tip:</b> put her lullaby playlist one tap away at nap and bedtime.', '<b>Astuce :</b> mettez sa liste de berceuses à un geste, à la sieste et au coucher.')}
@@ -39,9 +41,10 @@ function sleepMusicTip(m, now){
 }
 function sleepMusicCallout(m, now){
   if (viewOnly()) return null;
-  const mu = sleepMusicNow(m, now); if (!mu || (UI.musicOff || []).includes(mu.key)) return null;   // 3.8.3: ✕ hides it for this nap / bedtime
+  const mu = sleepMusicNow(m, now); if (!mu || (UI.musicOff || []).includes(mu.key)) return null;
+  if (mu.builtin && MUS.cur?.p === 'sleep') return null;   // 0.15.0: already playing (the mini player has it)   // 3.8.3: ✕ hides it for this nap / bedtime
   const label = mu.kind === 'bed' ? L('Play bedtime music', 'Musique du coucher') : L('Play nap music', 'Musique de la sieste');
-  return { cls: 'info music', html: `<a class="btn musicbtn" href="${esc(mu.url)}" target="_blank" rel="noopener">🎵 ${label}</a> <span class="faint">${esc(musicHost(mu.url))}</span><button type="button" class="mdismiss" data-musicoff="${esc(mu.key)}" aria-label="${esc(L('Dismiss for this sleep', 'Masquer pour ce dodo'))}" title="${esc(L('Dismiss for this sleep', 'Masquer pour ce dodo'))}">✕</button>` };
+  return { cls: 'info music', html: `${mu.builtin ? `<button type="button" class="btn musicbtn" data-mugo="${mu.kind}">🎵 ${label}</button>` : `<a class="btn musicbtn" href="${esc(mu.url)}" target="_blank" rel="noopener" data-mulinkr="${mu.kind}">🎵 ${label}</a> <span class="faint">${esc(musicHost(mu.url))}</span>`}<button type="button" class="mdismiss" data-musicoff="${esc(mu.key)}" aria-label="${esc(L('Dismiss for this sleep', 'Masquer pour ce dodo'))}" title="${esc(L('Dismiss for this sleep', 'Masquer pour ce dodo'))}">✕</button>` };
 }
 function sleepMusicSettingsHTML(){
   const f = (k, lab, ph) => `<label class="field">${lab}<input type="url" inputmode="url" data-set="music.${k}" value="${esc(S.music?.[k] || '')}" placeholder="${esc(ph)}" autocomplete="off"></label>`;

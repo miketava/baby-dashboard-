@@ -11,6 +11,7 @@
     <button id="scopePill" class="pill scope hidden" title="Some categories are left out of this view"></button>
     <span id="queuePill" class="pill local hidden" title="Quick-log entries not yet in the Google Sheet"></span>
     <span class="muted" id="syncInfo"></span>
+    <button type="button" class="mudisc" id="muDisc" hidden aria-haspopup="dialog" aria-expanded="false" aria-controls="muPop" aria-label="Music"><img alt="" width="34" height="34"></button>
   </div>
   <div class="actions">
     <button class="btn icon" id="btnSearch" title="Search everything (/)" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg></button>
@@ -136,7 +137,7 @@
       <div id="calBox"></div>
     </div>
     <div class="grid2">
-      <div class="card" data-mod="schedule">
+      <div class="card" data-plus="score" data-mod="schedule">
         <div class="card-head"><div><h2>Routine Score by Day</h2><div class="sub">Bars = daily score · line = 7-day average · ● = visit day</div></div></div>
         <div class="chartbox"><canvas id="chScore"></canvas></div>
       </div>
@@ -179,7 +180,7 @@
       <div id="wwBox"></div>
     </div>
     <div class="grid2">
-      <div class="card">
+      <div class="card" data-plus="sleep">
         <div class="card-head">
           <div><h2>Naps and the Night After</h2><div class="sub">Average time awake at night after days with less, normal or more day sleep (or an early, on-time or late last nap)</div></div>
           <div class="seg" id="scatterSeg"><button data-x="day">Day sleep</button><button data-x="last">Last nap end</button></div>
@@ -187,13 +188,13 @@
         <p class="take" id="dnTake"></p>
         <div id="dnBox"></div>
       </div>
-      <div class="card">
+      <div class="card" data-plus="sleep">
         <div class="card-head"><div><h2>Easiest Bedtime</h2><div class="sub">Minutes from the bedtime routine to asleep, by how long she was awake since the last nap · and how often she woke within an hour</div></div></div>
         <p class="take" id="efTake"></p>
         <div id="efBox"></div>
       </div>
     </div>
-    <div class="card" style="margin-top:14px">
+    <div class="card" data-plus="sleep" style="margin-top:14px">
       <div class="card-head"><div><h2>What Helps Her Settle</h2><div class="sub">For each soothing method tagged on naps, bedtimes and restless stretches: how long it took to fall asleep (from going up to asleep), and how long a restless stretch lasted. Time to fall asleep comes from the “asleep at” time or a restless entry at the start; entries counted with the typical settling time aren’t used here.</div></div></div>
       <p class="take" id="soTake"></p>
       <div id="soBox" style="overflow-x:auto"></div>
@@ -219,7 +220,7 @@
       <div id="milkMix"></div>
     </div>
     <div class="grid2">
-      <div class="card">
+      <div class="card" data-plus="feeding">
         <div class="card-head"><div><h2>Milk by Hour of Day</h2><div class="sub">Average oz per day consumed in each hour (selected range)</div></div></div>
         <div class="chartbox"><canvas id="chMilkHour"></canvas></div>
       </div>
@@ -229,7 +230,7 @@
       </div>
     </div>
     <div class="grid2" style="margin-top:14px">
-      <div class="card">
+      <div class="card" data-plus="feeding">
         <div class="card-head"><div><h2>Late / Overnight Milk → Night Wakings</h2><div class="sub" id="lateSub"></div></div></div>
         <div id="lateBox"></div>
       </div>
@@ -254,7 +255,7 @@
           <label class="switch"><input type="checkbox" id="newOnly"> Tagged new only</label></div>
         <div id="newFoods" class="tbl-wrap" style="max-height:340px"></div>
       </div>
-      <div class="card" data-mod="food">
+      <div class="card" data-plus="feeding" data-mod="food">
         <div class="card-head"><div><h2>Allergen Upkeep</h2><div class="sub">When each common allergen group she has already had was last offered · read from the foods you log</div></div></div>
         <div id="allergyBox"></div>
       </div>
@@ -323,6 +324,7 @@
   </section>
   <section class="view" id="v-screen" data-mod="screen"><div id="screenRoot"></div></section>
   <section class="view" id="v-calendar"><div id="calRoot"></div></section>
+  <section class="view" id="v-music"><div id="musicRoot"></div></section>
   <section class="view" id="v-books" data-mod="books"><div id="booksRoot"></div></section>
   <section class="view" id="v-potty" data-mod="potty"><div id="pottyRoot"></div></section>
   <section class="view" id="v-contact" data-mod="familyContact">
@@ -423,7 +425,7 @@
   <div class="box narrow wiz">
     <div class="mhead"><div class="dots" id="wizDots"></div><span class="grow"></span><button class="btn sm ghost" id="wizSkip">Skip setup</button></div>
     <div class="mpane" id="wizBody"></div>
-    <div class="wiz-f"><button class="btn" id="wizBack">Back</button><span class="grow"></span><button class="btn primary" id="wizNext">Next</button></div>
+    <div class="wiz-f"><button class="btn" id="wizBack">Back</button><span class="grow"></span><button class="btn ghost" id="wizRest" hidden>Skip the rest</button><button class="btn primary" id="wizNext">Next</button></div>
   </div>
 </div>
 
@@ -441,6 +443,14 @@
   <div class="box">
     <div class="mhead"><h3 id="ciTitle">End-of-day check-in</h3><span class="grow"></span><button class="btn icon ghost" data-close>✕</button></div>
     <div class="mpane" id="ciBody"></div>
+  </div>
+</div>
+<div class="mupop" id="muPop" role="dialog" aria-label="Music" hidden></div>
+<div class="modal" id="mMusic" role="dialog" aria-modal="true" aria-label="Music">
+  <div class="box">
+    <div class="mhead"><h3 id="muTitle">Music</h3><span class="grow"></span><button class="btn icon ghost" data-close>✕</button></div>
+    <div class="mpane" id="muBody"></div>
+    <div class="mufoot" id="muFoot" hidden></div>
   </div>
 </div>
 <div class="modal" id="mNew" role="dialog" aria-modal="true" aria-label="What's new">

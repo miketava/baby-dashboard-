@@ -130,8 +130,11 @@ function dayRowHTML(m, { vert=false, today=false } = {}){
    ‹ Earlier / Later › to page through. Picking Rows or Columns in Display keeps that choice (S.orientTouched). */
 const tlTablet = () => innerWidth > 720 && matchMedia('(pointer: coarse)').matches;
 const tlOrient = () => S.orientTouched ? S.orientation : tlTablet() ? 'v' : S.orientation;
+const TL_FREE_DAYS = 30;   // Free shows the last 30 days; Plus all history (V11b §4)
 function renderTimeline(){
-  const days = visibleDays(); const vert = tlOrient() === 'v';
+  let days = visibleDays(); const vert = tlOrient() === 'v', allDays = days.length;
+  if (!plusOK()) days = days.filter(m => m.D > todayIdx() - TL_FREE_DAYS);
+  const older = allDays > days.length ? plusMore('timeline', `Older days (${allDays - days.length}) are in your Sheet and Data tab. The Timeline shows them with Plus.`, `Les jours plus anciens (${allDays - days.length}) sont dans votre feuille et l’onglet Données. La chronologie les montre avec Plus.`) : '';
   $$('#orientSeg button').forEach(b => b.classList.toggle('on', b.dataset.o === tlOrient()));
   $$('#sortSeg button').forEach(b => b.classList.toggle('on', b.dataset.s === S.sortDays));
   $$('#labSeg button').forEach(b => b.classList.toggle('on', b.dataset.l === (tlCompact() ? 'compact' : 'full')));
@@ -162,14 +165,14 @@ function renderTimeline(){
     const axis = Array.from({length:25}, (_,h) => `<span style="top:${h/24*100}%">${pad(h)}:00</span>`).join('');
     const top = fit ? Math.max(0, ($('#timeline').getBoundingClientRect().top || 0) + scrollY - scrollY) : 0;
     const vt = fit ? Math.max(380, innerHeight - top - 74 - (page ? 52 : 0) - 28) : Math.max(560, Math.min(900, innerHeight - 260));
-    $('#timeline').innerHTML = page + `<div class="tl v${fit ? ' fit' : ''}" style="--vt:${vt}px;--vh:74px;min-width:${fit ? 0 : Math.max(400, list.length*96 + 50)}px"><div class="tl-vaxis" style="height:var(--vt)">${axis}</div><div class="cols">${list.map(m => dayRowHTML(m, { vert:true })).join('')}</div></div>`;
+    $('#timeline').innerHTML = page + older + `<div class="tl v${fit ? ' fit' : ''}" style="--vt:${vt}px;--vh:74px;min-width:${fit ? 0 : Math.max(400, list.length*96 + 50)}px"><div class="tl-vaxis" style="height:var(--vt)">${axis}</div><div class="cols">${list.map(m => dayRowHTML(m, { vert:true })).join('')}</div></div>`;
     if (fit) {   // day headers as tall as the busiest day's labels; the hour grid gives up the same height, so it still fits
       const tl = $('#timeline .tl.v'), labs = [...tl.querySelectorAll('.col .tl-lab')];
       labs.forEach(l => l.style.height = 'auto'); const need = Math.min(170, Math.max(74, ...labs.map(l => l.scrollHeight + 2))); labs.forEach(l => l.style.height = '');
       if (need > 74) { tl.style.setProperty('--vh', need + 'px'); tl.style.setProperty('--vt', Math.max(360, vt - (need - 74)) + 'px'); }
     }
   } else {
-    $('#timeline').innerHTML = `<div class="tl h">${axisHTML()}${list.map(m => dayRowHTML(m)).join('')}</div>`;
+    $('#timeline').innerHTML = older + `<div class="tl h">${axisHTML()}${list.map(m => dayRowHTML(m)).join('')}</div>`;
   }
 }
 /** Score pips: one small pip per point of weight (a 20-point part has 20); partly earned pips fill partly. */
@@ -211,6 +214,7 @@ function planActual(it, m, used){
       const dev = [d(so), eo == null ? '' : d(eo)]; const dv = dev.some(Boolean) ? ` <span class="faint" title="${esc(L('start / end vs plan', 'début / fin par rapport au plan'))}">(${dev.map(x => x || '✓').join(' / ')})</span>` : '';
       return n.ongoing ? L(`asleep since ${fmtTime(n.st)}`, `endormie depuis ${fmtTime(n.st)}`) + dv : `${fmtTime(n.st)}–${fmtTime(endTod(n) % DAY)}` + dv; } return null; }
   if (it.kind === 'wake') return m.wake != null ? fmtTime(m.wake) : null;
+  if (it.kind === 'care') { const e = m.evs.find(e => e.k === 'care' && e.st != null); if (!e) return null; return it.care === 'pick' ? (!e.ongoing && e.t != null ? fmtTime(e.t % DAY) : null) : fmtTime(e.st); }   // V15: the daycare day
   if (it.kind === 'bedtime') return m.bed != null ? fmtTime(m.bed % DAY) : null;
   if (it.kind === 'visit' && it.appt) { const a = (m.events || []).find(e => e.d === m.D && e.st != null && catKind(e.cat) === 'medical'); return a ? fmtTime(a.st) : null; }
   if (it.kind === 'visit') return m.visit && m.visitStart != null ? fmtTime(m.visitStart) : null;

@@ -141,7 +141,6 @@ const ACHIEVEMENTS = [
     tiers:[60, 300, 1000], unit:'min', show: c => c.age == null || c.age < 274 || c.hasTummy,
     calc: evs => achProg(evs.filter(e => e.k === 'tummy' && e.t != null).map(e => ({ at: e.t, x: e.dur }))) },
 ];
-const achById = id => ACHIEVEMENTS.find(a => a.id === id);
 /** Round to a number that reads well: nearest 50 under 1,000, 100 under 10,000, then 1,000. */
 const achNice = x => { const st = x < 1000 ? 50 : x < 10000 ? 100 : 1000; return Math.max(st, Math.round(x / st) * st); };
 /** Tier thresholds as used: milk and water tiers become round ounces (350 oz, not 338) for imperial units. */
@@ -179,7 +178,8 @@ function computeAchievements(){
     const value = steps.length ? steps[steps.length - 1][1] : 0, scope = achScopeId(a);
     const kept = persist && !a.device ? ((store.earned[scope] = store.earned[scope] || {})[a.id] = store.earned[scope][a.id] || []) : [];
     const tiers = (a.meta ? a.tiersFor(list) : achTiersOf(a)).map((th, i) => {
-      const hit = steps.find(s => s[1] >= th - 1e-9), at = hit ? hit[0] : null, old = kept[i] ?? null;
+      const capped = i >= 3 && !plusOK();   // Platinum and up count with Plus; tiers already earned stay, the rest catch up from the log when Plus returns (V11b §3)
+      const hit = capped ? null : steps.find(s => s[1] >= th - 1e-9), at = hit ? hit[0] : null, old = kept[i] ?? null;
       const best = old != null && at != null ? Math.min(old, at) : old ?? at;
       if (persist && !a.device && best != null && best !== old) { kept[i] = best; changed = true; }
       return { th, at: best };
@@ -290,7 +290,6 @@ function achNext(r){
   if (maxed) return { frac: 1, next: null, maxed, i };
   const next = r.tiers[i].th; return { frac: clamp((r.value - prev) / (next - prev), 0, 1), next, maxed, i };
 }
-const achRingColor = r => r.earned ? achTierColor(r.earned - 1) : 'var(--faint)';
 function achRing(r, { frac, size = 64, cls = '' } = {}){
   const nx = achNext(r), f = frac ?? nx.frac, col = nx.maxed ? achTierColor(r.tiers.length - 1) : r.earned ? achTierColor(r.earned) : achTierColor(0);
   return `<svg class="achring ${cls}" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">

@@ -323,10 +323,13 @@ document.addEventListener('change', e => { const c = e.target.closest?.('[data-d
 document.addEventListener('input', e => { if (e.target.id === 'dsText') { DSV && (DSV.draft = e.target.value); dsCheckHeader(); } });
 
 /* ── where it shows: the day view and the day panel get a 📝 / 📋 row; days with a summary can be reached even before the first log (dvFirstDay) ── */
-const dsBar = D => dsOn() ? `<div class="dsbar${F.q && sumMatch(D, F.q.toLowerCase()) ? ' hit' : ''}" data-noswipe>${F.q && sumMatch(D, F.q.toLowerCase()) ? `<span class="pill dsmatch">🔎 ${L(`“${esc(F.q)}” is in the summary`, `« ${esc(F.q)} » est dans le résumé`)}</span>` : ''}${dsHas(D)
-    ? `<button type="button" class="btn sm dshas" data-dsopen="${D}">📝 ${L('Day summary', 'Résumé du jour')}${DS.idx[isoOf(D)]?.words ? ` · ${DS.idx[isoOf(D)].words} ${L('words', 'mots')}` : ''}</button>`
-    : `<button type="button" class="btn sm ghost" data-dsopen="${D}" data-dsmode="edit">＋ 📝 ${L('Add a day summary', 'Ajouter un résumé du jour')}</button>`}
-  <button type="button" class="btn sm ghost" data-dscopy="${D}" title="${esc(L('The day’s entries, score and summary as one text for an AI assistant', 'Les entrées, le score et le résumé du jour en un texte pour un assistant IA'))}">📋 ${L('Copy for AI', 'Copier pour l’IA')}</button>${dsHas(D) ? `<button type="button" class="btn sm ghost" data-dsstory="${D}">📖 ${L('In the story', 'Dans l’histoire')}</button>` : ''}</div>` : '';
+/* 0.3.1 (app): always one row, never wrapping: equal buttons with short labels; the word count sits under “Summary”. */
+const dsBar = D => { if (!dsOn()) return '';
+  const hit = F.q && sumMatch(D, F.q.toLowerCase()), has = dsHas(D), w = DS.idx[isoOf(D)]?.words;
+  const lab = (ic, t, sub) => `<span class="dsl">${ic} ${t}</span>${sub ? `<small class="dsw">${sub}</small>` : ''}`;
+  return `<div class="dsbar${hit ? ' hit' : ''}" data-noswipe>${hit ? `<span class="pill dsmatch">🔎 ${L(`“${esc(F.q)}” is in the summary`, `« ${esc(F.q)} » est dans le résumé`)}</span>` : ''}<div class="dsbtns">${has
+    ? `<button type="button" class="btn sm dshas" data-dsopen="${D}" title="${esc(L('Day summary', 'Résumé du jour'))}">${lab('📝', L('Summary', 'Résumé'), w ? `${w.toLocaleString(FRL() ? 'fr-CA' : 'en-CA')} ${L('words', 'mots')}` : '')}</button>`
+    : `<button type="button" class="btn sm ghost" data-dsopen="${D}" data-dsmode="edit" title="${esc(L('Add a day summary', 'Ajouter un résumé du jour'))}">${lab('＋', L('Summary', 'Résumé'))}</button>`}<button type="button" class="btn sm ghost" data-dscopy="${D}" title="${esc(L('The day’s entries, score and summary as one text for an AI assistant', 'Les entrées, le score et le résumé du jour en un texte pour un assistant IA'))}">${lab('📋', L('Copy for AI', 'Copier pour IA'))}</button>${has ? `<button type="button" class="btn sm ghost" data-dsstory="${D}" title="${esc(L('In the story', 'Dans l’histoire'))}">${lab('📖', L('Story', 'Histoire'))}</button>` : ''}</div></div>`; };
 { const base = renderDayView; renderDayView = function(){ base(); $$('#dayView .dsbar').forEach(x => x.remove());   // 3.2.1: the day view keeps its card when changing day, so the old bar has to go
   const c = $('#dayView .dvcard .dvnav'); if (c && dvOn()) c.insertAdjacentHTML('afterend', dsBar(dvDay())); }; }
 { const base = renderDrawer; renderDrawer = function(){ base(); $$('#drBody > .dsbar').forEach(x => x.remove()); if (drawerDay != null && $('#drBody')) $('#drBody').insertAdjacentHTML('afterbegin', dsBar(drawerDay)); }; }

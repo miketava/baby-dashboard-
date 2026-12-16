@@ -55,7 +55,7 @@ function pasteConnectLink(text){
 function applyConnectCode(code){
   const m = [, code];
   let c; try { c = JSON.parse(unb64u(m[1])); } catch (err) { toast(L('That connect link is damaged', 'Ce lien de connexion est abîmé'), true); return false; }
-  if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(c.u || '') || !c.t) { toast(L('That connect link is damaged', 'Ce lien de connexion est abîmé'), true); return false; }
+  if (!(/^https:\/\/script\.google(usercontent)?\.com\//.test(c.u || '') || isGsEndpoint(c.u)) || !c.t) { toast(L('That connect link is damaged', 'Ce lien de connexion est abîmé'), true); return false; }
   if (S.endpoint && (S.endpoint.trim() !== c.u || S.token !== c.t) && !confirm(L('Connect this phone to the Sheet in this link? It replaces the Sheet this phone is connected to now.', 'Relier ce téléphone à la feuille de ce lien ? Elle remplace celle à laquelle il est relié maintenant.'))) return false;
   S.endpoint = c.u; S.token = c.t; saveSettings();
   toast(L('Connected to your family’s Sheet', 'Relié à la feuille de la famille'));
@@ -73,7 +73,7 @@ function connectPasteHTML(){
     <div class="row wrap" style="margin-top:6px"><input type="text" id="connectPaste" placeholder="${esc(L('Paste the link from the other phone', 'Collez le lien reçu'))}" autocomplete="off" style="flex:1;min-width:180px"><button class="btn sm primary" data-act="connectPaste">${L('Connect', 'Relier')}</button></div></details>`;
 }
 function connectPaneHTML(){
-  if (viewOnly()) return '';
+  if (viewOnly() || IS_NATIVE) return '';   // the app: Google sign-in and sharing (native/gsheet.js) replace connect links, the script check and its version
   if (!S.endpoint) return `<h4>${L('Joining a family that’s already set up?', 'Vous rejoignez une famille déjà configurée ?')}</h4>${connectPasteHTML()}`;
   const live = DATA.source === 'live';
   return `<h4>${L('Other phones', 'Autres téléphones')}</h4>

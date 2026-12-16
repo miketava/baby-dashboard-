@@ -51,6 +51,7 @@ function ensureKidList(){
 }
 /** “＋ Add a child”: start the setup wizard for a new child; the current data is kept. */
 function addKid(){
+  if (typeof plusKids === 'function' && !plusKids()) return openPaywall('kids');   // the first child is free; more need Plus or the multi_child grant (V11b §4.1)
   ensureKidList(); storeActiveKid();
   const prev = kidIdx(), base = structuredClone(DEFAULT_SETTINGS);
   const snap = Object.fromEntries(KID_KEYS.map(k => [k, base[k]]));

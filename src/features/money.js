@@ -9,6 +9,7 @@ let MF = null;   // the open form: { kind, r (record being edited), ... }
 function renderMoney(){
   const root = $('#moneyRoot'); if (!root) return;
   if (!moneyOn()) { root.innerHTML = ''; return; }
+  if (!plusOK()) { root.innerHTML = plusTeaser('money', L('Money', 'Argent'), L('Track the placement stipend, mileage to visits and appointments, expenses and QPIP, with monthly reports and reminders to file claims. Rows you already logged stay in your Sheet.', 'Suivez l’allocation de placement, le kilométrage des visites et rendez-vous, les dépenses et le RQAP, avec des rapports mensuels et des rappels de réclamation. Les lignes déjà notées restent dans votre feuille.')); return; }
   if (!UIM.m) UIM.m = monthOf(isoOf(todayIdx()));
   autoTrips();   // 3.2.0: visit days → round trips
   if (UIM.claim) return renderClaim(root);
@@ -478,7 +479,7 @@ function wireMoney(){
     if (a === 'stipchange') { MF = { kind: 'stipchange', r: { for: monthOf(today()), amount: '' } }; openSheet(mfTitle(), ''); return mfPaint(); }
     if (a === 'claim') { const m = claimMonths()[0]?.m || UIM.m; /* 3.2.0: the oldest month still to claim */ UIM.claim = { from: m + '-01', to: `${m}-${String(monthDays(m)).padStart(2, '0')}`, open: true, enrich: false }; return renderMoney(); }
     if (a === 'claimclose') { UIM.claim = null; return renderMoney(); }
-    if (a === 'print') { document.body.classList.add('print-claim'); setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove('print-claim'), 400); }, 50); return; }
+    if (a === 'print') { document.body.classList.add('print-claim'); setTimeout(() => window.print(), 50); return; }   // afterprint removes print-claim (event-wiring)
     if (a === 'copy') { if (await copyText(claimText())) toast(L('Copied', 'Copié')); return; }
     if (a === 'csv') return claimCSV();
     if (a === 'adpreport') { UIM.adp = { ...adpRange('all'), used: false }; scrollTo(0, 0); return renderMoney(); }

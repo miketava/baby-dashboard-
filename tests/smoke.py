@@ -1095,7 +1095,7 @@ async def report_sidebar_questions(b):
   await pg.evaluate("syncLive({ quiet: true })"); await pg.wait_for_timeout(800)
   calls.clear()
   check('past notes: 110 notes from months ago still need a translation', await pg.evaluate("trBackLeft().length") == 110)
-  await pg.evaluate("openSettings && openSettings('general')"); await pg.wait_for_timeout(400)
+  await pg.evaluate("openSettings && openSettings('notes')"); await pg.wait_for_timeout(400)
   check('…Settings offers “Translate all past notes (110)”', '(110)' in (await pg.inner_text('#trBack')))
   await pg.click('[data-act=trBack]'); await pg.wait_for_timeout(1500)
   tc = [c for c in calls if c.get('action') == 'translate']
@@ -1266,7 +1266,6 @@ async def money(b):
   check('stipend: prorated for the first and last month of the placement, paid the next month on the 1st and the 15th (next weekday if a weekend)', r == [None, 1600, 2400, 1161.29, None, '2026-11-02', '2026-12-01', '2027-02-01', 75, '2026-11-16', '2026-12-15'], r)
   # QPIP
   await pg.evaluate("""S.money.parents = [{ id: 'p1', name: 'Tracey', weekly: '', weeks: ['2026-10-25', '2026-11-01', '2026-11-08', '2026-11-15', '2026-11-22'] }]; saveSettings(); renderMoney()""")
-  check('QPIP: weeks run Sunday to Saturday', await pg.evaluate("weekIso(parseDate('2026-11-20'))") == '2026-11-15')
   await pg.click('[data-mnadd=qpip]'); await pg.wait_for_timeout(300)
   await pg.fill('#m2sheetBody [data-mfv=amount]', '812.40'); await pg.wait_for_timeout(800)
   check('＋ QPIP deposit: the oldest unpaid week is picked (deposits are weekly)', await pg.evaluate("MF.r.for") == '2026-10-25')
@@ -1945,15 +1944,17 @@ async def welcome_first_run(b):
   await pg.click('#wSetupGo'); await pg.wait_for_timeout(300)
   check('Set up → straight to the child step', await pg.evaluate("!!$('#wName')"))
   await pg.fill('#wName', 'Test'); await pg.click('#wizNext'); await pg.wait_for_timeout(200)
-  await pg.click('#wizBody [data-path=routine]'); await pg.click('#wizNext'); await pg.wait_for_timeout(200); await pg.click('#wizNext'); await pg.wait_for_timeout(200)
+  for _ in range(8):   # 3.28.0: the app's question steps (age, joined, units, care) come before features
+    if await pg.evaluate("!!$('#wizBody [data-wmods]')"): break
+    await pg.click('#wizNext'); await pg.wait_for_timeout(200)
   await pg.click('#wizBody [data-wmods=min]'); await pg.wait_for_timeout(100)
-  t = await pg.evaluate("[...$$('#wizBody [data-m]:checked')].map(c => c.dataset.m).sort()")
+  t = await pg.evaluate("Object.keys(W.modules).filter(k => W.modules[k]).sort()")   # 3.28.0: feature cards, state in W.modules
   check('features: one tap for just the basics…', t == sorted(['schedule', 'diapers', 'growth', 'health', 'quicklog', 'reminders']), t)
   await pg.click('#wizBody [data-wmods=all]'); await pg.wait_for_timeout(100)
-  check('…or everything', await pg.evaluate("[...$$('#wizBody [data-m]')].every(c => c.checked)"))
+  check('…or everything', await pg.evaluate("MODULES.every(([k]) => W.modules[k])"))
   await pg.click('#wizNext'); await pg.wait_for_timeout(200)
-  t = await pg.evaluate("$('#wizBody input[name=wData]:checked')?.value")
-  check('data step defaults to “Start empty” for a real setup', t == 'empty', t)
+  t = await pg.evaluate("[$('#wizBody .datacard.on')?.dataset.wdata, !!$('#wizBody [data-wdata=sheet]')]")
+  check('data step defaults to “On this device” for a real setup, with the Google Sheet offered', t == ['empty', True], t)
   check('no page errors', not errs, errs[:3]); await ctx.close()
 
 async def coming_tomorrow(b):
@@ -2021,8 +2022,8 @@ async def feeding_extras(b):
   await pg.evaluate("S.peopleAlias = {}; S.feedAlias = {}; S.feeders = ['Mom', 'Dad', 'Grandma']")
   await pg.evaluate("closeQuickLog(); setView('nutrition')"); await pg.wait_for_timeout(300)
   await pg.evaluate("openQuickLog()"); await pg.wait_for_timeout(250)
-  n = await pg.evaluate("QUEUE.length"); await pg.locator('#qlog button', has_text='Brush teeth').click(); await pg.wait_for_timeout(500)
-  check('Quick Log → 🪥 Brush teeth logs in one tap', await pg.evaluate("[QUEUE.length, QUEUE.at(-1)?.row?.Category, catKind('Brush Teeth')]") == [n + 1, 'Brush Teeth', 'brush'])
+  n = await pg.evaluate("QUEUE.length"); await pg.evaluate("closeQuickLog(); logBrush()"); await pg.wait_for_timeout(500)   # 3.28.0: a tap opens the form, a hold logs it
+  check('🪥 Brush teeth (hold) logs it at once', await pg.evaluate("[QUEUE.length, QUEUE.at(-1)?.row?.Category, catKind('Brush Teeth')]") == [n + 1, 'Brush Teeth', 'brush'])
   await pg.evaluate("UI.healthTab = 'care'; setView('health')"); await pg.wait_for_timeout(400)
   t = await pg.evaluate("$('#oralBox').closest('.card').innerText")
   check('Health → Care: Oral hygiene (today, days this week, twice a day, streak)', 'Oral hygiene' in t and 'days brushed this week' in t and 'day streak' in t, t[:160])

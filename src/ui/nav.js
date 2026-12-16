@@ -18,6 +18,7 @@ const NAV = () => [
   { v:'timeline',  ic:'🗓️', g:'daily',     n:L('Timeline', 'Chronologie') },
   { v:'calendar',  ic:'📆', g:'daily',     n:L('Calendar', 'Agenda') },   // 3.20.0
   { v:'checkins',  ic:'📝', g:'daily',     n:L('Check-ins', 'Bilans'), mod:'checkins' },
+  ...(typeof viewOnly === 'function' && viewOnly() ? [] : [{ v:'music', ic:'🎵', g:'daily', n:L('Music', 'Musique') }]),   // 0.15.0 (V11b §14)
   ...(storyOn() ? [{ v:'story', ic:'📖', g:'daily', n:L('The story so far', 'L’histoire jusqu’ici') }] : []),   // 2.9.7: the day summaries as a book
   { v:'insights',  ic:'💡', g:'analysis',  n:L('Insights', 'Aperçus') },   // V7 hub
   { v:'patterns',  ic:'📊', g:'analysis',  n: mod('visits') ? L('Routine & Visits', 'Routine et visites') : L('Routine', 'Routine') },

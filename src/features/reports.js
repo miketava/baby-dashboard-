@@ -37,12 +37,19 @@ function periodMetrics(days){
   ];
 }
 function renderReport(){
+  renderReport0();
+  // Free: a report of the last 7 days; any period, saved copies, the doctor summary and the caseworker reports need Plus (V11b §4)
+  let n = $('#repPlus'); if (!n) { n = document.createElement('div'); n.id = 'repPlus'; $('#repBody').before(n); }
+  n.innerHTML = repSnap ? '' : repMode === 'doctor' ? '' : plusMore('report', 'Free reports cover the last 7 days. Any period, saved copies and caseworker reports come with Plus.', 'Les rapports gratuits couvrent les 7 derniers jours. N’importe quelle période, les copies enregistrées et les rapports pour l’intervenant viennent avec Plus.');
+}
+function renderReport0(){
   TR_USED = false;   // v1.47: set by noteTxt when a translated note is used (footnote)
   docTrBtn();
   $('#repOptsBtn').textContent = repMode === 'doctor' ? L('❓ Questions & options', '❓ Questions et options') : L('⚙ Options & comments', '⚙ Options et commentaires');
   $$('#repSeg button').forEach(b => b.classList.toggle('on', b.dataset.n === repMode));
-  const R = reportRange(), O = S.report;
-  $('#repNav').classList.toggle('hidden', repMode !== 'period');
+  let R = reportRange(); const O = S.report, free = !plusOK();
+  if (free && repMode !== 'doctor') { const b = todayIdx(), a = b - 6; R = { days: daysIn(a, b), a, b, key: 'L7', title: L('Last 7 days', '7 derniers jours') }; }
+  $('#repNav').classList.toggle('hidden', repMode !== 'period' || free);
   const doc = repMode === 'doctor';   // v1.46: doctor visit summary
   $('#repDocNav').classList.toggle('hidden', !doc); if (doc) renderDoctorNav(R);
   $('#repCal').closest('label').classList.toggle('hidden', doc); $('#repSuggest').closest('label').classList.toggle('hidden', !doc);
@@ -57,6 +64,7 @@ function renderReport(){
   $('#repOpts').classList.toggle('hidden', !!repSnap);
   if (repSnap) { const x = REPS.snaps.find(y => y.id === repSnap); $('#repBody').innerHTML = `<div class="snapnote">Saved copy from ${new Date(x.created).toLocaleString(LOC())} — unchanged since it was saved. <a href="#" id="repLive">Back to live report</a></div>` + x.html; return; }
   if (!repSnap) setTimeout(() => ensureTranslations({ events: R.days.flatMap(d => d.evs || []) }), 0);   // v1.47: older notes in the range too
+  if (doc && free) { $('#repBody').innerHTML = `<div class="plusteaser"><h2>${esc(L('Doctor visit summary', 'Résumé pour le médecin'))}</h2><p>${esc(L('One page for the pediatrician: sleep, feeding, diapers, growth on the WHO curves, meds and what changed since the last visit, with your questions as a checklist.', 'Une page pour le pédiatre : sommeil, alimentation, couches, croissance sur les courbes de l’OMS, médicaments et ce qui a changé depuis la dernière visite, avec vos questions en liste à cocher.'))}</p><p>${plusTag('doctor')}</p></div>`; return; }
   if (doc) return renderDoctorReport(R);
   const days = R.days; if (!days.length) { $('#repBody').innerHTML = L('<p>No data in this range.</p>', '<p>Aucune donnée dans cette période.</p>'); return; }
   const ds = days.filter(d => !d.isToday), t = T(), k = sleepSummary(ds);

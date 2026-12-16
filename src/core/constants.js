@@ -47,6 +47,7 @@ const DEFAULT_CATS = {
   'Meds':                 { color:'#9333ea', icon:'💊' },
   // v3 additions — structured visit handovers and reactions (so they can be counted, not just read)
   'Handover':             { color:'#db2777', icon:'🤝' },
+  'Daycare':              { color:'#f59e0b', icon:'🏫' },   // V15: one entry per daycare / preschool / school day, drop-off → pick-up
   'Behaviour':            { color:'#7c3aed', icon:'🙂' },
   // v4 additions — newborn feeding, growth, teeth, health (analytics arrive with their modules)
   'Breastfeed':           { color:'#f472b6', icon:'🤱' },
@@ -69,11 +70,11 @@ const GROUPS = [
 ];
 const GROUP_ICON = { Sleep:'💤', Alert:'⚡', Nutrition:'🍴', Routine:'📍', Visits:'🚗', Health:'✚', Care:'•', Other:'•' };
 const KIND_GROUP = { night:'Sleep', nap:'Sleep', awake:'Alert', milk:'Nutrition', water:'Nutrition', meal:'Nutrition',
-  bath:'Routine', car:'Routine', visit:'Visits', homevisit:'Visits', outing:'Visits', guest:'Visits', contact:'Visits', play:'Routine', checkin:'Health', handover:'Visits', behaviour:'Alert',
+  bath:'Routine', car:'Routine', care:'Routine', visit:'Visits', homevisit:'Visits', outing:'Visits', guest:'Visits', contact:'Visits', play:'Routine', checkin:'Health', handover:'Visits', behaviour:'Alert',
   nurse:'Nutrition', pump:'Nutrition', tummy:'Routine', growth:'Health', tooth:'Health', brush:'Care', temp:'Health', vaccine:'Health',
   medical:'Health', incident:'Health', milestone:'Health', diaper:'Care', meds:'Care', other:'Other' };
 /** Kinds that represent a span of time: a row with a start but no end is "in progress" if recent. */
-const DURATIONAL = new Set(['night','nap','awake','visit','homevisit','outing','guest','medical','car','bath','nurse','tummy','pump','screen']);
+const DURATIONAL = new Set(['night','nap','awake','visit','homevisit','outing','guest','medical','car','bath','nurse','tummy','pump','screen','care']);
 /** Kinds that are pinned to the date header instead of the time grid. */
 const RIBBON = new Set(['milestone','incident','growth','tooth','vaccine']);
 

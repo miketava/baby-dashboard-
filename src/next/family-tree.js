@@ -214,14 +214,21 @@ function ftSVG(lay, anchor){
 }
 
 /* ── the view ─────────────────────────────────────────────────────── */
-const ftTreeName = t => t === 'birth' ? L('Birth family', 'Famille biologique') : L('Our family', 'Notre famille');
+/** Born to us: one tree, the family's own (V15). Adoption, foster, or a birth family already started: the two trees. */
+const ftOneTree = () => { const j = S.profile?.joinedBy, placed = j === 'adoption' || j === 'foster' || (j == null && S.profile?.path === 'placement');
+  return !placed && !famLive().people.some(p => p.tree === 'birth'); };
+const ftTreeName = t => t === 'birth' ? L('Birth family', 'Famille biologique') : ftOneTree() ? L('Family tree', 'Arbre familial') : L('Our family', 'Notre famille');
+const ftParentKind = () => FT.tree === 'birth' || ftOneTree() ? 'bio' : 'foster';
 function renderFamily(){
   const root = $('#famRoot'); if (!root) return;
+  const one = ftOneTree(); if (one) FT.tree = 'ours';
+  if (!plusOK()) { root.innerHTML = one ? plusTeaser('tree', L('Family tree', 'Arbre familial'), L('Grandparents, aunts, uncles and cousins around her: names, relationships, photos kept on this phone. People you already added stay in your Sheet.', 'Grands-parents, oncles, tantes et cousins autour d’elle : noms, liens, photos gardées sur ce téléphone. Les personnes déjà ajoutées restent dans votre feuille.'))
+    : plusTeaser('tree', L('Family trees', 'Arbres familiaux'), L('Her birth family and her family here, side by side: names, relationships, photos kept on this phone, and who she has met. People you already added stay in your Sheet.', 'Sa famille biologique et sa famille ici, côte à côte : noms, liens, photos gardées sur ce téléphone, et qui elle a rencontré. Les personnes déjà ajoutées restent dans votre feuille.')); return; }
   const anchor = famAnchor(), ap = famP(anchor);
   if (!ap) { root.innerHTML = ftEmpty(); return; }
   const n = t => famLive().people.filter(p => famInTree(p, t)).length;
   root.innerHTML = `<div class="fam fam-${FT.tree}" id="famBox">
-    <div class="famseg" id="famSeg" data-noswipe role="tablist">
+    <div class="famseg" id="famSeg" data-noswipe role="tablist" ${one ? 'style="display:none"' : ''}>
       <i class="famthumb" aria-hidden="true"></i>
       ${FAM_TREES.map(t => `<button type="button" role="tab" data-tree="${t}" class="${t}${FT.tree === t ? ' on' : ''}" aria-selected="${FT.tree === t}">${t === 'birth' ? '🌱' : '🌳'} ${esc(ftTreeName(t))}<small>${n(t)}</small></button>`).join('')}
     </div>
@@ -250,6 +257,10 @@ function ftStartHTML(){ return famLive().people.filter(p => famInTree(p, FT.tree
         <span>${L('Add who you know; unknown people can stay “?” and be named later.', 'Ajoutez qui vous connaissez; les inconnus restent « ? » et seront nommés plus tard.')}</span>
         <div class="row" style="gap:8px"><button type="button" class="btn" data-fstartp="F">＋ ${FT.tree === 'birth' ? L('Birth mother', 'Mère biologique') : L('Mother', 'Mère')}</button><button type="button" class="btn" data-fstartp="M">＋ ${FT.tree === 'birth' ? L('Birth father', 'Père biologique') : L('Father', 'Père')}</button></div></div>` : ''; }
 function ftEmpty(){
+  if (ftOneTree()) return `<div class="card fam-empty"><h2>🌳 ${L('Family tree', 'Arbre familial')}</h2>
+    <p>${L('Your family around your child: parents, grandparents, aunts, uncles and cousins. First names only; saved on this device and backed up to your Sheet; never shared with viewer keys or put in reports.', 'Votre famille autour de votre enfant : parents, grands-parents, oncles, tantes et cousins. Prénoms seulement; enregistrés sur cet appareil et sauvegardés dans votre feuille; jamais partagés avec les clés de lecture ni dans les rapports.')}</p>
+    <div class="row" style="gap:10px;flex-wrap:wrap"><button type="button" class="btn primary" data-fact="start">＋ ${L(`Start with ${esc(kidName(kidIdx()))}`, `Commencer avec ${esc(kidName(kidIdx()))}`)}</button>
+    <button type="button" class="btn" data-fact="import">⤓ ${L('Import a tree', 'Importer un arbre')}</button></div></div>`;
   return `<div class="card fam-empty"><h2>🌳 ${L('Family trees', 'Arbres familiaux')}</h2>
     <p>${L('Two trees, kept apart: your family, and the birth family. Your child is in both, at the centre. First names only; saved on this device and backed up to your Sheet; never shared with viewer keys or put in reports.', 'Deux arbres, séparés : votre famille et la famille biologique. Votre enfant est dans les deux, au centre. Prénoms seulement; enregistrés sur cet appareil et sauvegardés dans votre feuille; jamais partagés avec les clés de lecture ni dans les rapports.')}</p>
     <div class="row" style="gap:10px;flex-wrap:wrap"><button type="button" class="btn primary" data-fact="start">＋ ${L(`Start with ${esc(kidName(kidIdx()))}`, `Commencer avec ${esc(kidName(kidIdx()))}`)}</button>
@@ -276,7 +287,6 @@ function ftSize(){
   const top = st.getBoundingClientRect().top + scrollY; st.style.height = Math.max(360, innerHeight - top - bh - 10) + 'px';
 }
 /* ── canvas: transform, pan, pinch, wheel, glide ──────────────────── */
-function ftVT(){ return FT.vt[FT.tree] || (FT.vt[FT.tree] = null); }
 function ftApply(){
   const v = FT.vt[FT.tree], g = $('#famG'); if (!v || !g) return;
   g.setAttribute('transform', `translate(${v.x},${v.y}) scale(${v.k})`);
@@ -477,7 +487,7 @@ function ftOpenAdd(rel, of){
     child: L(`Add a child of ${nm}`, `Ajouter un enfant de ${nm}`), sibling: L(`Add a brother or sister of ${nm}`, `Ajouter un frère ou une sœur de ${nm}`) };
   $('#fmTitle').textContent = T[rel];
   let extra = '';
-  if (rel === 'parent') extra = `<label class="field">${L('Kind', 'Type')}<select id="fmKind">${ftOpt(FAM_PKIND, FT.tree === 'birth' || p.tree !== 'both' ? 'bio' : 'foster')}</select></label>`;
+  if (rel === 'parent') extra = `<label class="field">${L('Kind', 'Type')}<select id="fmKind">${ftOpt(FAM_PKIND, p.tree !== 'both' ? 'bio' : ftParentKind())}</select></label>`;
   if (rel === 'partner') extra = `<div class="row" style="gap:10px"><label class="field" style="flex:1.4">${L('Together as', 'Relation')}<select id="fmKind">${ftOpt(FAM_CKIND, 'married')}</select></label>
       <label class="field" style="flex:1">${L('Since', 'Depuis')}<input id="fmStart" inputmode="numeric" placeholder="2015"></label><label class="field" style="flex:1">${L('Until', 'Jusqu’à')}<input id="fmEnd" inputmode="numeric"></label></div>`;
   if (rel === 'child') extra = `<label class="field">${L('With', 'Avec')}<select id="fmWith">${mates.map(m => `<option value="${esc(m.id)}">${esc(famName(famP(m.id)))}</option>`).join('')}<option value="">${L('No one else / unknown', 'Personne d’autre / inconnu')}</option></select></label>
@@ -492,7 +502,7 @@ function ftOpenEdit(id){
   $('#fmTitle').textContent = L(`Edit ${famName(p)}`, `Modifier ${famName(p)}`);
   const lk = (other, l, list) => `<div class="fm-link" data-lkey="${esc(famKey(l))}"><span>${esc(famName(famP(other)))}</span><select data-lkind>${ftOpt(list, l.kind)}</select>${l.type === 'partner' ? `<input data-lstart inputmode="numeric" placeholder="${esc(L('since', 'depuis'))}" value="${esc(l.start || '')}"><input data-lend inputmode="numeric" placeholder="${esc(L('until', 'jusqu’à'))}" value="${esc(l.end || '')}">` : ''}<button type="button" class="btn icon ghost" data-lrm aria-label="${esc(L('Remove link', 'Retirer le lien'))}">✕</button></div>`;
   const pars = famParents(id), mates = famMates(id), kids = famKids(id);
-  $('#fmBody').innerHTML = (p.tree === 'both' ? `<p class="hint">${L('This is your child, at the centre of both trees. Leave the name as “(your child)” to always show the name from Settings.', 'C’est votre enfant, au centre des deux arbres. Laissez « (your child) » pour toujours afficher le nom des Réglages.')}</p>` : '')
+  $('#fmBody').innerHTML = (p.tree === 'both' ? `<p class="hint">${ftOneTree() ? L('This is your child, at the centre of the tree. Leave the name as “(your child)” to always show the name from Settings.', 'C’est votre enfant, au centre de l’arbre. Laissez « (your child) » pour toujours afficher le nom des Réglages.') : L('This is your child, at the centre of both trees. Leave the name as “(your child)” to always show the name from Settings.', 'C’est votre enfant, au centre des deux arbres. Laissez « (your child) » pour toujours afficher le nom des Réglages.')}</p>` : '')
     + ftPersonFields(p)
     + (pars.length ? `<h4>${L('Parents', 'Parents')}</h4>${pars.map(x => lk(x.id, x.l, FAM_PKIND)).join('')}` : '')
     + (mates.length ? `<h4>${L('Partners', 'Conjoints')}</h4>${mates.map(x => lk(x.id, x.l, FAM_CKIND)).join('')}` : '')
@@ -585,7 +595,7 @@ document.addEventListener('click', e => {
   if (t.closest('#famHome')) { const a = famAnchor(); FT.sel = null; ftSheet(); ftCentreOn(a, { k: Math.max(.8, FT.vt[FT.tree]?.k || 1) }); return; }
   const pick = t.closest('[data-pick]'); if (pick) { FT.mode = 'tree'; FT.sel = pick.dataset.pick; renderFamily(); setTimeout(() => ftCentreOn(FT.sel, { k: 1 }), 30); return; }
   const sp = t.closest('[data-fstartp]'); if (sp) { const a = famAnchor(), id = famNewId('unknown'), snap = famSnap();
-    famPutPerson({ id, tree: FT.tree, name: '?', sex: sp.dataset.fstartp, note: '' }); famPutLink({ a: id, b: a, type: 'parent', kind: FT.tree === 'birth' ? 'bio' : 'foster' }); famSave();
+    famPutPerson({ id, tree: FT.tree, name: '?', sex: sp.dataset.fstartp, note: '' }); famPutLink({ a: id, b: a, type: 'parent', kind: ftParentKind() }); famSave();
     FT.sel = id; renderFamily(); ftOpenEdit(id); snack(esc(L('Added', 'Ajouté')), { undo: () => { famRestore(snap); FT.sel = null; renderFamily(); } }); return; }
   const add = t.closest('[data-fadd]'); if (add && FT.sel) return ftOpenAdd(add.dataset.fadd, FT.sel);
   const act = t.closest('[data-fact]'); if (!act) return;

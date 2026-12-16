@@ -58,7 +58,7 @@ function wire(){
   $('#bbar').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.ql != null) openQuickLog(); else if (b.dataset.more != null) openMore(); else if (b.dataset.v) setView(b.dataset.v); };
   $('#moreList').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.v) return setView(b.dataset.v);
     closeMore();
-    const a = b.dataset.act; if (a === 'report') $('#btnReport').click(); else if (a === 'settings') $('#btnSettings').click(); else if (a === 'tour') $('#btnHelp').click(); else if (a === 'lang') $('#btnLang').click(); else if (a === 'theme') { $('#btnTheme').click(); renderNav(); } else if (a === 'csv') $('#btnCsv').click(); else if (a === 'parentcheck') openParentCheck(); };
+    const a = b.dataset.act; if (a === 'report') $('#btnReport').click(); else if (a === 'settings') $('#btnSettings').click(); else if (a === 'tour') $('#btnHelp').click(); else if (a === 'lang') $('#btnLang').click(); else if (a === 'theme') { $('#btnTheme').click(); renderNav(); } else if (a === 'csv') $('#btnCsv').click(); else if (a === 'parentcheck') openParentCheck(); else if (a === 'feedback') openFeedback(); else if (a === 'plus') openPaywall(); };
   $('#moreClose').onclick = closeMore;
   $('#moreFoot').onclick = e => { const b = e.target.closest('[data-lang]'); if (!b || b.dataset.lang === S.lang) return; setLang(b.dataset.lang); renderNav(); haptic(8); };   // stays open, now in the other language
   $('#verPill').onclick = () => openSettings('about');
@@ -113,7 +113,7 @@ function wire(){
   $('#findCopy').onclick = async () => toast(await copyText(findings(visibleDays()).map(f => '• ' + f).join('\n')) ? 'Findings copied' : 'Copy failed');
   $('#msCopy').onclick = async () => toast(await copyText(milestonesText()) ? 'Milestones copied' : 'Copy failed — select the text manually', false);
   $('#msPrint').onclick = () => { document.body.classList.add('print-ms'); window.print(); };
-  addEventListener('afterprint', () => document.body.classList.remove('print-ms', 'printing'));
+  addEventListener('afterprint', () => document.body.classList.remove('print-ms', 'printing', 'print-claim'));
   // Drill-downs (feeds, tables) → drawer
   for (const sel of ['#v-health', '#newFoods', '#calBox', '#visitBox', '#ctVisits']) $(sel).addEventListener('click', e => { if (e.target.closest('button,.chip')) return; const li = e.target.closest('[data-day]'); if (li) openDrawer(+li.dataset.day, li.dataset.ev != null ? +li.dataset.ev : null); });
   // Drawer
@@ -205,7 +205,7 @@ function wire(){
   document.addEventListener('click', e => { const b = e.target.closest('[data-docrep]'); if (b) { e.preventDefault(); openDoctorReport(b.dataset.docrep || null); } });   // v1.46: “Summary for this appointment”
   $('#repSnaps').onchange = e => { repSnap = e.target.value || null; renderReport(); };
   $('#repBody').addEventListener('click', e => { if (e.target.id === 'repLive') { e.preventDefault(); repSnap = null; renderReport(); } });
-  $('#repSave').onclick = () => { if (repSnap) return toast('This is already a saved copy');
+  $('#repSave').onclick = () => { if (!plusOK()) return openPaywall('report'); if (repSnap) return toast('This is already a saved copy');
     const R = reportRange(); REPS.snaps.push({ id: Date.now().toString(36), label: `${R.title} · ${fmtDayShort(R.a)}–${fmtDayShort(R.b)}`, created: new Date().toISOString(), html: $('#repBody').innerHTML });
     saveReps(); renderReport(); toast('Copy saved on this device'); };
   $('#repHtml').onclick = () => { const R = reportRange(); download(`report_${repSnap ? 'saved' : R.key}_${isoOf(todayIdx())}.html`, reportStandaloneHTML(), 'text/html'); };

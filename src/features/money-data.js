@@ -36,7 +36,6 @@ const expType = id => { const ids = expTypeIds(id); if (ids.length < 2) return e
 const EXP_SRC = [['new', '🧾', 'New', 'Neuf', 'receipt', 'reçu'], ['used', '♻️', 'Used', 'Usagé', 'no receipt · not for ADP', 'sans reçu · hors ADP'], ['donated', '🎁', 'Donated', 'Donné', 'not counted', 'non compté']]
   .map(([id, ic, en, fr, sen, sfr]) => ({ id, ic, n: () => L(en, fr), sub: () => L(sen, sfr) }));
 const expSrc = r => r.kind === 'expense' && ['used', 'donated'].includes(r.way) ? r.way : 'new';
-const expSrcOf = id => EXP_SRC.find(x => x.id === id) || EXP_SRC[0];
 const isDonated = r => expSrc(r) === 'donated';
 /* 3.8.5: only spending with a receipt counts toward the ADP ($5 a day); used items bought without one, and donations, don't */
 const adpCounts = r => expSrc(r) === 'new';
@@ -50,7 +49,6 @@ const monthAdd = (m, n) => { const [y, mo] = m.split('-').map(Number), d = new D
 const monthName = (m, o = { month: 'long', year: 'numeric' }) => { const [y, mo] = m.split('-').map(Number); return new Date(y, mo - 1, 15).toLocaleDateString(FRL() ? 'fr-CA' : 'en-CA', o); };
 /** QPIP weeks run Sunday to Saturday: the Sunday that starts D's week. */
 const weekOf = D => D - dsJS(D).getDay();
-const weekIso = D => isoOf(weekOf(D));
 
 /* ── child: expenses and stipend are per child when there are several ── */
 const moneyKid = () => multiKid() ? kidName(kidIdx()) : '';
@@ -102,13 +100,6 @@ function enrichMonth(m){
     donated: rows.filter(isDonated), used: paid.filter(r => expSrc(r) === 'used').reduce((s, r) => s + amt(r), 0) };
 }
 
-/** Months that ended below the target and aren't settled yet (most recent first), for the month-end tally. */
-function enrichOpen(){
-  const out = [], cur = monthOf(isoOf(todayIdx()));
-  for (let k = 1; k <= 6; k++) { const m = monthAdd(cur, -k), e = enrichMonth(m); if (e.target > 0 && e.ended && !e.settled) out.push(e); }
-  const c = enrichMonth(cur); if (c.target > 0 && c.daysLeft <= 3 && !c.settled) out.unshift(c);   // the last days of this month too
-  return out;
-}
 /** The child's TFSA: everything set aside, and what still has to be transferred. */
 function tfsaTotals(){ const rows = moneyRows().filter(r => r.kind === 'tfsa' && forKid(r)); return { rows, total: rows.reduce((s, r) => s + amt(r), 0), todo: rows.filter(r => !r.claimed).reduce((s, r) => s + amt(r), 0) }; }
 
@@ -184,7 +175,6 @@ function stipExpected(m){ const base = stipBase(m); if (base == null) return nul
 const stipWk = D => { const w = dsJS(D).getDay(); return D + (w === 6 ? 2 : w === 0 ? 1 : 0); };
 function stipPay1(m){ return stipWk(monthFirst(monthAdd(m, 1))); }
 function stipPay2(m){ return stipWk(monthFirst(monthAdd(m, 1)) + 14); }
-const stipPayDate = stipPay2;
 /** The fixed fees (paid on the 1st) of the schedule entry in force for a month, or null. */
 function stipFixedBase(m){ let v = null; stipSched().forEach(x => { if (monthOf(x.from) <= m) v = num$(x.fixed); }); return v != null && v > 0 ? v : null; }
 function stipMonth(m){ const rows = moneyRows().filter(r => r.kind === 'stipend' && (r.for || monthOf(r.date)) === m && forKid(r)), dp = placedDays(m), days = monthDays(m);

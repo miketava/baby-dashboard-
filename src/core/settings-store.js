@@ -52,11 +52,19 @@ function migrate6(s){
 }
 const STORED_SETTINGS = lsGet(LS_SETTINGS, null);
 let S = migrateSettings(deepMerge(structuredClone(DEFAULT_SETTINGS), STORED_SETTINGS || {}));
-if (!S.lang) S.lang = /^fr/i.test(navigator.language || '') ? 'fr' : 'en';
+// The phone's language: French if it's set to any French (fr-CA, fr-FR…), English otherwise. Setup doesn't ask; Settings and More switch it.
+if (!S.lang) S.lang = /^fr/i.test((navigator.languages && navigator.languages[0]) || navigator.language || '') ? 'fr' : 'en';
 if (!STORED_SETTINGS) S.seenVersion = APP_VERSION;              // brand-new users don't need a “what's new” note
 S.schema = 5;   // the latest settings schema (see migrate5)
 // v4: people who used v1–v3 keep everything as it was (placement path, all features on) and get a "what's new" note.
 if (STORED_SETTINGS && !STORED_SETTINGS.profile) S.profile = { ...S.profile, onboarded:true, path:'placement', modules:{ ...ALL_ON, newborn:false }, whatsNew:'4.0' };
+// V15 §3: an existing household (onboarded before, or connected to a log) keeps exactly what it has: no start-simple Home,
+// no Getting started card, no Plus card. Decided once, the first time this version opens, and kept.
+if (!S.v15) S.v15 = { existing: !!(STORED_SETTINGS && ((STORED_SETTINGS.profile?.onboarded && !STORED_SETTINGS.profile?.trial) || STORED_SETTINGS.endpoint)), since: APP_VERSION };
+// V15 §6: the path becomes two answers (how the child joined, and whether there are visits / a caseworker). Old profiles map 1:1.
+if (S.profile?.onboarded && S.profile.joinedBy === undefined) {
+  const p = S.profile.path; S.profile.joinedBy = p === 'placement' ? 'foster' : p === 'birth' ? 'birth' : null; S.profile.contact = p === 'placement' ? true : null;
+}
 /** Is a feature module switched on? (Everything is on until the setup wizard says otherwise.) */
 /** Features added after a family set up the dashboard default to their path (adoption / placement only). */
 const PATH_ONLY = { familyContact:['placement'], cocooning:['placement'], checkins:['placement'], placementMoney:['placement'] };

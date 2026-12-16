@@ -18,7 +18,9 @@ function renderHeader(){
   const lbl = DATA.source === 'demo' ? L('Demo Mode', 'Mode démo') : FRL() ? DATA.label.replace('Live · view only', 'En direct · lecture seule').replace('Live · Google Sheet', 'En direct · feuille Google') : DATA.label;
   const synced = DATA.source === 'demo' || !DATA.synced ? '' : new Date(DATA.synced).toLocaleTimeString(LOC(), { hour:'2-digit', minute:'2-digit' });
   const GSHEET = '<svg class="gs" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="#0f9d58" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path fill="#87ceac" d="M14 2v6h6z"/><path fill="#fff" d="M7.5 11h9v7h-9zm1.2 1.2v1.7h2.7v-1.7zm3.9 0v1.7h2.7v-1.7zm-3.9 2.9v1.7h2.7v-1.7zm3.9 0v1.7h2.7v-1.7z"/></svg>';
-  p.innerHTML = (DATA.source === 'live' ? GSHEET : '<span class="dot"></span>') + `<span class="lbl">${esc(lbl)}</span>${synced ? `<span class="syncs">${esc(synced)}</span>` : ''}`;
+  const onPhone = DATA.source === 'live' && typeof gsIsLocal === 'function' && gsIsLocal();   // phone-only mode: a phone, not the Sheets icon
+  p.innerHTML = (onPhone ? '<span aria-hidden="true">📱</span>' : DATA.source === 'live' ? GSHEET : '<span class="dot"></span>') + `<span class="lbl">${esc(lbl)}</span>${synced ? `<span class="syncs">${esc(synced)}</span>` : ''}`;
+  if (onPhone) p.querySelector('.lbl').textContent = L('This phone', 'Ce téléphone');
   p.title = DATA.source === 'demo' ? 'Showing built-in sample data. Connect your Sheet in Settings or drop a CSV.' : lbl + (DATA.synced ? ' · ' + L('last synced ', 'synchronisé le ') + new Date(DATA.synced).toLocaleString(LOC(), { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }) : '');
   const spl = $('#scriptPill'), old = scriptOutdated(); spl.classList.toggle('hidden', !old);
   if (old) { spl.innerHTML = L(`🔧 <span class="lg">Script update </span>v${REQUIRED_SCRIPT}`, `🔧 <span class="lg">Mise à jour du script </span>v${REQUIRED_SCRIPT}`); spl.title = L(`Your Apps Script is ${SCRIPT_SEEN === '0' ? 'before 1.0' : 'v' + SCRIPT_SEEN}; this dashboard needs v${REQUIRED_SCRIPT} for everything to work. Tap for how to update.`, `Votre Apps Script est ${SCRIPT_SEEN === '0' ? 'antérieur à 1.0' : 'en v' + SCRIPT_SEEN}; ce tableau de bord a besoin de la v${REQUIRED_SCRIPT}. Touchez pour savoir comment le mettre à jour.`); }
@@ -90,6 +92,7 @@ function renderView(){
   else if (VIEW === 'family') renderFamily();
   else if (VIEW === 'story') renderStory();
   else if (VIEW === 'money') renderMoney();
+  else if (VIEW === 'music') { if (typeof MUSIC_ON !== 'undefined' && MUSIC_ON) renderMusic(); }   // music.js runs after the first draw
   else renderData();
   if (drawerDay != null) renderDrawer();
 }

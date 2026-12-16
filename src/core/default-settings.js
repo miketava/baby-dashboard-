@@ -46,6 +46,7 @@ const DEFAULT_SETTINGS = {
   checkinAt: '19:30',             // end-of-day check-in reminder
   contactRules: { perWeek: 0, photos: true },   // birth-family communication agreement (0 = no limit set)               // last version whose “what's new” was shown
   swipeNav: true,                 // phones: swipe left / right between sections (kept on each device)
+  haptics: true,                  // a little buzz on taps and saves (the phone's haptics in the app; kept on each device)
   kids: [], kid: 0, blankKid: 0, kidView: 'one',   // multiple children (see 67_kids.js); [] = single child
   meds: [],                         // medication schedule: [{ name, dose, times, from, until, note }]
   cocoon: { start: '', weeks: 12 }, // cocooning period: start = placement date (blank = first day of data)        // categories left out of analysis and reports on this device (labelled “Not included”)

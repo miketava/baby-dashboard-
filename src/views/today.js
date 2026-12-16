@@ -16,7 +16,7 @@ function todayState(){
   const coreNaps = napBands.filter(i => !i.optional);
   const ongoing = DATA.events.filter(e => e.ongoing);
   const sleepNow = ongoing.find(isSleep) || DATA.events.find(e => isSleep(e) && !e.ongoing && e.s <= nowA && e.t > nowA);   // 3.6.2: a nap logged with an end still ahead is a nap in progress
-  const outNow = ongoing.find(e => ['visit','homevisit','outing','medical','car'].includes(e.k));
+  const outNow = ongoing.find(e => ['visit','homevisit','outing','medical','car','care'].includes(e.k));
   const finishedSleeps = DATA.events.filter(e => isSleep(e) && !e.ongoing && e.t != null && e.t <= nowA);
   const lastSleepEnd = finishedSleeps.length ? Math.max(...finishedSleeps.map(e => e.t)) : null;
   const napsDone = m.naps.filter(n => !n.ongoing && n.t <= nowA);

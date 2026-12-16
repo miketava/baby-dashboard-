@@ -23,3 +23,12 @@ function fmtTime(m){ if (m == null || !isFinite(m)) return '—'; m = Math.round
 function fmtDur(m){ if (m == null || !isFinite(m)) return '—'; m = Math.round(m); const sgn = m < 0 ? '−' : ''; m = Math.abs(m); const h = Math.floor(m/60), mm = m%60;
   if (FRL()) return sgn + (h ? h + ' h' + (mm ? ' ' + String(mm).padStart(2, '0') : '') : mm + ' min');
   return sgn + (h ? h+'h' + (mm ? ' '+mm+'m' : '') : mm+'m'); }
+
+/* ── CribSheets+ hooks for shared views. The app edition defines plusView/plusChip (features/plus.js); the free web edition
+      doesn't, so there everything shows and no chip is drawn. ── */
+const plusOK = () => typeof plusView !== 'function' || plusView();
+const plusTag = f => typeof plusChip === 'function' ? plusChip(f) : '';
+/** A one-line "there's more with Plus" note: the free taste's footer. Empty when Plus (or the web edition) shows it all. */
+const plusMore = (f, en, fr) => plusOK() ? '' : `<p class="plusmore">${esc(L(en, fr))} ${plusTag(f)}</p>`;
+/** A locked Plus view: what it is, in a sentence, and the ✚ Plus button. */
+const plusTeaser = (f, title, body) => `<div class="card plusteaser"><h3>${esc(title)} ${plusTag(f)}</h3><p class="muted">${esc(body)}</p></div>`;

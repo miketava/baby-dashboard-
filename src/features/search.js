@@ -124,7 +124,7 @@ function srFeatures(){
     srItem('patterns', '📊', 'Routine & visits', 'Routine et visites', 'Routine score calendar, key findings, the visit cycle.', 'Calendrier du score de routine, constats, cycle des visites.', 'routine score calendar findings visit cycle', v('patterns')),
     srItem('sleep', '😴', 'Sleep', 'Sommeil', 'Sleep per day, wake windows, easiest bedtime, what helps her settle.', 'Sommeil par jour, périodes d’éveil.', 'sleep wake windows settle bedtime', v('sleep')),
     srItem('contact', '💬', 'Birth family contact', 'Contact avec la famille biologique', 'Texts, calls, visits in person, the contact log.', 'Textos, appels, visites, journal.', 'birth family contact visits texts', v('contact'), { mod: 'familyContact' }),
-    srItem('tree', '🌳', 'Family tree', 'Arbre familial', 'Your family and the birth family.', 'Votre famille et la famille biologique.', 'family tree relatives grandparents', v('family'), { mod: 'familyTree' }),
+    srItem('tree', '🌳', 'Family tree', 'Arbre familial', 'Your family around your child.', 'Votre famille autour de votre enfant.', 'family tree relatives grandparents', v('family'), { mod: 'familyTree' }),
     srItem('story', '📖', 'The story so far', 'L’histoire jusqu’ici', 'The day summaries as a book, with a bookmark.', 'Les résumés en livre.', 'story book pages summaries', v('story')),
     srItem('money', '💵', 'Money', 'Argent', 'ADP, stipend, mileage, QPIP, expenses.', 'ADP, allocation, kilométrage, RQAP, dépenses.', 'money budget adp stipend qpip', v('money'), { mod: 'money' }),
     srItem('adpbal', '🧮', 'ADP balance (not spent, TFSA)', 'Solde ADP (non dépensé, CELI)', 'Money → the ADP card: received, spent with receipts, not spent, in the TFSA.', 'Argent → la carte ADP.', 'adp balance remainder tfsa unspent', v('money', '.mn-adpbal'), { mod: 'money' }),
@@ -178,8 +178,8 @@ function srSettings(){
     } catch (err) { console.warn('search settings', p, err); } });
   if (!open) { setPane = keep; try { renderSettings(); } catch {} }
   // a few that people look for by another name
-  items.push({ id: 'set:x:script', ic: '🔗', t: L('Apps Script & Google Sheet connection', 'Apps Script et connexion à la feuille Google'), d: L('Settings → Data source', 'Paramètres → Source de données'), kw: 'appscript apps script google sheet endpoint deploy url token secret', go: { settings: 'source' } },
-    { id: 'set:x:viewer', ic: '🤝', t: L('Viewer keys (read-only access for a caseworker)', 'Clés de lecture (accès pour l’intervenant)'), d: L('Settings → Sharing & viewers', 'Paramètres → Partage'), kw: 'viewer key share caseworker grandparent read only', go: { settings: 'sharing' } },
+  items.push({ id: 'set:x:script', ic: '🔗', t: IS_NATIVE ? L('Google account & Sheet connection', 'Compte Google et connexion à la feuille') : L('Apps Script & Google Sheet connection', 'Apps Script et connexion à la feuille Google'), d: L('Settings → Data source', 'Paramètres → Source de données'), kw: 'appscript apps script google sheet endpoint deploy url token secret', go: { settings: 'source' } },
+    ...(IS_NATIVE ? [] : [{ id: 'set:x:viewer', ic: '🤝', t: L('Viewer keys (read-only access for a caseworker)', 'Clés de lecture (accès pour l’intervenant)'), d: L('Settings → Sharing & viewers', 'Paramètres → Partage'), kw: 'viewer key share caseworker grandparent read only', go: { settings: 'sharing' } }]),
     { id: 'set:x:priv', ic: '🔒', t: L('Private notes', 'Notes privées'), d: L('Settings → Notes & privacy: a second notes box only the family sees', 'Paramètres → Notes et confidentialité'), kw: 'private notes secret family only translate', go: { settings: 'notes', find: L('Private notes', 'Notes privées') } },
     { id: 'set:x:features', ic: '👶', t: L('Turn features on or off', 'Activer ou désactiver des fonctions'), d: L('Settings → Child & features', 'Paramètres → Enfant et fonctions'), kw: 'features modules enable disable turn on off hide', go: { settings: 'profile' } });
   SR_SET = { lang: S.lang, items }; return items;
@@ -221,7 +221,7 @@ function srRender(){
   if (!q) {
     const rec = (UI.srRecent || []).slice(0, 8);
     box.innerHTML = `${rec.length ? `<div class="srsec"><h4>${L('Recent', 'Récentes')}</h4><div class="m2pills">${rec.map(r => `<button type="button" class="m2pill" data-sre="${esc(r)}">↺ ${esc(r)}</button>`).join('')}</div></div>` : ''}
-      <div class="srsec"><h4>${L('Try', 'Essayez')}</h4><div class="m2pills">${[L('teeth', 'dents'), L('apps script', 'apps script'), L('poop', 'caca'), L('milk report', 'rapport lait'), L('viewer key', 'clé de lecture'), L('receipt', 'reçu')].map(r => `<button type="button" class="m2pill" data-sre="${esc(r)}">${esc(r)}</button>`).join('')}</div></div>
+      <div class="srsec"><h4>${L('Try', 'Essayez')}</h4><div class="m2pills">${[L('teeth', 'dents'), IS_NATIVE ? L('google sheet', 'feuille google') : L('apps script', 'apps script'), L('poop', 'caca'), L('milk report', 'rapport lait'), L('viewer key', 'clé de lecture'), L('receipt', 'reçu')].map(r => `<button type="button" class="m2pill" data-sre="${esc(r)}">${esc(r)}</button>`).join('')}</div></div>
       <p class="faint srtip">${L('Search features, your entries (notes, private notes, tags, who was there), day summaries, reports and settings. Small typos are fine.', 'Cherchez les fonctions, vos entrées (notes, notes privées, étiquettes, qui était là), les résumés, les rapports et les paramètres. Les petites fautes passent.')}</p>`;
     return;
   }
@@ -259,7 +259,7 @@ function srOpen(item){
 }
 function openSearch(q){
   if (!$('#mSearch')) return; hideTip?.(); closeMore?.();
-  if (q != null) SRCH.q = q; SRCH.more = {}; openModal('mSearch'); const i = $('#srQ'); i.value = SRCH.q; i.placeholder = L('Search: teeth, apps script, a word in your notes…', 'Chercher : dents, apps script, un mot de vos notes…'); srRender();
+  if (q != null) SRCH.q = q; SRCH.more = {}; openModal('mSearch'); const i = $('#srQ'); i.value = SRCH.q; i.placeholder = IS_NATIVE ? L('Search: teeth, milk, a word in your notes…', 'Chercher : dents, lait, un mot de vos notes…') : L('Search: teeth, apps script, a word in your notes…', 'Chercher : dents, apps script, un mot de vos notes…'); srRender();
   setTimeout(() => { i.focus(); i.select(); }, 60);
 }
 function closeSearch(){ $('#mSearch')?.classList.remove('on'); if (!$('.modal.on') && !$('.sheet.on') && drawerDay == null) $('#scrim').classList.remove('on'); }

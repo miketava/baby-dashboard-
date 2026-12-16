@@ -12,7 +12,7 @@ let QUEUE = lsGet(LS_LOCAL, []);
 const saveQueue = () => lsSet(LS_LOCAL, QUEUE);
 
 /** Which demo set fits the current family path. */
-const demoVariant = () => PATHS[S.profile.path]?.demo || 'routine';
+const demoVariant = () => S.profile?.demoTour ? 'tour' : PATHS[S.profile.path]?.demo || 'routine';
 function demoRecords(variant = demoVariant()){
   const base = todayIdx() - 7, now = nowAbs();
   const records = []; let k = 0;
@@ -30,6 +30,7 @@ function demoRecords(variant = demoVariant()){
     const stamp = lg > now ? '' : `${isoOf(Math.floor(lg / DAY))} ${fmtTime(lg % DAY)}:00`;
     records.push({ 'Date': isoOf(d), 'Start Time': r[1], 'End Time': end, 'Duration (min)': dur, 'Category': r[4], 'Milk (oz)': r[5] ?? '', 'Notes': r[6] ?? '', 'Water (ml)': r[7] ?? '', 'Tags': r[8] ?? '', 'Outcome / Rating': r[9] ?? '', 'Value': r[11] ?? '', 'Logged At': stamp });
   }
+  if (variant === 'tour') return { headers: [...HEADERS, 'Value', 'Logged At', ...DEMO_TOUR_HEADERS], records: [...records, ...demoTourRecords()], variant };   // Full tour: placement demo + the newer features
   return { headers: [...HEADERS, 'Value', 'Logged At'], records: variant === 'routine' ? records.map(neutralizeRec).filter(Boolean) : records, variant };
 }
 
@@ -99,6 +100,7 @@ function loadCSVFile(file){
 /** JSONP fallback for browsers that block fetch() to Apps Script (e.g. strict file:// policies). */
 function jsonp(url, timeout=20000){
   return new Promise((res, rej) => {
+    if (SANDBOX) return rej(new Error('Sandbox: no connection to Google'));
     const cb = '__bld_cb_' + Date.now(); const sc = document.createElement('script');
     const done = () => { delete window[cb]; sc.remove(); clearTimeout(tm); };
     const tm = setTimeout(() => { done(); rej(new Error('Timed out')); }, timeout);
@@ -112,6 +114,7 @@ function jsonp(url, timeout=20000){
 const IS_GS_LIVE = () => typeof GS_HOST !== 'undefined' && String(S.endpoint || '').startsWith(GS_HOST);
 let syncing = false;
 async function syncLive({ quiet=false, skipFlush=false } = {}){
+  if (SANDBOX && S.endpoint && !(typeof gsIsLocal === 'function' && gsIsLocal())) { if (!quiet) toast(L('The sandbox never syncs with a Sheet. Exit it to use your real log.', 'Le bac à sable ne se synchronise jamais avec une feuille. Quittez-le pour votre vrai journal.'), true); return false; }
   if (!S.endpoint) { if (!quiet) { toast('No endpoint yet — add one in Settings → Data source'); openSettings('source'); } return false; }
   if (syncing) return false; syncing = true; $('#btnRefresh').classList.add('spin'); spStart(quiet); let spOk = false;
   if (!quiet && typeof useBump === 'function') useBump('refreshes');   // 3.13.0: the refreshes someone asks for

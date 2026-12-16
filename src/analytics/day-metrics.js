@@ -21,7 +21,7 @@ function refreshOngoing(){
     if (!e.open) continue;
     e.t = null; e.dur = 0; e.ongoing = false;
     const fam = isSleep(e) ? 'sleep' : e.k;
-    const maxAge = isNight(e) ? 16*60 : isSleep(e) ? 5*60 : e.k === 'nurse' ? 90 : 8*60;
+    const maxAge = isNight(e) ? 16*60 : isSleep(e) ? 5*60 : e.k === 'nurse' ? 90 : e.k === 'care' ? 12*60 : 8*60;   // V15: a daycare day (or a school day with after-school care) runs long
     if (e.s <= now && now - e.s <= maxAge && (!latest[fam] || latest[fam].s < e.s)) latest[fam] = e;
   }
   for (const e of Object.values(latest)) {

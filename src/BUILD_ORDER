@@ -8,12 +8,15 @@ shell/styles-nav-and-ui.html
 shell/styles-next.html
 shell/body.html
 next/storage.js
+native/native.js
+native/gsheet.js
 core/version.js
 i18n/changelog.js
 core/constants.js
 i18n/fr.js
 core/default-settings.js
 demo/newborn.js
+demo/full-tour.js
 data/who-lms.js
 core/modules-paths-allergens.js
 @apps-script
@@ -78,6 +81,7 @@ ui/nav.js
 features/age-bands.js
 ui/notices.js
 onboarding/wizard.js
+onboarding/questions.js
 onboarding/tour.js
 settings/child-features.js
 ui/time-fields.js
@@ -118,5 +122,10 @@ boot/boot.js
 ui/back-button.js
 ui/overlay-inert.js
 ui/sticky-header.js
+native/app-links.js
+native/schedule.js
 features/parent-check.js
+features/daycare.js
+onboarding/start-simple.js
+onboarding/sandbox.js
 shell/end.html

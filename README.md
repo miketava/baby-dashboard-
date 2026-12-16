@@ -2,7 +2,7 @@
 
 <!-- The app's name lives in src/core/version.js (APP_NAME); the build keeps this heading, the manifest, sw.js and the Apps Script headers in step. -->
 
-**Version 3.27.1** · [Changelog](CHANGELOG.md) · English / Français
+**Version 3.28.0** · [Changelog](CHANGELOG.md) · English / Français
 
 *The baby log that spots the patterns.* A private, free log and dashboard for a baby's or toddler's sleep, feeding, development and daily routine. Your log lives in **your own Google Sheet**. The dashboard is a single web page you can host for free, install on your phone, and share with whoever helps care for your child.
 
@@ -231,3 +231,7 @@ The files share one global scope and run top to bottom in `BUILD_ORDER`, so a ne
 ## License
 
 Copyright © 2026 Michael Tavares. All rights reserved: see [LICENSE.md](LICENSE.md). The source is public to view, not to reuse. Third-party components (Chart.js, Papa Parse: MIT) and data (WHO Child Growth Standards) keep their own terms: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## Where the code comes from
+
+`src/` is generated from the CribSheets app's code (a private repo) by its `tools/sync-web.js`, so the web edition and the app share every fix. Edits made here directly would be overwritten by the next sync.

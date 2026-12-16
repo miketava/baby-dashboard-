@@ -28,7 +28,7 @@ function noteTr(text, to = trTo()){
 function noteTxt(text, orig = !!S.report?.origNotes){ if (orig) return String(text || ''); const r = noteTr(text); if (r.auto) TR_USED = true; return r.text; }
 /** HTML for lists: the translation with a small 🌐 that shows the original on hover / long-press. */
 function noteHTML(text){ const r = noteTr(text); return r.auto ? `${esc(r.text)} <span class="trm" title="${esc(L('Translated automatically. Original: ', 'Traduit automatiquement. Original : ') + r.orig)}">🌐</span>` : esc(r.text); }
-const trCan = () => DATA.source === 'live' && !!S.endpoint && !!S.token && !viewOnly() && trOn() && cmpVer(SCRIPT_SEEN || '0', TR_SCRIPT) >= 0;
+const trCan = () => !IS_NATIVE && DATA.source === 'live' && !!S.endpoint && !!S.token && !viewOnly() && trOn() && cmpVer(SCRIPT_SEEN || '0', TR_SCRIPT) >= 0;
 const trWant = (t, to) => t && t.length <= 2000 && /[a-zà-ÿ]{3}/i.test(t) && !TR.has(trKey(to, t)) && langOf(t) !== to;
 /** Ask the script for translations of recent notes (newest first) not yet known in the app's language. */
 async function ensureTranslations({ events = null, max = 120, texts = null } = {}){
@@ -87,6 +87,7 @@ async function translateText(text, to = trTo()){
 }
 /** Settings line: how translation is doing. */
 function trNoteStatus(){
+  if (IS_NATIVE) return L('Coming to the app: notes will be translated on the phone itself, so they never leave it.', 'Bientôt dans l’app : les notes seront traduites sur le téléphone même, sans le quitter.');
   const n = [...TR.keys()].filter(k => k.startsWith(trTo() + '\u0001')).length;
   const base = L('Google Translate, through your own Apps Script: each note is translated once and kept in the Sheet’s <b>Translations</b> tab, so both phones (and a viewer key, for the notes it can see) show the same text. Translated notes carry a 🌐; hover or press and hold it for the original. Private notes are never translated. The Data table and CSV keep the originals, and reports have <b>Original notes</b>.',
     'Google Traduction, par votre propre Apps Script : chaque note est traduite une fois et gardée dans l’onglet <b>Translations</b> de la feuille, pour que les deux téléphones (et une clé de lecture, pour les notes qu’elle voit) affichent le même texte. Les notes traduites portent un 🌐; survolez-le ou appuyez longuement pour l’original. Les notes privées ne sont jamais traduites. Le tableau Données et le CSV gardent les originaux, et les rapports ont <b>Notes originales</b>.');

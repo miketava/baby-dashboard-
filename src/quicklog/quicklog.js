@@ -120,7 +120,7 @@ function renderQuickLog(){
     const P = qlPresets(); window.__qlp = P;
     const queued = QUEUE.length ? `<p class="queue-note">${QUEUE.length} entr${QUEUE.length>1?'ies':'y'} not yet in the Sheet${S.endpoint ? ' — they retry on every sync.' : ' (no Sheet connected).'}</p>` : '';
     $('#qlBody').innerHTML = `${qlDraftHTML()}${!ME.name || QL_WHO_EDIT ? qlWhoHTML() : ''}${qlKidPickerHTML()}${smartRowHTML(P)}<p class="faint qlholdhint" style="font-size:12px;margin:0 0 6px">${L('Tap for the form · press and hold to log it now', 'Touchez pour le formulaire · maintenez pour noter tout de suite')}</p>${qlPresetsHTML(P)}${queued}
-      ${!S.endpoint ? '<p class="queue-note">Connect your Sheet (Settings → Data source) and redeploy the Apps Script with <b>doPost</b> to save straight into Google Sheets.</p>' : ''}${ME.name && !QL_WHO_EDIT ? qlWhoHTML() : ''}`;
+      ${!S.endpoint ? (IS_NATIVE ? `<p class="queue-note">${L('Sign in with Google (Settings → Data source) to save straight into your own Google Sheet, shared with the other parent.', 'Connectez-vous avec Google (Réglages → Source de données) pour enregistrer directement dans votre Google Sheet, partagée avec l’autre parent.')}</p>` : '<p class="queue-note">Connect your Sheet (Settings → Data source) and redeploy the Apps Script with <b>doPost</b> to save straight into Google Sheets.</p>') : ''}${ME.name && !QL_WHO_EDIT ? qlWhoHTML() : ''}`;
     return;
   }
   const f = QL, catKindNow = f.row['Category'] ? catKind(f.row['Category']) : '';
