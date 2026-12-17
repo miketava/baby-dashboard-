@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.29.0', date:'2026-12-17',
+    en:['New: 💌 Family report (Report → Family report). A warm one-page letter for grandparents for any month: a few numbers, one chart, what you noticed, favourites, firsts and, from 18 months, things she says (mark them with 💬 Quote in Quick Log). Pick its title and language; print or save as PDF. Private notes, visits, health and money never go in.'],
+    fr:['Nouveau : 💌 Rapport familial (Rapport → Rapport familial). Une lettre d’une page pour les grands-parents, pour n’importe quel mois : quelques chiffres, un graphique, ce que vous avez remarqué, ses préférés, les premières fois et, dès 18 mois, ce qu’elle dit (marquez-le avec 💬 Citation dans l’entrée rapide). Choisissez son titre et sa langue; imprimez ou enregistrez en PDF. Les notes privées, les visites, la santé et l’argent n’y sont jamais.'] },
   { v:'3.28.2', date:'2026-12-17',
     en:['Money: trips and expenses can be dated ahead, for appointments you already know. They show as 🗓 planned and count toward totals and claims from their day on.'],
     fr:['Argent : les trajets et dépenses peuvent être datés à l’avance, pour les rendez-vous déjà connus. Ils sont marqués 🗓 prévu et comptent dans les totaux et les réclamations à partir de leur journée.'] },

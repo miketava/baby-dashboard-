@@ -14,6 +14,7 @@ function periodBounds(idx){
 }
 function reportRange(){
   if (repMode === 'doctor') return docRange();   // v1.46
+  if (repMode === 'family') { const m = frMonth || frDefaultMonth(), { a, b } = frBounds(m); return { days: daysIn(a, b), a, b, key: 'FR' + m, title: frTitle(m) }; }   // V18
   if (repMode === 'filters') { const days = visibleDays(); return { days, a: days[0]?.D, b: days[days.length-1]?.D, key:'F', title:L('Current dashboard filters', 'Filtres actuels du tableau de bord') }; }
   if (repMode === 'visits') { const v = [...DAYS.values()].filter(d => d.visit).map(d => d.D), [f, l] = dataSpan(); const a = v.length ? Math.max(f, Math.min(...v) - 1) : f;
     return { days: daysIn(a, l), a, b: l, key:'V', title:L('All visits to date', 'Toutes les visites à ce jour') }; }
@@ -40,13 +41,18 @@ function renderReport(){
   renderReport0();
   // Free: a report of the last 7 days; any period, saved copies, the doctor summary and the caseworker reports need Plus (V11b §4)
   let n = $('#repPlus'); if (!n) { n = document.createElement('div'); n.id = 'repPlus'; $('#repBody').before(n); }
-  n.innerHTML = repSnap ? '' : repMode === 'doctor' ? '' : plusMore('report', 'Free reports cover the last 7 days. Any period, saved copies and caseworker reports come with Plus.', 'Les rapports gratuits couvrent les 7 derniers jours. N’importe quelle période, les copies enregistrées et les rapports pour l’intervenant viennent avec Plus.');
+  n.innerHTML = repSnap ? '' : repMode === 'doctor' || repMode === 'family' ? '' : plusMore('report', 'Free reports cover the last 7 days. Any period, saved copies and caseworker reports come with Plus.', 'Les rapports gratuits couvrent les 7 derniers jours. N’importe quelle période, les copies enregistrées et les rapports pour l’intervenant viennent avec Plus.');
+}
+function fillRepSnaps(){
+  $('#repSnaps').innerHTML = `<option value="">${REPS.snaps.length ? `Saved copies (${REPS.snaps.length})…` : 'No saved copies'}</option>` + REPS.snaps.slice().reverse().map(x => `<option value="${x.id}">${esc(x.label)} · saved ${new Date(x.created).toLocaleDateString(LOC())}</option>`).join('');
 }
 function renderReport0(){
   TR_USED = false;   // v1.47: set by noteTxt when a translated note is used (footnote)
   docTrBtn();
   $('#repOptsBtn').textContent = repMode === 'doctor' ? L('❓ Questions & options', '❓ Questions et options') : L('⚙ Options & comments', '⚙ Options et commentaires');
   $$('#repSeg button').forEach(b => b.classList.toggle('on', b.dataset.n === repMode));
+  $('#repFamNav')?.classList.toggle('hidden', repMode !== 'family'); $('#repFamOpts')?.classList.add('hidden'); $('#repToggles')?.classList.remove('hidden');
+  if (repMode === 'family') return renderFamilyReport();   // V18
   let R = reportRange(); const O = S.report, free = !plusOK();
   if (free && repMode !== 'doctor') { const b = todayIdx(), a = b - 6; R = { days: daysIn(a, b), a, b, key: 'L7', title: L('Last 7 days', '7 derniers jours') }; }
   $('#repNav').classList.toggle('hidden', repMode !== 'period' || free);
@@ -58,7 +64,7 @@ function renderReport0(){
   $('#repCommentLbl').textContent = doc ? L('Questions for the doctor', 'Questions pour le médecin') : L('Caregiver comments for this report', 'Commentaires du parent pour ce rapport');
   $('#repComment').placeholder = doc ? L('What you want to ask, one per line. A bulleted list (- …) prints as a checklist to tick during the visit. Saved on this device.', 'Ce que vous voulez demander, une par ligne. Une liste à puces (- …) s’imprime en liste à cocher pendant la visite. Gardé sur cet appareil.') : L('Context the numbers don’t show: illness, teething, schedule changes, anything the worker should know…', 'Le contexte que les chiffres ne montrent pas : maladie, dents, changements d’horaire, tout ce que l’intervenant devrait savoir…');
   if (R.p) { $('#repPeriod').textContent = `${fmtDayShort(R.a)} – ${fmtDayShort(R.b)} (${R.p.idx + 1} of ${R.p.latest + 1})`; $('#repPrev').disabled = R.p.idx === 0; $('#repNext').disabled = R.p.idx === R.p.latest; }
-  $('#repSnaps').innerHTML = `<option value="">${REPS.snaps.length ? `Saved copies (${REPS.snaps.length})…` : 'No saved copies'}</option>` + REPS.snaps.slice().reverse().map(x => `<option value="${x.id}">${esc(x.label)} · saved ${new Date(x.created).toLocaleDateString(LOC())}</option>`).join('');
+  fillRepSnaps();
   $('#repCal').checked = O.includeCalendar; $('#repDaily').checked = doc ? !!O.docDaily : O.includeDaily; $('#repNotes').checked = O.includeNotes; $('#repOrig').checked = !!O.origNotes; $('#repOrig').closest('label').classList.toggle('hidden', !trOn() || !TR.size); $('#repSuggest').checked = O.docSuggest !== false;
   if (document.activeElement !== $('#repComment')) $('#repComment').value = REPS.comments[R.key] || '';
   $('#repOpts').classList.toggle('hidden', !!repSnap);

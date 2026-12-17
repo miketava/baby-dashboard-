@@ -66,6 +66,7 @@ features/money-data.js
 features/money.js
 features/reports.js
 features/reports-doctor.js
+features/family-report.js
 quicklog/quicklog.js
 quicklog/edit-entry.js
 next/health-tabs.js

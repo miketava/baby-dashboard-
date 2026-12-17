@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.29.0 — 2026-12-17 · Apps Script v1.17 (no script change)
+
+- V18 Family report (`src/features/family-report.js`): a monthly one-page letter for grandparents (top line, four numbers, one chart, what we noticed, favourites, firsts, things she says from 18 months, note). Kinds in `FR_NEVER` never feed it; notes are read only from milestones and 💬 quotes. New `quote` tag (💬 chip in Quick Log). Settings: `frTitle`, `frTo`, `frLang`, `frSec`, `frSizeUp`, `frPlaceOk`.
+
 ## v3.28.2 — 2026-12-17 · Apps Script v1.17 (no script change)
 
 - Money: trip and expense dates may be after today (`isPlanned`); such rows are listed as 🗓 planned and kept out of month totals, unclaimed amounts, Mark as claimed and claim reports until their day.
