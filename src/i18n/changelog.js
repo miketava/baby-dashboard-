@@ -1,6 +1,9 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.28.2', date:'2026-12-17',
+    en:['Money: trips and expenses can be dated ahead, for appointments you already know. They show as 🗓 planned and count toward totals and claims from their day on.'],
+    fr:['Argent : les trajets et dépenses peuvent être datés à l’avance, pour les rendez-vous déjà connus. Ils sont marqués 🗓 prévu et comptent dans les totaux et les réclamations à partir de leur journée.'] },
   { v:'3.28.1', date:'2026-12-16',
     en:['Faster with a long log: a year of entries now loads about three times faster, and the Nutrition page opens quicker.'],
     fr:['Plus rapide avec un long journal : une année d’entrées se charge maintenant environ trois fois plus vite, et la page Alimentation s’ouvre plus vite.'] },

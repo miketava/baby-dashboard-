@@ -1477,6 +1477,7 @@ body.sandbox .modal,body.sandbox #tour,body.sandbox .m2sheet{top:calc(40px + env
 [data-theme=dark] .mn-ok{color:#34d399} [data-theme=dark] .mn-behind{color:#fbbf24}
 .mn-by{margin:4px 0 8px}
 .mn-list{display:flex;flex-direction:column} .mn-none{margin:6px 0}
+.mn-row.planned{opacity:.72}.mn-row.planned .mn-rr{font-style:italic}
 .mn-row{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:9px 4px;border-top:1px solid var(--border);cursor:pointer}
 .mn-row:hover{background:color-mix(in srgb,var(--accent) 6%,transparent)} .mn-rl{display:flex;flex-direction:column;min-width:0;font-weight:600;overflow-wrap:anywhere} .mn-rl small{font-weight:500;color:var(--muted);font-size:12.5px}
 .mn-rr{font-weight:700;white-space:nowrap;text-align:right;display:flex;flex-direction:column} .mn-rr small{color:var(--muted);font-weight:600;font-size:12px}
@@ -2867,7 +2868,7 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.28.1';
+const APP_VERSION = '3.28.2';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
@@ -2877,6 +2878,9 @@ const REQUIRED_SCRIPT = '1.17';
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.28.2', date:'2026-12-17',
+    en:['Money: trips and expenses can be dated ahead, for appointments you already know. They show as 🗓 planned and count toward totals and claims from their day on.'],
+    fr:['Argent : les trajets et dépenses peuvent être datés à l’avance, pour les rendez-vous déjà connus. Ils sont marqués 🗓 prévu et comptent dans les totaux et les réclamations à partir de leur journée.'] },
   { v:'3.28.1', date:'2026-12-16',
     en:['Faster with a long log: a year of entries now loads about three times faster, and the Nutrition page opens quicker.'],
     fr:['Plus rapide avec un long journal : une année d’entrées se charge maintenant environ trois fois plus vite, et la page Alimentation s’ouvre plus vite.'] },
@@ -9969,7 +9973,9 @@ const placeAddr = v => placeOf(v)?.addr || v || '';
 const tripKm = r => (num$(r.km) || 0) * (String(r.way) === '2' ? 2 : 1);
 const rate = () => num$(MS().rate);
 const tripMoney = r => rate() == null ? null : tripKm(r) * rate();
-const claimable = r => r.kind === 'trip' || (r.kind === 'expense' && (r.claim === true || r.claim === '1' || r.claim === 'true'));
+/** 0.15.6: a trip or expense dated after today is planned (a known appointment): listed, but not in totals or claims until its day. */
+const isPlanned = r => !!r.date && r.date > isoOf(todayIdx());
+const claimable = r => !isPlanned(r) && (r.kind === 'trip' || (r.kind === 'expense' && (r.claim === true || r.claim === '1' || r.claim === 'true')));
 const distKey = (a, b) => [placeAddr(a).trim().toLowerCase(), placeAddr(b).trim().toLowerCase()].join('|');
 /** 3.2.0: distances saved by v1.14 lookups (no country bias, first route only) may be off: forget them once. */
 function distMigrate(){ const M = MS(); if (M.distV !== 2) { M.dist = {}; M.distV = 2; saveSettings(); } }
@@ -10109,11 +10115,11 @@ function moneySeries(toMonth, n = 12){
 
 /* ── month overview ── */
 function moneyMonth(m){
-  const rows = moneyRows().filter(r => monthOf(r.date) === m);
+  const all = moneyRows().filter(r => monthOf(r.date) === m), rows = all.filter(r => !isPlanned(r)), planned = all.filter(isPlanned);
   const inc = rows.filter(r => ['stipend', 'qpip', 'income'].includes(r.kind)), out = rows.filter(r => r.kind === 'expense' && !isDonated(r));   // donated: listed, no money out
   const trips = rows.filter(r => r.kind === 'trip'), km = trips.reduce((s, r) => s + tripKm(r), 0);
   return { inc: inc.reduce((s, r) => s + amt(r), 0), out: out.reduce((s, r) => s + amt(r), 0), trips, km, kmMoney: rate() == null ? null : km * rate(),
-    unclaimed: moneyRows().filter(r => claimable(r) && !r.claimed).reduce((s, r) => s + (r.kind === 'trip' ? tripMoney(r) || 0 : amt(r)), 0) };
+    unclaimed: moneyRows().filter(r => claimable(r) && !r.claimed).reduce((s, r) => s + (r.kind === 'trip' ? tripMoney(r) || 0 : amt(r)), 0), planned };
 }
 /* ═══════════════════════════════════════════════════════════════════
    V9 · 💵 MONEY — the section: month overview, $5/day, mileage, stipend, QPIP, other income,
@@ -10190,7 +10196,7 @@ function drawMoneyChart(m){
     options: { scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, ticks: { callback: v => fmt$(v, false) } } },
       plugins: { tooltip: { callbacks: { label: c => `${c.dataset.label}: ${fmt$(Math.abs(c.raw))}` } } } } });
 }
-const mnRow = (r, left, right, sub = '') => `<button type="button" class="mn-row" data-mnedit="${r.id}"><span class="mn-rl">${left}${sub ? `<small>${sub}</small>` : ''}</span><span class="mn-rr">${right}</span></button>`;
+const mnRow = (r, left, right, sub = '') => (isPlanned(r) && (sub = `🗓 ${L('planned', 'prévu')}${sub ? ' · ' + sub : ''}`), `<button type="button" class="mn-row${isPlanned(r) ? ' planned' : ''}" data-mnedit="${r.id}"><span class="mn-rl">${left}${sub ? `<small>${sub}</small>` : ''}</span><span class="mn-rr">${right}</span></button>`);
 const dayShort = iso => { const D = parseDate(iso); return D == null ? '' : fmtDay(D, { month: 'short', day: 'numeric' }); };
 
 function enrichCardHTML(m){
@@ -10227,7 +10233,7 @@ function adpBalanceHTML(){
 function tripCardHTML(m){
   const rows = moneyRows().filter(r => monthOf(r.date) === m && (r.kind === 'trip' || (r.kind === 'expense' && claimable(r)))).sort((a, b) => a.date < b.date ? 1 : -1);
   const o = moneyMonth(m), rt = rate();
-  return `<div class="card mn-card"><div class="card-head"><div><h2>🚗 ${L('Mileage & claims', 'Kilométrage et réclamations')}</h2><div class="sub">${o.trips.length} ${L(o.trips.length === 1 ? 'trip' : 'trips', o.trips.length === 1 ? 'trajet' : 'trajets')} · ${fmtKm(o.km)}${o.kmMoney != null ? ' · ' + fmt$(o.kmMoney) : ''}${o.unclaimed ? ` · <b>${L(`${fmt$(o.unclaimed)} not claimed yet`, `${fmt$(o.unclaimed)} pas encore réclamés`)}</b>` : ''}</div></div></div>
+  return `<div class="card mn-card"><div class="card-head"><div><h2>🚗 ${L('Mileage & claims', 'Kilométrage et réclamations')}</h2><div class="sub">${o.trips.length} ${L(o.trips.length === 1 ? 'trip' : 'trips', o.trips.length === 1 ? 'trajet' : 'trajets')} · ${fmtKm(o.km)}${o.kmMoney != null ? ' · ' + fmt$(o.kmMoney) : ''}${(n => n ? ` · 🗓 ${n} ${L('planned', n === 1 ? 'prévu' : 'prévus')}` : '')(o.planned.filter(r => r.kind === 'trip').length)}${o.unclaimed ? ` · <b>${L(`${fmt$(o.unclaimed)} not claimed yet`, `${fmt$(o.unclaimed)} pas encore réclamés`)}</b>` : ''}</div></div></div>
     ${rt == null ? `<div class="callout info">${L('Set your rate per km in ⚙ to see the reimbursement.', 'Indiquez votre taux par km dans ⚙ pour voir le remboursement.')}</div>` : ''}
     <p class="faint mn-due">📄 ${(c => c ? L(`${monthName(c.m, { month: 'long' })} to claim by ${fmtDay(c.due, { month: 'short', day: 'numeric' })}: ${fmt$(c.total)}`, `${monthName(c.m, { month: 'long' })} à réclamer d’ici le ${fmtDay(c.due, { month: 'short', day: 'numeric' })} : ${fmt$(c.total)}`) : L(`Each month is claimed by the 15th of the next (${monthName(m, { month: 'long' })}: by ${fmtDay(claimDue(m), { month: 'short', day: 'numeric' })})`, `Chaque mois se réclame d’ici le 15 du mois suivant (${monthName(m, { month: 'long' })} : d’ici le ${fmtDay(claimDue(m), { month: 'short', day: 'numeric' })})`))(claimMonths()[0])}</p>
     <div class="mn-list">${rows.map(r => r.kind === 'trip'
@@ -10311,7 +10317,7 @@ function mfPaint(){
       + `<div class="m2lbl">${L('What for', 'Pour quoi')}${placeMoneyOn() ? ` <span class="faint" style="font-weight:400">${L('· pick several if the receipt mixes them', '· plusieurs si le reçu les mélange')}</span>` : ''}</div>` + mfTiles('type', EXP_TYPES.map(x => [x.id, x.ic, x.n()]))
       + (r.type ? `<p class="m2hint faint">${placeMoneyOn() && t.enrich ? '💝 ' + (r.way === 'used' ? L('Used without a receipt: not counted toward the ADP', 'Usagé sans reçu : non compté dans l’ADP') : r.way === 'donated' ? L('Donated: not counted toward the ADP', 'Donné : non compté dans l’ADP') : L('Counts toward the ADP ($5 a day) with its receipt', 'Compte dans l’ADP (5 $ par jour) avec son reçu')) : t.claim ? '🚗 ' + L('Claimable with your mileage', 'Réclamable avec votre kilométrage') : ''}</p>` : '')
       + (placeMoneyOn() && r.type && !t.enrich ? `<label class="mn-chk"><input type="checkbox" data-mfchk="claim"${r.claim === '1' || r.claim === true ? ' checked' : ''}> ${L('Claimable (reimbursed with mileage)', 'Réclamable (remboursé avec le kilométrage)')}</label>` : '')
-      + mfIn('note', L('What was it? (optional)', 'Quoi? (facultatif)'), 'text', `placeholder="${esc(L('e.g. winter boots', 'p. ex. bottes d’hiver'))}"`) + mfIn('date', L('Date', 'Date'), 'date', `max="${today()}" data-cx="1"`) + mfSave();
+      + mfIn('note', L('What was it? (optional)', 'Quoi? (facultatif)'), 'text', `placeholder="${esc(L('e.g. winter boots', 'p. ex. bottes d’hiver'))}"`) + mfIn('date', L('Date', 'Date'), 'date', `data-cx="1"`) + mfSave();
   } else if (MF.kind === 'trip') {
     const pl = M.places, tiles = key => `<div class="mn-tiles3">${pl.map(p => `<button type="button" class="m2big m2tog sm${r[key] === p.id ? ' on' : ''}" data-mfset="${key}" data-v="${p.id}"><span class="e">${esc(p.ic || '📍')}</span><b>${esc(p.name)}</b></button>`).join('')}<button type="button" class="m2big m2tog sm${r[key] && !placeOf(r[key]) ? ' on' : ''}" data-mfother="${key}"><span class="e">✏️</span><b>${L('Other address', 'Autre adresse')}</b></button></div>
       ${r[key] && !placeOf(r[key]) || MF['other_' + key] ? `<label class="m2field"><input type="text" data-mfv="${key}" value="${esc(placeOf(r[key]) ? '' : r[key] || '')}" placeholder="${esc(L('Street address or place name', 'Adresse ou nom de l’endroit'))}"></label>` : ''}`;
@@ -10323,7 +10329,7 @@ function mfPaint(){
       ${MF.look ? `<p class="mn-match faint">📍 ${L('Google matched', 'Google a trouvé')} <b>${esc(MF.look.from)}</b> → <b>${esc(MF.look.to)}</b>. ${L('Not the right place? Add the city or postal code to the address in ⚙.', 'Pas le bon endroit? Ajoutez la ville ou le code postal à l’adresse dans ⚙.')}</p>
         ${(MF.look.routes || []).length > 1 ? `<div class="m2pills mn-routes">${MF.look.routes.map(x => `<button type="button" class="m2pill${num$(r.km) === x.km ? ' on' : ''}" data-mfroute="${x.km}">${esc(fmtKm(x.km))} · ${x.min} min${x.via ? ` · ${esc(x.via)}` : ''}</button>`).join('')}</div>` : ''}` : ''}
       ${total != null ? `<p class="mn-prev"><b>${fmtKm(total)}</b>${rate() != null ? ` × ${fmt$(rate())}/km = <b>${fmt$(total * rate())}</b>` : ''}</p>` : ''}
-      ${mfIn('date', L('Date', 'Date'), 'date', `max="${today()}" data-cx="1"`)}
+      ${mfIn('date', L('Date', 'Date'), 'date', `data-cx="1"`)}
       ${purposes.length ? `<div class="m2lbl">${L('Purpose', 'Motif')}</div><div class="m2pills">${purposes.map(p => `<button type="button" class="m2pill${r.note === p ? ' on' : ''}" data-mfset="note" data-v="${esc(p)}">${esc(p)}</button>`).join('')}</div>` : ''}
       ${mfIn('note', L('Purpose / note', 'Motif / note'), 'text', `placeholder="${esc(L('e.g. Supervised visit', 'p. ex. Visite supervisée'))}"`)}${mfSave()}`;
   } else if (MF.kind === 'stipend') {
@@ -10450,7 +10456,7 @@ function setParent(id, f){ const M = MS(); M.parents = parents().map(p => p.id =
 
 /* ── claim report: trips + claimable expenses (+ optional $5/day list), print / copy / CSV, mark as claimed ── */
 function claimRows(c){
-  const inRange = r => r.date >= c.from && r.date <= c.to && (!c.open || !r.claimed);
+  const inRange = r => r.date >= c.from && r.date <= c.to && !isPlanned(r) && (!c.open || !r.claimed);
   const trips = moneyRows().filter(r => r.kind === 'trip' && inRange(r)).sort((a, b) => a.date < b.date ? -1 : 1);
   const exps = moneyRows().filter(r => r.kind === 'expense' && claimable(r) && inRange(r)).sort((a, b) => a.date < b.date ? -1 : 1);
   const enr = c.enrich ? moneyRows().filter(r => isEnrich(r) && adpCounts(r) && r.date >= c.from && r.date <= c.to && forKid(r)).sort((a, b) => a.date < b.date ? -1 : 1) : [];

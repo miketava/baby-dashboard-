@@ -123,7 +123,9 @@ const placeAddr = v => placeOf(v)?.addr || v || '';
 const tripKm = r => (num$(r.km) || 0) * (String(r.way) === '2' ? 2 : 1);
 const rate = () => num$(MS().rate);
 const tripMoney = r => rate() == null ? null : tripKm(r) * rate();
-const claimable = r => r.kind === 'trip' || (r.kind === 'expense' && (r.claim === true || r.claim === '1' || r.claim === 'true'));
+/** 0.15.6: a trip or expense dated after today is planned (a known appointment): listed, but not in totals or claims until its day. */
+const isPlanned = r => !!r.date && r.date > isoOf(todayIdx());
+const claimable = r => !isPlanned(r) && (r.kind === 'trip' || (r.kind === 'expense' && (r.claim === true || r.claim === '1' || r.claim === 'true')));
 const distKey = (a, b) => [placeAddr(a).trim().toLowerCase(), placeAddr(b).trim().toLowerCase()].join('|');
 /** 3.2.0: distances saved by v1.14 lookups (no country bias, first route only) may be off: forget them once. */
 function distMigrate(){ const M = MS(); if (M.distV !== 2) { M.dist = {}; M.distV = 2; saveSettings(); } }
@@ -263,9 +265,9 @@ function moneySeries(toMonth, n = 12){
 
 /* ── month overview ── */
 function moneyMonth(m){
-  const rows = moneyRows().filter(r => monthOf(r.date) === m);
+  const all = moneyRows().filter(r => monthOf(r.date) === m), rows = all.filter(r => !isPlanned(r)), planned = all.filter(isPlanned);
   const inc = rows.filter(r => ['stipend', 'qpip', 'income'].includes(r.kind)), out = rows.filter(r => r.kind === 'expense' && !isDonated(r));   // donated: listed, no money out
   const trips = rows.filter(r => r.kind === 'trip'), km = trips.reduce((s, r) => s + tripKm(r), 0);
   return { inc: inc.reduce((s, r) => s + amt(r), 0), out: out.reduce((s, r) => s + amt(r), 0), trips, km, kmMoney: rate() == null ? null : km * rate(),
-    unclaimed: moneyRows().filter(r => claimable(r) && !r.claimed).reduce((s, r) => s + (r.kind === 'trip' ? tripMoney(r) || 0 : amt(r)), 0) };
+    unclaimed: moneyRows().filter(r => claimable(r) && !r.claimed).reduce((s, r) => s + (r.kind === 'trip' ? tripMoney(r) || 0 : amt(r)), 0), planned };
 }

@@ -8,6 +8,10 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.28.2 — 2026-12-17 · Apps Script v1.17 (no script change)
+
+- Money: trip and expense dates may be after today (`isPlanned`); such rows are listed as 🗓 planned and kept out of month totals, unclaimed amounts, Mark as claimed and claim reports until their day.
+
 ## v3.28.1 — 2026-12-16 · Apps Script v1.17 (no script change)
 
 - Speed: `analyze()` looks only at the events within 3 days of each day (same results, checked on 365 days / 6.7k rows: load 725 → 209 ms, analyze 607 → 65 ms); `foodsOf()` builds its word patterns once and remembers results (Nutrition 257 → 155 ms).
