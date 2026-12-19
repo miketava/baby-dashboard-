@@ -8,6 +8,11 @@ The first time someone opens the app after an update, a **What's new** popup lis
 
 ---
 
+## v3.30.0 — 2026-12-19 · Apps Script v1.18
+
+- V19 family tree fixing and printable tree: Place sheet and person picker, "same parents as…", merge (`Into` remap on sync), move child, guardian kind, contact status (never printed), loose ends, Table view, drag-to-link, two-sided printable SVG tree (Nunito OFL inlined, Letter / A4 / Tabloid / A3, ink-saving, PNG).
+- Apps Script **1.18**: `Contact` and `Into` columns on `Family People`; older tabs gain them by header.
+
 ## v3.29.0 — 2026-12-17 · Apps Script v1.17 (no script change)
 
 - V18 Family report (`src/features/family-report.js`): a monthly one-page letter for grandparents (top line, four numbers, one chart, what we noticed, favourites, firsts, things she says from 18 months, note). Kinds in `FR_NEVER` never feed it; notes are read only from milestones and 💬 quotes. New `quote` tag (💬 chip in Quick Log). Settings: `frTitle`, `frTo`, `frLang`, `frSec`, `frSizeUp`, `frPlaceOk`.

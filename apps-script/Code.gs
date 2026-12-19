@@ -1,4 +1,4 @@
-// CribSheets — Apps Script v1.17 — private endpoint for your Google Sheet (read, quick-log, edits, timestamps)
+// CribSheets — Apps Script v1.18 — private endpoint for your Google Sheet (read, quick-log, edits, timestamps)
 // Nothing personal lives in this code. The secret and the viewer keys are kept in this project's Script Properties
 // (⚙ Project Settings → Script properties), set by the dashboard the first time it connects and by its Sharing screen.
 // To update the script: replace ALL of this file with the new version, then Deploy → Manage deployments → ✏️ → New version.
@@ -11,7 +11,7 @@ const SECRET_MIN = 16;
 // show a "Not included: …" line naming those categories. Each key: { label, exclude: [...], from, child, childName, blank }.
 const PRIVATE_COL = /^\s*priv(ate|é|e)/i;   // private columns, never sent to viewer keys (v1.8)
 const SHEET_NAME = 'Daily Log';                     // tab holding one row per event
-const SCRIPT_VERSION = '1.17';                       // the dashboard checks this to tell you when to redeploy
+const SCRIPT_VERSION = '1.18';                       // the dashboard checks this to tell you when to redeploy
 
 // Planned visits from your Google Calendar (optional). Timed events whose title matches VISIT_MATCH, from 60 days back
 // to 60 days ahead, let the dashboard pick the right day template before the visit is logged. Only the date, start and
@@ -78,9 +78,10 @@ function tab_(name, headers) {
 // v1.12: family trees (first names only) in two tabs. Rows are merged by key: the newer “Updated At” wins, and a
 // deleted row stays as a tombstone (Deleted = 1) so another phone can't bring it back. Never sent to viewer keys.
 const FAM_P = 'Family People', FAM_L = 'Family Links';
-const FAM_PC = ['ID', 'Tree', 'Name', 'Sex', 'Born', 'Died', 'Order', 'Side', 'Note', 'Updated At', 'Deleted'];
+// v1.18: Contact (birth-family contact status) and Into (the person a merged-away record became) on Family People.
+const FAM_PC = ['ID', 'Tree', 'Name', 'Sex', 'Born', 'Died', 'Order', 'Side', 'Note', 'Contact', 'Into', 'Updated At', 'Deleted'];
 const FAM_LC = ['A', 'B', 'Type', 'Kind', 'Start', 'End', 'Note', 'Was', 'Updated At', 'Deleted'];
-const FAM_PK = { ID:'id', Tree:'tree', Name:'name', Sex:'sex', Born:'born', Died:'died', Order:'order', Side:'side', Note:'note', 'Updated At':'at', Deleted:'del' };
+const FAM_PK = { ID:'id', Tree:'tree', Name:'name', Sex:'sex', Born:'born', Died:'died', Order:'order', Side:'side', Note:'note', Contact:'contact', Into:'into', 'Updated At':'at', Deleted:'del' };
 const FAM_LK = { A:'a', B:'b', Type:'type', Kind:'kind', Start:'start', End:'end', Note:'note', Was:'was', 'Updated At':'at', Deleted:'del' };
 const famKey_ = (r, links) => links ? r.a + '|' + r.b + '|' + r.type : r.id;
 function famRead_(name, cols, keys) {
@@ -95,9 +96,11 @@ function famWrite_(name, cols, keys, incoming, links) {
   cur.forEach(r => { const k = famKey_(r, links); if (!(k in map)) order.push(k); map[k] = r; });
   (incoming || []).forEach(r => { const k = famKey_(r, links); if (!k || k === '||') return;
     if (!(k in map)) { order.push(k); map[k] = r; } else if ((Number(r.at) || 0) > (map[k].at || 0)) map[k] = r; });
-  const sh = tab_(name, cols), vals = order.map(k => cols.map(c => { const v = map[k][keys[c]]; return c === 'Deleted' ? (v ? '1' : '') : v == null ? '' : String(v); }));
+  const sh = tab_(name, cols), h = headers_(sh);
+  cols.forEach(c => { if (h.indexOf(c) < 0) { sh.getRange(1, h.length + 1).setValue(c); sh.getRange(1, h.length + 1).setFontWeight('bold'); h.push(c); } });   // v1.18: new columns on an older tab
+  const vals = order.map(k => h.map(c => { if (!keys[c]) return ''; const v = map[k][keys[c]]; return c === 'Deleted' ? (v ? '1' : '') : v == null ? '' : String(v); }));
   if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).clearContent();
-  if (vals.length) sh.getRange(2, 1, vals.length, cols.length).setNumberFormat('@').setValues(vals);
+  if (vals.length) sh.getRange(2, 1, vals.length, h.length).setNumberFormat('@').setValues(vals);
 }
 function writeFamily_(people, links) {
   famWrite_(FAM_P, FAM_PC, FAM_PK, people, false); famWrite_(FAM_L, FAM_LC, FAM_LK, links, true);

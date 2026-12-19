@@ -1222,7 +1222,7 @@ main{overflow-x:clip}
 .famseg button.ours.on{color:var(--accent)} .famseg button.birth.on{color:#0d9488} [data-theme="dark"] .famseg button.birth.on{color:#2dd4bf}
 .famthumb{position:absolute;left:0;top:4px;bottom:4px;border-radius:14px;background:var(--panel);box-shadow:0 2px 10px rgba(15,23,42,.12),inset 0 0 0 2px color-mix(in srgb,var(--tc) 55%,transparent);transition:transform .34s cubic-bezier(.2,.9,.25,1.12),width .2s,box-shadow .3s;z-index:0}
 .famtools{display:flex;align-items:center;gap:8px;margin-bottom:6px}
-.famtg{display:inline-flex;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.famtg{flex-shrink:0;display:inline-flex;border:1px solid var(--border);border-radius:12px;overflow:hidden}
 .famtg button{border:0;background:var(--panel);min-height:44px;padding:0 14px;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer}
 .famtg button.on{background:color-mix(in srgb,var(--tc) 16%,var(--panel));color:var(--tc)}
 .famtools .btn{min-height:44px;min-width:44px}
@@ -1299,6 +1299,62 @@ main{overflow-x:clip}
 .fm-link.gone{opacity:.4;text-decoration:line-through}
 .fm-act{display:flex;gap:8px;margin-top:6px} .fm-act .btn{min-height:48px}
 #fmPaste{width:100%;font-family:var(--mono);font-size:13px}
+/* ───────────── V19: fixing links later (Place sheet, picker, table, loose ends, drag to link) and the printable tree ───────────── */
+.fsh-b{grid-template-columns:repeat(4,1fr)} @media (max-width:420px){.fsh-b{grid-template-columns:repeat(4,1fr)}}
+.fsh-b .fxmain{background:color-mix(in srgb,var(--tc) 18%,var(--panel));color:var(--tc)}
+.ftn.knot .kn{fill:var(--panel);stroke-width:2;stroke-dasharray:3 3} .ftn.knot text{font-size:13px;font-weight:800;fill:var(--muted);text-anchor:middle}
+.ftn.knot.sel .kn{stroke:var(--tc)!important;stroke-width:3;stroke-dasharray:none}
+.ctd{stroke:var(--panel);stroke-width:1.5} .ctd.on{fill:#16a34a} .ctd.off{fill:#9ca3af}
+.edges .xr{stroke-dasharray:2 6;stroke-width:2}
+.ftn.lift .card{opacity:.45} .ftn.drop .card{stroke:var(--tc)!important;stroke-width:4;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--tc) 50%,transparent))}
+.fxghost{position:absolute;left:0;top:0;z-index:6;pointer-events:none;padding:8px 14px;border-radius:14px;background:var(--tc);color:#fff;font-weight:800;font-size:14px;box-shadow:0 8px 24px rgba(15,23,42,.3);white-space:nowrap}
+.fxring{position:absolute;z-index:7;display:flex;flex-direction:column;gap:4px;min-width:210px;max-width:calc(100% - 16px);background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:10px;box-shadow:0 12px 32px rgba(15,23,42,.25)}
+.fxring b{font-size:13px;color:var(--muted);padding:0 4px 2px}
+.fxring button{min-height:44px;border-radius:12px;border:1px solid var(--border);background:color-mix(in srgb,var(--tc) 8%,var(--panel));font-weight:700;font-size:14px;text-align:left;padding:0 12px;color:var(--text);cursor:pointer}
+.fxring button[disabled]{opacity:.4;cursor:default} .fxring button.ghost{background:transparent;color:var(--muted)}
+.fxtray{position:absolute;left:62px;right:10px;bottom:10px;z-index:2;display:flex;gap:6px;align-items:center;overflow-x:auto;padding:4px;border-radius:14px;background:color-mix(in srgb,var(--panel) 90%,transparent);border:1px dashed color-mix(in srgb,var(--tc) 45%,var(--border));touch-action:pan-x}
+.fxtray span{font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap;padding-left:4px} .fxtray small{color:var(--muted)}
+.fxchip{min-height:40px;padding:0 12px;border-radius:99px;border:1px solid var(--border);background:var(--panel);font-weight:700;font-size:13.5px;white-space:nowrap;cursor:grab;touch-action:none;color:var(--text)}
+.fxloose{color:#b45309!important;border-color:color-mix(in srgb,#f59e0b 50%,var(--border))!important;background:color-mix(in srgb,#f59e0b 12%,var(--panel))!important}
+.fxsec{display:flex;flex-direction:column;gap:6px;padding:10px 0;border-top:1px solid var(--border)} .fxsec:first-child,.hint + .fxsec{border-top:0;padding-top:0}
+.fxsec h5{margin:6px 0 0;font-size:12px;color:var(--muted);font-weight:700}
+.fxrow{display:grid;grid-template-columns:minmax(0,1fr) 118px 44px;align-items:center;gap:6px} .fxrow select{width:100%;min-width:0} .fxrow .btn.icon{min-width:44px;min-height:44px}
+.fxdates{grid-column:1 / -1;display:flex;gap:6px} .fxdates input{flex:1;min-width:0}
+.fxwho{display:flex;flex-direction:column;min-width:0;text-align:left;overflow:hidden} .fxwho b,.fxwho small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .fxwho b{font-size:15px} .fxwho small{font-size:12px;color:var(--muted);font-weight:500}
+.fxslot{display:flex;align-items:center;gap:8px;min-width:0;min-height:52px;padding:6px 12px;border-radius:12px;border:1px solid var(--border);background:color-mix(in srgb,var(--tc,var(--accent)) 7%,var(--panel));cursor:pointer;color:var(--text);text-align:left}
+.fxslot i{font-style:normal;font-size:12px;color:var(--muted);white-space:nowrap} .fxslot.empty{justify-content:center;font-weight:700;color:var(--accent);border-style:dashed;background:transparent}
+.fxkid{display:flex;flex-direction:column;gap:6px} .fxmoves{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:4px 0 6px 10px} .fxmoves span{font-size:12.5px;color:var(--muted)}
+.fxmoves .btn{min-height:44px} .fxmoves .btn.on{border-color:var(--accent);color:var(--accent)}
+.fxsame{display:flex;flex-direction:column;gap:6px} .fxsame p{margin:0} .fxsame .btn{min-height:48px;justify-content:flex-start}
+.fxpick{display:flex;flex-direction:column;gap:8px} .fxph{display:flex;align-items:center;gap:8px} .fxph .btn{min-height:44px}
+.fxlist{display:flex;flex-direction:column;gap:6px;max-height:52vh;overflow:auto}
+.fxc{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-height:52px;padding:7px 12px;border-radius:12px;border:1px solid var(--border);background:var(--panel);text-align:left;cursor:pointer;color:var(--text)}
+.fxc b{font-size:15px} .fxc span{font-size:12px;color:var(--muted)} .fxc[disabled]{opacity:.45;cursor:not-allowed} .fxc.new b{color:var(--accent)}
+.fxmerge ul{margin:0 0 6px;padding-left:20px} .fxmerge .seg button{min-height:44px}
+.fxle{display:flex;flex-direction:column;gap:6px;padding:10px 0;border-top:1px solid var(--border)} .fxle .row{display:flex;flex-wrap:wrap;gap:6px} .fxle .btn{min-height:44px}
+.fxtable{display:flex;flex-direction:column;gap:8px;padding-bottom:120px}
+.fxtbar{display:flex;flex-direction:column;gap:6px} .fxtbar label{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px} .fxtbar select{min-height:40px}
+.fxchips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.fxtwrap{overflow-x:auto;border:1px solid var(--border);border-radius:14px;-webkit-overflow-scrolling:touch}
+.fxt{border-collapse:separate;border-spacing:0;width:100%;min-width:640px;font-size:14px}
+.fxt th,.fxt td{padding:4px;border-bottom:1px solid var(--border);text-align:left;vertical-align:middle;background:var(--panel)}
+.fxt thead th{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;padding:8px 6px;position:sticky;top:0;z-index:1}
+.fxt tbody th,.fxt thead th:first-child{position:sticky;left:0;z-index:2;box-shadow:1px 0 0 var(--border)}
+.fxt tr.anc th{background:color-mix(in srgb,var(--tc) 12%,var(--panel))}
+.fxcell{display:block;width:100%;min-height:44px;padding:4px 8px;border:0;border-radius:10px;background:transparent;text-align:left;font-size:14px;color:var(--text);cursor:pointer;font-weight:600}
+.fxcell:hover{background:color-mix(in srgb,var(--tc) 8%,var(--panel))} .fxcell i{font-style:normal;color:var(--accent);font-weight:800}
+.fxt tbody th .fxcell{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fxcell.warn{color:#b45309;text-align:center;font-size:16px}
+.fxt input,.fxt select{min-height:40px;font-size:15px;width:100%;min-width:72px;border-radius:10px}
+.fxadd{display:flex;flex-wrap:wrap;gap:8px;align-items:center} .fxadd input{flex:2 1 200px;min-height:48px;font-size:16px} .fxadd select{flex:1 1 180px;min-height:48px} .fxadd .btn{min-height:48px}
+.fpprev{display:flex;gap:10px;justify-content:center} .fpprev figure{margin:0;flex:0 1 46%;max-width:300px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.fpprev:not(.two) figure{flex-basis:70%} .fpprev svg{width:100%;height:auto;border-radius:6px;box-shadow:0 2px 12px rgba(15,23,42,.18);background:#fff}
+.fpprev figcaption{font-size:12px;color:var(--muted)} .fphide summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+.fphide small{color:var(--muted)} .fpwarn{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#fpDoc{display:none}
+@media print{ body.print-tree{padding:0!important;margin:0!important;background:#fff!important} body.print-tree > *:not(#fpDoc){display:none!important}
+  body.print-tree #fpDoc{display:block!important} body.print-tree .fppage{break-after:page;page-break-after:always;overflow:hidden} body.print-tree .fppage:last-child{break-after:auto;page-break-after:auto}
+  body.print-tree .fppage svg{display:block;width:100%;height:100%} }
 
 /* ───────────── 2.9: day summaries ───────────── */
 .dsbar{display:flex;flex-direction:column;gap:6px;margin:8px 0 4px}
@@ -2868,16 +2924,29 @@ const APP_NAME = 'CribSheets';
 const APP_OLD_NAMES = ['Baby Routine Dashboard'];
 const APP_TAGLINE = () => L('The baby log that spots the patterns', 'Le journal de bébé qui repère les tendances');
 /** Version (shown in Settings → About; bump it and add a CHANGELOG entry with every release). */
-const APP_VERSION = '3.29.0';
+const APP_VERSION = '3.30.0';
 /** “Make a copy” link for the blank template Sheet (Daily Log tab with the headers ready). */
 const TEMPLATE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_SqZC-ntwuU4Quo3q5gxOKk_gS4fthuISEdzy1mq-ZI/copy';
 const PLAN_GRACE_MIN = 45;   // Today's plan keeps items that ended this recently in view
 /** Apps Script version this dashboard expects (doGet reports its own SCRIPT_VERSION). */
-const REQUIRED_SCRIPT = '1.17';
+const REQUIRED_SCRIPT = '1.18';
 /** Newest first. Each entry: version, date, and what changed (English / French). */
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.30.0', date:'2026-12-19',
+    en:['Family tree, easier to fix: tap a person → Place to say who their parents, partners and children are by picking people already on the tree. The tree reorders itself. “Same parents as…” makes siblings in one tap, and unknown parents shared by siblings show as one knot.',
+        'Same person twice? “Same person as…” merges them and keeps every link. Move a child between couples, and add guardians (raised by, but not a lineage link; shown with a dotted line).',
+        'New Table view (sideways scroll on phones, name column stays put), a “loose ends” check that spots floating people, missing co-parents and duplicates, and drag-to-link: hold a card and drop it on another.',
+        'Contact status for birth-family relatives (in touch, no contact, unknown). It stays in your family only and is never printed.',
+        '🖨 Print your tree: a whimsical two-sided sheet (Our family on the front, Birth family on the back, Mila’s trunk lined up), Letter, A4, Tabloid or A3, an ink-saving option, PNG export. Notes, contact status and hidden people never go on it.',
+        'Apps Script 1.18 adds the Contact and Into columns to the family tabs. Redeploy it from Settings → Sync.'],
+    fr:['Arbre généalogique plus facile à corriger : touchez une personne → Placer pour dire qui sont ses parents, partenaires et enfants en choisissant des personnes déjà dans l’arbre. L’arbre se réorganise tout seul. « Mêmes parents que… » crée des frères et sœurs en un geste, et les parents inconnus partagés apparaissent comme un seul nœud.',
+        'Même personne en double? « Même personne que… » les fusionne et garde tous les liens. Déplacez un enfant d’un couple à l’autre et ajoutez des tuteurs (élevé par, sans lien de lignée; trait pointillé).',
+        'Nouvelle vue Tableau (défilement horizontal sur téléphone, colonne du nom fixe), une vérification des « bouts à régler » (personnes isolées, second parent manquant, doublons) et le glisser-lier : maintenez une carte et déposez-la sur une autre.',
+        'Statut de contact pour la parenté d’origine (en contact, sans contact, inconnu). Il reste dans votre famille et n’est jamais imprimé.',
+        '🖨 Imprimer l’arbre : une feuille recto verso fantaisiste (Notre famille au recto, Famille d’origine au verso, le tronc de Mila aligné), Lettre, A4, Tabloïd ou A3, option économie d’encre, export PNG. Notes, statut de contact et personnes masquées n’y figurent jamais.',
+        'Apps Script 1.18 ajoute les colonnes Contact et Into aux onglets famille. Redéployez-le depuis Réglages → Synchronisation.']},
   { v:'3.29.0', date:'2026-12-17',
     en:['New: 💌 Family report (Report → Family report). A warm one-page letter for grandparents for any month: a few numbers, one chart, what you noticed, favourites, firsts and, from 18 months, things she says (mark them with 💬 Quote in Quick Log). Pick its title and language; print or save as PDF. Private notes, visits, health and money never go in.'],
     fr:['Nouveau : 💌 Rapport familial (Rapport → Rapport familial). Une lettre d’une page pour les grands-parents, pour n’importe quel mois : quelques chiffres, un graphique, ce que vous avez remarqué, ses préférés, les premières fois et, dès 18 mois, ce qu’elle dit (marquez-le avec 💬 Citation dans l’entrée rapide). Choisissez son titre et sa langue; imprimez ou enregistrez en PDF. Les notes privées, les visites, la santé et l’argent n’y sont jamais.'] },
@@ -4338,7 +4407,7 @@ const ALLERGENS = [
 /* ════════════════════════════════════════════════════════════════════════════
    APPS SCRIPT — read (doGet) + Quick Log append (doPost). Shown in Settings → Setup guide.
    ════════════════════════════════════════════════════════════════════════════ */
-const APPS_SCRIPT = `// CribSheets — Apps Script v1.17 — private endpoint for your Google Sheet (read, quick-log, edits, timestamps)
+const APPS_SCRIPT = `// CribSheets — Apps Script v1.18 — private endpoint for your Google Sheet (read, quick-log, edits, timestamps)
 // Nothing personal lives in this code. The secret and the viewer keys are kept in this project's Script Properties
 // (⚙ Project Settings → Script properties), set by the dashboard the first time it connects and by its Sharing screen.
 // To update the script: replace ALL of this file with the new version, then Deploy → Manage deployments → ✏️ → New version.
@@ -4351,7 +4420,7 @@ const SECRET_MIN = 16;
 // show a "Not included: …" line naming those categories. Each key: { label, exclude: [...], from, child, childName, blank }.
 const PRIVATE_COL = /^\\s*priv(ate|é|e)/i;   // private columns, never sent to viewer keys (v1.8)
 const SHEET_NAME = 'Daily Log';                     // tab holding one row per event
-const SCRIPT_VERSION = '1.17';                       // the dashboard checks this to tell you when to redeploy
+const SCRIPT_VERSION = '1.18';                       // the dashboard checks this to tell you when to redeploy
 
 // Planned visits from your Google Calendar (optional). Timed events whose title matches VISIT_MATCH, from 60 days back
 // to 60 days ahead, let the dashboard pick the right day template before the visit is logged. Only the date, start and
@@ -4418,9 +4487,10 @@ function tab_(name, headers) {
 // v1.12: family trees (first names only) in two tabs. Rows are merged by key: the newer “Updated At” wins, and a
 // deleted row stays as a tombstone (Deleted = 1) so another phone can't bring it back. Never sent to viewer keys.
 const FAM_P = 'Family People', FAM_L = 'Family Links';
-const FAM_PC = ['ID', 'Tree', 'Name', 'Sex', 'Born', 'Died', 'Order', 'Side', 'Note', 'Updated At', 'Deleted'];
+// v1.18: Contact (birth-family contact status) and Into (the person a merged-away record became) on Family People.
+const FAM_PC = ['ID', 'Tree', 'Name', 'Sex', 'Born', 'Died', 'Order', 'Side', 'Note', 'Contact', 'Into', 'Updated At', 'Deleted'];
 const FAM_LC = ['A', 'B', 'Type', 'Kind', 'Start', 'End', 'Note', 'Was', 'Updated At', 'Deleted'];
-const FAM_PK = { ID:'id', Tree:'tree', Name:'name', Sex:'sex', Born:'born', Died:'died', Order:'order', Side:'side', Note:'note', 'Updated At':'at', Deleted:'del' };
+const FAM_PK = { ID:'id', Tree:'tree', Name:'name', Sex:'sex', Born:'born', Died:'died', Order:'order', Side:'side', Note:'note', Contact:'contact', Into:'into', 'Updated At':'at', Deleted:'del' };
 const FAM_LK = { A:'a', B:'b', Type:'type', Kind:'kind', Start:'start', End:'end', Note:'note', Was:'was', 'Updated At':'at', Deleted:'del' };
 const famKey_ = (r, links) => links ? r.a + '|' + r.b + '|' + r.type : r.id;
 function famRead_(name, cols, keys) {
@@ -4435,9 +4505,11 @@ function famWrite_(name, cols, keys, incoming, links) {
   cur.forEach(r => { const k = famKey_(r, links); if (!(k in map)) order.push(k); map[k] = r; });
   (incoming || []).forEach(r => { const k = famKey_(r, links); if (!k || k === '||') return;
     if (!(k in map)) { order.push(k); map[k] = r; } else if ((Number(r.at) || 0) > (map[k].at || 0)) map[k] = r; });
-  const sh = tab_(name, cols), vals = order.map(k => cols.map(c => { const v = map[k][keys[c]]; return c === 'Deleted' ? (v ? '1' : '') : v == null ? '' : String(v); }));
+  const sh = tab_(name, cols), h = headers_(sh);
+  cols.forEach(c => { if (h.indexOf(c) < 0) { sh.getRange(1, h.length + 1).setValue(c); sh.getRange(1, h.length + 1).setFontWeight('bold'); h.push(c); } });   // v1.18: new columns on an older tab
+  const vals = order.map(k => h.map(c => { if (!keys[c]) return ''; const v = map[k][keys[c]]; return c === 'Deleted' ? (v ? '1' : '') : v == null ? '' : String(v); }));
   if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).clearContent();
-  if (vals.length) sh.getRange(2, 1, vals.length, cols.length).setNumberFormat('@').setValues(vals);
+  if (vals.length) sh.getRange(2, 1, vals.length, h.length).setNumberFormat('@').setValues(vals);
 }
 function writeFamily_(people, links) {
   famWrite_(FAM_P, FAM_PC, FAM_PK, people, false); famWrite_(FAM_L, FAM_LC, FAM_LK, links, true);
@@ -9129,7 +9201,8 @@ function ctVisitsHTML(days, list){
    ═══════════════════════════════════════════════════════════════════ */
 const LS_FAMILY = 'bld.family.v1';
 const FAM_TREES = ['ours', 'birth'];
-const FAM_PKIND = ['bio', 'adoptive', 'foster', 'step', 'unknown'];
+const FAM_PKIND = ['bio', 'adoptive', 'foster', 'guardian', 'step', 'unknown'];   // V19: guardian (raised by a grandparent, aunt, kinship placement)
+const FAM_CONTACT = ['in touch', 'no contact', 'unknown'];   // V19: birth-family contact status (family-only, never printed)
 const FAM_CKIND = ['married', 'together', 'engaged', 'divorced', 'separated', 'widowed'];
 /** { people:[], links:[], dirty:{ 'p:id' | 'l:key': 1 }, anchor } — people and links keep tombstones (del) so sync never resurrects them. */
 let FAM = (() => { const f = lsGet(LS_FAMILY, null) || {}; return { people: f.people || [], links: f.links || [], dirty: f.dirty || {}, anchor: f.anchor || null }; })();
@@ -9164,7 +9237,7 @@ const famName = p => { if (!p) return ''; const n = String(p.name || '').trim();
 const famUnknown = p => !String(p?.name || '').trim() || String(p.name).trim() === '?';
 
 /* ── changes ── */
-function famTouch(rec, kind){ rec.at = Date.now(); FAM.dirty[(kind === 'l' ? 'l:' + famKey(rec) : 'p:' + rec.id)] = 1; }
+function famTouch(rec, kind){ FAM_IX = null; rec.at = Date.now(); FAM.dirty[(kind === 'l' ? 'l:' + famKey(rec) : 'p:' + rec.id)] = 1; }
 function famSave(){ FAM_IX = null; lsSet(LS_FAMILY, FAM); famPushSoon(); }
 function famNewId(name){
   const base = (String(name || 'p').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 10) || 'p');
@@ -9221,7 +9294,7 @@ function famMerge(remote){
       if (!cur) { list.push(r); m.set(k, r); changed = true; }
       else if (r.at > (cur.at || 0)) { Object.assign(cur, r); changed = true; } }); };
   mergeIn(FAM.people, remote.people, r => r.id); mergeIn(FAM.links, (remote.links || []).map(famNorm), famKey);
-  if (changed) { FAM_IX = null; lsSet(LS_FAMILY, FAM); }
+  if (changed) { FAM_IX = null; famRemap(); lsSet(LS_FAMILY, FAM); }
   return changed;
 }
 /** Called with every load from the Sheet. */
@@ -9238,11 +9311,11 @@ function famWalk(from, tree){
 }
 /** Siblings of a person, each tagged full / half / step. */
 function famSiblings(id){
-  const mine = famParents(id).filter(x => x.kind !== 'step').map(x => x.id), out = new Map();
-  mine.forEach(pid => famKids(pid).forEach(k => { if (k.id === id || k.kind === 'step') return;
-    const theirs = famParents(k.id).filter(x => x.kind !== 'step').map(x => x.id), shared = theirs.filter(x => mine.includes(x)).length;
+  const mine = famParents(id).filter(x => !FAM_SIDE.includes(x.kind)).map(x => x.id), out = new Map();
+  mine.forEach(pid => famKids(pid).forEach(k => { if (k.id === id || FAM_SIDE.includes(k.kind)) return;
+    const theirs = famParents(k.id).filter(x => !FAM_SIDE.includes(x.kind)).map(x => x.id), shared = theirs.filter(x => mine.includes(x)).length;
     out.set(k.id, shared >= 2 || (shared === 1 && mine.length === 1 && theirs.length === 1) ? 'full' : 'half'); }));
-  mine.forEach(pid => famMates(pid).forEach(m => famKids(m.id).forEach(k => { if (k.id !== id && !out.has(k.id) && k.kind !== 'step') out.set(k.id, 'step'); })));
+  mine.forEach(pid => famMates(pid).forEach(m => famKids(m.id).forEach(k => { if (k.id !== id && !out.has(k.id) && !FAM_SIDE.includes(k.kind)) out.set(k.id, 'step'); })));
   return out;
 }
 /** A plain-language label for how `id` is related to `to` (e.g. “Aunt”, “Cousin”, “Grandfather”), from `to`'s point of view. */
@@ -9285,7 +9358,7 @@ function famRelation(id, to){
   const f = K[w.path]; if (f) return f();
   return L(`Family · ${w.steps} steps`, `Famille · ${w.steps} liens`);
 }
-const famKindName = k => ({ bio: L('birth', 'biologique'), adoptive: L('adoptive', 'adoptif'), foster: L('foster', 'd’accueil'), step: L('step', 'par alliance'), unknown: L('unknown', 'inconnu'),
+const famKindName = k => ({ bio: L('birth', 'biologique'), adoptive: L('adoptive', 'adoptif'), foster: L('foster', 'd’accueil'), step: L('step', 'par alliance'), unknown: L('unknown', 'inconnu'), guardian: L('guardian', 'tuteur·rice'),
   married: L('married', 'marié·e·s'), together: L('together', 'en couple'), engaged: L('engaged', 'fiancé·e·s'), divorced: L('divorced', 'divorcé·e·s'), separated: L('separated', 'séparé·e·s'), widowed: L('widowed', 'veuf·ve') })[k] || k;
 
 /* ── import / export ── */
@@ -9320,7 +9393,7 @@ function famImport(d, { mode = 'merge', tree = 'ours' } = {}){
   d.people.forEach(p => { const tr = FAM_TREES.includes(p.tree) || p.tree === 'both' ? p.tree : tree;
     let name = String(p.name || '').trim(); if (tr === 'both' && /^\(.*\)$/.test(name) && kidName(kidIdx())) name = kidName(kidIdx());
     famPutPerson({ id: String(p.id).trim(), tree: tr, name, sex: String(p.sex || '').toUpperCase().slice(0, 1), born: String(p.born || ''), died: String(p.died || ''),
-      order: p.order === '' || p.order == null ? '' : Number(p.order) || '', side: String(p.side || ''), note: String(p.note || '') }); });
+      order: p.order === '' || p.order == null ? '' : Number(p.order) || '', side: String(p.side || ''), note: String(p.note || ''), contact: FAM_CONTACT.includes(p.contact) ? p.contact : '' }); });
   d.links.forEach(l => { const type = String(l.type || '').trim(); if (type !== 'parent' && type !== 'partner') return;
     famPutLink({ a: String(l.a).trim(), b: String(l.b).trim(), type, kind: String(l.kind || (type === 'parent' ? 'bio' : 'married')).trim(),
       start: String(l.start ?? l.from ?? ''), end: String(l.end ?? l.to ?? ''), note: String(l.note || ''), was: String(l.was || '') }); });
@@ -9330,6 +9403,127 @@ function famExport(){
   const { people, links } = famLive(), strip = r => { const o = { ...r }; delete o.at; delete o.del; return o; };
   return JSON.stringify({ people: people.map(strip), links: links.map(strip) }, null, 1);
 }
+
+/* ═══════════════════════════════════════════════════════════════════
+   V19 · FIXING LINKS LATER — say who someone's parents are and the rest follows. Merge two records of one person,
+   unknown parents shared by siblings, moving a child to another couple, loose ends. Siblings are never stored.
+   ═══════════════════════════════════════════════════════════════════ */
+/** Parent kinds that never make brothers and sisters, and that a child doesn't hang from when it has other parents. */
+const FAM_SIDE = ['step', 'guardian'];
+const famBlank = v => v == null || String(v).trim() === '' || String(v).trim() === '?';
+/** The parents a person hangs from: their birth parents if any are known, else adoptive, else foster; a lone one of those
+    is joined by their partner when that partner is also a (non-step) parent. Step-parents and guardians are “also raised by”. */
+function famCoreParents(id, inT = () => true){
+  const rank = k => ({ bio: 0, adoptive: 1, foster: 2, unknown: 3 })[k || 'bio'] ?? 9;
+  const main = famParents(id).filter(p => inT(p.id) && !FAM_SIDE.includes(p.kind)); if (!main.length) return [];
+  const best = Math.min(...main.map(p => rank(p.kind))), top = main.filter(p => rank(p.kind) === best);
+  if (top.length === 1) { const m = main.find(p => p !== top[0] && famMates(top[0].id).some(x => x.id === p.id)); if (m) top.push(m); }
+  return top.slice(0, 2).map(p => p.id);
+}
+/** Is `a` an ancestor of `b` through any parent link? (Picking `a` as `b`'s child would loop.) */
+function famIsAncestor(a, b){
+  const seen = new Set(), st = [b];
+  while (st.length) { const x = st.pop(); for (const p of famParents(x)) { if (p.id === a) return true; if (!seen.has(p.id)) { seen.add(p.id); st.push(p.id); } } }
+  return false;
+}
+/** Generation from the child: parents −1, children +1, partners 0 (null if not connected). */
+function famGens(anchor, tree){ const g = new Map(); famWalk(anchor, tree).forEach((w, id) => g.set(id, [...w.path].reduce((n, c) => n + (c === 'D') - (c === 'U'), 0))); return g; }
+/** Links that still point at someone who was merged away (e.g. from a phone that synced late) move to the person they became. */
+function famRemap(){
+  const into = new Map(FAM.people.filter(p => p.del && p.into).map(p => [p.id, p.into])); if (!into.size) return 0;
+  const final = id => { let x = id, n = 0; while (into.has(x) && n++ < 20) x = into.get(x); return x; };
+  let n = 0;
+  FAM.links.filter(l => !l.del && (into.has(l.a) || into.has(l.b))).forEach(l => {
+    const a = final(l.a), b = final(l.b); l.del = true; famTouch(l, 'l'); n++;
+    if (a === b) return; const nl = famNorm({ type: l.type, kind: l.kind, start: l.start || '', end: l.end || '', note: l.note || '', was: l.was || '', a, b });
+    if (!FAM.links.some(x => !x.del && famKey(x) === famKey(nl))) famPutLink(nl); });
+  return n;
+}
+/** What merging `drop` into `keep` would change: fields that differ, and links both have with different kinds. */
+function famMergePlan(keep, drop){
+  const K = famP(keep), D = famP(drop); if (!K || !D) return null;
+  const fields = ['name', 'sex', 'born', 'died', 'order', 'side', 'note', 'contact'].filter(f => !famBlank(K[f]) && !famBlank(D[f]) && String(K[f]).trim() !== String(D[f]).trim()).map(f => ({ f, keep: K[f], drop: D[f] }));
+  const links = [], moves = [];
+  famLive().links.filter(l => l.a === drop || l.b === drop).forEach(l => {
+    const nl = famNorm({ ...l, a: l.a === drop ? keep : l.a, b: l.b === drop ? keep : l.b }); if (nl.a === nl.b) return;
+    const cur = famLive().links.find(x => famKey(x) === famKey(nl)), other = nl.a === keep ? nl.b : nl.a;
+    if (cur) { if ((cur.kind || '') !== (l.kind || '')) links.push({ k: famKey(nl), other, type: l.type, keep: cur.kind, drop: l.kind }); }
+    else moves.push({ other, type: l.type, up: l.type === 'parent' && l.b === drop }); });
+  return { fields, links, moves };
+}
+/** One person, two records: everything `drop` was linked to moves to `keep`; `drop` stays as a tombstone pointing at `keep`. */
+function famMergePeople(keep, drop, { fields = {}, kinds = {} } = {}){
+  let K = FAM.people.find(p => p.id === keep && !p.del), D = FAM.people.find(p => p.id === drop && !p.del);
+  if (!K || !D || keep === drop) return false;
+  if (D.tree === 'both') { [K, D] = [D, K]; [keep, drop] = [drop, keep]; }   // the child is never merged away
+  FAM.links.filter(l => !l.del && (l.a === drop || l.b === drop)).forEach(l => {
+    const a = l.a === drop ? keep : l.a, b = l.b === drop ? keep : l.b; l.del = true; famTouch(l, 'l'); if (a === b) return;
+    const nl = famNorm({ type: l.type, kind: l.kind || '', start: l.start || '', end: l.end || '', note: l.note || '', was: l.was || '', a, b }), k = famKey(nl);
+    const cur = FAM.links.find(x => !x.del && famKey(x) === k);
+    if (cur) { const want = kinds[k]; if (want && want !== cur.kind) { cur.kind = want; famTouch(cur, 'l'); }
+      ['start', 'end', 'note'].forEach(f => { if (famBlank(cur[f]) && !famBlank(nl[f])) { cur[f] = nl[f]; famTouch(cur, 'l'); } }); return; }
+    famPutLink(nl); });
+  ['name', 'sex', 'born', 'died', 'order', 'side', 'note', 'contact'].forEach(f => { K[f] = f in fields ? fields[f] : famBlank(K[f]) && !famBlank(D[f]) ? D[f] : K[f] ?? ''; });
+  famTouch(K, 'p'); D.del = true; D.into = keep; famTouch(D, 'p');
+  return keep;
+}
+/** An unknown “?” that's no longer linked to anyone goes away. */
+function famDropIfLoose(id){ const p = famP(id); if (p && famUnknown(p) && !famLive().links.some(l => l.a === id || l.b === id)) famDropPerson(id); }
+/** Add `par` as a parent of `child` (refuses a loop). */
+function famAddParent(par, child, kind = 'bio'){
+  if (par === child || famIsAncestor(child, par)) throw new Error(L('That would make someone their own ancestor', 'Cela ferait de quelqu’un son propre ancêtre'));
+  return famPutLink({ a: par, b: child, type: 'parent', kind });
+}
+/** A new unknown parent “?” of `child`. */
+function famNewUnknown(tree, child, sex = ''){
+  const id = famNewId('unknown'); famPutPerson({ id, tree, name: '?', sex, note: child ? L(`Parent of ${famName(famP(child))}`, `Parent de ${famName(famP(child))}`) : '' }); return id;
+}
+/** Give `id` the same parents as `other` (kinds included). `only`: just that one parent (half-siblings).
+    If `other` has no parents yet, a pair of unknown parents is made for both of them. */
+function famSameParentsAs(id, other, { only = null, tree } = {}){
+  const t = tree || (famP(other).tree === 'both' ? famP(id).tree : famP(other).tree), inT = x => famInTree(famP(x), t);
+  let ps = famParents(other).filter(p => inT(p.id) && !FAM_SIDE.includes(p.kind)).map(p => ({ id: p.id, kind: p.kind || 'bio' }));
+  if (!ps.length) ps = [famNewUnknown(t, other), famNewUnknown(t, other)].map(pid => { famPutLink({ a: pid, b: other, type: 'parent', kind: 'bio' }); return { id: pid, kind: 'bio' }; });
+  if (only) ps = ps.filter(p => p.id === only);
+  famParents(id).filter(p => inT(p.id) && !FAM_SIDE.includes(p.kind) && !ps.some(q => q.id === p.id)).forEach(p => { famDropLink(p.l); famDropIfLoose(p.id); });
+  ps.forEach(p => famAddParent(p.id, id, p.kind === 'unknown' ? 'bio' : p.kind));
+  return ps.map(p => p.id);
+}
+/** Hang `child` from exactly these parents (among `par` and their partners): the fix for “the kid is under the wrong marriage”. */
+function famMoveChild(child, parents, around){
+  const t = famP(around)?.tree === 'both' ? famP(child)?.tree : famP(around)?.tree, cur = famParents(child).filter(p => (!t || t === 'both' || famInTree(famP(p.id), t)) && !FAM_SIDE.includes(p.kind));
+  const kind = (cur.find(p => p.id === around) || cur[0])?.kind || 'bio';
+  cur.filter(p => !parents.includes(p.id)).forEach(p => { famDropLink(p.l); famDropIfLoose(p.id); });
+  parents.forEach(pid => { if (!cur.some(p => p.id === pid)) famAddParent(pid, child, kind); });
+}
+/** Things that look unfinished in a tree, each with a stable key so it can be dismissed (S.famOk, shared through Config). */
+function famLooseEnds(tree){
+  const ix = famIndex(), anchor = famAnchor(), inT = id => famInTree(ix.byId.get(id), tree), ok = new Set(S.famOk || []), out = [];
+  if (!anchor) return out;
+  const ppl = ix.people.filter(p => famInTree(p, tree)), reach = famWalk(anchor, tree);
+  const deg = id => famParents(id).filter(x => inT(x.id)).length + famKids(id).filter(x => inT(x.id)).length + famMates(id).filter(x => inT(x.id)).length;
+  const seen = new Set();
+  ppl.forEach(p => { if (p.id === anchor || reach.has(p.id) || seen.has(p.id)) return;
+    if (!deg(p.id)) { seen.add(p.id); out.push({ t: 'float', id: p.id, key: 'float|' + p.id }); return; }
+    const grp = [...famWalk(p.id, tree).keys()]; grp.forEach(x => seen.add(x));
+    out.push({ t: 'island', id: p.id, ids: grp, key: 'island|' + grp.slice().sort()[0] }); });
+  ppl.forEach(c => { const core = famCoreParents(c.id, inT); if (core.length !== 1) return;
+    const mates = famMates(core[0]).filter(m => inT(m.id) && !famParents(c.id).some(x => x.id === m.id)).map(m => m.id);
+    if (mates.length) out.push({ t: 'cop', id: c.id, par: core[0], mates, key: 'cop|' + c.id }); });
+  const norm = p => String(famName(p)).split(/[\s(]/)[0].normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(), yr = p => +(String(p.born || '').match(/\d{4}/) || [0])[0];
+  const linked = (a, b) => famParents(a).some(x => x.id === b) || famKids(a).some(x => x.id === b) || famMates(a).some(x => x.id === b);
+  const named = ppl.filter(p => !famUnknown(p) && p.tree !== 'both'), byN = new Map();
+  named.forEach(p => { const n = norm(p); if (!byN.has(n)) byN.set(n, []); byN.get(n).push(p); });
+  byN.forEach(list => { for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) { const a = list[i], b = list[j];
+    if (linked(a.id, b.id) || (yr(a) && yr(b) && Math.abs(yr(a) - yr(b)) > 2)) continue;
+    out.push({ t: 'dup', id: a.id, other: b.id, key: 'dup|' + [a.id, b.id].sort().join('|') }); } });
+  ppl.forEach(c => { const ps = famParents(c.id).filter(x => inT(x.id) && !FAM_SIDE.includes(x.kind)); if (ps.length < 3) return;   // a “?” beside a named parent
+    ps.filter(x => famUnknown(famP(x.id))).forEach(u => ps.filter(x => !famUnknown(famP(x.id)) && (!famP(u.id).sex || !famP(x.id).sex || famP(u.id).sex === famP(x.id).sex))
+      .forEach(x => out.push({ t: 'dup', id: u.id, other: x.id, key: 'dup|' + [u.id, x.id].sort().join('|') }))); });
+  const keys = new Set(); return out.filter(o => !ok.has(o.key) && !keys.has(o.key) && keys.add(o.key));
+}
+function famDismiss(key){ S.famOk = [...new Set([...(S.famOk || []), key])].slice(-300); saveSettings(); }
+if (famRemap()) lsSet(LS_FAMILY, FAM);   // links a late phone left pointing at a merged-away person
 /* ════════════════════════════════════════════════════════════════════════════
    DAILY CHECK-IN — an end-of-day form covering the areas a caseworker asks about.
    Stored as ordinary Daily Log rows (one per area): Category “Check-in - <Area>”, Date = the day observed,
@@ -13291,7 +13485,7 @@ function funMoreRecords(evs, ms, top, perDay, N){
    ════════════════════════════════════════════════════════════════════════════ */
 const LS_CFGSYNC = 'bld.cfgsync.v1';
 const CFG_CHILD_KEYS = KID_KEYS.filter(k => k !== 'meds');
-const CFG_GLOBAL_KEYS = ['household', 'people', 'kids', 'blankKid', 'title', 'dayBoundary', 'foodWords', 'presets', 'catColors', 'checkinAt', 'contactRules', 'vaxSchedule', 'todayTpl', 'apptFor', 'apptIgnoreCals', 'libSeen', 'share', 'trendAck', 'trendFrom', 'dupKeep', 'badges', 'privateNotes', 'music', 'musicTipOff', 'musicTipLater', 'money', 'stash', 'pumpSetup', 'creams', 'potty', 'books'];   // V9: money settings (places, rates, stipend amounts, leave weeks)   // share: viewer keys, so “Copy script” has them on every device
+const CFG_GLOBAL_KEYS = ['household', 'people', 'kids', 'blankKid', 'title', 'dayBoundary', 'foodWords', 'presets', 'catColors', 'checkinAt', 'contactRules', 'vaxSchedule', 'todayTpl', 'apptFor', 'apptIgnoreCals', 'libSeen', 'share', 'trendAck', 'trendFrom', 'dupKeep', 'badges', 'privateNotes', 'music', 'musicTipOff', 'musicTipLater', 'money', 'stash', 'pumpSetup', 'creams', 'potty', 'books', 'famOk'];   // V9: money settings (places, rates, stipend amounts, leave weeks)   // share: viewer keys, so “Copy script” has them on every device
 const MED_SHEET_COLS = ['Child', 'Name', 'Dose', 'Times', 'From', 'Until', 'Note'];
 let CFGS = lsGet(LS_CFGSYNC, null) || { hash: {}, at: null };
 let cfgApplying = false, cfgPushTimer = null, cfgReady = false;
@@ -16441,19 +16635,19 @@ const FT_GC = 64, FT_HALF = (FT_CW + FT_G1) / 2;
 function ftLayout(tree, anchor){
   const ix = famIndex(), inT = id => famInTree(ix.byId.get(id), tree);
   const ids = ix.people.filter(p => famInTree(p, tree)).map(p => p.id);
-  if (!ids.length || !anchor || !inT(anchor)) return { nodes: [], units: [], mates: [], nodeOf: new Map(), bounds: { x0: 0, y0: 0, x1: FT_CW, y1: FT_CH } };
+  if (!ids.length || !anchor || !inT(anchor)) return { nodes: [], units: [], mates: [], extra: [], nodeOf: new Map(), bounds: { x0: 0, y0: 0, x1: FT_CW, y1: FT_CH } };
   const P = id => ix.byId.get(id), sex = id => P(id)?.sex;
   const bk = id => { const p = P(id), o = p.order === '' || p.order == null ? 99 : Number(p.order) || 99; return (String(p.born || '').trim() || '9999') + '|' + String(o).padStart(3, '0'); };
   const at = new Map(ids.map((id, i) => [id, i]));   // ties (no dates, no order) keep the order they were entered in
   const byBirth = (a, b) => bk(a) < bk(b) ? -1 : bk(a) > bk(b) ? 1 : at.get(a) - at.get(b);
   /** Brothers and sisters always read eldest → youngest from left to right; blocks are built outward, so on the left side that's youngest first. */
   const ord = s => s < 0 ? (a, b) => byBirth(b, a) : byBirth;
-  const parsOf = id => { const ps = famParents(id).filter(p => inT(p.id)), core = ps.filter(p => p.kind !== 'step'); return (core.length ? core : ps).map(p => p.id); };
+  const parsOf = id => { const core = famCoreParents(id, inT); return core.length ? core : famParents(id).filter(p => inT(p.id)).slice(0, 2).map(p => p.id); };   // V19: birth parents first; step-parents and guardians are “also raised by”
   const matesOf = id => famMates(id).filter(m => inT(m.id)).map(m => m.id);
   const ukey = a => a.slice().sort().join('|');
   /** The parents a child hangs from: its birth/adoptive/foster parents, or one of them plus that parent's partner when they're the step-parent. */
-  const unitKeyOf = c => { const ps = famParents(c).filter(p => inT(p.id)); let core = ps.filter(p => p.kind !== 'step').map(p => p.id);
-    if (core.length === 1) { const st = ps.find(p => p.kind === 'step' && famMates(core[0]).some(m => m.id === p.id)); if (st) core.push(st.id); }
+  const unitKeyOf = c => { const ps = famParents(c).filter(p => inT(p.id)); let core = famCoreParents(c, inT);
+    if (core.length === 1) { const st = ps.find(p => FAM_SIDE.includes(p.kind) && famMates(core[0]).some(m => m.id === p.id)); if (st) core.push(st.id); }
     if (!core.length) core = ps.slice(0, 2).map(p => p.id); return core.length ? ukey(core.slice(0, 2)) : ''; };
   const ukOf = new Map(ids.map(c => [c, unitKeyOf(c)]));
   const line = new Set([anchor]); { const st = [anchor]; while (st.length) parsOf(st.pop()).forEach(p => { if (!line.has(p)) { line.add(p); st.push(p); } }); }
@@ -16561,7 +16755,7 @@ function ftLayout(tree, anchor){
   const units = new Map();
   vis.forEach(c => { const k = ukOf.get(c); if (!k) return; const ms = k.split('|'); if (!ms.every(m => visS.has(m))) return;
     if (!units.has(k)) units.set(k, { key: k, members: ms, kids: [] });
-    const ps = famParents(c), st = ps.find(p => p.kind === 'step' && ms.includes(p.id));
+    const ps = famParents(c), st = ps.find(p => FAM_SIDE.includes(p.kind) && ms.includes(p.id));
     units.get(k).kids.push({ id: c, kind: (ps.find(p => p.id === ms[0]) || ps[0])?.kind || 'bio', step: st ? st.id : false }); });
   hiddenKids.forEach((n, k) => { const ms = k.split('|'); if (!units.has(k) && ms.every(m => visS.has(m))) units.set(k, { key: k, members: ms, kids: [] }); });
   const uList = [...units.values()].map(u => { const ms = u.members.map(m => nodeOf.get(m));
@@ -16572,8 +16766,11 @@ function ftLayout(tree, anchor){
     else { const src = ms.length === 2 ? ms.slice().sort((a, b) => famMates(a.id).length - famMates(b.id).length)[0] : ms[0]; sx = src.cx; sy = src.y + FT_CH; }
     return { key: u.key, ms, kids, sx, sy, by: Math.max(...ms.map(m => m.y)) + FT_CH + (FT_ROW - FT_CH) / 2, folded: FT.fold.has(u.key), hiddenN: hiddenKids.get(u.key) || 0,
       onLine: kids.length > 0 && kids.every(k => line.has(k.id)), steps: Math.min(...ms.map(m => m.steps)) }; });
+  const extra = [];   // V19: parents a child doesn't hang from (a step-parent or guardian, a second set of parents): a dotted “also raised by” line
+  vis.forEach(c => { const ms = (ukOf.get(c) || '').split('|'); famParents(c).forEach(p => { if (!visS.has(p.id) || ms.includes(p.id)) return;
+    const a = nodeOf.get(p.id), b = nodeOf.get(c); extra.push({ a, b, kind: p.kind, steps: Math.min(a.steps, b.steps) }); }); });
   const xs = nodes.map(n => n.x), ys = nodes.map(n => n.y);
-  return { nodes, units: uList, mates, nodeOf, bounds: { x0: Math.min(...xs) - 40, y0: Math.min(...ys) - 40, x1: Math.max(...xs) + FT_CW + 40, y1: Math.max(...ys) + FT_CH + 60 } };
+  return { nodes, units: uList, mates, extra, nodeOf, bounds: { x0: Math.min(...xs) - 40, y0: Math.min(...ys) - 40, x1: Math.max(...xs) + FT_CW + 40, y1: Math.max(...ys) + FT_CH + 60 } };
 }
 
 /* ── drawing ──────────────────────────────────────────────────────── */
@@ -16600,10 +16797,18 @@ const ftIsEx = id => { const ms = famMates(id).filter(m => famInTree(famP(m.id),
 const ftSameSex = id => { const sx = famP(id)?.sex; return (sx === 'F' || sx === 'M') && famMates(id).some(m => famInTree(famP(m.id), FT.tree) && famP(m.id)?.sex === sx); };
 const ftCut = (s, n) => s.length > n ? s.slice(0, n - 1) + '…' : s;
 const ftYear = v => (String(v || '').match(/\d{4}/) || [''])[0];
+/** V19: an unknown parent with nothing known above them is a small knot on the line, not a full card. */
+function ftIsKnot(id, tree = FT.tree){
+  const p = famP(id), inT = x => famInTree(famP(x), tree); if (!p || !famUnknown(p) || p.tree === 'both') return false;
+  const kids = famKids(id).filter(k => inT(k.id)); if (!kids.length || famParents(id).some(x => inT(x.id))) return false;
+  return famMates(id).filter(m => inT(m.id)).every(m => kids.some(k => famParents(k.id).some(x => x.id === m.id)));
+}
 function ftCard(n, anchor){
+  if (ftIsKnot(n.p.id)) return `<g class="ftn knot${n.p.id === FT.sel ? ' sel' : ''}" data-pid="${esc(n.p.id)}" transform="translate(${n.x},${n.y})"><rect class="hit" width="${FT_CW}" height="${FT_CH}" fill="transparent"/>
+    <circle class="kn" cx="${FT_CW / 2}" cy="${FT_CH / 2}" r="11" style="stroke:${ftLine(n.steps)}"/><text x="${FT_CW / 2}" y="${FT_CH / 2 + 4.5}">?</text></g>`;
   const p = n.p, unk = famUnknown(p), [main, nick] = ftSplit(p), by = ftYear(p.born), dy = ftYear(p.died), dead = !!String(p.died || '').trim();
   const sub = unk ? ftCut(p.note || '', 20) : [nick && `“${nick}”`, ftWhen(p).replace(/^✝$/, '')].filter(Boolean).join(' · ');
-  const kinds = famParents(p.id).filter(x => famInTree(famP(x.id), FT.tree) && x.kind !== 'bio' && x.kind !== 'step').map(x => x.kind);
+  const kinds = famParents(p.id).filter(x => famInTree(famP(x.id), FT.tree) && x.kind !== 'bio' && !FAM_SIDE.includes(x.kind)).map(x => x.kind);
   const badge = kinds[0] ? famKindName(kinds[0]) : '';
   const ini = unk ? '?' : main.split(/[\s-]+/).map(w => w[0]).join('').slice(0, 2);
   const isA = p.id === anchor, sel = p.id === FT.sel;
@@ -16615,6 +16820,7 @@ function ftCard(n, anchor){
     <text class="ini" x="${FT_CW / 2}" y="40">${esc(ini)}</text>
     ${ftSameSex(p.id) ? `<text class="pride" x="${FT_CW - 12}" y="${FT_CH - 9}" aria-label="${esc(L('same-sex couple', 'couple de même sexe'))}">🏳️‍🌈</text>` : ''}
     ${p.sex === 'F' || p.sex === 'M' ? `<text class="sx ${p.sex}" x="12" y="21" aria-label="${p.sex === 'F' ? esc(L('female', 'femme')) : esc(L('male', 'homme'))}">${p.sex === 'F' ? '♀' : '♂'}</text>` : ''}
+    ${p.contact === 'in touch' || p.contact === 'no contact' ? `<circle class="ctd ${p.contact === 'in touch' ? 'on' : 'off'}" cx="${FT_CW - 11}" cy="${FT_CH - 11}" r="4.5"><title>${esc(fxContactName(p.contact))}</title></circle>` : ''}
     ${badge ? `<g class="bdg" transform="translate(${FT_CW - 8},-7)"><rect x="${-badge.length * 6.2 - 10}" width="${badge.length * 6.2 + 12}" height="17" rx="8.5"/><text x="${-badge.length * 3.1 - 4}" y="12.5">${esc(badge)}</text></g>` : ''}
   </g>`;
 }
@@ -16624,6 +16830,8 @@ function ftSVG(lay, anchor){
     e += m.adj ? `<line class="ml${dash ? ' ex' : ''}" x1="${m.l.x + FT_CW}" y1="${y}" x2="${m.r.x}" y2="${y}" style="stroke:${c}"/>`
       : `<path class="ml${dash ? ' ex' : ''}" d="M${m.l.cx},${m.l.y} C${m.l.cx},${m.l.y - 34} ${m.r.cx},${m.r.y - 34} ${m.r.cx},${m.r.y}" style="stroke:${c}" fill="none"/>`;
     if (m.kind === 'engaged' && m.adj) e += `<circle class="ring2" cx="${(m.l.x + FT_CW + m.r.x) / 2}" cy="${y}" r="4" style="stroke:${c}"/>`; });
+  (lay.extra || []).forEach(x => { const [p, c] = [x.a, x.b], y0 = p.y + FT_CH, y1 = c.y;
+    e += `<path class="ul xr" d="M${p.cx},${y0} C${p.cx},${y0 + 60} ${c.cx},${y1 - 60} ${c.cx},${y1}" style="stroke:${ftLine(x.steps)}"><title>${esc(L(`also raised by (${famKindName(x.kind)})`, `aussi élevé·e par (${famKindName(x.kind)})`))}</title></path>`; });
   let tog = '';
   lay.units.forEach(u => { const c = ftLine(u.steps), kids = u.kids;
     if (kids.length) {
@@ -16633,7 +16841,7 @@ function ftSVG(lay, anchor){
         e += `<path class="ul" d="M${k.n.cx},${u.by} V${k.n.y}" style="stroke:${ftLine(k.n.steps)}"${st}/>`; }); }
     if ((kids.length || u.folded) && !u.onLine) tog += `<g class="ftfold" data-fold="${esc(u.key)}" transform="translate(${u.sx},${u.by})"><circle r="11"/><text y="4">${u.folded ? '+' + u.hiddenN : '−'}</text></g>`;
   });
-  return `<g class="rest"><g class="edges">${e}</g><g class="nodes">${lay.nodes.filter(n => n.id !== anchor).map(n => ftCard(n, anchor)).join('')}</g><g class="folds">${tog}</g></g>`
+  return `<g class="rest"><g class="edges">${e}</g><g class="nodes">${lay.nodes.filter(n => n.id !== anchor).map(n => `<g class="ftf" data-f="${esc(n.id)}">${ftCard(n, anchor)}</g>`).join('')}</g><g class="folds">${tog}</g></g>`
     + `<g class="pinl">${lay.nodes.filter(n => n.id === anchor).map(n => ftCard(n, anchor)).join('')}</g>`;
 }
 
@@ -16657,18 +16865,21 @@ function renderFamily(){
       ${FAM_TREES.map(t => `<button type="button" role="tab" data-tree="${t}" class="${t}${FT.tree === t ? ' on' : ''}" aria-selected="${FT.tree === t}">${t === 'birth' ? '🌱' : '🌳'} ${esc(ftTreeName(t))}<small>${n(t)}</small></button>`).join('')}
     </div>
     <div class="famtools">
-      <div class="famtg" role="group"><button type="button" data-fmode="tree" class="${FT.mode === 'tree' ? 'on' : ''}">🌳 ${L('Tree', 'Arbre')}</button><button type="button" data-fmode="list" class="${FT.mode === 'list' ? 'on' : ''}">☰ ${L('List', 'Liste')}</button></div>
-      <button type="button" class="famage${UI.famAge ? ' on' : ''}" data-fact="age" aria-pressed="${!!UI.famAge}" title="${esc(L('Show ages instead of birth years', 'Afficher les âges au lieu des années de naissance'))}">🎂 ${L('Ages', 'Âges')}</button>
+      <div class="famtg" role="group"><button type="button" data-fmode="tree" class="${FT.mode === 'tree' ? 'on' : ''}">🌳<span class="lg"> ${L('Tree', 'Arbre')}</span></button><button type="button" data-fmode="list" class="${FT.mode === 'list' ? 'on' : ''}">☰<span class="lg"> ${L('List', 'Liste')}</span></button><button type="button" data-fmode="table" class="${FT.mode === 'table' ? 'on' : ''}">▦<span class="lg"> ${L('Table', 'Tableau')}</span></button></div>
+      <button type="button" class="famage${UI.famAge ? ' on' : ''}" data-fact="age" aria-pressed="${!!UI.famAge}" title="${esc(L('Show ages instead of birth years', 'Afficher les âges au lieu des années de naissance'))}">🎂<span class="lg"> ${L('Ages', 'Âges')}</span></button>
+      ${fxLooseBtn()}
       <span class="grow"></span>
+      <button type="button" class="btn sm" data-fx="print" title="${esc(L('Print the tree', 'Imprimer l’arbre'))}" aria-label="${esc(L('Print the tree', 'Imprimer l’arbre'))}">🖨</button>
       <button type="button" class="btn sm" data-fact="import">⤓<span class="lg"> ${L('Import', 'Importer')}</span></button>
       <button type="button" class="btn sm" data-fact="export" title="${esc(L('Download the trees as JSON', 'Télécharger les arbres en JSON'))}">⤒</button>
     </div>
     <div class="famstat" id="famStat"></div>
-    ${FT.mode === 'list' ? `<div class="famlist" id="famList">${ftList(anchor)}</div>` : `<div class="famstage" id="famStage" data-noswipe>
+    ${FT.mode === 'table' ? `<div class="fxtable" id="fxTable">${fxTable(anchor)}</div>` : FT.mode === 'list' ? `<div class="famlist" id="famList">${ftList(anchor)}</div>` : `<div class="famstage" id="famStage" data-noswipe>
       <div class="famlayer" id="famLayer"></div>
       <svg class="fammini" id="famMini" aria-hidden="true"></svg>
       <button type="button" class="famhome" id="famHome">⌖ ${esc(famName(ap))}</button>
       ${ftStartHTML()}
+      ${fxTrayHTML()}
       <div class="famzoom"><button type="button" data-zoom="1.3" aria-label="Zoom in">＋</button><button type="button" data-zoom="0.77" aria-label="Zoom out">−</button><button type="button" data-zoom="fit" aria-label="${esc(L('Fit the whole tree', 'Voir tout l’arbre'))}">⤢</button></div>
     </div>`}
     <div class="famsheet" id="famSheet"></div>
@@ -16743,8 +16954,15 @@ function ftZoomAt(f, px, py){
 }
 function ftDraw(first){
   const layer = $('#famLayer'); if (!layer) return;
-  const anchor = famAnchor(); FT.lay = ftLayout(FT.tree, anchor);
+  const anchor = famAnchor(), old = FT.flip && FT.layTree === FT.tree && FT.lay ? new Map(FT.lay.nodes.map(n => [n.id, n])) : null; FT.flip = false;
+  FT.lay = ftLayout(FT.tree, anchor); FT.layTree = FT.tree;
   layer.innerHTML = `<svg class="famsvg" id="famSvg" width="100%" height="100%"><g id="famG">${ftSVG(FT.lay, anchor)}</g></svg>`;
+  if (old && !matchMedia('(prefers-reduced-motion: reduce)').matches) {   // V19: after a fix, cards glide to their new places
+    const ease = 'cubic-bezier(.2,.8,.2,1)';
+    $$('#famSvg .ftf').forEach(g => { const n = FT.lay.nodeOf.get(g.dataset.f), o = old.get(g.dataset.f); if (!n) return;
+      if (!o) g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: ease });
+      else if (o.x !== n.x || o.y !== n.y) g.animate([{ transform: `translate(${o.x - n.x}px,${o.y - n.y}px)` }, { transform: 'none' }], { duration: 320, easing: ease }); });
+    $('#famSvg .edges')?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: ease }); }
   ftMini();
   if (!FT.vt[FT.tree] || first === 'reset') { FT.vt[FT.tree] = { x: 0, y: 0, k: innerWidth <= 720 ? .82 : 1 }; ftCentreOn(FT.sel && FT.lay.nodeOf.has(FT.sel) ? FT.sel : anchor, { glide: false }); }
   else ftApply();
@@ -16879,7 +17097,9 @@ function ftSheet(){
     <div class="fsh-b">
       <button type="button" data-fadd="parent">＋ ${L('Parent', 'Parent')}</button><button type="button" data-fadd="partner">＋ ${L('Partner', 'Conjoint')}</button>
       <button type="button" data-fadd="child">＋ ${L('Child', 'Enfant')}</button><button type="button" data-fadd="sibling">＋ ${L('Sibling', 'Frère/sœur')}</button>
-      <button type="button" data-fact="edit">✏️ ${L('Edit', 'Modifier')}</button>
+      <button type="button" data-fx="place" class="fxmain">📍 ${L('Place', 'Placer')}</button>
+      <button type="button" data-fact="edit">✏️ ${famUnknown(p) ? L('Name', 'Nommer') : L('Edit', 'Modifier')}</button>
+      ${p.id === anchor ? '' : `<button type="button" data-fx="merge">🔗 ${L('Same person as…', 'Même personne que…')}</button>`}
     </div>`;
   el.classList.add('on');
 }
@@ -16896,12 +17116,13 @@ function ftPersonFields(p = {}){
       <label class="field" style="flex:1">${L('Order among siblings', 'Rang dans la fratrie')}<input id="fmOrder" type="number" min="1" value="${esc(p.order ?? '')}"></label></div>
     <label class="check"><input type="checkbox" id="fmDead"${dead ? ' checked' : ''}> ${L('Deceased', 'Décédé·e')}</label>
     <label class="field${dead ? '' : ' hidden'}" id="fmDiedF">${L('Year of death (optional)', 'Année du décès (facultatif)')}<input id="fmDied" inputmode="numeric" value="${esc(p.died === '✝' ? '' : p.died || '')}"></label>
+    ${(p.tree || FT.tree) === 'birth' ? `<div class="field">${L('Contact (family only, never printed)', 'Contact (famille seulement, jamais imprimé)')}<div class="seg famsex" data-ctseg>${[...FAM_CONTACT, ''].map(v => `<button type="button" data-ct="${v}" class="${(p.contact || '') === v ? 'on' : ''}">${v ? esc(fxContactName(v)) : '—'}</button>`).join('')}</div></div>` : ''}
     <label class="field">${L('Note (private)', 'Note (privée)')}<input id="fmNote" value="${esc(p.note || '')}" placeholder="${esc(L('e.g. Leon’s father', 'p. ex. le père de Léon'))}"></label>`;
 }
 function ftReadPerson(){
   const dead = $('#fmDead').checked, sx = $('#fmBody [data-sexseg] .on')?.dataset.sex || '';
   return { name: $('#fmName').value.trim() || '?', sex: sx, born: $('#fmBorn').value.trim(), order: $('#fmOrder').value ? Number($('#fmOrder').value) : '',
-    died: dead ? ($('#fmDied').value.trim() || '✝') : '', note: $('#fmNote').value.trim() };
+    died: dead ? ($('#fmDied').value.trim() || '✝') : '', note: $('#fmNote').value.trim(), ...($('#fmBody [data-ctseg]') ? { contact: $('#fmBody [data-ctseg] .on')?.dataset.ct || '' } : {}) };
 }
 let FM = null;   // what the form is doing: { mode: 'edit' | 'add', rel, of }
 function ftOpenAdd(rel, of){
@@ -17004,7 +17225,7 @@ document.addEventListener('click', e => {
   const t = e.target;
   if (t.closest('#mFam')) {
     if (t.closest('#fmBody [data-close]')) { closeModals(); FM = null; return; }
-    const sx = t.closest('[data-sexseg] button, [data-tseg] button'); if (sx) { sx.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === sx)); return; }
+    const sx = t.closest('[data-sexseg] button, [data-tseg] button, [data-ctseg] button'); if (sx) { sx.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === sx)); return; }
     if (t.id === 'fmDead') { $('#fmDiedF').classList.toggle('hidden', !t.checked); return; }
     const rm = t.closest('[data-lrm]'); if (rm) { const row = rm.closest('.fm-link'); row.dataset.rm = row.dataset.rm ? '' : '1'; row.classList.toggle('gone', !!row.dataset.rm); return; }
     if (t.closest('[data-fsave]')) return ftSave();
@@ -17035,6 +17256,561 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => { if (e.target.id === 'famQ') { FT.q = e.target.value; const pos = e.target.selectionStart; $('#famList').innerHTML = ftList(famAnchor()); const q = $('#famQ'); q.focus(); q.setSelectionRange(pos, pos); } });
 { const base = renderFamily; renderFamily = function(){ base(); ftWireStage(); ftWireSeg(); }; }
 addEventListener('resize', () => { if (VIEW === 'family') { ftThumb(false); ftSize(); } });
+/* ═══════════════════════════════════════════════════════════════════
+   V19 · FAMILY TREES — fixing links later. The Place sheet (who are their parents, partners, same parents as…,
+   which couple each child hangs from), a person picker, “same person as…” (merge), the table view, loose ends,
+   drag one card onto another to link them, and the tray of people not placed yet.
+   Data helpers are in features/family-data.js; the tree itself in next/family-tree.js.
+   ═══════════════════════════════════════════════════════════════════ */
+const FX = { of: null, snap: null, n: 0, pick: null, same: null, mv: null, merge: null, tsort: 'gen', tfilt: '', lastAdd: null, drag: null };
+const fxContactName = v => ({ 'in touch': L('In touch', 'En contact'), 'no contact': L('No contact', 'Pas de contact'), unknown: L('Unknown', 'Inconnu') })[v] || v || '';
+const fxNorm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+const fxIn = id => famInTree(famP(id), FT.tree);
+const fxName = id => { const p = famP(id); return !p ? '' : famUnknown(p) ? '?' + (p.note ? ` (${p.note})` : '') : famName(p); };
+const fxSub = id => { const a = famAnchor(); return [id === a ? L('At the centre', 'Au centre') : famRelation(id, a), ftYear(famP(id)?.born)].filter(Boolean).join(' · '); };
+/** The tree a new person goes into: the one on screen. */
+const fxTreeFor = of => { const p = famP(of); return p && p.tree !== 'both' ? p.tree : FT.tree; };
+/** Default kind for someone's parent: the child's parents in Our family are foster (or adoptive); everyone else's are birth parents. */
+const fxParentKind = of => of === famAnchor() ? ftParentKind() : 'bio';
+
+/* ── after every change: save, redraw the tree behind (cards glide), refresh the open sheet, one Undo for the visit ── */
+function fxChanged(msg){
+  famSave(); FX.n++; FT.flip = true; renderFamily();
+  if (FX.of && $('#mFam').classList.contains('on') && FM?.mode === 'place') fxRenderPlace();
+  const snap = FX.snap, of = FX.of, n = FX.n;
+  snack(esc(msg || L(`${fxName(of)}: ${n} change${n > 1 ? 's' : ''}`, `${fxName(of)} : ${n} changement${n > 1 ? 's' : ''}`)), { undo: () => { famRestore(snap); FX.n = 0; FX.snap = famSnap(); FT.flip = true; renderFamily(); if (FM?.mode === 'place' && famP(FX.of)) fxRenderPlace(); } });
+}
+function fxTry(fn){ try { fn(); return true; } catch (err) { toast(String(err.message || err), true); return false; } }
+
+/* ── the Place sheet ─────────────────────────────────────────────── */
+function fxOpenPlace(id, focus){
+  if (!famP(id)) return; FM = { mode: 'place' }; FX.of = id; FX.snap = famSnap(); FX.n = 0; FX.pick = null; FX.same = null; FX.mv = null; FX.merge = null;
+  ftModal(); openModal('mFam'); fxRenderPlace();
+  if (focus) setTimeout(() => $(`#fmBody [data-fxsec="${focus}"]`)?.scrollIntoView({ block: 'center' }), 60);
+}
+function fxRenderPlace(){
+  const id = FX.of, p = famP(id); if (!p) { closeModals(); return; }
+  $('#fmTitle').textContent = L(`Place ${fxName(id)}`, `Placer ${fxName(id)}`);
+  if (FX.merge) { $('#fmBody').innerHTML = fxMergeHTML(); return; }
+  if (FX.pick) { $('#fmBody').innerHTML = fxPickHTML(); setTimeout(() => { const q = $('#fxQ'); if (q && document.activeElement !== q) q.focus(); }, 30); return; }
+  const inT = x => fxIn(x), pars = famParents(id).filter(x => inT(x.id)), core = famCoreParents(id, inT), main = core.map(c => pars.find(x => x.id === c));
+  const others = pars.filter(x => !core.includes(x.id)), mates = famMates(id).filter(m => inT(m.id)), kids = famKids(id).filter(k => inT(k.id));
+  const kindSel = (key, list, cur) => `<select data-fxk="${esc(key)}" aria-label="${esc(L('Kind', 'Type'))}">${ftOpt(list, cur || list[0])}</select>`;
+  const who = x => `<span class="fxwho"><b>${esc(fxName(x))}</b><small>${esc(fxSub(x))}</small></span>`;
+  const row = (x, key, list, cur, extra = '') => `<div class="fxrow">${who(x)}${kindSel(key, list, cur)}<button type="button" class="btn icon ghost" data-fxrm="${esc(key)}" aria-label="${esc(L('Remove link', 'Retirer le lien'))}">✕</button>${extra ? `<div class="fxdates">${extra}</div>` : ''}</div>`;
+  const slot = i => { const x = main[i];
+    return x ? `<div class="fxrow"><button type="button" class="fxslot" data-fxo="slot" data-i="${i}">${who(x.id)}<i>${L('change', 'changer')}</i></button>${kindSel('p|' + x.id, FAM_PKIND.filter(k => !FAM_SIDE.includes(k)), x.kind)}<button type="button" class="btn icon ghost" data-fxrm="p|${esc(x.id)}" aria-label="${esc(L('Remove link', 'Retirer le lien'))}">✕</button></div>`
+      : `<button type="button" class="fxslot empty" data-fxo="slot" data-i="${i}">＋ ${i ? L('Second parent', 'Deuxième parent') : L('Pick a parent', 'Choisir un parent')}</button>`; };
+  const sib = famSiblings(id);
+  const units = id => { const out = [[id]]; famMates(id).filter(m => inT(m.id)).forEach(m => out.push([id, m.id])); return out; };
+  const kidRow = k => { const cp = famCoreParents(k.id, inT).filter(x => x !== id), withTxt = cp.length ? L(`with ${cp.map(fxName).join(' & ')}`, `avec ${cp.map(fxName).join(' & ')}`) : L(`${fxName(id)} only`, `${fxName(id)} seulement`);
+    const open = FX.mv === k.id, cur = [id, ...cp].sort().join('|');
+    return `<div class="fxkid"><button type="button" class="fxslot" data-fxmv="${esc(k.id)}">${who(k.id)}<i>${esc(withTxt)}</i></button>
+      ${open ? `<div class="fxmoves"><span>${L('Move to:', 'Déplacer vers :')}</span>${units(id).map(u => `<button type="button" class="btn sm${u.slice().sort().join('|') === cur ? ' on' : ''}" data-fxmove="${esc(u.join('|'))}">${esc(u.map(fxName).join(' & '))}${u.length === 1 ? ' ' + L('only', 'seulement') : ''}</button>`).join('')}
+        <button type="button" class="btn sm" data-fxmove="${esc(id)}|?">${esc(fxName(id))} & ?</button></div>` : ''}</div>`; };
+  $('#fmBody').innerHTML = `${p.tree === 'both' && !ftOneTree() ? `<p class="hint" style="margin:0">${FT.tree === 'birth' ? L('Showing the birth family.', 'Famille biologique affichée.') : L('Showing your family.', 'Votre famille affichée.')} ${L('Switch trees to place the other side.', 'Changez d’arbre pour placer l’autre côté.')}</p>` : ''}
+    <div class="fxsec" data-fxsec="parents"><h4>${L('Parents', 'Parents')}</h4>${slot(0)}${main.length ? slot(1) : ''}
+      ${others.length ? `<h5>${L('Also raised by', 'Aussi élevé·e par')}</h5>${others.map(x => row(x.id, 'p|' + x.id, FAM_PKIND, x.kind)).join('')}` : ''}
+      <button type="button" class="linkbtn" data-fxo="other">＋ ${L('Other parent figure (step-parent, guardian…)', 'Autre figure parentale (beau-parent, tuteur…)')}</button></div>
+    <div class="fxsec" data-fxsec="partners"><h4>${L('Partners', 'Conjoints')}</h4>
+      ${mates.map(m => row(m.id, 'm|' + m.id, FAM_CKIND, m.kind, `<input data-fxd="start|${esc(m.id)}" inputmode="numeric" placeholder="${esc(L('since', 'depuis'))}" value="${esc(m.l.start || '')}"><input data-fxd="end|${esc(m.id)}" inputmode="numeric" placeholder="${esc(L('until', 'jusqu’à'))}" value="${esc(m.l.end || '')}">`)).join('')}
+      <button type="button" class="fxslot empty" data-fxo="partner">＋ ${L('Partner', 'Conjoint·e')}</button></div>
+    <div class="fxsec" data-fxsec="same"><h4>${L('Same parents as…', 'Mêmes parents que…')}</h4>
+      ${FX.same ? fxSameHTML() : `<button type="button" class="fxslot empty" data-fxo="same">＋ ${L('Pick a brother or sister', 'Choisir un frère ou une sœur')}</button>
+      <p class="hint">${sib.size ? esc(L(`Now: ${[...sib].map(([s, t]) => fxName(s) + (t !== 'full' ? ` (${t === 'half' ? 'half' : 'step'})` : '')).join(', ')}`, `Maintenant : ${[...sib].map(([s, t]) => fxName(s) + (t !== 'full' ? ` (${t === 'half' ? 'demi' : 'quasi'})` : '')).join(', ')}`)) : L('Gives them the same parents. If nobody knows the parents yet, two unknown parents are shared by both.', 'Leur donne les mêmes parents. Si personne ne les connaît encore, deux parents inconnus sont partagés.')}</p>`}</div>
+    ${kids.length ? `<div class="fxsec" data-fxsec="kids"><h4>${L('Children', 'Enfants')}</h4><p class="hint">${L('Tap a child to change which couple they hang from.', 'Touchez un enfant pour changer le couple dont il descend.')}</p>${kids.map(kidRow).join('')}</div>` : ''}
+    <div class="row fm-act">${p.tree === 'both' ? '' : `<button type="button" class="btn" data-fxo="merge">🔗 ${L('Same person as…', 'Même personne que…')}</button>`}<span class="grow"></span><button type="button" class="btn primary" data-fxdone>${L('Done', 'Terminé')}</button></div>`;
+}
+
+/* ── the picker: people already in this tree, likely ones first, then “＋ New person” and “? Unknown” ── */
+function fxPick(role, onPick, { title, allowNew = true, exclude = [] } = {}){ FX.pick = { role, onPick, title, allowNew, exclude: new Set(exclude), q: '' }; fxRenderPlace(); }
+function fxBlocked(role, of, c){
+  if ((role === 'parent' || role === 'other') && famIsAncestor(of, c)) return L(`${fxName(c)} is in ${fxName(of)}’s line below`, `${fxName(c)} descend de ${fxName(of)}`);
+  if (role === 'child' && famIsAncestor(c, of)) return L(`${fxName(c)} is above ${fxName(of)}`, `${fxName(c)} est un ancêtre de ${fxName(of)}`);
+  if (role === 'merge' && (famIsAncestor(c, of) || famIsAncestor(of, c))) return L('Same line: an ancestor or descendant', 'Même lignée : ancêtre ou descendant');
+  if (role === 'merge' && famP(c)?.tree === 'both') return L('The child at the centre can’t be merged', 'L’enfant au centre ne peut pas être fusionné');
+  return '';
+}
+function fxCands(q){
+  const P = FX.pick, of = FX.of, gens = famGens(famAnchor(), FT.tree), g0 = gens.get(of), qq = fxNorm(q), side = famP(of)?.side, now = Date.now();
+  const want = g0 == null ? null : P.role === 'parent' || P.role === 'other' ? g0 - 1 : P.role === 'child' ? g0 + 1 : g0;
+  return famLive().people.filter(p => famInTree(p, FT.tree) && p.id !== of && !P.exclude.has(p.id) && !(P.role === 'merge' && p.tree === 'both'))
+    .filter(p => !qq || fxNorm(famName(p)).includes(qq) || fxNorm(p.note).includes(qq))
+    .map(p => { const g = gens.get(p.id); let sc = g == null || want == null ? 5 : Math.abs(g - want) * 3;
+      if (side && p.side === side) sc -= 1; if ((p.at || 0) > now - 864e5) sc -= 1; if (qq && fxNorm(famName(p)).startsWith(qq)) sc -= 4; if (famUnknown(p) && P.role !== 'merge') sc += 2;
+      return { p, sc, why: fxBlocked(P.role, of, p.id) }; })
+    .sort((a, b) => !!a.why - !!b.why || a.sc - b.sc || famName(a.p).localeCompare(famName(b.p))).slice(0, 9);
+}
+function fxPickList(){
+  const P = FX.pick, q = P.q.trim();
+  return fxCands(q).map(({ p, why }) => `<button type="button" class="fxc" data-fxc="${esc(p.id)}"${why ? ' disabled' : ''}><b>${ftSym(p)}${esc(fxName(p.id))}</b><span>${esc(why || fxSub(p.id))}</span></button>`).join('')
+    + (P.allowNew && q ? `<button type="button" class="fxc new" data-fxnew><b>＋ ${esc(L(`New person “${q}”`, `Nouvelle personne « ${q} »`))}</b></button>` : '')
+    + (P.allowNew ? `<button type="button" class="fxc new" data-fxunk><b>? ${L('Unknown', 'Inconnu·e')}</b><span>${L('Name them later', 'À nommer plus tard')}</span></button>` : '')
+    || `<p class="hint">${L('No one matches.', 'Personne ne correspond.')}</p>`;
+}
+function fxPickHTML(){
+  const P = FX.pick;
+  return `<div class="fxpick"><div class="fxph"><b>${esc(P.title || '')}</b><span class="grow"></span><button type="button" class="btn sm" data-fxpx>${L('Back', 'Retour')}</button></div>
+    <input type="search" id="fxQ" autocomplete="off" placeholder="${esc(L('Type a name…', 'Tapez un nom…'))}" value="${esc(P.q)}">
+    <div class="fxlist" id="fxList">${fxPickList()}</div></div>`;
+}
+function fxPicked(id){ const P = FX.pick; FX.pick = null; if (!P) return; fxTry(() => P.onPick(id)); if (FX.pick == null && !FX.merge) fxRenderPlace(); }
+function fxNewPerson(name){ const of = FX.of, id = famNewId(name); famPutPerson({ id, tree: fxTreeFor(of), name, side: famP(of)?.tree === 'both' ? '' : famP(of)?.side || '' }); return id; }
+
+/* the picks */
+function fxSetSlot(i, pid){
+  const id = FX.of, core = famCoreParents(id, fxIn), oldId = core[i], old = oldId && famParents(id).find(x => x.id === oldId);
+  if (oldId === pid) return;
+  if (old && famUnknown(famP(oldId)) && famKids(oldId).some(k => k.id !== id)) {   // a shared “?”: they're the same person for every child
+    famMergePeople(pid, oldId); fxChanged(L(`${fxName(pid)} is now the parent of ${famKids(pid).filter(k => fxIn(k.id)).map(k => fxName(k.id)).join(', ')}`, `${fxName(pid)} est maintenant parent de ${famKids(pid).filter(k => fxIn(k.id)).map(k => fxName(k.id)).join(', ')}`)); return; }
+  const kind = old?.kind || fxParentKind(id);
+  famAddParent(pid, id, kind);
+  if (old) { famDropLink(old.l); famDropIfLoose(oldId); }
+  fxChanged();
+}
+function fxOpenSlot(i){ const core = famCoreParents(FX.of, fxIn);
+  fxPick('parent', pid => fxSetSlot(i, pid), { title: L(`A parent of ${fxName(FX.of)}`, `Un parent de ${fxName(FX.of)}`), exclude: core }); }
+function fxSameHTML(){
+  const o = FX.same, ps = famParents(o).filter(x => fxIn(x.id) && !FAM_SIDE.includes(x.kind));
+  return `<div class="fxsame"><p>${esc(L(`${fxName(FX.of)} and ${fxName(o)} share:`, `${fxName(FX.of)} et ${fxName(o)} ont en commun :`))}</p>
+    <button type="button" class="btn" data-fxsame="all">${ps.length === 2 ? esc(L(`Both parents (${ps.map(x => fxName(x.id)).join(' & ')})`, `Les deux parents (${ps.map(x => fxName(x.id)).join(' & ')})`)) : L('The same parents', 'Les mêmes parents')}</button>
+    ${ps.length === 2 ? ps.map(x => `<button type="button" class="btn" data-fxsame="${esc(x.id)}">${esc(L(`Only through ${fxName(x.id)} (half)`, `Seulement par ${fxName(x.id)} (demi)`))}</button>`).join('') : ''}
+    <button type="button" class="btn ghost" data-fxsame="">${L('Cancel', 'Annuler')}</button></div>`;
+}
+function fxSame(o){ const ps = famParents(o).filter(x => fxIn(x.id) && !FAM_SIDE.includes(x.kind));
+  if (ps.length === 2) { FX.same = o; return; }
+  famSameParentsAs(FX.of, o, { tree: FT.tree }); fxChanged(L(`${fxName(FX.of)} and ${fxName(o)}: same parents`, `${fxName(FX.of)} et ${fxName(o)} : mêmes parents`)); }
+
+/* ── merge: “this is the same person” ── */
+function fxOpenMerge(id){
+  if (!famP(id) || famP(id).tree === 'both') return;
+  if (FM?.mode !== 'place' || FX.of !== id || !$('#mFam').classList.contains('on')) { fxOpenPlace(id); }
+  fxPick('merge', other => { FX.merge = { keep: other, drop: id, fields: {}, kinds: {} }; fxRenderPlace(); }, { title: L(`${fxName(id)} is the same person as…`, `${fxName(id)} est la même personne que…`), allowNew: false });
+}
+function fxMergeHTML(){
+  const M = FX.merge, plan = famMergePlan(M.keep, M.drop); if (!plan) return '';
+  const rel = m => m.type === 'partner' ? L(`partner of ${fxName(m.other)}`, `conjoint·e de ${fxName(m.other)}`) : m.up ? L(`child of ${fxName(m.other)}`, `enfant de ${fxName(m.other)}`) : L(`parent of ${fxName(m.other)}`, `parent de ${fxName(m.other)}`);
+  const fname = f => ({ name: L('Name', 'Nom'), sex: L('Sex', 'Sexe'), born: L('Born', 'Naissance'), died: L('Died', 'Décès'), order: L('Order', 'Rang'), side: L('Side', 'Côté'), note: L('Note', 'Note'), contact: L('Contact', 'Contact') })[f] || f;
+  return `<div class="fxmerge"><p><b>${esc(fxName(M.keep))}</b> ${esc(L(`takes ${plan.moves.length} link${plan.moves.length === 1 ? '' : 's'} from`, `reprend ${plan.moves.length} lien${plan.moves.length === 1 ? '' : 's'} de`))} <b>${esc(fxName(M.drop))}</b>.</p>
+    ${plan.moves.length ? `<ul>${plan.moves.map(m => `<li>${esc(rel(m))}</li>`).join('')}</ul>` : ''}
+    ${plan.fields.map(f => `<div class="field">${esc(fname(f.f))}<div class="seg famsex">${[f.keep, f.drop].map((v, i) => `<button type="button" data-fxmf="${f.f}" data-i="${i}" class="${(M.fields[f.f] ?? f.keep) === v ? 'on' : ''}">${esc(String(v))}</button>`).join('')}</div></div>`).join('')}
+    ${plan.links.map(l => `<div class="field">${esc(L(`Link with ${fxName(l.other)}`, `Lien avec ${fxName(l.other)}`))}<select data-fxmk="${esc(l.k)}">${ftOpt(l.type === 'partner' ? FAM_CKIND : FAM_PKIND, M.kinds[l.k] || l.keep)}</select></div>`).join('')}
+    <p class="hint">${L('Everything else known about either record is kept. You can undo right after.', 'Tout le reste est gardé. Vous pouvez annuler juste après.')}</p>
+    <div class="row fm-act"><button type="button" class="btn" data-fxmx>${L('Back', 'Retour')}</button><span class="grow"></span><button type="button" class="btn primary" data-fxmgo>🔗 ${L('Merge', 'Fusionner')}</button></div></div>`;
+}
+function fxDoMerge(){
+  const M = FX.merge, plan = famMergePlan(M.keep, M.drop); if (!plan) return; const snap = FX.snap || famSnap(), dn = fxName(M.drop), kn = fxName(M.keep);
+  const fields = {}; plan.fields.forEach(f => { fields[f.f] = M.fields[f.f] ?? f.keep; });
+  const kept = famMergePeople(M.keep, M.drop, { fields, kinds: M.kinds }); famSave();
+  FX.merge = null; FX.of = null; FM = null; closeModals(); FT.sel = kept || M.keep; FT.flip = true; renderFamily();
+  if (FT.mode === 'tree') setTimeout(() => ftCentreOn(FT.sel), 60);
+  snack(esc(L(`${dn} merged into ${kn}`, `${dn} fusionné·e avec ${kn}`)), { undo: () => { famRestore(snap); FT.sel = null; FT.flip = true; renderFamily(); } });
+}
+
+/* ── loose ends ──────────────────────────────────────────────────── */
+function fxLooseBtn(){ const n = famLooseEnds(FT.tree).length; return n ? `<button type="button" class="famage fxloose" data-fx="loose" title="${esc(L('Loose ends', 'Points à vérifier'))}">⚠ ${n}</button>` : ''; }
+function fxOpenLoose(){ FM = { mode: 'loose' }; ftModal(); $('#fmTitle').textContent = L('Loose ends', 'Points à vérifier'); fxRenderLoose(); openModal('mFam'); }
+function fxRenderLoose(){
+  const items = famLooseEnds(FT.tree), a = famAnchor(), nm = fxName(a);
+  const btn = (attr, txt, cls = '') => `<button type="button" class="btn sm ${cls}" ${attr}>${txt}</button>`;
+  const place = id => btn(`data-fxlp="${esc(id)}"`, `📍 ${L('Place', 'Placer')}`), skip = k => btn(`data-fxok="${esc(k)}"`, L('Dismiss', 'Ignorer'), 'ghost');
+  $('#fmBody').innerHTML = !items.length ? `<p>✓ ${L('Nothing left to check in this tree.', 'Plus rien à vérifier dans cet arbre.')}</p><div class="row fm-act"><span class="grow"></span><button type="button" class="btn primary" data-close>${L('Done', 'Terminé')}</button></div>`
+    : `<p class="hint" style="margin-top:0">${L('Each one opens in the Place sheet. Nothing here is urgent.', 'Chacun s’ouvre dans la fiche Placer. Rien d’urgent.')}</p>` + items.map(o => {
+      let t = '', acts = '';
+      if (o.t === 'float') { t = L(`${fxName(o.id)} isn’t linked to anyone yet.`, `${fxName(o.id)} n’est encore relié·e à personne.`); acts = place(o.id) + skip(o.key); }
+      if (o.t === 'island') { const ns = o.ids.slice(0, 3).map(fxName).join(', ') + (o.ids.length > 3 ? L(` and ${o.ids.length - 3} more`, ` et ${o.ids.length - 3} autres`) : '');
+        t = L(`${ns}: linked together, but not to ${nm}.`, `${ns} : reliés entre eux, mais pas à ${nm}.`); acts = place(o.id) + skip(o.key); }
+      if (o.t === 'cop') { t = L(`Who is ${fxName(o.id)}’s other parent?`, `Qui est l’autre parent de ${fxName(o.id)} ?`);
+        acts = o.mates.map(m => btn(`data-fxcop="${esc(o.id)}|${esc(o.par)}|${esc(m)}"`, esc(fxName(m)), 'primary')).join('') + place(o.id) + skip(o.key); }
+      if (o.t === 'dup') { t = L(`${fxName(o.id)} and ${fxName(o.other)} (${fxSub(o.other)}): the same person?`, `${fxName(o.id)} et ${fxName(o.other)} (${fxSub(o.other)}) : la même personne ?`);
+        acts = btn(`data-fxdup="${esc(o.id)}|${esc(o.other)}"`, `🔗 ${L('Merge', 'Fusionner')}`, 'primary') + btn(`data-fxok="${esc(o.key)}"`, L('Not the same', 'Pas la même'), 'ghost'); }
+      return `<div class="fxle"><span>${esc(t)}</span><div class="row">${acts}</div></div>`; }).join('');
+}
+
+/* ── table view: one row per person, every cell a picker ─────────── */
+function fxTable(anchor){
+  const gens = famGens(anchor, FT.tree), loose = new Set(famLooseEnds(FT.tree).flatMap(o => [o.id, ...(o.ids || [])])), birth = FT.tree === 'birth';
+  let rows = famLive().people.filter(p => famInTree(p, FT.tree));
+  const links = id => famParents(id).length + famKids(id).length + famMates(id).length;
+  const F = FX.tfilt;
+  if (F === 'loose') rows = rows.filter(p => p.id !== anchor && loose.has(p.id));
+  if (F === 'none') rows = rows.filter(p => p.id !== anchor && !links(p.id));
+  if (F === 'par') rows = rows.filter(p => famCoreParents(p.id, fxIn).length < 2);
+  if (F === 'unk') rows = rows.filter(p => famUnknown(p));
+  if (F === 'dead') rows = rows.filter(p => String(p.died || '').trim());
+  if (F === 'touch') rows = rows.filter(p => p.contact === 'in touch');
+  const g = p => gens.has(p.id) ? gens.get(p.id) : 99, yr = p => String(p.born || '').trim() || '9999';
+  const sorts = { gen: (a, b) => g(a) - g(b) || yr(a).localeCompare(yr(b)) || (+a.order || 99) - (+b.order || 99), name: (a, b) => famName(a).localeCompare(famName(b)),
+    side: (a, b) => String(a.side || '~').localeCompare(String(b.side || '~')) || g(a) - g(b), recent: (a, b) => (b.at || 0) - (a.at || 0) };
+  rows.sort(sorts[FX.tsort] || sorts.gen);
+  const nm = id => esc(fxName(id));
+  const cell = (id, sec, txt) => `<button type="button" class="fxcell" data-fxt="${sec}" data-id="${esc(id)}">${txt || `<i>＋</i>`}</button>`;
+  const withPar = famLive().people.filter(p => famInTree(p, FT.tree) && famCoreParents(p.id, fxIn).length).sort((a, b) => famName(a).localeCompare(famName(b)));
+  const def = FX.lastAdd && withPar.some(p => p.id === FX.lastAdd) ? FX.lastAdd : '';
+  const filters = [['', L('All', 'Tous')], ['loose', '⚠ ' + L('Loose ends', 'À vérifier')], ['none', L('Not placed', 'Non placés')], ['par', L('Missing a parent', 'Parent manquant')], ['unk', L('Unknowns', 'Inconnus')], ['dead', L('Deceased', 'Décédés')], ...(birth ? [['touch', L('In touch', 'En contact')]] : [])];
+  return `<div class="fxtbar"><label>${L('Sort', 'Trier')} <select id="fxSort">${[['gen', L('Generation', 'Génération')], ['name', L('Name', 'Nom')], ['side', L('Side', 'Côté')], ['recent', L('Recently changed', 'Modifiés récemment')]].map(([v, t]) => `<option value="${v}"${FX.tsort === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+      <div class="fxchips">${filters.map(([v, t]) => `<button type="button" class="m2chip${FX.tfilt === v ? ' on' : ''}" data-fxf="${v}">${t}</button>`).join('')}</div></div>
+    <div class="fxtwrap"><table class="fxt"><thead><tr><th>${L('Name', 'Nom')}</th><th>${L('Parents', 'Parents')}</th><th>${L('Partners', 'Conjoints')}</th><th>${L('Born', 'Naissance')}</th><th>${L('Order', 'Rang')}</th>${birth ? `<th>${L('Contact', 'Contact')}</th>` : ''}<th aria-label="${esc(L('Loose ends', 'À vérifier'))}">⚠</th></tr></thead><tbody>
+      ${rows.map(p => { const core = famCoreParents(p.id, fxIn), mates = famMates(p.id).filter(m => fxIn(m.id));
+        return `<tr class="${p.id === anchor ? 'anc' : ''}"><th>${cell(p.id, 'name', `${ftSym(p)}${nm(p.id)}`)}</th>
+          <td>${cell(p.id, 'parents', core.map(nm).join(' & '))}</td><td>${cell(p.id, 'partners', mates.map(m => nm(m.id)).join(', '))}</td>
+          <td><input data-fxb="born" data-id="${esc(p.id)}" inputmode="numeric" value="${esc(p.born || '')}" placeholder="—" aria-label="${esc(L('Born', 'Naissance'))}"></td>
+          <td><input data-fxb="order" data-id="${esc(p.id)}" type="number" min="1" value="${esc(p.order ?? '')}" placeholder="—" aria-label="${esc(L('Order among siblings', 'Rang dans la fratrie'))}"></td>
+          ${birth ? `<td><select data-fxb="contact" data-id="${esc(p.id)}" aria-label="Contact"><option value="">—</option>${FAM_CONTACT.map(v => `<option value="${esc(v)}"${p.contact === v ? ' selected' : ''}>${esc(fxContactName(v))}</option>`).join('')}</select></td>` : ''}
+          <td>${p.id !== anchor && loose.has(p.id) ? `<button type="button" class="fxcell warn" data-fx="loose" aria-label="${esc(L('Loose end', 'À vérifier'))}">⚠</button>` : ''}</td></tr>`; }).join('') || `<tr><td colspan="7" class="hint">${L('No one here.', 'Personne ici.')}</td></tr>`}
+    </tbody></table></div>
+    <div class="fxadd"><input id="fxNew" autocomplete="off" placeholder="${esc(L('Add someone: first name, then Enter', 'Ajouter : prénom, puis Entrée'))}">
+      <select id="fxNewSame" aria-label="${esc(L('Same parents as', 'Mêmes parents que'))}"><option value="">${L('No parents yet', 'Pas encore de parents')}</option>${withPar.map(p => `<option value="${esc(p.id)}"${p.id === def ? ' selected' : ''}>${esc(L(`Same parents as ${fxName(p.id)}`, `Mêmes parents que ${fxName(p.id)}`))}</option>`).join('')}</select>
+      <button type="button" class="btn primary" data-fxadd>＋ ${L('Add', 'Ajouter')}</button></div>`;
+}
+function fxTableRefresh(){ const t = $('#fxTable'); if (t) { const x = t.querySelector('.fxtwrap')?.scrollLeft || 0; t.innerHTML = fxTable(famAnchor()); t.querySelector('.fxtwrap') && (t.querySelector('.fxtwrap').scrollLeft = x); } }
+function fxAddRow(){
+  const name = $('#fxNew')?.value.trim(); if (!name) return; const same = $('#fxNewSame')?.value, snap = famSnap();
+  const id = famNewId(name); famPutPerson({ id, tree: FT.tree, name, side: same ? famP(same)?.side || '' : '' });
+  if (same) fxTry(() => famSameParentsAs(id, same, { tree: FT.tree }));
+  famSave(); FX.lastAdd = same || id; renderFamily();
+  setTimeout(() => $('#fxNew')?.focus(), 30);
+  snack(esc(L(`${name} added`, `${name} ajouté·e`)), { undo: () => { famRestore(snap); renderFamily(); } });
+}
+
+/* ── not placed tray, and drag one card onto another ──────────────── */
+function fxTrayHTML(){
+  const a = famAnchor(), list = famLive().people.filter(p => famInTree(p, FT.tree) && p.id !== a && !famParents(p.id).length && !famKids(p.id).length && !famMates(p.id).length);
+  return list.length ? `<div class="fxtray" id="fxTray"><span>${L('Not placed:', 'Non placés :')}</span>${list.slice(0, 12).map(p => `<button type="button" class="fxchip" data-tray="${esc(p.id)}">${esc(fxName(p.id))}</button>`).join('')}${list.length > 12 ? `<small>+${list.length - 12}</small>` : ''}</div>` : '';
+}
+const FX_DROP = () => [['parent', L('Parent of', 'Parent de')], ['child', L('Child of', 'Enfant de')], ['partner', L('Partner of', 'Conjoint·e de')], ['same', L('Same parents as', 'Mêmes parents que')], ['merge', L('Same person', 'Même personne')]];
+function fxDropMenu(from, to, x, y){
+  const st = $('#famStage'); if (!st) return; $('#fxRing')?.remove();
+  const ok = { parent: !fxBlocked('parent', to, from) && !famParents(to).some(p => p.id === from), child: !fxBlocked('child', to, from) && !famKids(to).some(k => k.id === from),
+    partner: !famMates(to).some(m => m.id === from), same: true, merge: famP(from)?.tree !== 'both' && famP(to)?.tree !== 'both' && !fxBlocked('merge', from, to) };
+  const m = document.createElement('div'); m.id = 'fxRing'; m.className = 'fxring';
+  m.innerHTML = `<b>${esc(fxName(from))} →</b>${FX_DROP().map(([k, t]) => `<button type="button" data-fxdrop="${k}"${ok[k] ? '' : ' disabled'}>${esc(t)} ${esc(fxName(to))}</button>`).join('')}<button type="button" class="ghost" data-fxdrop="">${L('Cancel', 'Annuler')}</button>`;
+  st.appendChild(m); const W = st.clientWidth, H = st.clientHeight;
+  m.style.left = Math.max(8, Math.min(W - m.offsetWidth - 8, x - m.offsetWidth / 2)) + 'px'; m.style.top = Math.max(8, Math.min(H - m.offsetHeight - 8, y - 20)) + 'px';
+  m.dataset.from = from; m.dataset.to = to; haptic(12);
+}
+function fxDrop(kind, from, to){
+  $('#fxRing')?.remove(); if (!kind) return;
+  if (kind === 'merge') { FX.of = from; fxOpenPlace(from); FX.merge = { keep: to, drop: from, fields: {}, kinds: {} }; fxRenderPlace(); return; }
+  const snap = famSnap(), done = fxTry(() => {
+    if (kind === 'parent') { const full = famCoreParents(to, fxIn).length >= 2; famAddParent(from, to, full ? (famMates(from).some(m => famCoreParents(to, fxIn).includes(m.id)) ? 'step' : 'guardian') : fxParentKind(to)); }
+    if (kind === 'child') famAddParent(to, from, fxParentKind(from));
+    if (kind === 'partner') famPutLink({ a: from, b: to, type: 'partner', kind: 'together' });
+    if (kind === 'same') famSameParentsAs(from, to, { tree: FT.tree });
+  });
+  if (!done) return; famSave(); FT.flip = true; FT.sel = from; renderFamily();
+  const t = Object.fromEntries(FX_DROP())[kind];
+  snack(esc(`${fxName(from)}: ${t.toLowerCase()} ${fxName(to)}`), { undo: () => { famRestore(snap); FT.flip = true; renderFamily(); } });
+}
+/** Long-press a card (or press a tray chip) and drag it onto someone. Runs before the canvas's own pan handling. */
+function fxWireDrag(){
+  const st = $('#famStage'); if (!st || st.dataset.fxwired) return; st.dataset.fxwired = 1;
+  const local = e => { const r = st.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  let hold = null;
+  const begin = (id, e) => { const g = document.createElement('div'); g.className = 'fxghost'; g.textContent = fxName(id); st.appendChild(g);
+    FX.drag = { id, g, pid: e.pointerId }; move(e); haptic(15); $(`#famSvg .ftn[data-pid="${CSS.escape(id)}"]`)?.classList.add('lift'); };
+  const target = e => { const el = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('#famSvg [data-pid]'); return el && el.dataset.pid !== FX.drag?.id ? el : null; };
+  const move = e => { const [x, y] = local(e), D = FX.drag; D.g.style.transform = `translate(${x - D.g.offsetWidth / 2}px,${y - 46}px)`;
+    $$('#famSvg .ftn.drop').forEach(n => n.classList.remove('drop')); target(e)?.classList.add('drop'); };
+  const end = e => { const D = FX.drag; if (!D) return; FX.drag = null; D.g.remove(); $$('#famSvg .ftn.drop, #famSvg .ftn.lift').forEach(n => n.classList.remove('drop', 'lift'));
+    const t = target(e); if (t) { const [x, y] = local(e); fxDropMenu(D.id, t.dataset.pid, x, y); } };
+  st.addEventListener('pointerdown', e => {
+    if (e.target.closest('#fxRing')) { e.stopPropagation(); return; }
+    $('#fxRing')?.remove();
+    const chip = e.target.closest('[data-tray]');
+    if (chip) { e.stopPropagation(); hold = { id: chip.dataset.tray, p: local(e), chip: true }; return; }
+    const n = e.target.closest('#famSvg [data-pid]'); if (!n || e.pointerType === 'mouse' && e.button !== 0) return;
+    hold = { id: n.dataset.pid, p: local(e), t: setTimeout(() => { if (hold && !hold.moved) { begin(hold.id, hold.e || e); hold = null; } }, 450), e };
+  }, true);
+  st.addEventListener('pointermove', e => {
+    if (FX.drag) { e.stopPropagation(); move(e); return; }
+    if (!hold) return; const p = local(e); hold.e = e;
+    if (Math.hypot(p[0] - hold.p[0], p[1] - hold.p[1]) > 7) { if (hold.chip) { const id = hold.id; hold = null; begin(id, e); } else { clearTimeout(hold.t); hold = null; } }
+  }, true);
+  const up = e => { if (FX.drag) { end(e); return; } if (hold) { clearTimeout(hold.t); if (hold.chip) fxOpenPlace(hold.id); hold = null; } };
+  st.addEventListener('pointerup', up, true); st.addEventListener('pointercancel', e => { if (FX.drag) { FX.drag.g.remove(); FX.drag = null; } if (hold) clearTimeout(hold.t); hold = null; }, true);
+  st.addEventListener('contextmenu', e => { if (e.target.closest('#famSvg [data-pid]')) e.preventDefault(); });
+}
+
+/* ── events ───────────────────────────────────────────────────────── */
+document.addEventListener('click', e => {
+  const t = e.target;
+  if (t.closest('#mFam')) {
+    if (FM?.mode === 'loose') {
+      const lp = t.closest('[data-fxlp]'); if (lp) return fxOpenPlace(lp.dataset.fxlp);
+      const ok = t.closest('[data-fxok]'); if (ok) { famDismiss(ok.dataset.fxok); fxRenderLoose(); renderFamily(); return; }
+      const cop = t.closest('[data-fxcop]'); if (cop) { const [c, par, m] = cop.dataset.fxcop.split('|'), snap = famSnap(), kind = famParents(c).find(x => x.id === par)?.kind || 'bio';
+        if (fxTry(() => famAddParent(m, c, kind))) { famSave(); FT.flip = true; renderFamily(); fxRenderLoose(); snack(esc(L(`${fxName(m)} is ${fxName(c)}’s other parent`, `${fxName(m)} est l’autre parent de ${fxName(c)}`)), { undo: () => { famRestore(snap); renderFamily(); if (FM?.mode === 'loose') fxRenderLoose(); } }); } return; }
+      const dup = t.closest('[data-fxdup]'); if (dup) { const [a, b] = dup.dataset.fxdup.split('|'), lk = x => famLive().links.filter(l => l.a === x || l.b === x).length;
+        const [keep, drop] = famUnknown(famP(a)) || (!famUnknown(famP(b)) && lk(b) > lk(a)) ? [b, a] : [a, b]; fxOpenPlace(drop); FX.merge = { keep, drop, fields: {}, kinds: {} }; fxRenderPlace(); return; }
+      return;
+    }
+    if (FM?.mode !== 'place') return;
+    if (t.closest('[data-fxdone]')) { closeModals(); FM = null; FX.of = null; return; }
+    if (t.closest('[data-fxpx]')) { FX.pick = null; fxRenderPlace(); return; }
+    const c = t.closest('[data-fxc]'); if (c && !c.disabled) return fxPicked(c.dataset.fxc);
+    if (t.closest('[data-fxnew]')) { const q = FX.pick?.q.trim(); if (q) fxPicked(fxNewPerson(q)); return; }
+    if (t.closest('[data-fxunk]')) { const P = FX.pick, of = FX.of; return fxPicked(famNewUnknown(fxTreeFor(of), P.role === 'parent' || P.role === 'other' ? of : null)); }
+    if (FX.merge) {
+      const mf = t.closest('[data-fxmf]'); if (mf) { const f = famMergePlan(FX.merge.keep, FX.merge.drop).fields.find(x => x.f === mf.dataset.fxmf); if (f) FX.merge.fields[f.f] = mf.dataset.i === '1' ? f.drop : f.keep; fxRenderPlace(); return; }
+      if (t.closest('[data-fxmx]')) { FX.merge = null; fxRenderPlace(); return; }
+      if (t.closest('[data-fxmgo]')) return fxDoMerge();
+      return;
+    }
+    const o = t.closest('[data-fxo]'); if (o) { const k = o.dataset.fxo, of = FX.of;
+      if (k === 'slot') return fxOpenSlot(+o.dataset.i);
+      if (k === 'other') return fxPick('other', pid => { const core = famCoreParents(of, fxIn); famAddParent(pid, of, famMates(pid).some(m => core.includes(m.id)) ? 'step' : 'guardian'); fxChanged(); }, { title: L(`Also raised ${fxName(of)}`, `A aussi élevé ${fxName(of)}`), exclude: famParents(of).map(x => x.id) });
+      if (k === 'partner') return fxPick('partner', pid => { famPutLink({ a: pid, b: of, type: 'partner', kind: 'together' }); fxChanged(); }, { title: L(`A partner of ${fxName(of)}`, `Conjoint·e de ${fxName(of)}`), exclude: famMates(of).map(m => m.id) });
+      if (k === 'same') return fxPick('same', pid => fxSame(pid), { title: L(`${fxName(of)} has the same parents as…`, `${fxName(of)} a les mêmes parents que…`), allowNew: false });
+      if (k === 'merge') return fxOpenMerge(of);
+    }
+    const sm = t.closest('[data-fxsame]'); if (sm) { const o2 = FX.same; FX.same = null; if (sm.dataset.fxsame === '') { fxRenderPlace(); return; }
+      if (fxTry(() => famSameParentsAs(FX.of, o2, { only: sm.dataset.fxsame === 'all' ? null : sm.dataset.fxsame, tree: FT.tree }))) fxChanged(L(`${fxName(FX.of)} and ${fxName(o2)}: ${sm.dataset.fxsame === 'all' ? 'same parents' : 'half-siblings'}`, `${fxName(FX.of)} et ${fxName(o2)} : ${sm.dataset.fxsame === 'all' ? 'mêmes parents' : 'demi-frères/sœurs'}`)); return; }
+    const rm = t.closest('[data-fxrm]'); if (rm) { const [k, x] = rm.dataset.fxrm.split('|'), id = FX.of;
+      if (k === 'p') { const l = famParents(id).find(p => p.id === x); if (l) { famDropLink(l.l); famDropIfLoose(x); } }
+      else { const l = famMates(id).find(m => m.id === x); if (l) famDropLink(l.l); }
+      fxChanged(); return; }
+    const mv = t.closest('[data-fxmv]'); if (mv) { FX.mv = FX.mv === mv.dataset.fxmv ? null : mv.dataset.fxmv; fxRenderPlace(); return; }
+    const mo = t.closest('[data-fxmove]'); if (mo) { const ids = mo.dataset.fxmove.split('|'), kid = FX.mv; FX.mv = null;
+      if (ids[1] === '?') ids[1] = famNewUnknown(fxTreeFor(kid), kid);
+      if (fxTry(() => famMoveChild(kid, ids, FX.of))) fxChanged(L(`${fxName(kid)} moved`, `${fxName(kid)} déplacé·e`)); return; }
+    return;
+  }
+  if (!t.closest('#famRoot')) return;
+  const fx = t.closest('[data-fx]'); if (fx) { const a = fx.dataset.fx;
+    if (a === 'place' && FT.sel) return fxOpenPlace(FT.sel);
+    if (a === 'merge' && FT.sel) return fxOpenMerge(FT.sel);
+    if (a === 'loose') return fxOpenLoose();
+    if (a === 'print') return typeof fpOpen === 'function' && fpOpen(); }
+  const f = t.closest('[data-fxf]'); if (f) { FX.tfilt = f.dataset.fxf; fxTableRefresh(); return; }
+  const tc = t.closest('[data-fxt]'); if (tc) { const id = tc.dataset.id;
+    if (tc.dataset.fxt === 'name') { FT.sel = id; return ftOpenEdit(id); }
+    return fxOpenPlace(id, tc.dataset.fxt === 'partners' ? 'partners' : 'parents'); }
+  if (t.closest('[data-fxadd]')) return fxAddRow();
+  const dr = t.closest('#fxRing [data-fxdrop]'); if (dr) { const r = $('#fxRing'); return fxDrop(dr.dataset.fxdrop, r.dataset.from, r.dataset.to); }
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'fxQ' && FX.pick) { FX.pick.q = e.target.value; $('#fxList').innerHTML = fxPickList(); }
+});
+document.addEventListener('keydown', e => {
+  if (e.target.id === 'fxNew' && e.key === 'Enter') { e.preventDefault(); fxAddRow(); }
+  if (e.target.id === 'fxQ' && e.key === 'Enter') { e.preventDefault(); const b = $('#fxList .fxc:not([disabled])'); if (b) b.click(); }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'fxSort') { FX.tsort = t.value; fxTableRefresh(); return; }
+  const b = t.closest?.('[data-fxb]'); if (b) { const p = famP(b.dataset.id); if (!p) return; const f = b.dataset.fxb, v = f === 'order' ? (b.value ? Number(b.value) : '') : b.value.trim();
+    if (String(p[f] ?? '') === String(v)) return; const snap = famSnap(); famPutPerson({ ...p, [f]: v }); famSave(); FT.flip = true;
+    snack(esc(L(`${fxName(p.id)} saved`, `${fxName(p.id)} enregistré·e`)), { undo: () => { famRestore(snap); renderFamily(); } }); return; }
+  if (FM?.mode !== 'place' || !t.closest('#mFam')) return;
+  if (FX.merge && t.dataset.fxmk) { FX.merge.kinds[t.dataset.fxmk] = t.value; return; }
+  const k = t.dataset.fxk; if (k) { const [w, x] = k.split('|'), id = FX.of;
+    const l = w === 'p' ? famParents(id).find(p => p.id === x)?.l : famMates(id).find(m => m.id === x)?.l; if (!l) return;
+    const was = l.type === 'parent' && l.kind && l.kind !== t.value ? `${l.kind}${l.start ? ' since ' + l.start : ''}` : l.was;
+    famPutLink({ ...l, kind: t.value, was }); fxChanged(); return; }
+  const d = t.dataset.fxd; if (d) { const [f, x] = d.split('|'), l = famMates(FX.of).find(m => m.id === x)?.l; if (!l) return; famPutLink({ ...l, [f]: t.value.trim() }); fxChanged(); }
+});
+{ const base = renderFamily; renderFamily = function(){ base(); fxWireDrag(); }; }
+/* V19 · Nunito (SIL Open Font License 1.1, © The Nunito Project Authors; see THIRD_PARTY_NOTICES.md), latin subset,
+   weights 700 and 800, inlined for the printable family tree so it looks the same on every phone and in the PNG. */
+const FP_FONT_CSS = `@font-face{font-family:FPNunito;font-weight:700;src:url(data:font/woff2;base64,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) format('woff2')}@font-face{font-family:FPNunito;font-weight:800;src:url(data:font/woff2;base64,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) format('woff2')}`;
+/* ═══════════════════════════════════════════════════════════════════
+   V19 · PRINTABLE FAMILY TREE — an illustrated tree drawn as SVG: the child on the trunk, parents on the first fork,
+   grandparents higher, each person a leaf with first name and birth year. Two sides: Our family on the front, Birth
+   family on the back, the trunk centred on both so the child lines up through the paper when printed double-sided.
+   Names and years only: notes, sides, link notes and contact status never print. Same family + options = same picture.
+   ═══════════════════════════════════════════════════════════════════ */
+const FP_PAPER = { letter: [215.9, 279.4], a4: [210, 297], tabloid: [279.4, 431.8], a3: [297, 420] };
+const FP_BASE = { ours: '#7c3aed', birth: '#0d9488' };
+function fpOpts(){
+  return Object.assign({ trees: 'both', gens: 3, sibs: true, dead: true, unk: false, hide: [], title: '', lang: S.lang === 'fr' ? 'fr' : 'en', paper: 'letter', ink: false }, UI.ftPrint || {});
+}
+const fpSave = o => { UI.ftPrint = o; saveUI(); };
+/** Which trees go on paper: one for a family with one tree, else as picked (both = front and back). */
+const fpTrees = o => ftOneTree() ? ['ours'] : o.trees === 'both' ? ['ours', 'birth'] : [o.trees];
+function fpHash(s){ let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function fpRand(seed){ let a = seed || 1; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function fpMix(hex, t){ const n = parseInt(hex.slice(1), 16), c = [n >> 16, n >> 8 & 255, n & 255].map(v => Math.round(v + (255 - v) * t)); return '#' + c.map(v => v.toString(16).padStart(2, '0')).join(''); }
+const fpR = v => Math.round(v * 100) / 100;
+const fpEsc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/** One side of the paper as an SVG string. Returns { svg, tight } (tight: names got small or some were bundled). */
+function fpSide(tree, o){
+  const [W, H] = FP_PAPER[o.paper] || FP_PAPER.letter, cx = W / 2, M = 12, G = Math.max(2, Math.min(4, +o.gens || 3)), T = (en, fr) => o.lang === 'fr' ? fr : en;
+  const anchor = famAnchor(), inT = id => famInTree(famP(id), tree), hide = new Set(o.hide || []), base = FP_BASE[tree] || FP_BASE.ours, ink = !!o.ink;
+  const ppl = famLive().people.filter(p => famInTree(p, tree));
+  const rnd = fpRand(fpHash(tree + '|' + JSON.stringify({ ...o, title: '' }) + '|' + ppl.map(p => p.id + ':' + p.name).join(',')));
+  const jit = a => (rnd() - .5) * 2 * a;
+  const bark = ink ? '#222' : '#8a5a3b', barkHi = ink ? '#fff' : '#a87650', ribbon = ink ? '#222' : '#e8789b';
+  let tight = false, bundled = 0;
+  const shown = id => { const p = famP(id); if (!p || hide.has(id)) return false; if (famUnknown(p) && !o.unk) return false; if (String(p.died || '').trim() && !o.dead) return false; return true; };
+  const label = id => { const p = famP(id), [main] = ftSplit(p); return famUnknown(p) ? '?' : main; };
+  const yearTxt = id => { const p = famP(id), by = ftYear(p.born), dead = !!String(p.died || '').trim(); return [by, dead ? '✝' : ''].filter(Boolean).join(' '); };
+  // ── geometry ──
+  const yB = H - 30, yF = H * .6, yT = 52, yC = yB - 24;
+  const yL = g => yF - 16 - (g - 1) * (yF - 16 - yT) / (G - 1);
+  const wC = g => (W - 2 * M) * Math.min(1, .5 + .5 * (g - 1) / Math.max(1, G - 1));
+  const leaves = [], twigs = [], branches = [], ribbons = [], boxes = [];
+  const overlaps = (x, y, rx, ry) => boxes.some(b => Math.abs(b.x - x) < b.rx + rx + .8 && Math.abs(b.y - y) < b.ry + ry + .8) || x - rx < M - 4 || x + rx > W - M + 4 || y - ry < yT - 14 || y + ry > yB - 2;
+  const addLeaf = (id, x, y, rx, kind) => { const ry = rx * (kind === 'child' ? .62 : .6); boxes.push({ x, y, rx, ry }); leaves.push({ id, x, y, rx, ry, kind, show: kind === 'child' || shown(id), rot: kind === 'child' ? 0 : jit(7) }); return { x, y, rx, ry }; };
+  const order2 = ids => ids.length === 2 && (famP(ids[0])?.sex === 'F' || famP(ids[1])?.sex === 'M') ? [ids[1], ids[0]] : ids;
+  // the child on the trunk
+  const child = addLeaf(anchor, cx, yC, 22, 'child');
+  // ancestors, level by level: each person's parents take the two halves of their slot
+  const placed = new Map([[anchor, { ...child, g: 0, slot: 0 }]]);
+  let level = [{ id: anchor, slot: 0, from: { x: cx, y: yF - 2 }, g: 0 }];
+  for (let g = 1; g <= G; g++) {
+    const next = [], n = 2 ** g, y = yL(g), w = wC(g), sw = w / n, rx = Math.max(6.5, Math.min(17, sw * .42 + (g === 1 ? 4 : 0)));
+    if (rx < 8.5) tight = true;
+    level.forEach(c => {
+      const core = order2(famCoreParents(c.id, inT)).filter(p => !placed.has(p)), up = c.id === anchor ? { x: cx, y: yF } : { x: placed.get(c.id).x, y: placed.get(c.id).y - placed.get(c.id).ry * .6 };
+      core.forEach((pid, j) => { const s = core.length === 2 ? c.slot * 2 + j : c.slot * 2 + .5, x = cx + ((s + .5) / n - .5) * w + jit(1.2);
+        const L = addLeaf(pid, x, y + jit(2), rx, 'leaf'); placed.set(pid, { ...L, g, slot: s });
+        const kind = famParents(c.id).find(q => q.id === pid)?.kind || 'bio';
+        branches.push({ a: up, b: { x: L.x, y: L.y + L.ry * .7 }, w: Math.max(1.3, 6.8 * Math.pow(.62, g - 1)), graft: kind !== 'bio' });
+        next.push({ id: pid, slot: s, g }); });
+      if (core.length === 2 && famMates(core[0]).some(m => m.id === core[1])) { const k = famMates(core[0]).find(m => m.id === core[1]).kind; ribbons.push({ a: placed.get(core[0]), b: placed.get(core[1]), loose: /divorced|separated/.test(k) }); }
+      // also raised by (step-parent, guardian, a second set of parents): a grafted twig, the same size, beside the pair
+      famParents(c.id).filter(q => inT(q.id) && !placed.has(q.id) && !core.includes(q.id) && !famCoreParents(c.id, inT).includes(q.id)).forEach(q => {
+        const from = core.length ? placed.get(core[core.length - 1]) : { x: up.x, y, rx: 0 }, dir = (from.x >= cx ? 1 : -1);
+        for (let k = 0; k < 6; k++) { const x = from.x + dir * (from.rx + rx * .9 + 2 + k * 3), yy = y + 6 + k * 2; if (!overlaps(x, yy, rx * .85, rx * .5)) {
+          const L = addLeaf(q.id, x, yy, rx * .85, 'graft'); placed.set(q.id, { ...L, g, slot: -1 }); branches.push({ a: up, b: { x: L.x, y: L.y + L.ry * .7 }, w: Math.max(1.3, 6.8 * Math.pow(.62, g - 1)), graft: true }); return; } }
+        bundled++; });
+    });
+    level = next;
+  }
+  // brothers and sisters, aunts and uncles, cousins: smaller leaves on short twigs, wherever they fit
+  const around = (id, at, rx, dirPref, tag) => { const cand = [];
+    for (let r = 1; r <= 4; r++) for (let a = 0; a < 10; a++) { const ang = (dirPref > 0 ? 0 : Math.PI) + (a % 2 ? -1 : 1) * Math.ceil(a / 2) * .42, d = at.rx + rx + 2 + (r - 1) * (rx * 2 + 1.2);
+      cand.push([at.x + Math.cos(ang) * d, at.y + Math.sin(ang) * d * .75 + 4]); }
+    for (const [x, y] of cand) if (!overlaps(x, y, rx, rx * .6)) { const L = addLeaf(id, x, y, rx, tag); twigs.push({ a: { x: at.x + Math.sign(x - at.x) * at.rx * .5, y: at.y + at.ry * .4 }, b: L, w: .9 }); return L; }
+    return null; };
+  const bundle = (at, n, dir) => { if (n <= 0) return; bundled += n; const x = at.x + dir * (at.rx + 6), y = at.y + at.ry + 4; leaves.push({ id: null, x, y, more: n }); };
+  const sibsOf = id => [...famSiblings(id)].filter(([s, t]) => inT(s) && t !== 'step' && !placed.has(s)).map(([s]) => s)
+    .sort((a, b) => (String(famP(a).born || '9999') + (famP(a).order || 99)).localeCompare(String(famP(b).born || '9999') + (famP(b).order || 99)));
+  if (o.sibs) {
+    let over = 0;
+    sibsOf(anchor).forEach((s, i) => { const left = i % 2 === 0, k = Math.floor(i / 2), y = yF + 22 + k * 15, x = cx + (left ? -1 : 1) * (22 + (k % 2) * 6);
+      if (i >= 10 || overlaps(x, y, 9, 5.4)) { over++; return; }
+      const L = addLeaf(s, x, y, 9, 'sib'); placed.set(s, L); twigs.push({ a: { x: cx + (left ? -4 : 4), y: y + 3 }, b: L, w: 1.4 }); });
+    bundle(child, over, 1);
+    [...placed.entries()].filter(([, v]) => v.g >= 1).sort((a, b) => a[1].g - b[1].g).forEach(([pid, at]) => {
+      const dir = at.x >= cx ? 1 : -1, rx = Math.max(5.5, at.rx * .62), list = sibsOf(pid); let miss = 0;
+      list.forEach(s => { if (placed.has(s)) return; const L = around(s, at, rx, dir, 'aunt'); if (!L) { miss++; return; } placed.set(s, { ...L, g: at.g });
+        if (at.g === 1) { let m2 = 0; famKids(s).filter(k => inT(k.id) && !placed.has(k.id) && !FAM_SIDE.includes(k.kind)).forEach(k => { const L2 = around(k.id, L, Math.max(4.6, rx * .8), dir, 'cousin'); if (L2) placed.set(k.id, { ...L2, g: 0 }); else m2++; }); if (m2) bundle(L, m2, dir); } });
+      if (miss) bundle(at, miss, dir); });
+  }
+  if (bundled) tight = true;
+  // ── drawing ──
+  const fill = kind => ink ? '#fff' : fpMix(base, { child: 0, leaf: .55, graft: .62, sib: .45, aunt: .68, cousin: .76 }[kind] ?? .6);
+  const stroke = kind => ink ? '#222' : fpMix(base, kind === 'child' ? 0 : .15);
+  const leafPath = (rx, ry) => `M${-rx},0 C${-rx * .55},${-ry * 1.25} ${rx * .55},${-ry * 1.25} ${rx},0 C${rx * .55},${ry * 1.25} ${-rx * .55},${ry * 1.25} ${-rx},0Z`;
+  const curve = (a, b, j = 2.2) => { const my = (a.y + b.y) / 2; return `M${fpR(a.x)},${fpR(a.y)} C${fpR(a.x + jit(j))},${fpR(my + jit(j))} ${fpR(b.x + jit(j))},${fpR(my + (b.y - my) * .2 + jit(j))} ${fpR(b.x)},${fpR(b.y)}`; };
+  const strokeTw = (d, w, graft) => ink ? `<path d="${d}" stroke="#222" stroke-width="${fpR(w)}" fill="none" stroke-linecap="round"${graft ? ' stroke-dasharray="1.6 2.2"' : ''}/>${!graft && w > 1.6 ? `<path d="${d}" stroke="#fff" stroke-width="${fpR(w - .8)}" fill="none" stroke-linecap="round"/>` : ''}`
+    : `<path d="${d}" stroke="${bark}" stroke-width="${fpR(w)}" fill="none" stroke-linecap="round"${graft ? ` stroke-dasharray="${fpR(w * .5)} ${fpR(w * .55)}"` : ''}/>`;
+  let out = '';
+  // ground and grass
+  out += `<path d="M${M + 20},${yB + 1} Q${cx},${yB - 5} ${W - M - 20},${yB + 1}" stroke="${ink ? '#222' : '#7aa95c'}" stroke-width="1.4" fill="none" stroke-linecap="round"/>`;
+  for (let i = 0; i < 26; i++) { const x = M + 24 + i * (W - 2 * M - 48) / 25 + jit(1.5), y = yB + 1 - 5 * (1 - Math.pow((x - cx) / (W / 2 - M - 20), 2)) * .55, h = 2.2 + rnd() * 2.4;
+    out += `<path d="M${fpR(x)},${fpR(y)} l${fpR(-.8 + jit(.3))},${fpR(-h)} M${fpR(x)},${fpR(y)} l${fpR(.9 + jit(.3))},${fpR(-h * .8)}" stroke="${ink ? '#222' : '#7aa95c'}" stroke-width=".55" stroke-linecap="round"/>`; }
+  // trunk with roots
+  const tw = 8.5, tt = 4.6;
+  const trunk = `M${cx - tw - 7},${yB + 2} C${cx - tw},${yB - 2} ${cx - tw + 1},${yB - 14} ${cx - tw + 1.6},${yB - 30} C${cx - tt - 1},${yF + 30} ${cx - tt},${yF + 12} ${cx - tt},${yF}
+    L${cx + tt},${yF} C${cx + tt},${yF + 12} ${cx + tt + 1},${yF + 30} ${cx + tw - 1.6},${yB - 30} C${cx + tw - 1},${yB - 14} ${cx + tw},${yB - 2} ${cx + tw + 7},${yB + 2} Z`;
+  out += `<path d="${trunk}" fill="${ink ? '#fff' : bark}" stroke="${ink ? '#222' : fpMix(bark, -.0)}" stroke-width="${ink ? .7 : .4}"/>`;
+  if (!ink) for (let i = 0; i < 5; i++) { const y = yF + 18 + i * (yB - yF - 40) / 4; out += `<path d="M${fpR(cx - 3 + jit(2))},${fpR(y)} q${fpR(jit(1.5))},6 ${fpR(jit(1))},12" stroke="${barkHi}" stroke-width=".55" fill="none" stroke-linecap="round" opacity=".7"/>`; }
+  // branches (thick first), twigs
+  branches.sort((a, b) => b.w - a.w).forEach(b => { out += strokeTw(curve(b.a, b.b), b.w, b.graft); });
+  twigs.forEach(t => { out += strokeTw(curve(t.a, { x: t.b.x, y: t.b.y }, 1), t.w, false); });
+  // ribbons between partners
+  ribbons.forEach(r => { const [a, b] = r.a.x < r.b.x ? [r.a, r.b] : [r.b, r.a], x1 = a.x + a.rx * .8, x2 = b.x - b.rx * .8, y = (a.y + b.y) / 2 + 1.5, sag = r.loose ? 7 : 3.2;
+    if (x2 - x1 < 2) return;
+    out += `<path d="M${fpR(x1)},${fpR(a.y + 1)} Q${fpR((x1 + x2) / 2)},${fpR(y + sag)} ${fpR(x2)},${fpR(b.y + 1)}" stroke="${ribbon}" stroke-width="${r.loose ? .8 : 1.3}" fill="none" stroke-linecap="round"${r.loose ? ' stroke-dasharray="1.4 1.8"' : ''}/>`;
+    if (!r.loose) { const mx = (x1 + x2) / 2, my = (y + sag + (a.y + b.y) / 2) / 2 + .6; out += `<path d="M${fpR(mx)},${fpR(my + 1.4)} c-1.8,-1.4 -2.2,-3 -.9,-3.4 c.6,-.2 .9,.3 .9,.6 c0,-.3 .3,-.8 .9,-.6 c1.3,.4 .9,2 -.9,3.4z" fill="${ribbon}"/>`; } });
+  // blossoms where there's room
+  for (let i = 0, n = 0; i < 60 && n < 9; i++) { const x = M + 10 + rnd() * (W - 2 * M - 20), y = yT + rnd() * (yF - yT); if (overlaps(x, y, 3, 3)) continue; boxes.push({ x, y, rx: 2.4, ry: 2.4 }); n++;
+    const c = ink ? '#fff' : ['#f9a8d4', '#fcd34d', '#fbcfe8', '#fde68a'][n % 4];
+    out += `<g transform="translate(${fpR(x)},${fpR(y)}) rotate(${Math.round(rnd() * 72)})">${[0, 72, 144, 216, 288].map(a => `<ellipse cx="0" cy="-1.5" rx=".95" ry="1.5" transform="rotate(${a})" fill="${c}" stroke="${ink ? '#222' : 'none'}" stroke-width=".25"/>`).join('')}<circle r=".7" fill="${ink ? '#222' : '#f59e0b'}"/></g>`; }
+  // leaves with names
+  leaves.forEach(l => {
+    if (l.more) { out += `<text x="${fpR(l.x)}" y="${fpR(l.y)}" class="fpm" text-anchor="middle">+${l.more}</text>`; return; }
+    const k = l.kind, rx = l.rx, ry = l.ry;
+    out += `<g transform="translate(${fpR(l.x)},${fpR(l.y)}) rotate(${fpR(l.rot)})"${k === 'child' ? ` data-anchor="1" data-cx="${fpR(l.x)}"` : ''}>`;
+    if (!l.show) { out += `<circle r="${fpR(Math.min(2.4, rx * .3))}" fill="${fill(k)}" stroke="${stroke(k)}" stroke-width=".5"/></g>`; return; }
+    out += `<path d="${leafPath(rx, ry)}" fill="${fill(k)}" stroke="${stroke(k)}" stroke-width="${k === 'child' ? .9 : .55}"/>`;
+    out += `<path d="M${fpR(-rx * .86)},0 L${fpR(rx * .86)},0" stroke="${ink ? '#bbb' : fpMix(base, k === 'child' ? .3 : .35)}" stroke-width=".3" opacity="${k === 'child' ? .35 : .5}"/>`;
+    const name = label(l.id), yr = yearTxt(l.id), fs = Math.max(2.1, Math.min(k === 'child' ? 6.4 : 4.6, rx * .34)), maxc = Math.max(4, Math.floor(rx * 1.72 / (fs * .56)));
+    if (fs < 2.6) tight = true;
+    const nm = name.length > maxc ? name.slice(0, maxc - 1) + '…' : name, white = k === 'child' && !ink;
+    out += `<text y="${fpR(yr ? -fs * .08 : fs * .35)}" class="fpn" font-size="${fpR(fs)}" text-anchor="middle" fill="${white ? '#fff' : '#1f2937'}">${fpEsc(nm)}</text>`;
+    if (yr) out += `<text y="${fpR(fs * .95)}" class="fpy" font-size="${fpR(fs * .66)}" text-anchor="middle" fill="${white ? '#f5f3ff' : '#4b5563'}">${fpEsc(yr)}</text>`;
+    out += `</g>`; });
+  // title
+  const cn = label(anchor), title = (o.title || '').trim() || T(`${cn}’s family`, `La famille de ${cn}`);
+  const sub = ftOneTree() ? '' : tree === 'birth' ? T('Birth family', 'Famille biologique') : T('Our family', 'Notre famille');
+  out += `<text x="${fpR(cx)}" y="26" class="fpt" text-anchor="middle" fill="${ink ? '#111' : fpMix(base, -0)}">${fpEsc(title)}</text>`;
+  if (sub) out += `<text x="${fpR(cx)}" y="34" class="fps" text-anchor="middle" fill="${ink ? '#444' : fpMix(base, .25)}">${fpEsc(sub)}</text>`;
+  const css = `.fpn,.fpt,.fps,.fpy,.fpm{font-family:FPNunito,Nunito,'Trebuchet MS',system-ui,sans-serif}.fpn{font-weight:800}.fpy{font-weight:700}.fpt{font-weight:800;font-size:9.5px}.fps{font-weight:700;font-size:4.6px;letter-spacing:.4px}.fpm{font-weight:800;font-size:3.6px;fill:#6b7280}`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}mm" height="${H}mm" data-tree="${tree}"><style>${typeof FP_FONT_CSS === 'string' ? FP_FONT_CSS : ''}${css}</style><rect width="${W}" height="${H}" fill="#fff"/>${out}</svg>`;
+  return { svg, tight };
+}
+const fpPages = o => fpTrees(o).map(t => fpSide(t, o));
+
+/* ── the print sheet: options, a live preview, Print / PDF and PNG ── */
+function fpOpen(){ FM = { mode: 'print' }; ftModal(); $('#fmTitle').textContent = L('Print the family tree', 'Imprimer l’arbre familial'); fpRender(); openModal('mFam'); }
+function fpRender(){
+  const o = fpOpts(), one = ftOneTree(), pages = fpPages(o), a = famAnchor(), seg = (key, opts, cur) => `<div class="seg famsex" data-fpseg="${key}">${opts.map(([v, t]) => `<button type="button" data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  const people = famLive().people.filter(p => p.id !== a && fpTrees(o).some(t => famInTree(p, t)) && !famUnknown(p)).sort((x, y) => famName(x).localeCompare(famName(y)));
+  const chk = (k, t) => `<label class="check"><input type="checkbox" data-fpchk="${k}"${o[k] ? ' checked' : ''}> ${t}</label>`;
+  $('#fmBody').innerHTML = `${!one && S.profile.path === 'placement' && !S.frPlaceOk ? `<div class="scopenote fpwarn">${L('Foster care rules may limit what you can share with extended family. Check with your worker if you’re not sure.', 'Les règles de la protection de la jeunesse peuvent limiter ce que vous partagez avec la famille élargie. Vérifiez avec votre intervenant·e en cas de doute.')} <button type="button" class="btn sm" data-fpok>${L('Got it', 'Compris')}</button></div>` : ''}
+    <div class="fpprev${pages.length > 1 ? ' two' : ''}">${pages.map((p, i) => `<figure>${p.svg}<figcaption>${pages.length > 1 ? (i ? L('Back', 'Verso') : L('Front', 'Recto')) : ''}</figcaption></figure>`).join('')}</div>
+    ${pages.length > 1 ? `<p class="hint">🖨 ${L('Print double-sided, flip on long edge: the child lines up through the paper.', 'Imprimez recto verso, reliure sur le bord long : l’enfant tombe au même endroit des deux côtés.')}</p>` : ''}
+    ${pages.some(p => p.tight) ? `<p class="hint">${L('Some names are small or bundled (+N): try bigger paper or fewer generations.', 'Certains noms sont petits ou regroupés (+N) : essayez un plus grand papier ou moins de générations.')}</p>` : ''}
+    ${one ? '' : `<div class="field">${L('Trees', 'Arbres')}${seg('trees', [['both', L('Both (front and back)', 'Les deux (recto verso)')], ['ours', L('Our family', 'Notre famille')], ['birth', L('Birth family', 'Famille biologique')]], o.trees)}</div>`}
+    <div class="field">${L('Generations up', 'Générations au-dessus')}${seg('gens', [[2, '2'], [3, '3'], [4, '4']], o.gens)}</div>
+    ${chk('sibs', L('Brothers, sisters, aunts, uncles and cousins', 'Frères, sœurs, oncles, tantes et cousins'))}${chk('dead', L('People who have died (✝)', 'Personnes décédées (✝)'))}${chk('unk', L('Unknown people (?)', 'Personnes inconnues (?)'))}${chk('ink', L('Ink-saving line art', 'Dessin au trait (économise l’encre)'))}
+    <label class="field">${L('Title', 'Titre')}<input id="fpTitle" value="${esc(o.title)}" placeholder="${esc(L(`${famName(famP(a))}’s family`, `La famille de ${famName(famP(a))}`))}"></label>
+    <div class="row" style="gap:10px"><label class="field" style="flex:1">${L('Paper', 'Papier')}<select id="fpPaper">${[['letter', 'Letter'], ['a4', 'A4'], ['tabloid', 'Tabloid (11 × 17)'], ['a3', 'A3']].map(([v, t]) => `<option value="${v}"${o.paper === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+      <div class="field" style="flex:1">${L('Language', 'Langue')}${seg('lang', [['en', 'English'], ['fr', 'Français']], o.lang)}</div></div>
+    <details class="fphide"><summary>${L('Leave people out', 'Laisser des personnes de côté')}${o.hide.length ? ` (${o.hide.length})` : ''}</summary><p class="hint">${L('They show as a small bud with no name.', 'Ils apparaissent comme un petit bourgeon sans nom.')}</p>
+      ${people.map(p => `<label class="check"><input type="checkbox" data-fphide="${esc(p.id)}"${o.hide.includes(p.id) ? ' checked' : ''}> ${esc(famName(p))} <small>${esc(fxSub(p.id))}</small></label>`).join('')}</details>
+    <p class="hint">${L('Only first names and birth years print. Notes and contact status never do.', 'Seuls les prénoms et années de naissance sont imprimés. Jamais les notes ni le statut de contact.')}</p>
+    <div class="row fm-act"><button type="button" class="btn" data-fppng>🖼 PNG</button><span class="grow"></span><button type="button" class="btn" data-close>${L('Close', 'Fermer')}</button><button type="button" class="btn primary" data-fpprint>🖨 ${L('Print / PDF', 'Imprimer / PDF')}</button></div>`;
+}
+function fpPrint(){
+  const o = fpOpts(), [W, H] = FP_PAPER[o.paper] || FP_PAPER.letter;
+  let box = $('#fpDoc'); if (!box) { box = document.createElement('div'); box.id = 'fpDoc'; document.body.appendChild(box); }
+  box.innerHTML = fpPages(o).map(p => `<div class="fppage" style="width:${W}mm;height:${H}mm">${p.svg}</div>`).join('');
+  let st = $('#fpPageCss'); if (!st) { st = document.createElement('style'); st.id = 'fpPageCss'; document.head.appendChild(st); }
+  st.textContent = `@media print{@page{size:${W}mm ${H}mm;margin:0}}`;
+  document.body.classList.add('print-tree'); setTimeout(() => window.print(), 80);
+}
+addEventListener('afterprint', () => { if (!document.body.classList.contains('print-tree')) return; document.body.classList.remove('print-tree'); $('#fpPageCss')?.remove(); $('#fpDoc')?.remove(); });
+async function fpPNG(){
+  const o = fpOpts(), [W, H] = FP_PAPER[o.paper] || FP_PAPER.letter, k = 200 / 25.4, trees = fpTrees(o), name = (String(o.title || famName(famP(famAnchor())) + ' family').replace(/[^\p{L}\p{N} ._-]+/gu, ' ').trim() || 'family tree');
+  for (const [i, p] of fpPages(o).entries()) {
+    try {
+      const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(p.svg); await img.decode();
+      const c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+      const blob = await new Promise(r => c.toBlob(r, 'image/png')), u = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = u; a.download = `${name}${trees.length > 1 ? (i ? ' - back' : ' - front') : ''}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+    } catch (err) { toast(L('Couldn’t make the picture.', 'Impossible de créer l’image.'), true); return; }
+  }
+}
+document.addEventListener('click', e => {
+  if (FM?.mode !== 'print' || !e.target.closest('#mFam')) return; const t = e.target, o = fpOpts();
+  const sg = t.closest('[data-fpseg] button'); if (sg) { const k = sg.parentElement.dataset.fpseg; o[k] = k === 'gens' ? +sg.dataset.v : sg.dataset.v; fpSave(o); fpRender(); return; }
+  if (t.closest('[data-fpok]')) { S.frPlaceOk = true; saveSettings(); fpRender(); return; }
+  if (t.closest('[data-fpprint]')) return fpPrint();
+  if (t.closest('[data-fppng]')) return fpPNG();
+});
+document.addEventListener('change', e => {
+  if (FM?.mode !== 'print' || !e.target.closest('#mFam')) return; const t = e.target, o = fpOpts();
+  if (t.dataset.fpchk) { o[t.dataset.fpchk] = t.checked; fpSave(o); fpRender(); }
+  else if (t.dataset.fphide) { o.hide = t.checked ? [...new Set([...o.hide, t.dataset.fphide])] : o.hide.filter(x => x !== t.dataset.fphide); fpSave(o); const open = $('#fmBody .fphide')?.open; fpRender(); if (open) $('#fmBody .fphide').open = true; }
+  else if (t.id === 'fpPaper') { o.paper = t.value; fpSave(o); fpRender(); }
+  else if (t.id === 'fpTitle') { o.title = t.value.trim(); fpSave(o); fpRender(); }
+});
 /* ── V7 phase 1 wiring: Home, mini sheets, snackbar, press feedback ── */
 (() => {
   const home = $('#m2home');

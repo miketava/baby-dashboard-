@@ -1,6 +1,19 @@
 /** v1.45.1: an entry can carry go: { pane, en, fr } — a button in What's new and the changelog that opens that Settings page. */
 const clGo = e => e.go && !viewOnly() ? `<button class="btn sm primary" data-gopane="${e.go.pane}" style="margin:2px 0 6px">${esc(L(e.go.en, e.go.fr))} →</button>` : '';
 const CHANGELOG = [
+  { v:'3.30.0', date:'2026-12-19',
+    en:['Family tree, easier to fix: tap a person → Place to say who their parents, partners and children are by picking people already on the tree. The tree reorders itself. “Same parents as…” makes siblings in one tap, and unknown parents shared by siblings show as one knot.',
+        'Same person twice? “Same person as…” merges them and keeps every link. Move a child between couples, and add guardians (raised by, but not a lineage link; shown with a dotted line).',
+        'New Table view (sideways scroll on phones, name column stays put), a “loose ends” check that spots floating people, missing co-parents and duplicates, and drag-to-link: hold a card and drop it on another.',
+        'Contact status for birth-family relatives (in touch, no contact, unknown). It stays in your family only and is never printed.',
+        '🖨 Print your tree: a whimsical two-sided sheet (Our family on the front, Birth family on the back, Mila’s trunk lined up), Letter, A4, Tabloid or A3, an ink-saving option, PNG export. Notes, contact status and hidden people never go on it.',
+        'Apps Script 1.18 adds the Contact and Into columns to the family tabs. Redeploy it from Settings → Sync.'],
+    fr:['Arbre généalogique plus facile à corriger : touchez une personne → Placer pour dire qui sont ses parents, partenaires et enfants en choisissant des personnes déjà dans l’arbre. L’arbre se réorganise tout seul. « Mêmes parents que… » crée des frères et sœurs en un geste, et les parents inconnus partagés apparaissent comme un seul nœud.',
+        'Même personne en double? « Même personne que… » les fusionne et garde tous les liens. Déplacez un enfant d’un couple à l’autre et ajoutez des tuteurs (élevé par, sans lien de lignée; trait pointillé).',
+        'Nouvelle vue Tableau (défilement horizontal sur téléphone, colonne du nom fixe), une vérification des « bouts à régler » (personnes isolées, second parent manquant, doublons) et le glisser-lier : maintenez une carte et déposez-la sur une autre.',
+        'Statut de contact pour la parenté d’origine (en contact, sans contact, inconnu). Il reste dans votre famille et n’est jamais imprimé.',
+        '🖨 Imprimer l’arbre : une feuille recto verso fantaisiste (Notre famille au recto, Famille d’origine au verso, le tronc de Mila aligné), Lettre, A4, Tabloïd ou A3, option économie d’encre, export PNG. Notes, statut de contact et personnes masquées n’y figurent jamais.',
+        'Apps Script 1.18 ajoute les colonnes Contact et Into aux onglets famille. Redéployez-le depuis Réglages → Synchronisation.']},
   { v:'3.29.0', date:'2026-12-17',
     en:['New: 💌 Family report (Report → Family report). A warm one-page letter for grandparents for any month: a few numbers, one chart, what you noticed, favourites, firsts and, from 18 months, things she says (mark them with 💬 Quote in Quick Log). Pick its title and language; print or save as PDF. Private notes, visits, health and money never go in.'],
     fr:['Nouveau : 💌 Rapport familial (Rapport → Rapport familial). Une lettre d’une page pour les grands-parents, pour n’importe quel mois : quelques chiffres, un graphique, ce que vous avez remarqué, ses préférés, les premières fois et, dès 18 mois, ce qu’elle dit (marquez-le avec 💬 Citation dans l’entrée rapide). Choisissez son titre et sa langue; imprimez ou enregistrez en PDF. Les notes privées, les visites, la santé et l’argent n’y sont jamais.'] },

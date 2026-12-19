@@ -107,6 +107,9 @@ next/settings-menu.js
 next/fold.js
 next/bbar.js
 next/family-tree.js
+next/family-fix.js
+next/family-print-font.js
+next/family-print.js
 next/wiring.js
 features/search.js
 features/app-use.js

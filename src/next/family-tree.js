@@ -17,19 +17,19 @@ const FT_GC = 64, FT_HALF = (FT_CW + FT_G1) / 2;
 function ftLayout(tree, anchor){
   const ix = famIndex(), inT = id => famInTree(ix.byId.get(id), tree);
   const ids = ix.people.filter(p => famInTree(p, tree)).map(p => p.id);
-  if (!ids.length || !anchor || !inT(anchor)) return { nodes: [], units: [], mates: [], nodeOf: new Map(), bounds: { x0: 0, y0: 0, x1: FT_CW, y1: FT_CH } };
+  if (!ids.length || !anchor || !inT(anchor)) return { nodes: [], units: [], mates: [], extra: [], nodeOf: new Map(), bounds: { x0: 0, y0: 0, x1: FT_CW, y1: FT_CH } };
   const P = id => ix.byId.get(id), sex = id => P(id)?.sex;
   const bk = id => { const p = P(id), o = p.order === '' || p.order == null ? 99 : Number(p.order) || 99; return (String(p.born || '').trim() || '9999') + '|' + String(o).padStart(3, '0'); };
   const at = new Map(ids.map((id, i) => [id, i]));   // ties (no dates, no order) keep the order they were entered in
   const byBirth = (a, b) => bk(a) < bk(b) ? -1 : bk(a) > bk(b) ? 1 : at.get(a) - at.get(b);
   /** Brothers and sisters always read eldest → youngest from left to right; blocks are built outward, so on the left side that's youngest first. */
   const ord = s => s < 0 ? (a, b) => byBirth(b, a) : byBirth;
-  const parsOf = id => { const ps = famParents(id).filter(p => inT(p.id)), core = ps.filter(p => p.kind !== 'step'); return (core.length ? core : ps).map(p => p.id); };
+  const parsOf = id => { const core = famCoreParents(id, inT); return core.length ? core : famParents(id).filter(p => inT(p.id)).slice(0, 2).map(p => p.id); };   // V19: birth parents first; step-parents and guardians are “also raised by”
   const matesOf = id => famMates(id).filter(m => inT(m.id)).map(m => m.id);
   const ukey = a => a.slice().sort().join('|');
   /** The parents a child hangs from: its birth/adoptive/foster parents, or one of them plus that parent's partner when they're the step-parent. */
-  const unitKeyOf = c => { const ps = famParents(c).filter(p => inT(p.id)); let core = ps.filter(p => p.kind !== 'step').map(p => p.id);
-    if (core.length === 1) { const st = ps.find(p => p.kind === 'step' && famMates(core[0]).some(m => m.id === p.id)); if (st) core.push(st.id); }
+  const unitKeyOf = c => { const ps = famParents(c).filter(p => inT(p.id)); let core = famCoreParents(c, inT);
+    if (core.length === 1) { const st = ps.find(p => FAM_SIDE.includes(p.kind) && famMates(core[0]).some(m => m.id === p.id)); if (st) core.push(st.id); }
     if (!core.length) core = ps.slice(0, 2).map(p => p.id); return core.length ? ukey(core.slice(0, 2)) : ''; };
   const ukOf = new Map(ids.map(c => [c, unitKeyOf(c)]));
   const line = new Set([anchor]); { const st = [anchor]; while (st.length) parsOf(st.pop()).forEach(p => { if (!line.has(p)) { line.add(p); st.push(p); } }); }
@@ -137,7 +137,7 @@ function ftLayout(tree, anchor){
   const units = new Map();
   vis.forEach(c => { const k = ukOf.get(c); if (!k) return; const ms = k.split('|'); if (!ms.every(m => visS.has(m))) return;
     if (!units.has(k)) units.set(k, { key: k, members: ms, kids: [] });
-    const ps = famParents(c), st = ps.find(p => p.kind === 'step' && ms.includes(p.id));
+    const ps = famParents(c), st = ps.find(p => FAM_SIDE.includes(p.kind) && ms.includes(p.id));
     units.get(k).kids.push({ id: c, kind: (ps.find(p => p.id === ms[0]) || ps[0])?.kind || 'bio', step: st ? st.id : false }); });
   hiddenKids.forEach((n, k) => { const ms = k.split('|'); if (!units.has(k) && ms.every(m => visS.has(m))) units.set(k, { key: k, members: ms, kids: [] }); });
   const uList = [...units.values()].map(u => { const ms = u.members.map(m => nodeOf.get(m));
@@ -148,8 +148,11 @@ function ftLayout(tree, anchor){
     else { const src = ms.length === 2 ? ms.slice().sort((a, b) => famMates(a.id).length - famMates(b.id).length)[0] : ms[0]; sx = src.cx; sy = src.y + FT_CH; }
     return { key: u.key, ms, kids, sx, sy, by: Math.max(...ms.map(m => m.y)) + FT_CH + (FT_ROW - FT_CH) / 2, folded: FT.fold.has(u.key), hiddenN: hiddenKids.get(u.key) || 0,
       onLine: kids.length > 0 && kids.every(k => line.has(k.id)), steps: Math.min(...ms.map(m => m.steps)) }; });
+  const extra = [];   // V19: parents a child doesn't hang from (a step-parent or guardian, a second set of parents): a dotted “also raised by” line
+  vis.forEach(c => { const ms = (ukOf.get(c) || '').split('|'); famParents(c).forEach(p => { if (!visS.has(p.id) || ms.includes(p.id)) return;
+    const a = nodeOf.get(p.id), b = nodeOf.get(c); extra.push({ a, b, kind: p.kind, steps: Math.min(a.steps, b.steps) }); }); });
   const xs = nodes.map(n => n.x), ys = nodes.map(n => n.y);
-  return { nodes, units: uList, mates, nodeOf, bounds: { x0: Math.min(...xs) - 40, y0: Math.min(...ys) - 40, x1: Math.max(...xs) + FT_CW + 40, y1: Math.max(...ys) + FT_CH + 60 } };
+  return { nodes, units: uList, mates, extra, nodeOf, bounds: { x0: Math.min(...xs) - 40, y0: Math.min(...ys) - 40, x1: Math.max(...xs) + FT_CW + 40, y1: Math.max(...ys) + FT_CH + 60 } };
 }
 
 /* ── drawing ──────────────────────────────────────────────────────── */
@@ -176,10 +179,18 @@ const ftIsEx = id => { const ms = famMates(id).filter(m => famInTree(famP(m.id),
 const ftSameSex = id => { const sx = famP(id)?.sex; return (sx === 'F' || sx === 'M') && famMates(id).some(m => famInTree(famP(m.id), FT.tree) && famP(m.id)?.sex === sx); };
 const ftCut = (s, n) => s.length > n ? s.slice(0, n - 1) + '…' : s;
 const ftYear = v => (String(v || '').match(/\d{4}/) || [''])[0];
+/** V19: an unknown parent with nothing known above them is a small knot on the line, not a full card. */
+function ftIsKnot(id, tree = FT.tree){
+  const p = famP(id), inT = x => famInTree(famP(x), tree); if (!p || !famUnknown(p) || p.tree === 'both') return false;
+  const kids = famKids(id).filter(k => inT(k.id)); if (!kids.length || famParents(id).some(x => inT(x.id))) return false;
+  return famMates(id).filter(m => inT(m.id)).every(m => kids.some(k => famParents(k.id).some(x => x.id === m.id)));
+}
 function ftCard(n, anchor){
+  if (ftIsKnot(n.p.id)) return `<g class="ftn knot${n.p.id === FT.sel ? ' sel' : ''}" data-pid="${esc(n.p.id)}" transform="translate(${n.x},${n.y})"><rect class="hit" width="${FT_CW}" height="${FT_CH}" fill="transparent"/>
+    <circle class="kn" cx="${FT_CW / 2}" cy="${FT_CH / 2}" r="11" style="stroke:${ftLine(n.steps)}"/><text x="${FT_CW / 2}" y="${FT_CH / 2 + 4.5}">?</text></g>`;
   const p = n.p, unk = famUnknown(p), [main, nick] = ftSplit(p), by = ftYear(p.born), dy = ftYear(p.died), dead = !!String(p.died || '').trim();
   const sub = unk ? ftCut(p.note || '', 20) : [nick && `“${nick}”`, ftWhen(p).replace(/^✝$/, '')].filter(Boolean).join(' · ');
-  const kinds = famParents(p.id).filter(x => famInTree(famP(x.id), FT.tree) && x.kind !== 'bio' && x.kind !== 'step').map(x => x.kind);
+  const kinds = famParents(p.id).filter(x => famInTree(famP(x.id), FT.tree) && x.kind !== 'bio' && !FAM_SIDE.includes(x.kind)).map(x => x.kind);
   const badge = kinds[0] ? famKindName(kinds[0]) : '';
   const ini = unk ? '?' : main.split(/[\s-]+/).map(w => w[0]).join('').slice(0, 2);
   const isA = p.id === anchor, sel = p.id === FT.sel;
@@ -191,6 +202,7 @@ function ftCard(n, anchor){
     <text class="ini" x="${FT_CW / 2}" y="40">${esc(ini)}</text>
     ${ftSameSex(p.id) ? `<text class="pride" x="${FT_CW - 12}" y="${FT_CH - 9}" aria-label="${esc(L('same-sex couple', 'couple de même sexe'))}">🏳️‍🌈</text>` : ''}
     ${p.sex === 'F' || p.sex === 'M' ? `<text class="sx ${p.sex}" x="12" y="21" aria-label="${p.sex === 'F' ? esc(L('female', 'femme')) : esc(L('male', 'homme'))}">${p.sex === 'F' ? '♀' : '♂'}</text>` : ''}
+    ${p.contact === 'in touch' || p.contact === 'no contact' ? `<circle class="ctd ${p.contact === 'in touch' ? 'on' : 'off'}" cx="${FT_CW - 11}" cy="${FT_CH - 11}" r="4.5"><title>${esc(fxContactName(p.contact))}</title></circle>` : ''}
     ${badge ? `<g class="bdg" transform="translate(${FT_CW - 8},-7)"><rect x="${-badge.length * 6.2 - 10}" width="${badge.length * 6.2 + 12}" height="17" rx="8.5"/><text x="${-badge.length * 3.1 - 4}" y="12.5">${esc(badge)}</text></g>` : ''}
   </g>`;
 }
@@ -200,6 +212,8 @@ function ftSVG(lay, anchor){
     e += m.adj ? `<line class="ml${dash ? ' ex' : ''}" x1="${m.l.x + FT_CW}" y1="${y}" x2="${m.r.x}" y2="${y}" style="stroke:${c}"/>`
       : `<path class="ml${dash ? ' ex' : ''}" d="M${m.l.cx},${m.l.y} C${m.l.cx},${m.l.y - 34} ${m.r.cx},${m.r.y - 34} ${m.r.cx},${m.r.y}" style="stroke:${c}" fill="none"/>`;
     if (m.kind === 'engaged' && m.adj) e += `<circle class="ring2" cx="${(m.l.x + FT_CW + m.r.x) / 2}" cy="${y}" r="4" style="stroke:${c}"/>`; });
+  (lay.extra || []).forEach(x => { const [p, c] = [x.a, x.b], y0 = p.y + FT_CH, y1 = c.y;
+    e += `<path class="ul xr" d="M${p.cx},${y0} C${p.cx},${y0 + 60} ${c.cx},${y1 - 60} ${c.cx},${y1}" style="stroke:${ftLine(x.steps)}"><title>${esc(L(`also raised by (${famKindName(x.kind)})`, `aussi élevé·e par (${famKindName(x.kind)})`))}</title></path>`; });
   let tog = '';
   lay.units.forEach(u => { const c = ftLine(u.steps), kids = u.kids;
     if (kids.length) {
@@ -209,7 +223,7 @@ function ftSVG(lay, anchor){
         e += `<path class="ul" d="M${k.n.cx},${u.by} V${k.n.y}" style="stroke:${ftLine(k.n.steps)}"${st}/>`; }); }
     if ((kids.length || u.folded) && !u.onLine) tog += `<g class="ftfold" data-fold="${esc(u.key)}" transform="translate(${u.sx},${u.by})"><circle r="11"/><text y="4">${u.folded ? '+' + u.hiddenN : '−'}</text></g>`;
   });
-  return `<g class="rest"><g class="edges">${e}</g><g class="nodes">${lay.nodes.filter(n => n.id !== anchor).map(n => ftCard(n, anchor)).join('')}</g><g class="folds">${tog}</g></g>`
+  return `<g class="rest"><g class="edges">${e}</g><g class="nodes">${lay.nodes.filter(n => n.id !== anchor).map(n => `<g class="ftf" data-f="${esc(n.id)}">${ftCard(n, anchor)}</g>`).join('')}</g><g class="folds">${tog}</g></g>`
     + `<g class="pinl">${lay.nodes.filter(n => n.id === anchor).map(n => ftCard(n, anchor)).join('')}</g>`;
 }
 
@@ -233,18 +247,21 @@ function renderFamily(){
       ${FAM_TREES.map(t => `<button type="button" role="tab" data-tree="${t}" class="${t}${FT.tree === t ? ' on' : ''}" aria-selected="${FT.tree === t}">${t === 'birth' ? '🌱' : '🌳'} ${esc(ftTreeName(t))}<small>${n(t)}</small></button>`).join('')}
     </div>
     <div class="famtools">
-      <div class="famtg" role="group"><button type="button" data-fmode="tree" class="${FT.mode === 'tree' ? 'on' : ''}">🌳 ${L('Tree', 'Arbre')}</button><button type="button" data-fmode="list" class="${FT.mode === 'list' ? 'on' : ''}">☰ ${L('List', 'Liste')}</button></div>
-      <button type="button" class="famage${UI.famAge ? ' on' : ''}" data-fact="age" aria-pressed="${!!UI.famAge}" title="${esc(L('Show ages instead of birth years', 'Afficher les âges au lieu des années de naissance'))}">🎂 ${L('Ages', 'Âges')}</button>
+      <div class="famtg" role="group"><button type="button" data-fmode="tree" class="${FT.mode === 'tree' ? 'on' : ''}">🌳<span class="lg"> ${L('Tree', 'Arbre')}</span></button><button type="button" data-fmode="list" class="${FT.mode === 'list' ? 'on' : ''}">☰<span class="lg"> ${L('List', 'Liste')}</span></button><button type="button" data-fmode="table" class="${FT.mode === 'table' ? 'on' : ''}">▦<span class="lg"> ${L('Table', 'Tableau')}</span></button></div>
+      <button type="button" class="famage${UI.famAge ? ' on' : ''}" data-fact="age" aria-pressed="${!!UI.famAge}" title="${esc(L('Show ages instead of birth years', 'Afficher les âges au lieu des années de naissance'))}">🎂<span class="lg"> ${L('Ages', 'Âges')}</span></button>
+      ${fxLooseBtn()}
       <span class="grow"></span>
+      <button type="button" class="btn sm" data-fx="print" title="${esc(L('Print the tree', 'Imprimer l’arbre'))}" aria-label="${esc(L('Print the tree', 'Imprimer l’arbre'))}">🖨</button>
       <button type="button" class="btn sm" data-fact="import">⤓<span class="lg"> ${L('Import', 'Importer')}</span></button>
       <button type="button" class="btn sm" data-fact="export" title="${esc(L('Download the trees as JSON', 'Télécharger les arbres en JSON'))}">⤒</button>
     </div>
     <div class="famstat" id="famStat"></div>
-    ${FT.mode === 'list' ? `<div class="famlist" id="famList">${ftList(anchor)}</div>` : `<div class="famstage" id="famStage" data-noswipe>
+    ${FT.mode === 'table' ? `<div class="fxtable" id="fxTable">${fxTable(anchor)}</div>` : FT.mode === 'list' ? `<div class="famlist" id="famList">${ftList(anchor)}</div>` : `<div class="famstage" id="famStage" data-noswipe>
       <div class="famlayer" id="famLayer"></div>
       <svg class="fammini" id="famMini" aria-hidden="true"></svg>
       <button type="button" class="famhome" id="famHome">⌖ ${esc(famName(ap))}</button>
       ${ftStartHTML()}
+      ${fxTrayHTML()}
       <div class="famzoom"><button type="button" data-zoom="1.3" aria-label="Zoom in">＋</button><button type="button" data-zoom="0.77" aria-label="Zoom out">−</button><button type="button" data-zoom="fit" aria-label="${esc(L('Fit the whole tree', 'Voir tout l’arbre'))}">⤢</button></div>
     </div>`}
     <div class="famsheet" id="famSheet"></div>
@@ -319,8 +336,15 @@ function ftZoomAt(f, px, py){
 }
 function ftDraw(first){
   const layer = $('#famLayer'); if (!layer) return;
-  const anchor = famAnchor(); FT.lay = ftLayout(FT.tree, anchor);
+  const anchor = famAnchor(), old = FT.flip && FT.layTree === FT.tree && FT.lay ? new Map(FT.lay.nodes.map(n => [n.id, n])) : null; FT.flip = false;
+  FT.lay = ftLayout(FT.tree, anchor); FT.layTree = FT.tree;
   layer.innerHTML = `<svg class="famsvg" id="famSvg" width="100%" height="100%"><g id="famG">${ftSVG(FT.lay, anchor)}</g></svg>`;
+  if (old && !matchMedia('(prefers-reduced-motion: reduce)').matches) {   // V19: after a fix, cards glide to their new places
+    const ease = 'cubic-bezier(.2,.8,.2,1)';
+    $$('#famSvg .ftf').forEach(g => { const n = FT.lay.nodeOf.get(g.dataset.f), o = old.get(g.dataset.f); if (!n) return;
+      if (!o) g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: ease });
+      else if (o.x !== n.x || o.y !== n.y) g.animate([{ transform: `translate(${o.x - n.x}px,${o.y - n.y}px)` }, { transform: 'none' }], { duration: 320, easing: ease }); });
+    $('#famSvg .edges')?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: ease }); }
   ftMini();
   if (!FT.vt[FT.tree] || first === 'reset') { FT.vt[FT.tree] = { x: 0, y: 0, k: innerWidth <= 720 ? .82 : 1 }; ftCentreOn(FT.sel && FT.lay.nodeOf.has(FT.sel) ? FT.sel : anchor, { glide: false }); }
   else ftApply();
@@ -455,7 +479,9 @@ function ftSheet(){
     <div class="fsh-b">
       <button type="button" data-fadd="parent">＋ ${L('Parent', 'Parent')}</button><button type="button" data-fadd="partner">＋ ${L('Partner', 'Conjoint')}</button>
       <button type="button" data-fadd="child">＋ ${L('Child', 'Enfant')}</button><button type="button" data-fadd="sibling">＋ ${L('Sibling', 'Frère/sœur')}</button>
-      <button type="button" data-fact="edit">✏️ ${L('Edit', 'Modifier')}</button>
+      <button type="button" data-fx="place" class="fxmain">📍 ${L('Place', 'Placer')}</button>
+      <button type="button" data-fact="edit">✏️ ${famUnknown(p) ? L('Name', 'Nommer') : L('Edit', 'Modifier')}</button>
+      ${p.id === anchor ? '' : `<button type="button" data-fx="merge">🔗 ${L('Same person as…', 'Même personne que…')}</button>`}
     </div>`;
   el.classList.add('on');
 }
@@ -472,12 +498,13 @@ function ftPersonFields(p = {}){
       <label class="field" style="flex:1">${L('Order among siblings', 'Rang dans la fratrie')}<input id="fmOrder" type="number" min="1" value="${esc(p.order ?? '')}"></label></div>
     <label class="check"><input type="checkbox" id="fmDead"${dead ? ' checked' : ''}> ${L('Deceased', 'Décédé·e')}</label>
     <label class="field${dead ? '' : ' hidden'}" id="fmDiedF">${L('Year of death (optional)', 'Année du décès (facultatif)')}<input id="fmDied" inputmode="numeric" value="${esc(p.died === '✝' ? '' : p.died || '')}"></label>
+    ${(p.tree || FT.tree) === 'birth' ? `<div class="field">${L('Contact (family only, never printed)', 'Contact (famille seulement, jamais imprimé)')}<div class="seg famsex" data-ctseg>${[...FAM_CONTACT, ''].map(v => `<button type="button" data-ct="${v}" class="${(p.contact || '') === v ? 'on' : ''}">${v ? esc(fxContactName(v)) : '—'}</button>`).join('')}</div></div>` : ''}
     <label class="field">${L('Note (private)', 'Note (privée)')}<input id="fmNote" value="${esc(p.note || '')}" placeholder="${esc(L('e.g. Leon’s father', 'p. ex. le père de Léon'))}"></label>`;
 }
 function ftReadPerson(){
   const dead = $('#fmDead').checked, sx = $('#fmBody [data-sexseg] .on')?.dataset.sex || '';
   return { name: $('#fmName').value.trim() || '?', sex: sx, born: $('#fmBorn').value.trim(), order: $('#fmOrder').value ? Number($('#fmOrder').value) : '',
-    died: dead ? ($('#fmDied').value.trim() || '✝') : '', note: $('#fmNote').value.trim() };
+    died: dead ? ($('#fmDied').value.trim() || '✝') : '', note: $('#fmNote').value.trim(), ...($('#fmBody [data-ctseg]') ? { contact: $('#fmBody [data-ctseg] .on')?.dataset.ct || '' } : {}) };
 }
 let FM = null;   // what the form is doing: { mode: 'edit' | 'add', rel, of }
 function ftOpenAdd(rel, of){
@@ -580,7 +607,7 @@ document.addEventListener('click', e => {
   const t = e.target;
   if (t.closest('#mFam')) {
     if (t.closest('#fmBody [data-close]')) { closeModals(); FM = null; return; }
-    const sx = t.closest('[data-sexseg] button, [data-tseg] button'); if (sx) { sx.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === sx)); return; }
+    const sx = t.closest('[data-sexseg] button, [data-tseg] button, [data-ctseg] button'); if (sx) { sx.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === sx)); return; }
     if (t.id === 'fmDead') { $('#fmDiedF').classList.toggle('hidden', !t.checked); return; }
     const rm = t.closest('[data-lrm]'); if (rm) { const row = rm.closest('.fm-link'); row.dataset.rm = row.dataset.rm ? '' : '1'; row.classList.toggle('gone', !!row.dataset.rm); return; }
     if (t.closest('[data-fsave]')) return ftSave();
